@@ -57,7 +57,13 @@ const handler = async (req: Request): Promise<Response> => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const idem = await beginIdempotent(supabase, "submit-booking-request", req, corsHeaders);
+  // Retry keys are random per submission and scoped to the caller's IP, so a
+  // guessed or leaked key can never replay another guest's booking reference.
+  const rawKey = (req.headers.get("x-idempotency-key") || "").trim();
+  const ipScope = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip))))
+    .slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const idemReq = /^[0-9a-f-]{36}$/i.test(rawKey) ? req : new Request(req.url, { method: req.method, headers: new Headers([...req.headers].filter(([k]) => k.toLowerCase() !== "x-idempotency-key")) });
+  const idem = await beginIdempotent(supabase, `submit-booking-request:${ipScope}`, idemReq, corsHeaders);
   if (idem.replay) return idem.replay;
 
   try {
@@ -281,7 +287,7 @@ const handler = async (req: Request): Promise<Response> => {
         await supabase
           .from("request_idempotency")
           .delete()
-          .eq("scope", "submit-booking-request")
+          .eq("scope", `submit-booking-request:${ipScope}`)
           .eq("key", idem.key);
       } catch { /* best effort */ }
     }

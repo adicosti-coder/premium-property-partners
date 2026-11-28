@@ -61,6 +61,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
   const { t, language } = useLanguage();
   const { trackStep } = useFunnelTracking();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionKeyRef = useRef<string | null>(null);
   // Honeypot field for bot detection
   const [honeypot, setHoneypot] = useState("");
   // Discount code
@@ -263,7 +264,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
     try {
       const { data, error } = await supabase.functions.invoke('submit-booking-request', {
-        headers: { 'x-idempotency-key': `booking-${formData.email}-${formData.checkIn}-${formData.checkOut}-${propertySlug || propertyLabel}` },
+        headers: { 'x-idempotency-key': (submissionKeyRef.current ??= crypto.randomUUID()) },
         body: {
           guestName: formData.name,
           guestEmail: formData.email,
@@ -294,6 +295,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
       trackStep("booking_form_submit", { propertyName, discountCode: discountInfo ? discountCode : undefined });
 
       setSubmitted({ reference: data.reference as string, emailSent: data.emailSent === true });
+      submissionKeyRef.current = null;
       toast({
         title: t.booking.success,
         description: language === 'en'

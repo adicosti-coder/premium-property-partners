@@ -12,6 +12,26 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { checkRateLimit } from "../_shared/rateLimiter.ts";
+
+/** Only the events the site really emits (mirrors META_EVENT_MAP in conversionTracking.ts). */
+const ALLOWED_EVENTS: Record<string, boolean> = {
+  Lead: false, Subscribe: false, Contact: false, ViewContent: false, FindLocation: false,
+  AddToCart: false, InitiateCheckout: false, Schedule: false, Purchase: false,
+  PreCalc_Completed: true, Share: true,
+};
+
+const ALLOWED_HOSTS = ["realtrust.ro", "www.realtrust.ro", "realtrust-aparthotel.lovable.app"];
+export const isAllowedSiteUrl = (raw: string | null | undefined): boolean => {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return false;
+    return ALLOWED_HOSTS.includes(u.hostname) || u.hostname.endsWith(".lovable.app");
+  } catch {
+    return false;
+  }
+};
 
 const GRAPH_VERSION = "v21.0";
 
@@ -135,6 +155,20 @@ Deno.serve(async (req) => {
     return json({ error: parsed.error.flatten().fieldErrors }, 400);
   }
   const body = parsed.data;
+
+  // Public (non-QA) events: only our own pages, only known events, per-IP cap.
+  if (!body.dry_run) {
+    const origin = req.headers.get("origin");
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || "unknown";
+    const allowedName = Object.prototype.hasOwnProperty.call(ALLOWED_EVENTS, body.event_name);
+    const rl = checkRateLimit(`meta-conversions:${ip}`, { maxRequests: 20, windowMs: 60_000 });
+    if (!allowedName || !isAllowedSiteUrl(origin) || !isAllowedSiteUrl(body.event_source_url) || !rl.allowed) {
+      // Quiet 200 so the browser never shows errors; nothing is forwarded.
+      return json({ skipped: "rejected" });
+    }
+    body.is_custom = ALLOWED_EVENTS[body.event_name];
+    if (body.value !== undefined && body.value > 100_000) body.value = undefined;
+  }
 
   // Dry-run (QA) mode is admin-only — it can force a Meta test event.
   if (body.dry_run) {
