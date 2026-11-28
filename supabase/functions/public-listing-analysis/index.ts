@@ -419,6 +419,28 @@ Deno.serve(async (req) => {
     ];
   }
 
+  // Plafon durabil (toate instanțele) pentru analize AI noi, peste limita per IP:
+  // vizitatorii anonimi nu pot consuma nelimitat credite AI.
+  if (SB_URL && SB_SERVICE_KEY) {
+    const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+    const countFresh = async (ms: number): Promise<number> => {
+      const r = await fetch(
+        `${SB_URL}/rest/v1/property_analyses?select=id&cached=eq.false&created_at=gte.${since(ms)}`,
+        { method: "HEAD", headers: { apikey: SB_SERVICE_KEY, Authorization: `Bearer ${SB_SERVICE_KEY}`, Prefer: "count=exact" } },
+      );
+      const range = r.headers.get("content-range") || "";
+      const n = Number(range.split("/")[1]);
+      return Number.isFinite(n) ? n : Infinity;
+    };
+    const [hour, day] = await Promise.all([countFresh(60 * 60 * 1000), countFresh(24 * 60 * 60 * 1000)]);
+    if (hour >= 40 || day >= 200) {
+      return json(
+        { error: "capacity_reached", message: "Analizele AI sunt temporar indisponibile. Completează manual formularul sau reîncearcă mai târziu." },
+        429,
+      );
+    }
+  }
+
   const MODELS = [
     "google/gemini-3.8-flash",
     "google/gemini-3.1-flash-lite",

@@ -231,36 +231,36 @@ serve(async (req) => {
       );
     }
 
-    // Update import count
-    const { error: updateError } = await supabase
-      .from('shared_poi_links')
-      .update({ 
-        import_count: (sharedLink.import_count || 0) + 1,
-        last_imported_at: new Date().toISOString()
-      })
-      .eq('share_code', shareCode);
-
-    if (updateError) {
-      console.error('Error updating import count:', updateError);
-    }
-
-    // Log import event for trends tracking (importer id derived from the JWT)
-    const importEventData: { shared_link_id: string; imported_count: number; imported_by?: string } = {
-      shared_link_id: sharedLink.id,
-      imported_count: importedCount,
-    };
-
-    if (importerId) {
-      importEventData.imported_by = importerId;
-    }
-
-
+    // Log import event first (importer id derived from the JWT), then derive the
+    // public counter from distinct verified importers — callers never set it directly.
     const { error: eventError } = await supabase
       .from('poi_import_events')
-      .insert(importEventData);
+      .insert({ shared_link_id: sharedLink.id, imported_count: importedCount, imported_by: importerId });
 
     if (eventError) {
       console.error('Error logging import event:', eventError);
+      return new Response(
+        JSON.stringify({ error: 'Could not record import' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { data: importerRows } = await supabase
+      .from('poi_import_events')
+      .select('imported_by')
+      .eq('shared_link_id', sharedLink.id)
+      .not('imported_by', 'is', null)
+      .neq('imported_by', sharedLink.user_id)
+      .limit(10000);
+    const distinctImporters = new Set((importerRows || []).map((r: { imported_by: string }) => r.imported_by)).size;
+
+    const { error: updateError } = await supabase
+      .from('shared_poi_links')
+      .update({ import_count: distinctImporters, last_imported_at: new Date().toISOString() })
+      .eq('id', sharedLink.id);
+
+    if (updateError) {
+      console.error('Error updating import count:', updateError);
     }
 
     // Get the sharer's email from auth.users
