@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -92,7 +93,7 @@ function useDeferUntilInteraction(initial: boolean): boolean {
     const trigger = () => {
       if (triggered) return;
       triggered = true;
-      setEnabled(true);
+      deferPastPaint(() => setEnabled(true));
       events.forEach(e => document.removeEventListener(e, trigger));
     };
     const events = ["scroll", "click", "touchstart", "keydown", "pointerdown"] as const;

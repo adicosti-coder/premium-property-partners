@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef, lazy, Suspense, forwardRef } from "react";
 
@@ -135,7 +136,7 @@ const Header = () => {
       if (started || cancelled) return;
       started = true;
       events.forEach((e) => document.removeEventListener(e, start));
-      void init().catch(() => {});
+      deferPastPaint(() => { void init().catch(() => {}); });
     };
     const events = ["scroll", "click", "touchstart", "keydown"] as const;
     events.forEach((e) => document.addEventListener(e, start, { once: true, passive: true }));

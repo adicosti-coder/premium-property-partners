@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -20,7 +21,7 @@ const GlobalChatAssistant = () => {
 
   useEffect(() => {
     if (ready) return;
-    const activate = () => setReady(true);
+    const activate = () => deferPastPaint(() => setReady(true));
     const openRequested = () => { setOpenOnMount(true); setReady(true); };
     INTERACTION_EVENTS.forEach((e) => window.addEventListener(e, activate, { once: true, passive: true }));
     window.addEventListener("open-ai-chatbot", openRequested);

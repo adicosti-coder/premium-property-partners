@@ -13917,6 +13917,7 @@ export type Database = {
         Args: { p_title: string; p_url: string }
         Returns: boolean
       }
+      is_internal_vitals_page: { Args: { p: string }; Returns: boolean }
       is_property_owner: { Args: { _property_id: string }; Returns: boolean }
       list_orphan_prospects: {
         Args: { _limit?: number; _since_hours?: number }

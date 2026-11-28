@@ -153,7 +153,12 @@ export default function DailyCommandCenter() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">Se încarcă…</div>
+            // Same grid and card height as the loaded state, so counters arriving never push the panels below.
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3" aria-busy="true" aria-label="Se încarcă">
+              {Array.from({ length: 10 }, (_, i) => (
+                <div key={i} className="min-h-[96px] rounded-lg border bg-muted/30 animate-pulse" />
+              ))}
+            </div>
           ) : (
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3">
               {cards.map((c) => (

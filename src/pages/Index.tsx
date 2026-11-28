@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import React, { useEffect, lazy, Suspense, useState } from "react";
 import { useLocation } from "react-router-dom";
 import SEOHead from "@/components/SEOHead";
@@ -284,7 +285,7 @@ const Index = () => {
     const trigger = () => {
       if (triggered) return;
       triggered = true;
-      setMounted(true);
+      deferPastPaint(() => setMounted(true));
       events.forEach(e => document.removeEventListener(e, trigger));
     };
     const events = ["click", "touchstart", "keydown"] as const;

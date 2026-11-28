@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import { lazy, Suspense, useState, useEffect } from "react";
 
 const CHUNK_RELOAD_KEY = "__rt_chunk_reload__";
@@ -86,7 +87,7 @@ const GlobalConversionWidgets = ({
     let t2: ReturnType<typeof setTimeout>;
 
     const triggerPhase1 = () => {
-      setPhase1Ready(true);
+      deferPastPaint(() => setPhase1Ready(true));
       t2 = setTimeout(() => setPhase2Ready(true), 3000);
       events.forEach(e => document.removeEventListener(e, triggerPhase1));
     };

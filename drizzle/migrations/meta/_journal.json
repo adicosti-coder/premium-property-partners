@@ -1205,6 +1205,13 @@
       "when": 1795788524583,
       "tag": "0171_dismiss_old_inactive_no_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1795891340322,
+      "tag": "0172_migration",
+      "breakpoints": true
     }
   ]
 }

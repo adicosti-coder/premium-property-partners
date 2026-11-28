@@ -921,6 +921,8 @@ const SEOOptimizerManager = () => {
         </CardContent>
       </Card>
 
+      {/* Below-fold panels: skip rendering work until scrolled near, so taps on the grid stay fast. */}
+      <div className="space-y-6 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_520px]">
       <SEOPremiumPlusPanel history={history as any} overrides={overrides as any} />
 
       <SEOAutoPilot history={history as any} overrides={overrides as any} />
@@ -943,6 +945,7 @@ const SEOOptimizerManager = () => {
       <SEOTrafficROIPanel />
 
       <SEOAutoLinkingPanel history={history as any} />
+      </div>
 
       {selectedAudit && (
         <Card>

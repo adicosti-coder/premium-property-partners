@@ -1,3 +1,4 @@
+import { deferPastPaint } from "@/lib/deferPastPaint";
 import { Suspense, lazy, useState, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
@@ -208,7 +209,7 @@ const DeferredShell = ({ children }: { children: React.ReactNode }) => {
     const trigger = () => {
       if (triggered) return;
       triggered = true;
-      setConsentReady(true);
+      deferPastPaint(() => setConsentReady(true));
       events.forEach(e => document.removeEventListener(e, trigger));
     };
     const events = ["click", "touchstart", "keydown"] as const;
