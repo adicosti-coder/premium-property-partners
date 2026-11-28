@@ -550,7 +550,20 @@ export function looksLikeCallInterval(raw: string): boolean {
   return /\b([01]?\d|2[0-3])([:.][0-5]\d|\s?h)\b/.test(t) || /\b(la|intre|pe la|dupa|inainte de)\s+([01]?\d|2[0-3])\b/.test(t);
 }
 
+const OWNER_SIDE_KINDS = /^(owner_|auto_management|auto_property_management|auto_fee|client_hotel_income_|publish_)/;
+
+/** Conversația e cu un proprietar (își administrează / vinde apartamentul), nu cu un client care caută. */
+export function isOwnerSideConversation(raw: string, messages: ConversationMessage[]): boolean {
+  if (messages.some((m) => m.direction === "outbound" && OWNER_SIDE_KINDS.test(m.tool_call?.auto_reply ?? ""))) return true;
+  const ownerText = /apartamentul meu|am un apartament|am apartament|proprietatea mea|atributii|ce imi revine|ce am de facut|administr|regim hotelier|vreau sa (vand|inchiriez)|sunt proprietar/;
+  const texts = [raw, ...messages.filter((m) => m.direction === "inbound").map((m) => String(m.content ?? ""))];
+  return texts.some((x) => ownerText.test(stripDiacritics(x)));
+}
+
 export function clientPreparedReply(raw: string, messages: ConversationMessage[]): ClientReply | null {
+  // Proprietar (administrare/regim hotelier, apartamentul lui): pașii de client
+  // („cumpărați sau închiriați?”) nu se aplică — lăsăm AI-ul să răspundă în context.
+  if (isOwnerSideConversation(raw, messages)) return null;
   const lastOutbound = [...messages].reverse().find((message) => message.direction === "outbound");
   const lastKind = lastOutbound?.tool_call?.auto_reply ?? "";
   const zone = rememberedClientZone(messages);
@@ -615,6 +628,8 @@ export function clientPreparedReply(raw: string, messages: ConversationMessage[]
   if (!intent) {
     // Mesaj liber: un singur pas simplu, fără să repetăm întrebarea.
     if (lastKind === "client_goal_ask" || raw.trim().length < 2) return null;
+    // Conversație deja începută pe un subiect: nu resetăm cu întrebarea generică.
+    if (messages.some((m) => m.direction === "outbound" && m.tool_call?.auto_reply)) return null;
     return { kind: "client_goal_ask", text: "Vă ajut cu drag. Căutați să cumpărați, să închiriați sau cazare?" };
   }
   if (zone) return replyForKnownZone(intent, zone);
