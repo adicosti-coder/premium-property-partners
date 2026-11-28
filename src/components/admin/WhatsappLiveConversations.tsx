@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { auditWaConversation } from "../../../supabase/functions/_shared/waConversationAudit";
 import { supabase } from "@/lib/supabaseClient";
+import { ConversationDeletionGuard } from "@/lib/waConversationDeletion";
+import { DeleteWhatsappConversation } from "./DeleteWhatsappConversation";
 import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +148,7 @@ export default function WhatsappLiveConversations() {
   const selectedRef = useRef<string | null>(params.get("conversation"));
   const sendLock = useRef(false);
   const threadSequence = useRef(0);
+  const deletionGuard = useRef(new ConversationDeletionGuard());
   const [auditing, setAuditing] = useState(false);
   const [conversationFilter, setConversationFilter] = useState("all");
   const [conversations, setConversations] = useState<ConversationRow[]>([]);
@@ -170,6 +173,7 @@ export default function WhatsappLiveConversations() {
   const { toast } = useToast();
 
   const loadConversations = useCallback(async () => {
+    const revision = deletionGuard.current.beginRead();
     setLoading(true);
     const { data, error: convErr } = await supabase
       .from("wa_conversations")
@@ -190,8 +194,10 @@ export default function WhatsappLiveConversations() {
         if (extra) rows.push(extra as ConversationRow);
       }
       rows.sort((a, b) => lastActivity(b) - lastActivity(a));
-      setConversations(rows);
-      setSelectedId((prev) => prev ?? rows[0]?.id ?? null);
+      if (!deletionGuard.current.isCurrent(revision)) return;
+      const visible = deletionGuard.current.visible(rows);
+      setConversations(visible);
+      setSelectedId((prev) => visible.some(c => c.id === prev) ? prev : visible[0]?.id ?? null);
     }
     setLoading(false);
   }, []);
@@ -226,6 +232,7 @@ export default function WhatsappLiveConversations() {
   }, []);
 
   const loadThread = useCallback(async (conversationId: string) => {
+    if (deletionGuard.current.hasDeleted(conversationId)) return;
     const sequence = ++threadSequence.current;
     setLoadingThread(true);
     const [msgRes, txRes] = await Promise.all([
@@ -242,7 +249,7 @@ export default function WhatsappLiveConversations() {
         .order("created_at", { ascending: true })
         .limit(200),
     ]);
-    if (sequence !== threadSequence.current || conversationId !== selectedRef.current) return;
+    if (sequence !== threadSequence.current || conversationId !== selectedRef.current || deletionGuard.current.hasDeleted(conversationId)) return;
     if (msgRes.error || txRes.error) setError(msgRes.error?.message ?? txRes.error?.message ?? null);
     else setError(null);
     setMessages([...(msgRes.data ?? [])].reverse() as MessageRow[]);
@@ -271,6 +278,8 @@ export default function WhatsappLiveConversations() {
     else {
       setMessages([]);
       setTxEvents([]);
+      setLoadingThread(false);
+      setParams(prev => { const next = new URLSearchParams(prev); next.delete("conversation"); return next; }, { replace: true });
     }
   }, [selectedId, loadThread, setParams]);
 
@@ -310,6 +319,20 @@ export default function WhatsappLiveConversations() {
   }, [conversations, search, conversationFilter]);
 
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
+  const onDeleted = (id: string) => {
+    deletionGuard.current.remove(id);
+    threadSequence.current++;
+    selectedRef.current = null;
+    setConversations(prev => prev.filter(c => c.id !== id));
+    setSelectedId(null);
+    setMessages([]);
+    setTxEvents([]);
+    setRecentOffers(prev => prev.filter(o => o.conversation_id !== id));
+    setReplyText("");
+    setLoadingThread(false);
+    setParams(prev => { const next = new URLSearchParams(prev); next.delete("conversation"); return next; }, { replace: true });
+    void loadConversations();
+  };
   const findings = useMemo(() => auditWaConversation(messages), [messages]);
   const windowOpen = selected?.window_expires_at
     ? new Date(selected.window_expires_at).getTime() > Date.now()
@@ -682,6 +705,11 @@ export default function WhatsappLiveConversations() {
                   : "Selectează o discuție"}
               </span>
             </CardTitle>
+            <DeleteWhatsappConversation
+              conversation={selected ? { id: selected.id, label: selected.wa_profile_name || selected.phone_normalized } : null}
+              disabled={sending || sendingOffer || assigning || !!busyStep || auditing}
+              onDeleted={onDeleted}
+            />
             {selected && (
               <p className="text-xs text-muted-foreground">
                 Agent alocat: <span className="font-medium">{agentName(selected.assigned_agent_id)}</span>

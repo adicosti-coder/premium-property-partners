@@ -10,4 +10,10 @@
 - [x] Conținut local și metadate pentru toate paginile urmărite rămase sub 70
 - [x] Re-audit robust: anulare, rezultate și erori vizibile, scoruri actualizate imediat
 - [x] 80 teste țintite și build fără erori
-- [ ] Finalizarea suitei complete și verificării browser mobil/desktop (execuția întreruptă; continuare când sunt credite disponibile)
+- [x] Finalizarea suitei complete (1.253 teste trecute)
+- [ ] Verificare completă SEO mobil/desktop după publicare
+
+## Ștergere conversații WhatsApp
+- [x] Operațiune atomică autorizată, confirmare obligatorie și audit
+- [x] Buton cu confirmare în Chat WhatsApp și Conversații live; listă/fir actualizate fără răspunsuri vechi
+- [x] 1.253 teste, ștergere autentificată mobil/desktop cu verificare după reîncărcare și build valid

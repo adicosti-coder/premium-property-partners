@@ -13105,6 +13105,10 @@ export type Database = {
         Returns: Json
       }
       admin_db_health_snapshot: { Args: never; Returns: Json }
+      admin_delete_wa_conversation: {
+        Args: { p_confirm?: boolean; p_conversation_id: string }
+        Returns: Json
+      }
       admin_dismiss_prospect: {
         Args: { p_id: string; p_reason?: string }
         Returns: Json

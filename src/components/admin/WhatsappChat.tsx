@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { samePhone } from "@/lib/adminTodayRoutes";
+import { ConversationDeletionGuard } from "@/lib/waConversationDeletion";
+import { DeleteWhatsappConversation } from "./DeleteWhatsappConversation";
 import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,6 +81,9 @@ export default function WhatsappChat() {
   const [meetingAt, setMeetingAt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const deletionGuard = useRef(new ConversationDeletionGuard());
+  const threadSequence = useRef(0);
+  const selectedRef = useRef<string | null>(null);
   // `?phone=` (ex. din „Astăzi” → „Ultimele răspunsuri”) deschide direct conversația cu acel număr.
   const [searchParams] = useSearchParams();
   const phoneParam = searchParams.get("phone");
@@ -86,6 +91,7 @@ export default function WhatsappChat() {
   const handledPhoneRef = useRef<string | null>(phoneParam);
 
   const loadConvs = useCallback(async () => {
+    const revision = deletionGuard.current.beginRead();
     const [convRes, agentRes] = await Promise.all([
       supabase
         .from("wa_conversations")
@@ -118,14 +124,18 @@ export default function WhatsappChat() {
         }
         wantedId = match?.id ?? null;
       }
+      if (!deletionGuard.current.isCurrent(revision)) return;
+      rows = deletionGuard.current.visible(rows);
       setConvs(rows);
-      setSelectedId((prev) => wantedId ?? prev ?? rows[0]?.id ?? null);
+      setSelectedId((prev) => wantedId && rows.some(c => c.id === wantedId) ? wantedId : rows.some(c => c.id === prev) ? prev : rows[0]?.id ?? null);
     }
     setAgents((agentRes.data ?? []) as Agent[]);
     setLoading(false);
   }, []);
 
   const loadThread = useCallback(async (conversationId: string) => {
+    if (deletionGuard.current.hasDeleted(conversationId)) return;
+    const sequence = ++threadSequence.current;
     setLoadingThread(true);
     const { data } = await supabase
       .from("wa_messages")
@@ -133,6 +143,7 @@ export default function WhatsappChat() {
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true })
       .limit(400);
+    if (sequence !== threadSequence.current || deletionGuard.current.hasDeleted(conversationId) || selectedRef.current !== conversationId) return;
     setMessages((data ?? []) as Msg[]);
     setLoadingThread(false);
   }, []);
@@ -150,8 +161,13 @@ export default function WhatsappChat() {
   }, [phoneParam, loadConvs]);
 
   useEffect(() => {
+    selectedRef.current = selectedId;
+    threadSequence.current++;
+    setMessages([]);
+    setText("");
+    setMeetingAt("");
     if (selectedId) void loadThread(selectedId);
-    else setMessages([]);
+    else setLoadingThread(false);
   }, [selectedId, loadThread]);
 
   useEffect(() => {
@@ -181,6 +197,18 @@ export default function WhatsappChat() {
   }, [convs, search]);
 
   const selected = convs.find((c) => c.id === selectedId) ?? null;
+  const onDeleted = (id: string) => {
+    deletionGuard.current.remove(id);
+    threadSequence.current++;
+    selectedRef.current = null;
+    setConvs(prev => prev.filter(c => c.id !== id));
+    setSelectedId(null);
+    setMessages([]);
+    setText("");
+    setMeetingAt("");
+    setLoadingThread(false);
+    void loadConvs();
+  };
   const agentName = (id: string | null) => agents.find((a) => a.id === id)?.name ?? "nealocat";
 
   const send = async () => {
@@ -340,6 +368,11 @@ export default function WhatsappChat() {
                 ? `${selected.wa_profile_name || selected.phone_normalized} · agent: ${agentName(selected.assigned_agent_id)}`
                 : "Alege un client"}
             </CardTitle>
+            <DeleteWhatsappConversation
+              conversation={selected ? { id: selected.id, label: selected.wa_profile_name || selected.phone_normalized } : null}
+              disabled={sending || !!busyStep}
+              onDeleted={onDeleted}
+            />
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="max-h-[46vh] lg:max-h-[460px] overflow-y-auto bg-muted/20 rounded-md p-2 sm:p-3 space-y-1.5">
