@@ -23,25 +23,47 @@ const PAGE_TIMEOUT_MS = 7_000;
 const MIN_PRICE = 3_000;
 const MAX_PRICE = 3_000_000;
 
-/** Extrage prețul în EUR din HTML-ul anunțului (acceptă și RON, convertit aproximativ). */
-function extractPrice(html: string): number | null {
+/** Prețul din date structurate (JSON-LD / microdata / meta) — sursa cea mai sigură. */
+function structuredPrice(html: string): number | null {
+  const pats = [
+    /"price"\s*:\s*"?([\d.,\s]{3,14})"?/i,
+    /itemprop=["']price["'][^>]*content=["']([\d.,]+)["']/i,
+    /property=["'](?:product:price:amount|og:price:amount)["'][^>]*content=["']([\d.,]+)["']/i,
+  ];
+  for (const re of pats) {
+    const m = html.match(re);
+    if (!m) continue;
+    const n = Number(m[1].replace(/\s/g, "").replace(/[.,](\d{2})$/, "").replace(/[.,]/g, ""));
+    if (Number.isFinite(n) && n >= MIN_PRICE && n <= MAX_PRICE) return n;
+  }
+  return null;
+}
+
+/**
+ * Extrage prețul în EUR. Paginile conțin și sume de avans/credit (ex. 60%/80% din preț),
+ * deci nu luăm „cea mai mică valoare”: folosim datele structurate, altfel valoarea
+ * cea mai apropiată de prețul cunoscut. Exportat pentru teste.
+ */
+export function extractPrice(html: string, knownPrice = 0): number | null {
+  const structured = structuredPrice(html);
+  if (structured != null) return structured;
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
   const candidates: number[] = [];
-
   const push = (raw: string, ron: boolean) => {
     const n = Number(raw.replace(/[.\s]/g, "").replace(",", "."));
     if (!Number.isFinite(n) || n <= 0) return;
     const eurVal = ron ? Math.round(n / 4.97) : n;
     if (eurVal >= MIN_PRICE && eurVal <= MAX_PRICE) candidates.push(eurVal);
   };
-
   for (const m of text.matchAll(/([\d.\s]{4,12})\s*(?:€|EUR\b|euro\b)/gi)) push(m[1], false);
   for (const m of text.matchAll(/(?:€|EUR)\s*([\d.\s]{4,12})/gi)) push(m[1], false);
   for (const m of text.matchAll(/([\d.\s]{5,12})\s*(?:lei\b|RON\b)/gi)) push(m[1], true);
-
   if (!candidates.length) return null;
-  // Prețul anunțului este de regulă cea mai mică valoare plauzibilă repetată în pagină.
-  candidates.sort((a, b) => a - b);
+  if (knownPrice > 0) {
+    if (candidates.includes(knownPrice)) return knownPrice;
+    return null; // fără date structurate nu schimbăm un preț cunoscut pe baza unei sume oarecare
+  }
+  candidates.sort((a, b) => b - a);
   return candidates[0];
 }
 
@@ -110,7 +132,7 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    const price = extractPrice(html);
+    const price = extractPrice(html, Number(row.price || 0));
     const patch: Record<string, unknown> = { price_checked_at: new Date().toISOString() };
     if (price == null) {
       noPrice++;
