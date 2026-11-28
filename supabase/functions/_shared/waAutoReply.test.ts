@@ -186,3 +186,14 @@ test("cererea directă de acord e conversațională și cere un DA explicit", as
   expect(t).toContain("„DA”");
   expect(t).not.toMatch(/RETRAG|NU dacă nu doriți/);
 });
+
+test("proprietar care vinde și vrea să închirieze nu primește întrebări de client", () => {
+  const raw = "Momentan îl am la vânzare dar aș putea să mobilez dormitoarele și să-l punem la închiriat";
+  const messages: ConversationMessage[] = [outbound("listing_analysis_ack_1", "Mulțumim! Analizăm anunțul acum"), inbound(raw)];
+  expect(clientPreparedReply(raw, messages)).toBeNull();
+  expect(clientPreparedReply(raw, [inbound(raw)])).toBeNull();
+});
+
+test("clientul care caută chirie primește în continuare întrebarea despre zonă", () => {
+  expect(clientPreparedReply("Caut ceva de închiriat", [inbound("Caut ceva de închiriat")])?.kind).toBe("client_rent_ask_zone");
+});

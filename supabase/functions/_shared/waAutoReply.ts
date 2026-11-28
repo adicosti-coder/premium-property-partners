@@ -550,12 +550,12 @@ export function looksLikeCallInterval(raw: string): boolean {
   return /\b([01]?\d|2[0-3])([:.][0-5]\d|\s?h)\b/.test(t) || /\b(la|intre|pe la|dupa|inainte de)\s+([01]?\d|2[0-3])\b/.test(t);
 }
 
-const OWNER_SIDE_KINDS = /^(owner_|auto_management|auto_property_management|auto_fee|client_hotel_income_|publish_)/;
+const OWNER_SIDE_KINDS = /^(owner_|auto_management|auto_property_management|auto_fee|client_hotel_income_|publish_|listing_analysis_)/;
 
 /** Conversația e cu un proprietar (își administrează / vinde apartamentul), nu cu un client care caută. */
 export function isOwnerSideConversation(raw: string, messages: ConversationMessage[]): boolean {
   if (messages.some((m) => m.direction === "outbound" && OWNER_SIDE_KINDS.test(m.tool_call?.auto_reply ?? ""))) return true;
-  const ownerText = /apartamentul meu|am un apartament|am apartament|proprietatea mea|atributii|ce imi revine|ce am de facut|administr|regim hotelier|vreau sa (vand|inchiriez)|sunt proprietar/;
+  const ownerText = /apartamentul meu|am un apartament|am apartament|proprietatea mea|atributii|ce imi revine|ce am de facut|administr|regim hotelier|vreau sa (vand|inchiriez)|sunt proprietar|(il|o) am (la|de) (vanzare|inchiriat|inchiriere)|(l|il|o)? ?(punem|pun|dau|scot|scoatem) (la|in|spre|de) (inchiri|vanzare)|sa-?(l|il|o) (inchiriez|inchiriem|vand|vindem|dau|punem)|sa (il|o) (inchiriez|inchiriem|vand|vindem|punem)|(mobilez|renovez|amenajez) (dormitoar|apartament|camer|bucatari)/;
   const texts = [raw, ...messages.filter((m) => m.direction === "inbound").map((m) => String(m.content ?? ""))];
   return texts.some((x) => ownerText.test(stripDiacritics(x)));
 }
