@@ -24,6 +24,8 @@ const ZONES: Array<{ keys: string[]; label: string; lat: number; lng: number }> 
   { keys: ["giroc", "martirilor", "soarelui", "judetean", "dambovi", "braytim", "sagului", "freidorf"], label: "Sud", lat: 45.7270, lng: 21.2380 },
   { keys: ["mosnita", "ghiroda", "sacalaz", "chisoda"], label: "Periurban", lat: 45.7300, lng: 21.3000 },
 ];
+// Smallest group of collected listings ever summarised in a response — no single listing can be read back.
+const MIN_GROUP = 5;
 const CENTER = { lat: 45.7537, lng: 21.2246 };
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -127,12 +129,9 @@ Deno.serve(async (req) => {
   for (let b = lo; b < hi && histogram.length < 16; b += 250) {
     histogram.push({ from: b, to: b + 250, count: sorted.filter((v) => v >= b && v < b + 250).length });
   }
-  const sample = (similar.length >= 3 ? similar : pool)
-    .slice().sort((a, b) => Math.abs(a.ppm - askPpm) - Math.abs(b.ppm - askPpm)).slice(0, 8)
-    .map((r) => ({ rooms: r.rooms, size: Math.round(r.size), price: Math.round(r.price), ppm: Math.round(r.ppm) }));
   const monthly: Record<string, number[]> = {};
   for (const r of pool) { const m = r.at.slice(0, 7); if (m) (monthly[m] ??= []).push(r.ppm); }
-  const trend = Object.keys(monthly).sort().slice(-6).map((m) => ({ month: m, median_ppm: Math.round(median(monthly[m])), count: monthly[m].length }));
+  const trend = Object.keys(monthly).sort().filter((m) => monthly[m].length >= MIN_GROUP).slice(-6).map((m) => ({ month: m, median_ppm: Math.round(median(monthly[m])), count: monthly[m].length }));
   const grossYieldPct = Math.round(((classicRent * 12) / price) * 1000) / 10;
   const finance = {
     gross_yield_pct: grossYieldPct,
@@ -145,7 +144,7 @@ Deno.serve(async (req) => {
 
   const result = {
     ok: true,
-    p25_ppm: q(0.25), p75_ppm: q(0.75), histogram, trend, finance,
+    p25_ppm: pool.length >= MIN_GROUP ? q(0.25) : null, p75_ppm: pool.length >= MIN_GROUP ? q(0.75) : null, histogram: pool.length >= MIN_GROUP ? histogram : [], trend, finance,
     zone_label: zone?.label ?? "Timișoara",
     scope,
     comparables: pool.length,

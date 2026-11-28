@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 
@@ -29,6 +30,16 @@ const handler = async (req: Request): Promise<Response> => {
     if (typeof email !== "string" || !/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) {
       return new Response(JSON.stringify({ error: "Invalid email" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Recipients are limited to active newsletter subscribers who opted in; arbitrary addresses are refused.
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: subscriber } = await admin.from("newsletter_subscribers")
+      .select("id").eq("email", email.trim().toLowerCase()).eq("is_active", true).limit(1).maybeSingle();
+    if (!subscriber) {
+      return new Response(JSON.stringify({ error: "Recipient not subscribed" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
