@@ -4,7 +4,7 @@ import { isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplate
 import { isAgencyProspect, OUTREACH_MIN_SCORE } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 
 export const OWNER_FLOW_QUERY_KEY = ["owner-flow"] as const;
-const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status";
+const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code";
 
 export function candidateOf(r: { title: string | null; description: string | null; source_url: string | null; prospect_type: string | null; is_active: boolean | null; lifecycle_status: string | null; ai_score_breakdown: unknown }) {
   const b = r.ai_score_breakdown;

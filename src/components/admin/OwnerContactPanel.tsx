@@ -51,6 +51,7 @@ interface Prospect {
   contact_email: string | null;
   created_at: string | null;
   category: string | null;
+  short_code?: string | null;
 }
 
 interface Draft {
@@ -78,6 +79,8 @@ const contextOf = (p: Prospect, draft?: Draft): OutreachContext => ({
   offerPrice: draft?.offerPrice ? Number(draft.offerPrice) : null,
   durationMonths: draft?.duration ? Number(draft.duration) : 12,
   platform: p.source_platform,
+  shortCode: p.short_code,
+  sourceUrl: p.source_url,
 });
 
 export default function OwnerContactPanel() {

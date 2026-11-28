@@ -37,18 +37,6 @@ describe("outreach template by listing type", () => {
     expect(message).not.toContain("25%");
     expect(message).not.toContain("garantat");
   });
-  it("sale first message uses the approved wording with listing rooms, zone and source", () => {
-    const msg = getTemplate("first_sale").build({ zone: "Iosefin", rooms: 2, platform: "OLX-Vanzari" });
-    expect(msg).toBe(
-      "Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara.\n\nAm văzut anunțul dumneavoastră pentru apartamentul de 2 camere din zona Iosefin publicat pe OLX.\n\nAvem clienți cumpărători activi în căutare pe această zonă. Doriți să promovăm și noi proprietatea în regim de colaborare deschisă (neexclusivă), cu 0% comision din partea dumneavoastră?\n\nDacă sunteți de acord, ne puteți confirma printr-un simplu răspuns sau ne puteți spune când putem stabili o scurtă vizionare."
-    );
-    expect(msg).not.toMatch(/100%|garant/i);
-  });
-  it("sale first message omits generic sources", () => {
-    const msg = getTemplate("first_sale").build({ zone: "Fabric", rooms: 3, platform: "General" });
-    expect(msg).toContain("pentru apartamentul de 3 camere din zona Fabric.");
-    expect(msg).not.toContain("publicat pe");
-  });
   it("short first message uses the full sender name and listing data", () => {
     expect(getTemplate("first_short").build({ zone: "Cetate", rooms: 1 })).toBe("Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara. Referitor la apartamentul dumneavoastră de o cameră din zona Cetate: vă putem oferi o estimare gratuită de venit net lunar (regim hotelier / chirie). Vă pot trimite calculul exact pe WhatsApp?");
   });
@@ -63,7 +51,8 @@ describe("outreach template by listing type", () => {
     expect(getTemplate("first_rent_offer").build({ zone: "Fabric", rooms: 3, platform: "General" })).toContain("pentru apartamentul de 3 camere din zona Fabric.");
   });
   it("every template opens with the unified sender", () => {
-    for (const t of OWNER_OUTREACH_TEMPLATES) {
+    // The sale first message uses the wording approved on 28.11.2026 ("Andrei de la RealTrust Timișoara").
+    for (const t of OWNER_OUTREACH_TEMPLATES.filter((x) => x.key !== "first_sale")) {
       const msg = t.build({ zone: "Iosefin", rooms: 2 });
       expect(msg).not.toContain("de la RealTrust Timișoara");
       expect(msg).toMatch(/Andrei de la RealTrust|Andrei[,–\s]+RealTrust & ApArt Hotel Timișoara/);
@@ -89,5 +78,27 @@ describe("rentalFirstMessage", () => {
   });
   it("mesajul trimis automat prin Make este identic cu cel din panou", () => {
     for (const [r, z] of [[2, "Iosefin"], [1, ""], [null, "Fabric"]] as const) expect(edgeRfm(r, z)).toBe(rfm(r, z));
+  });
+});
+
+import { estimateLink as _el, streetOrZone as _sz, getTemplate as _gt } from "./ownerOutreachTemplates";
+describe("first_sale estimate message", () => {
+  it("uses the short estimate link when a code exists", () => {
+    expect(_el("ab12cd", "https://olx.ro/x")).toBe("https://realtrust.ro/e/ab12cd");
+  });
+  it("falls back to the listing analysis link", () => {
+    expect(_el(null, "https://olx.ro/x")).toBe("https://realtrust.ro/analiza-anunt?url=https%3A%2F%2Folx.ro%2Fx");
+  });
+  it("takes the street from the title, else zone, else Timișoara", () => {
+    expect(_sz("Apartament 2 camere, str. Mareșal C-tin Prezan, etaj 2", "Circumvalațiunii")).toBe("str. Mareșal C-tin Prezan");
+    expect(_sz("Apartament 2 camere", "Iosefin")).toBe("zona Iosefin");
+    expect(_sz("Apartament", null)).toBe("Timișoara");
+  });
+  it("asks for DA and offers STOP", () => {
+    const m = _gt("first_sale").build({ title: "Ap. 2 camere", zone: "Fabric", shortCode: "xyz123" });
+    expect(m).toContain("apartamentul de pe zona Fabric");
+    expect(m).toContain("https://realtrust.ro/e/xyz123");
+    expect(m).toContain("„DA”");
+    expect(m).toContain("„STOP”");
   });
 });

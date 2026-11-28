@@ -59,6 +59,10 @@ export interface OutreachContext {
   offerPrice?: number | null;
   durationMonths?: number | null;
   platform?: string | null;
+  /** Codul scurt de estimare al anunțului (prospect_listings.short_code). */
+  shortCode?: string | null;
+  /** Linkul anunțului pe portal, pentru linkul de analiză de rezervă. */
+  sourceUrl?: string | null;
 }
 
 export interface OutreachTemplate {
@@ -117,6 +121,30 @@ export const defaultFirstTemplateKey = (tx: ListingTransaction) =>
 export const SALE_PUBLISH_TEXT =
   "Bună ziua, am văzut anunțul dumneavoastră și vă propunem promovarea și publicarea gratuită a proprietății pe site-ul nostru. Doriți să o publicăm? Răspundeți cu DA sau NU.";
 
+
+/** Linkul de estimare: realtrust.ro/e/{short_code} când există, altfel analiza anunțului. */
+export function estimateLink(shortCode?: string | null, sourceUrl?: string | null): string {
+  const code = String(shortCode ?? "").trim();
+  if (/^[A-Za-z0-9_-]{3,32}$/.test(code)) return `https://realtrust.ro/e/${code}`;
+  const src = String(sourceUrl ?? "").trim();
+  return src ? `https://realtrust.ro/analiza-anunt?url=${encodeURIComponent(src)}` : "https://realtrust.ro/analiza-anunt";
+}
+
+/** Strada din titlu („str. Mareșal C-tin Prezan”), altfel zona, altfel Timișoara. */
+export function streetOrZone(title?: string | null, zone?: string | null): string {
+  const t = String(title ?? "");
+  const m = t.match(/\b(str(?:ada)?\.?|bd\.?|bulevardul|b-dul|calea|aleea|piata|piața|splaiul|intrarea)\s+([^,;|()\n]{2,50})/i);
+  if (m) {
+    const name = m[2].replace(/\s+(?:nr\.?|\d+\s*(?:mp|m2|camere?)|zona|ap\.?)\b.*$/i, "").replace(/[\s.\-–]+$/, "").trim();
+    if (name.length >= 2) {
+      const prefix = /^str/i.test(m[1]) ? "str." : m[1].toLowerCase().replace(/\.$/, "") === "bd" ? "bd." : m[1];
+      return `${prefix} ${name}`;
+    }
+  }
+  const z = String(zone ?? "").trim();
+  return z ? `zona ${z}` : "Timișoara";
+}
+
 /** Ce nu are voie să apară într-un mesaj automat pentru un anunț de vânzare. */
 export function saleMessageViolations(message: string): string[] {
   const t = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -131,17 +159,15 @@ export const OWNER_OUTREACH_TEMPLATES: OutreachTemplate[] = [
   {
     key: "first_sale",
     label: "Primul mesaj — vânzare",
-    hint: "Cere acordul pentru colaborare deschisă (neexclusivă), 0% comision de la proprietar; confirmare simplă sau vizionare.",
+    hint: "Estimare de preț și randament prin link, prezentare fără exclusivitate; răspuns DA sau STOP.",
     kind: "first",
     build: (ctx) =>
       [
-        `Bună ziua! Sunt ${SENDER_FULL}.`,
+        "Bună ziua! Sunt Andrei de la RealTrust Timișoara.",
         "",
-        `Am văzut anunțul dumneavoastră pentru ${listingRef(ctx)}.`,
+        `Am văzut anunțul pentru apartamentul de pe ${streetOrZone(ctx.title, ctx.zone)} și am pregătit o scurtă estimare de preț și randament: ${estimateLink(ctx.shortCode, ctx.sourceUrl)}`,
         "",
-        "Avem clienți cumpărători activi în căutare pe această zonă. Doriți să promovăm și noi proprietatea în regim de colaborare deschisă (neexclusivă), cu 0% comision din partea dumneavoastră?",
-        "",
-        "Dacă sunteți de acord, ne puteți confirma printr-un simplu răspuns sau ne puteți spune când putem stabili o scurtă vizionare.",
+        "Dacă doriți să îl prezentăm cumpărătorilor noștri (fără exclusivitate), răspundeți cu „DA”. Pentru dezabonare, scrieți „STOP”.",
       ].join("\n"),
   },
   {
