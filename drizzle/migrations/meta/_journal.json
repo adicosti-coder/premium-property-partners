@@ -1212,6 +1212,13 @@
       "when": 1795891340322,
       "tag": "0172_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1795894900620,
+      "tag": "0173_bound_article_views_and_phone_fetch_guard",
+      "breakpoints": true
     }
   ]
 }

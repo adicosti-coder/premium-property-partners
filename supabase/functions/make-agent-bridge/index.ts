@@ -764,6 +764,24 @@ Deno.serve(async (req) => {
 
     let conversationId = conv?.id as string | undefined;
     if (!conversationId) {
+      // Destinatar legat de date existente: fără conversație, numărul trebuie
+      // să aparțină prospectului indicat — nu trimitem către numere arbitrare.
+      const prospectId = (body.prospect_listing_id || "").trim();
+      if (!prospectId) {
+        return json({ error: "recipient_unknown", detail: "număr fără conversație sau prospect asociat" }, 403);
+      }
+      const { data: pr } = await supabase
+        .from("prospect_listings")
+        .select("phone_normalized, contact_phone")
+        .eq("id", prospectId)
+        .maybeSingle();
+      const allowed = new Set(phoneVariants(phone));
+      const prPhones = [pr?.phone_normalized, pr?.contact_phone]
+        .map((x) => normalizeRoMobile(String(x || "")))
+        .filter(Boolean) as string[];
+      if (!prPhones.some((x) => phoneVariants(x).some((v) => allowed.has(v)))) {
+        return json({ error: "recipient_unknown", detail: "numărul nu corespunde prospectului" }, 403);
+      }
       const { data: created, error: convErr } = await supabase
         .from("wa_conversations")
         .insert({
