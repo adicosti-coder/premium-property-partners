@@ -79,15 +79,30 @@ async function fetchListingText(url: string): Promise<string> {
     }
   }
 
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-      "accept-language": "ro-RO,ro;q=0.9,en;q=0.8",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(20000),
-  });
+  // Redirecționări manuale: fiecare destinație trebuie să rămână pe un portal permis.
+  let current = url;
+  let res: Response | null = null;
+  for (let hop = 0; hop <= 5; hop++) {
+    if (!isAllowedListingUrl(current).ok) throw new Error("redirect_not_allowed");
+    res = await fetch(current, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "accept-language": "ro-RO,ro;q=0.9,en;q=0.8",
+      },
+      redirect: "manual",
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      await res.body?.cancel();
+      if (!loc || hop === 5) throw new Error("redirect_failed");
+      current = new URL(loc, current).toString();
+      continue;
+    }
+    break;
+  }
+  if (!res) throw new Error("fetch_failed");
   if (!res.ok) throw new Error(`fetch_failed_${res.status}`);
   return htmlToText(await res.text());
 }

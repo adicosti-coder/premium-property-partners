@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     if (!contract) {
       const { data: lead, error: leadErr } = await admin
         .from("leads")
-        .select("name, email, crm_status, created_at, property_type, property_area, source")
+        .select("crm_status, created_at")
         .eq("status_token", token)
         .maybeSingle();
       if (leadErr) throw leadErr;
@@ -115,11 +115,11 @@ Deno.serve(async (req) => {
 
       return json({
         status: {
-          owner_name: l.name ?? null,
-          owner_email_masked: maskEmail(l.email),
-          property_address: l.property_type
-            ? `${l.property_type}${l.property_area ? ` · ${l.property_area} m²` : ""}`
-            : null,
+          // Tokenul de cerere poate fi reutilizat la cereri repetate pe același telefon,
+          // deci etapa pre-contract nu expune nume, email sau detalii despre proprietate.
+          owner_name: null,
+          owner_email_masked: null,
+          property_address: null,
           contract_status: null,
           invoice_number: null,
           management_fee_percent: null,

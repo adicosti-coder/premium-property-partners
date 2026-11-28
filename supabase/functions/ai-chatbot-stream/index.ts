@@ -9,16 +9,28 @@ import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts"
 
 // Apelurile la modelul AI plătit cer o sesiune verificată: biletul din `chat-session`
 // (vizitator care a trecut verificarea anti-robot) sau un utilizator autentificat.
-async function hasChatAccess(req: Request, chatToken: unknown): Promise<boolean> {
-  if (await verifyTicket("chat-session", chatToken)) return true;
+// Întoarce un identificator al sesiunii verificate (nonce-ul biletului sau id-ul utilizatorului),
+// folosit pentru a lega conversația salvată de apelant, nu doar de sessionId-ul trimis de client.
+function ticketScope(chatToken: unknown): string {
+  try {
+    const payload = String(chatToken).split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+    const data = JSON.parse(atob(payload + "===".slice((payload.length + 3) % 4))) as { n?: unknown };
+    return typeof data.n === "string" ? `t${data.n.replace(/[^0-9a-f]/gi, "").slice(0, 12)}` : "";
+  } catch {
+    return "";
+  }
+}
+
+async function hasChatAccess(req: Request, chatToken: unknown): Promise<string | null> {
+  if (await verifyTicket("chat-session", chatToken)) return ticketScope(chatToken) || null;
   const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  if (!bearer || bearer === Deno.env.get("SUPABASE_ANON_KEY")) return false;
+  if (!bearer || bearer === Deno.env.get("SUPABASE_ANON_KEY")) return null;
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
     const { data } = await sb.auth.getUser(bearer);
-    return !!data?.user?.id;
+    return data?.user?.id ? `u${data.user.id.replace(/-/g, "").slice(0, 12)}` : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -328,7 +340,8 @@ serve(async (req) => {
   try {
     const { message, sessionId = "", language = "ro", conversationHistory = [], pageContext: rawPageContext = "/", imageBase64, imagesArray, qualificationContext, pageTitle = "", pageDescription = "", pageUrl = "", chatToken } = await req.json();
 
-    if (!(await hasChatAccess(req, chatToken))) {
+    const accessScope = await hasChatAccess(req, chatToken);
+    if (!accessScope) {
       return new Response(JSON.stringify({ error: "chat_verification_required" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -548,7 +561,7 @@ When you complete a full property analysis, include a structured report at the e
         });
       }
 
-      return streamSSE(streamResponse, corsHeaders, (t) => logChat(String(sessionId).slice(0, 100), language, message, t, logCtx));
+      return streamSSE(streamResponse, corsHeaders, (t) => logChat(String(sessionId).slice(0, 100), accessScope, language, message, t, logCtx));
     }
 
     // ─── No tool calls: stream the initial response as SSE ──
@@ -574,7 +587,7 @@ When you complete a full property analysis, include a structured report at the e
         await writer.write(encoder.encode("data: [DONE]\n\n"));
       } finally {
         await writer.close();
-        await logChat(String(sessionId).slice(0, 100), language, message, content, logCtx);
+        await logChat(String(sessionId).slice(0, 100), accessScope, language, message, content, logCtx);
       }
     })();
 
@@ -594,10 +607,12 @@ When you complete a full property analysis, include a structured report at the e
 const CHAT_SESSION_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OFFER_RE = /\d[\d.\s]*\s?(€|eur\b|euro)|randament|9[,.]4\s*%|15\s*[-–]\s*20\s*%|evaluare(a)? gratuit|\/proprietate\/|\/imobiliare|\bofert/i;
 
-async function logChat(sessionId: string, language: string, userMsg: string, assistantMsg: string, ctx?: { leadPromise: Promise<string | null>; pageInfo: { title: string; url: string } }) {
+async function logChat(rawSessionId: string, scope: string, language: string, userMsg: string, assistantMsg: string, ctx?: { leadPromise: Promise<string | null>; pageInfo: { title: string; url: string } }) {
   try {
     // Only client-generated random UUIDs are logged; any other value is ignored.
-    if (!CHAT_SESSION_RE.test(String(sessionId)) || !assistantMsg) return;
+    if (!CHAT_SESSION_RE.test(String(rawSessionId)) || !assistantMsg) return;
+    // Conversația e cheiată pe sesiunea verificată: un sessionId străin nu poate scrie în altă conversație.
+    const sessionId = `${rawSessionId}:${scope}`;
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     let { data: conv } = await sb.from("chat_conversations").select("id, lead_id").eq("session_id", sessionId).maybeSingle();
     if (!conv) {
