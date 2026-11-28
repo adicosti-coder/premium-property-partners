@@ -1,11 +1,9 @@
-// Acordul proprietarului NU publică singur: după „DA”, anunțul rămâne
-// `pending_approval` până când administratorul răspunde 1 (aprob) / 2 (respinge)
-// pe WhatsApp. Dacă adminul aprobase deja anunțul, acordul devine direct `granted`.
+// Acordul „DA” al proprietarului publică imediat anunțul (`granted` → worker);
+// adminul primește alerta și îl poate retrage cu „2”. Un anunț respins anterior
+// de admin rămâne `pending_approval`.
 import { inspectionTeamEmail } from "./ownerNotificationContent.ts";
 import { notifyOwnerTeam } from "./ownerTeamNotifications.ts";
 
-/** Stările inspecției în care adminul a aprobat deja anunțul. */
-const ADMIN_APPROVED = new Set(["approved", "approved_waiting_consent", "published"]);
 
 export type ConsentStatusAfterYes = "pending_approval" | "granted" | "published";
 
@@ -16,7 +14,9 @@ export function consentStatusAfterOwnerYes(
 ): ConsentStatusAfterYes {
   if (existingStatus === "published") return "published";
   if (existingStatus === "granted") return "granted";
-  return ADMIN_APPROVED.has(String(inspectionStatus ?? "")) ? "granted" : "pending_approval";
+  // 28 nov 2026 (Adrian): „DA” publică imediat; adminul poate retrage ulterior cu „2”.
+  // Doar un anunț deja respins de admin rămâne în așteptare.
+  return String(inspectionStatus ?? "") === "rejected" ? "pending_approval" : "granted";
 }
 
 /** Adminul trebuie să primească mesajul de inspecție (1/2) dacă nu l-a primit încă. */

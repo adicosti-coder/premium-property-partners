@@ -593,8 +593,13 @@ Deno.serve(async (req) => {
     // ca publicarea să poată fi verificată în primele minute.
     if (consentRow && inserted.slug && !republish) {
       const label = String(prospect.title || "Anunț").slice(0, 120);
-      await sendWaText("40723154520", `✅ Publicat automat după „DA": ${label}\nhttps://realtrust.ro/proprietate/${inserted.slug}`)
-        .catch((e) => console.warn("[auto-publish] admin notify WA failed:", String(e)));
+      const alert = await sendWaText("40723154520", `✅ Publicat automat după „DA": ${label}\nhttps://realtrust.ro/proprietate/${inserted.slug}\nPentru retragere de pe site, răspundeți „2” la acest mesaj.`)
+        .catch((e) => { console.warn("[auto-publish] admin notify WA failed:", String(e)); return null; });
+      // Răspunsul „2” la această alertă retrage anunțul (handleInspectionDecision).
+      if (alert?.ok && alert.id) {
+        await supabase.from("listing_inspections").update({ wa_message_id: alert.id })
+          .eq("prospect_listing_id", prospect.id).is("decided_at", null);
+      }
     }
 
     // Fire-and-forget: image processing

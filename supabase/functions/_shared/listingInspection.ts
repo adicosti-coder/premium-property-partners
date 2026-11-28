@@ -155,13 +155,34 @@ export async function handleInspectionDecision(
   env: { supabaseUrl: string; serviceKey: string },
 ): Promise<void> {
   let q = supabase.from("listing_inspections")
-    .select("id, prospect_listing_id, status, clean_title, clean_description").limit(1);
+    .select("id, prospect_listing_id, status, clean_title, clean_description, decided_at, decision_note").limit(1);
   if (decision.inspectionId) q = q.eq("id", decision.inspectionId);
   else if (msg?.context?.id) q = q.eq("wa_message_id", msg.context.id);
   else q = q.eq("status", "pending").order("sent_at", { ascending: false });
   const { data: insp } = await q.maybeSingle();
   if (!insp) {
     await sendAdminText("Nu am găsit anunțul de inspecție. Răspundeți direct la mesajul anunțului.");
+    return;
+  }
+  // Publicat automat la „DA” (fără decizie admin): „2” îl retrage de pe site.
+  if (insp.status === "published" && !insp.decided_at) {
+    const now = new Date().toISOString();
+    if (decision.action === "reject") {
+      if (insp.decision_note && /^[0-9a-f-]{36}$/i.test(insp.decision_note)) {
+        await supabase.from("properties").update({ is_active: false }).eq("id", insp.decision_note);
+      }
+      await supabase.from("prospect_listings").update({ status: "archived" }).eq("id", insp.prospect_listing_id);
+      await supabase.from("listing_inspections").update({ status: "rejected", decided_at: now }).eq("id", insp.id);
+      await supabase.from("wa_publish_consents").update({ status: "rejected", notes: "admin_unpublished_after_yes" })
+        .eq("prospect_listing_id", insp.prospect_listing_id).in("status", ["granted", "published"]);
+      await supabase.from("admin_audit_log").insert({ action: "auto_published_listing_withdrawn", actor_label: "admin_whatsapp",
+        entity_type: "listing_inspection", entity_id: insp.id, severity: "info",
+        details: { prospect_id: insp.prospect_listing_id, property_id: insp.decision_note } });
+      await sendAdminText(`🗄️ Retras de pe site: ${insp.clean_title}`);
+    } else {
+      await supabase.from("listing_inspections").update({ decided_at: now }).eq("id", insp.id);
+      await sendAdminText(`👍 Păstrat pe site: ${insp.clean_title}`);
+    }
     return;
   }
   if (insp.status !== "pending") {
