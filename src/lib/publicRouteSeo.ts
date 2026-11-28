@@ -17,7 +17,7 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     en: { title: 'Property owner terms Timișoara | RealTrust', description: 'Free listing and analysis, no exclusivity. Sales: 2–4%; rentals: 50–100% of the first rent; management: 15–20% of net income.', h1: 'Property owner terms in Timișoara' },
   },
   '/investitii': {
-    ro: { title: 'Investiții imobiliare Timișoara | RealTrust', description: 'Investiții imobiliare în Timișoara cu RealTrust. Randament net estimat de 6,5–9,4% pe an, analiză de proprietate și administrare transparentă.', h1: 'Investiții imobiliare în Timișoara' },
+    ro: { title: 'Investiții imobiliare în Timișoara | Ghid RealTrust', description: 'Investiții imobiliare în Timișoara cu RealTrust. Randament net estimat de 6,5–9,4% pe an, analiză de proprietate și administrare transparentă.', h1: 'Investiții imobiliare în Timișoara' },
     en: { title: 'Real estate investments Timișoara | RealTrust', description: 'Real estate investments in Timișoara with RealTrust. Estimated annual net yield of 6.5–9.4%, property analysis and transparent management.', h1: 'Real estate investments in Timișoara' },
   },
   '/cazare': {
@@ -69,6 +69,26 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     en: { title: 'Short-term rental management pricing Timișoara', description: 'RealTrust short-term rental management in Timișoara: Starter 15%, Essential 18%, Standard 20% of net income, after channel fees and utilities.', h1: 'Pricing & Property Management Timișoara' },
   },
 
+  '/despre-noi': {
+    ro: { title: 'Despre RealTrust și ApArt Hotel Timișoara | Echipa', description: 'Despre RealTrust și ApArt Hotel din Timișoara: echipa, servicii imobiliare, administrare transparentă și cazare. Contact și evaluări la proprietate.', h1: 'Echipa din spatele RealTrust Timișoara' },
+    en: { title: 'About RealTrust and ApArt Hotel Timișoara', description: 'Meet RealTrust and ApArt Hotel in Timișoara: the team, property services, transparent management and accommodation, with viewings at the property.', h1: 'About RealTrust and ApArt Hotel Timișoara' },
+  },
+  '/contact': {
+    ro: { title: 'Contact RealTrust și ApArt Hotel Timișoara | Non-stop', description: 'Contact RealTrust și ApArt Hotel Timișoara: telefon și WhatsApp 0799 069 256, e-mail info@realtrust.ro, non-stop. Vizionări direct la proprietate.', h1: 'Contact RealTrust & ApArt Hotel Timișoara' },
+    en: { title: 'Contact RealTrust and ApArt Hotel Timișoara', description: 'Contact RealTrust and ApArt Hotel Timișoara by phone, WhatsApp or email, available 24/7. Remote enquiries and viewings directly at the property.', h1: 'Contact RealTrust and ApArt Hotel Timișoara' },
+  },
+  '/oaspeti': {
+    ro: { title: 'Apartamente pentru oaspeți Timișoara | ApArt Hotel', description: 'Apartamente pentru oaspeți în Timișoara: verifică datele, capacitatea, parcarea și dotările, compară zonele și confirmă rezervarea direct cu ApArt Hotel.', h1: 'Apartamente pentru oaspeți în Timișoara' },
+    en: { title: 'Guest apartments Timișoara | ApArt Hotel', description: 'Guest apartments in Timișoara: check dates, capacity, parking and amenities, compare neighbourhoods and confirm your direct reservation with ApArt Hotel.', h1: 'Guest apartments Timișoara | ApArt Hotel' },
+  },
+  '/imobiliare-timisoara/iosefin': {
+    ro: { title: 'Apartamente Iosefin Timișoara | Ghid local RealTrust', description: 'Apartamente în Iosefin, Timișoara: clădiri istorice, acces spre Gara de Nord și Bega, chirii și investiții, cu verificarea costurilor și a adresei reale.', h1: 'Apartamente de vânzare în Iosefin, Timișoara' },
+    en: { title: 'Iosefin apartments Timișoara | RealTrust local guide', description: 'Iosefin apartments in Timișoara: historic buildings, routes to the North Station and Bega, rentals and investments, with costs and exact addresses checked.', h1: 'Iosefin apartments Timișoara | RealTrust local guide' },
+  },
+  '/imobiliare-timisoara/dumbravita': {
+    ro: { title: 'Apartamente și case Dumbrăvița Timișoara | RealTrust', description: 'Apartamente și case în Dumbrăvița, lângă Timișoara: verifică utilitățile, transportul și costurile, compară chiria și investiția cu ghidul RealTrust.', h1: 'Apartamente de vânzare în Dumbrăvița, Timișoara' },
+    en: { title: 'Dumbrăvița apartments and houses | RealTrust', description: 'Apartments and houses in Dumbrăvița near Timișoara: check utilities, transport and total costs, then compare rental and investment options with RealTrust.', h1: 'Dumbrăvița apartments and houses | RealTrust' },
+  },
 };
 
 export function getPublicRouteSeo(pathname: string, language: 'ro' | 'en') {

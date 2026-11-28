@@ -1,8 +1,10 @@
+import { lazy, Suspense } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import TeamSection from "@/components/TeamSection";
 import WhyUs from "@/components/WhyUs";
 
@@ -861,6 +863,7 @@ const AboutUs = () => {
         </section>
       </main>
 
+      <Suspense fallback={null}><PageSeoGuide path="/despre-noi" /></Suspense>
       <Footer />
       <GlobalConversionWidgets />
       <BackToTop />

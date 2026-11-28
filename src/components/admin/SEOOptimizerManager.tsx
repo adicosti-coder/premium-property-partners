@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { lowScoreTargets, filterTrackedUrls, LOW_SCORE_THRESHOLD, type TrackedGridFilter } from "@/lib/seoBulkReaudit";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { lowScoreTargets, filterTrackedUrls, latestTrackedAudits, runAuditBatch, LOW_SCORE_THRESHOLD, type BatchAuditResult, type TrackedGridFilter } from "@/lib/seoBulkReaudit";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -52,7 +52,6 @@ const QUICK_URLS = [
   "https://realtrust.ro/evaluare-gratuita",
   // Oaspeți
   "https://realtrust.ro/cazare",
-  "https://realtrust.ro/oaspeti",
   "https://realtrust.ro/ansambluri-rezidentiale",
   // Investiții & Imobiliare
   "https://realtrust.ro/investitii",
@@ -105,7 +104,11 @@ const SEOOptimizerManager = () => {
   const [minScore, setMinScore] = useState<number>(0);
   const [bulkRunning, setBulkRunning] = useState(false);
   const [dualRunning, setDualRunning] = useState(false);
-  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number; label: string; currentUrl: string | null; results: { url: string; score: number | null }[] }>({ done: 0, total: 0, label: "", currentUrl: null, results: [] });
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number; label: string; currentUrl: string | null; results: BatchAuditResult[]; stopped: boolean }>({ done: 0, total: 0, label: "", currentUrl: null, results: [], stopped: false });
+  const stopBatch = useRef(false);
+  const auditLock = useRef(false);
+  const [stopRequested, setStopRequested] = useState(false);
+  useEffect(() => () => { stopBatch.current = true; }, []);
   const [gridFilter, setGridFilter] = useState<TrackedGridFilter>("all");
   const [revertConfirm, setRevertConfirm] = useState<string | null>(null);
   const [editedMeta, setEditedMeta] = useState<Record<string, string>>({});
@@ -162,52 +165,21 @@ const SEOOptimizerManager = () => {
     });
   }, [history, filter, filterLang, minScore]);
 
-  // Ultimul scor RO per pagină urmărită (istoricul vine ordonat descrescător).
-  const trackedScores = useMemo(() => {
-    const m = new Map<string, number>();
-    history.forEach((audit) => {
-      if (audit.language && audit.language !== "ro") return;
-      // Auditurile cu AI indisponibil păstrează scorul determinist — contează.
-      if (typeof audit.overall_score !== "number") return;
-      let path: string;
-      try { path = new URL(audit.url).pathname.replace(/\/+$/, "") || "/"; } catch { return; }
-      if (!m.has(path) && typeof audit.overall_score === "number") m.set(path, audit.overall_score);
-    });
-    return m;
-  }, [history]);
-
+  const latestAudits = useMemo(() => latestTrackedAudits(history, QUICK_URLS, language), [history, language]);
+  const trackedScores = useMemo(() => new Map(Array.from(latestAudits, ([path, audit]) => [path, audit.overall_score as number])), [latestAudits]);
   const seoStats = useMemo(() => {
-    // Adrese vechi care doar redirecționează — nu sunt pagini reale, nu intră în scor.
-    const normalize = (u: string) => {
-      try {
-        const p = new URL(u);
-        return `${p.hostname.replace(/^www\./, "")}${p.pathname.replace(/\/+$/, "") || "/"}`;
-      } catch { return u; }
-    };
-    const latest = new Map<string, AuditRow>();
-    history.forEach((audit) => {
-      const path = normalize(audit.url).replace(/^[^/]+/, "");
-      // Adrese vechi redirecționate: auditul lor măsoară pagina principală.
-      if (isLegacyAuditPath(path)) return;
-      // Fallback AI = scor determinist valid; ignorăm doar auditurile fără scor.
-      if (typeof audit.overall_score !== "number") return;
-      const key = `${normalize(audit.url)}::${audit.language}`;
-      if (!latest.has(key)) latest.set(key, audit);
-    });
-    const audits = Array.from(latest.values());
-    const avgScore = audits.length
-      ? Math.round(audits.reduce((sum, a) => sum + (a.overall_score ?? 0), 0) / audits.length)
-      : 0;
-    const criticalIssues = audits.reduce(
-      (sum, a) => sum + (a.issues || []).filter((issue: any) => issue.severity === "critical").length,
-      0
-    );
-    const urgentAudits = audits
-      .filter((a) => (a.overall_score ?? 0) < 70 || (a.issues || []).some((issue: any) => issue.severity === "critical"))
-      .sort((a, b) => (a.overall_score ?? 0) - (b.overall_score ?? 0))
-      .slice(0, 5);
+    const audits = Array.from(latestAudits.values());
+    const avgScore = audits.length ? Math.round(audits.reduce((sum, a) => sum + (a.overall_score ?? 0), 0) / audits.length) : 0;
+    const criticalIssues = audits.reduce((sum, a) => sum + (a.issues || []).filter((issue: any) => issue.severity === "critical").length, 0);
+    const urgentAudits = audits.filter((a) => (a.overall_score ?? 0) < LOW_SCORE_THRESHOLD || (a.issues || []).some((issue: any) => issue.severity === "critical"))
+      .sort((a, b) => (a.overall_score ?? 0) - (b.overall_score ?? 0)).slice(0, 5);
     return { latestCount: audits.length, avgScore, criticalIssues, urgentAudits };
-  }, [history]);
+  }, [latestAudits]);
+
+  const rememberAudit = (audit: AuditRow) => {
+    qc.setQueryData<AuditRow[]>(["seo-audits-history"], (previous = []) =>
+      [audit, ...previous.filter((row) => row.id !== audit.id)].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)));
+  };
 
   const auditMutation = useMutation({
     mutationFn: async ({ targetUrl, force }: { targetUrl: string; force: boolean }) => {
@@ -244,6 +216,7 @@ const SEOOptimizerManager = () => {
     },
     onSuccess: (data) => {
       toast.success(data.recovered ? "Audit salvat — scor citit din baza de date după răspunsul întârziat" : data.cached ? "Audit din cache" : "Audit nou generat");
+      if (data.audit) rememberAudit(data.audit);
       setSelectedAudit(data.audit);
       qc.invalidateQueries({ queryKey: ["seo-audits-history"] });
     },
@@ -396,43 +369,53 @@ const SEOOptimizerManager = () => {
   });
 
   const runBatchAudit = async (targets: string[], label: string) => {
+    if (auditLock.current || auditMutation.isPending || dualRunning) return;
     if (!targets.length) { toast.info("Nicio pagină de re-auditat"); return; }
+    auditLock.current = true;
+    stopBatch.current = false;
+    setStopRequested(false);
     setBulkRunning(true);
-    const results: { url: string; score: number | null }[] = [];
-    setBulkProgress({ done: 0, total: targets.length, label, currentUrl: targets[0], results });
-    let success = 0;
-    for (let i = 0; i < targets.length; i++) {
-      setBulkProgress((p) => ({ ...p, done: i, currentUrl: targets[i] }));
-      let score: number | null = null;
-      try {
-        const { data } = await auditUrlWithRecovery(supabase, targets[i], language, true);
-        score = typeof data?.audit?.overall_score === "number" ? data.audit.overall_score : null;
-        success++;
-      } catch (e) {
-        console.error("Bulk audit fail for", targets[i], e);
-      }
-      results.push({ url: targets[i], score });
-      setBulkProgress((p) => ({ ...p, done: i + 1, results: [...results] }));
-      if (i < targets.length - 1) await new Promise((r) => setTimeout(r, REAUDIT_GAP_MS));
+    setBulkProgress({ done: 0, total: targets.length, label, currentUrl: targets[0], results: [], stopped: false });
+    try {
+      const results = await runAuditBatch(targets, new Map(trackedScores), async (target) => {
+        const response = await auditUrlWithRecovery(supabase, target, language, true);
+        if (response.audit && typeof response.score === "number") rememberAudit(response.audit as unknown as AuditRow);
+        return response.audit ? response.score : null;
+      }, {
+        shouldStop: () => stopBatch.current,
+        onStart: (currentUrl, done) => setBulkProgress((p) => ({ ...p, done, currentUrl })),
+        onResult: (result) => setBulkProgress((p) => ({ ...p, done: p.done + 1, results: [...p.results, result] })),
+        wait: () => new Promise((r) => setTimeout(r, REAUDIT_GAP_MS)),
+      });
+      const success = results.filter((r) => r.score !== null).length;
+      const failed = results.length - success;
+      const stopped = results.length < targets.length;
+      setBulkProgress((p) => ({ ...p, currentUrl: null, stopped }));
+      const message = `${stopped ? "Lot oprit" : label}: ${success} reușite, ${failed} eșuate, ${targets.length - results.length} neîncepute`;
+      if (failed || stopped) toast.warning(message); else toast.success(message);
+    } finally {
+      qc.invalidateQueries({ queryKey: ["seo-audits-history"] });
+      auditLock.current = false;
+      setBulkRunning(false);
     }
-    setBulkProgress((p) => ({ ...p, currentUrl: null }));
-    qc.invalidateQueries({ queryKey: ["seo-audits-history"] });
-    setBulkRunning(false);
-    toast.success(`${label}: ${success}/${targets.length} URL-uri analizate`);
   };
 
   const runBulkAudit = () => runBatchAudit(QUICK_URLS, "Analiză completă");
   const weakUrls = lowScoreTargets(QUICK_URLS, trackedScores);
   const runLowScoreAudit = () => runBatchAudit(weakUrls, `Re-audit scor < ${LOW_SCORE_THRESHOLD}`);
   const visibleTrackedUrls = filterTrackedUrls(QUICK_URLS, trackedScores, gridFilter);
+  const failedUrls = bulkProgress.results.filter((r) => r.error).map((r) => r.url);
+  const anyAuditRunning = bulkRunning || dualRunning || auditMutation.isPending;
 
   const runDualLanguageAudit = async () => {
+    if (auditLock.current || auditMutation.isPending) return;
+    auditLock.current = true;
     setDualRunning(true);
     let lastAudit: AuditRow | null = null;
     try {
       for (const lang of ["ro", "en"] as const) {
         const { data } = await auditUrlWithRecovery(supabase, url, lang, true);
-        if (data?.audit) lastAudit = data.audit as AuditRow;
+        if (data?.audit) { lastAudit = data.audit as AuditRow; rememberAudit(lastAudit); }
         if (lang === "ro") await new Promise((r) => setTimeout(r, REAUDIT_GAP_MS));
       }
       if (lastAudit) setSelectedAudit(lastAudit);
@@ -441,6 +424,7 @@ const SEOOptimizerManager = () => {
     } catch (e: any) {
       toast.error(e.message || "Eroare audit RO + EN");
     } finally {
+      auditLock.current = false;
       setDualRunning(false);
     }
   };
@@ -704,9 +688,8 @@ const SEOOptimizerManager = () => {
 
   const scoreColor = (s: number | null) => {
     if (s === null) return "text-muted-foreground";
-    if (s >= 80) return "text-green-600";
-    if (s >= 60) return "text-amber-600";
-    return "text-red-600";
+    if (s >= 70) return "text-primary";
+    return "text-destructive";
   };
 
   const severityColor = (sev: string) => {
@@ -747,6 +730,8 @@ const SEOOptimizerManager = () => {
             />
             <select
               value={language}
+              disabled={anyAuditRunning}
+              aria-label="Limba auditului"
               onChange={(e) => setLanguage(e.target.value as "ro" | "en")}
               className="h-10 px-3 rounded-md border border-input bg-background text-sm"
             >
@@ -755,7 +740,7 @@ const SEOOptimizerManager = () => {
             </select>
             <Button
               onClick={() => auditMutation.mutate({ targetUrl: url, force: false })}
-              disabled={auditMutation.isPending || !url}
+              disabled={anyAuditRunning || !url}
             >
               {auditMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Search className="w-4 h-4 mr-2" />}
               Analizează
@@ -763,7 +748,7 @@ const SEOOptimizerManager = () => {
             <Button
               variant="outline"
               onClick={() => auditMutation.mutate({ targetUrl: url, force: true })}
-              disabled={auditMutation.isPending || !url}
+              disabled={anyAuditRunning || !url}
               title="Forțează re-analiză"
             >
               <RefreshCw className="w-4 h-4" />
@@ -771,7 +756,7 @@ const SEOOptimizerManager = () => {
             <Button
               variant="secondary"
               onClick={runDualLanguageAudit}
-              disabled={dualRunning || auditMutation.isPending || !url}
+              disabled={anyAuditRunning || !url}
               title="Analizează aceeași pagină în română și engleză"
             >
               {dualRunning ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
@@ -781,12 +766,12 @@ const SEOOptimizerManager = () => {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border bg-muted/20 p-3">
-              <div className="text-xs text-muted-foreground">Scor mediu ultimele audituri</div>
+              <div className="text-xs text-muted-foreground">Scor mediu pagini urmărite ({language.toUpperCase()})</div>
               <div className={`text-2xl font-bold ${scoreColor(seoStats.avgScore)}`}>{seoStats.avgScore}<span className="text-sm text-muted-foreground">/100</span></div>
             </div>
             <div className="rounded-lg border bg-muted/20 p-3">
               <div className="text-xs text-muted-foreground">Pagini urmărite</div>
-              <div className="text-2xl font-bold">{seoStats.latestCount}</div>
+              <div className="text-2xl font-bold">{seoStats.latestCount}/{QUICK_URLS.length}</div>
             </div>
             <div className="rounded-lg border bg-muted/20 p-3">
               <div className="text-xs text-muted-foreground">Probleme critice</div>
@@ -820,8 +805,8 @@ const SEOOptimizerManager = () => {
                   size="sm"
                   variant="outline"
                   onClick={runLowScoreAudit}
-                  disabled={bulkRunning || weakUrls.length === 0}
-                  className="min-h-12 w-full sm:min-h-9 sm:w-auto"
+                  disabled={anyAuditRunning || weakUrls.length === 0}
+                  className="min-h-12 h-auto w-full whitespace-normal text-left sm:w-auto"
                 >
                   <RefreshCw className="w-3 h-3 mr-2" />
                   Re-auditează paginile cu scor mic (&lt;{LOW_SCORE_THRESHOLD}) ({weakUrls.length})
@@ -830,8 +815,8 @@ const SEOOptimizerManager = () => {
                   size="sm"
                   variant="secondary"
                   onClick={runBulkAudit}
-                  disabled={bulkRunning}
-                  className="min-h-12 w-full sm:min-h-9 sm:w-auto"
+                  disabled={anyAuditRunning}
+                  className="min-h-12 h-auto w-full whitespace-normal text-left sm:w-auto"
                 >
                   {bulkRunning ? (
                     <>
@@ -905,10 +890,15 @@ const SEOOptimizerManager = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{bulkProgress.label}</span>
                 <span className="tabular-nums text-muted-foreground">
-                  {bulkRunning ? `Pasul ${Math.min(bulkProgress.done + 1, bulkProgress.total)} din ${bulkProgress.total}` : `Finalizat: ${bulkProgress.done}/${bulkProgress.total}`}
+                  {bulkRunning ? `Pasul ${Math.min(bulkProgress.done + 1, bulkProgress.total)} din ${bulkProgress.total}` : `${bulkProgress.stopped ? "Oprit" : "Finalizat"}: ${bulkProgress.done}/${bulkProgress.total}`}
                 </span>
               </div>
-              <Progress value={(bulkProgress.done / Math.max(bulkProgress.total, 1)) * 100} />
+              <Progress aria-label="Progres re-audit" value={(bulkProgress.done / Math.max(bulkProgress.total, 1)) * 100} />
+              <div className="flex flex-wrap items-center gap-2">
+                <span>{bulkProgress.results.filter((r) => r.score !== null).length} reușite · {failedUrls.length} eșuate</span>
+                {bulkRunning && <Button variant="outline" size="sm" disabled={stopRequested} onClick={() => { stopBatch.current = true; setStopRequested(true); }} className="min-h-12 whitespace-normal">{stopRequested ? "Oprire solicitată" : "Oprește după pagina curentă"}</Button>}
+                {!anyAuditRunning && failedUrls.length > 0 && <Button variant="outline" size="sm" onClick={() => runBatchAudit(failedUrls, "Reîncercare audituri eșuate")} className="min-h-12 whitespace-normal"><RefreshCw className="mr-2 h-4 w-4" />Reîncearcă eșuate ({failedUrls.length})</Button>}
+              </div>
               {bulkProgress.currentUrl && (
                 <p className="break-all text-muted-foreground">Se auditează: <span className="text-foreground">{bulkProgress.currentUrl.replace("https://realtrust.ro", "") || "/"}</span></p>
               )}
@@ -916,11 +906,11 @@ const SEOOptimizerManager = () => {
                 <ul className="space-y-1">
                   {bulkProgress.results.map((r) => {
                     const p = r.url.replace("https://realtrust.ro", "") || "/";
-                    const before = trackedScores.get(p);
+                    const before = r.before;
                     return (
                       <li key={r.url} className="flex justify-between gap-2">
-                        <span className="break-all">{p}</span>
-                        <span className="shrink-0 tabular-nums font-semibold">{r.score === null ? "eroare" : `scor nou ${r.score}`}</span>
+                        <span className="min-w-0 break-all">{p}{r.error && <span className="block text-destructive">{r.error}</span>}</span>
+                        <span className="shrink-0 tabular-nums font-semibold">{r.score === null ? "eroare" : `${before === null ? "—" : before} → ${r.score}`}</span>
                       </li>
                     );
                   })}

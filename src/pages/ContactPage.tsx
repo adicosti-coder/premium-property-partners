@@ -3,6 +3,7 @@ import { contactHoursLabel, CONTACT_OPENING_HOURS_SPEC } from "@/lib/businessFac
 import { useLanguage } from "@/i18n/LanguageContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import SEOHead from "@/components/SEOHead";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import EntityDefinitionBlock from "@/components/EntityDefinitionBlock";
@@ -387,6 +388,7 @@ const ContactPage = () => {
       <Suspense fallback={null}>
         <GlobalConversionWidgets />
       </Suspense>
+      <Suspense fallback={null}><PageSeoGuide path="/contact" /></Suspense>
       <Footer />
       <BackToTop />
     </div>

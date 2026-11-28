@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import SEOFooterText from "@/components/SEOFooterText";
 import SEOHead from "@/components/SEOHead";
 import { FINANCIAL_SERVICE_SCHEMA } from "@/lib/orgIdentity";
@@ -36,7 +37,6 @@ import {
   FileText
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { lazy, Suspense } from "react";
 import InvestorGuideButton from "@/components/InvestorGuideButton";
 import InvestorQuickCalcButton from "@/components/InvestorQuickCalcButton";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -757,6 +757,7 @@ const Investitii = () => {
       <GlobalConversionWidgets />
       <BackToTop />
       <SEOFooterText pageType="catalog" city="Timișoara" />
+      <Suspense fallback={null}><PageSeoGuide path="/investitii" /></Suspense>
       <Footer />
     </div>
   );

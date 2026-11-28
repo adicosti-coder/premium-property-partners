@@ -79,7 +79,7 @@ const OwnerRoiEstimator = () => {
 
   const t = isRo
     ? {
-        badge: "Calculator ROI",
+        badge: "Calculator de randament imobiliar",
         title: "Estimator de venit: chirie clasică vs. regim hotelier",
         subtitle:
           "Alege tipul proprietății, zona din Timișoara și chiria clasică actuală. Îți arătăm instant diferența netă anuală.",

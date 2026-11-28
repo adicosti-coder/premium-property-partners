@@ -12,3 +12,4 @@
 - Public performance claims (site copy, PDFs, assistant prompts, listing generator) are scanned by `approvedPerformanceFigures.test.ts`; add new sources to its list — stops outdated rating, occupancy and yield figures from returning.
 - Priority-page guides share trusted copy with prerender through `prioritySeoContent.ts`; mount the homepage guide below-fold — keeps crawler content available to visitors without delaying the hero.
 - Low-score page guides live in `lowScorePageSeo.ts` (metadata in `publicRouteSeo.ts`), shown by lazy `PageSeoGuide` and appended to prerender by path; admin batch re-audit selection comes from `seoBulkReaudit.ts` (tested) — keeps page, crawler copy and the <70 re-audit list consistent.
+- Remaining-page and guest guides feed `lowScorePageSeo.ts` with language-keyed copy; tracked scores use `latestTrackedAudits`, and batches preserve initial scores and stop between requests — keeps languages, means and progress consistent.

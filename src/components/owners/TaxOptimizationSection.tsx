@@ -137,7 +137,7 @@ const TaxOptimizationSection = () => {
           description:
             "Echipa RealTrust colaborează cu experți contabili specializați în regim hotelier. Îți facem o analiză personalizată gratuită pe baza portofoliului tău.",
           primary: "Solicită Consultanță Fiscală",
-          secondary: "Calculator ROI",
+          secondary: "Calculator de randament imobiliar",
         },
       }
     : {

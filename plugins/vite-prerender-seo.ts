@@ -2058,7 +2058,7 @@ export default function vitePrerenderSeo(): Plugin {
         // Low-score page guides: the same copy PageSeoGuide shows on the page.
         for (const [routePath, guide] of Object.entries(LOW_SCORE_PAGE_SEO)) {
           const route = allRoutes.find((item) => item.path === routePath);
-          if (route) route.seoBody = `${route.seoBody ?? ''}${guide.body}`;
+          if (route) route.seoBody = guide.body;
         }
 
         // One title per page, at most 60 characters, no duplicates.

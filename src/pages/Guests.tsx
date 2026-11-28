@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MapPin, Star, Users, BedDouble, Heart, Wifi, Car, Key, Calendar, ArrowRight, Search, Filter, Sparkles, Euro, X, ArrowUpDown, TrendingUp, TrendingDown, Share2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import PropertyImageCarousel from "@/components/PropertyImageCarousel";
 import { PrefetchLink } from "@/components/PrefetchLink";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -1060,6 +1061,7 @@ const hasActiveFilters = searchQuery || checkInParam || checkOutParam || request
         </div>
       </section>
 
+      <Suspense fallback={null}><PageSeoGuide path="/oaspeti" /></Suspense>
       <Footer />
       <GlobalConversionWidgets />
       <BackToTop />

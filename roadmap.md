@@ -3,3 +3,11 @@
 - [x] Panou SEO: re-audit pagini cu scor < 70, filtru „Scor mic”, progres cu URL și scor nou
 - [x] Denumirea „Calculator de randament imobiliar” fără „(ROI)” în textele vizibile românești
 - [ ] Re-audit după publicare pentru scorurile noi (necesită publicarea site-ului)
+
+## Continuare optimizare SEO — paginile rămase
+- [x] Alinierea „Calculator ROI” în cele două secțiuni pentru proprietari (confirmată)
+- [x] Verificarea auditurilor recente și a funcțiilor panoului SEO
+- [x] Conținut local și metadate pentru toate paginile urmărite rămase sub 70
+- [x] Re-audit robust: anulare, rezultate și erori vizibile, scoruri actualizate imediat
+- [x] 80 teste țintite și build fără erori
+- [ ] Finalizarea suitei complete și verificării browser mobil/desktop (execuția întreruptă; continuare când sunt credite disponibile)

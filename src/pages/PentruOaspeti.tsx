@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import { GUEST_REPUTATION, guestRatingLabel, guestReviewCountLabel } from "@/lib/businessFacts";
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
@@ -847,6 +848,7 @@ const PentruOaspeti = () => {
         </Button>
       </div>
 
+      <Suspense fallback={null}><PageSeoGuide path="/cazare" /></Suspense>
       <Footer />
       <Suspense fallback={null}>
         <GlobalConversionWidgets />

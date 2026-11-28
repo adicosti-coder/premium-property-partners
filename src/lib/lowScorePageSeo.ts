@@ -1,5 +1,7 @@
 import { HOTEL_MANAGEMENT_SINCE, REAL_ESTATE_SINCE } from "./businessFacts";
 import { ANALYSIS_ZONE_GUIDE } from "./prioritySeoContent";
+import { REMAINING_PAGE_SECTIONS, REMAINING_PAGE_GUIDES_EN } from "./remainingPageSeoContent";
+import { GUEST_STAY_GUIDE_RO, GUEST_STAY_GUIDE_EN } from "./guestStaySeoContent";
 
 /**
  * Ghiduri complete pentru paginile cu scor SEO mic. Același text apare în
@@ -41,7 +43,7 @@ const glossary = sec("Termeni folosiți în analizele RealTrust",
   "Ocuparea este procentul de nopți rezervate dintr-o perioadă; o ocupare anuală medie nu înseamnă că fiecare lună are aceeași ocupare, pentru că sezonul, evenimentele și calendarul universitar schimbă cererea. Tariful mediu pe noapte este media încasată pe nopțile ocupate, nu prețul afișat în cea mai bună zi. Prețul pe metru pătrat se calculează la suprafața utilă, nu la suprafața construită, ca două anunțuri să fie comparabile.",
   "Comparabilele sunt proprietăți asemănătoare ca zonă, suprafață, stare și etaj, folosite pentru a stabili prețul sau chiria. Lichiditatea arată cât de ușor se poate vinde o proprietate fără reduceri mari. Un scenariu prudent folosește ocupare și tarif mai mici decât media, ca să vezi dacă investiția rămâne sustenabilă și în lunile slabe.");
 
-export interface LowScorePageSeo { body: string }
+export interface LowScorePageSeo { body: string; bodyEn?: string }
 
 export const LOW_SCORE_PAGE_SEO: Record<string, LowScorePageSeo> = {
   "/imobiliare-timisoara/complex-studentesc": {
@@ -324,5 +326,31 @@ export const LOW_SCORE_PAGE_SEO: Record<string, LowScorePageSeo> = {
     ].join(""),
   },
 };
+
+for (const [path, sections] of Object.entries(REMAINING_PAGE_SECTIONS)) {
+  LOW_SCORE_PAGE_SEO[path] = { bodyEn: REMAINING_PAGE_GUIDES_EN[path] +
+    sec("Local areas, access and development comparisons", "Compare Cetate, Iosefin, Fabric, Elisabetin, Complex Studențesc, Circumvalațiunii, Aradului, Girocului and the metropolitan localities of Dumbrăvița, Giroc, Chișoda, Ghiroda and Moșnița Nouă by actual address, building, floor, usable area, condition and parking. Check the walking route to transport, UVT, UPT and UMF, and routes to Iulius Town, Openville, Vox Technology Park, Shopping City, the Airport and North Station. A five-minute walk must be verified, not assumed. Development names do not guarantee current inventory or equal operating costs.") +
+    sec("Process and comparable properties", "We start with your goal, budget and timescale, collect property facts and compare similar offers. A visit checks noise, installations and building condition; findings can change the estimate. Costs, responsibilities and reporting are clarified in writing. The neighbourhood guides distinguish central, historic, campus, northern and metropolitan locations; the same property and travel criteria apply to every comparison.") +
+    sec("Transparent cost definitions and estimates", "Gross income is revenue before costs. For management, net income is gross less booking-channel fees and utilities; management is 15–20% of that net and cleaning is separate. Estimated annual net yield is 6.5–9.4%, annual occupancy 65–75%, with 70% as the calculator default. The standard agreement is 12 months, with a 90-day trial period and 30-day notice. These are estimates, not guaranteed receipts. Compare achievable rates, seasonal demand, repair reserves and complete purchase/preparation costs rather than assuming a strong month repeats all year.") +
+    sec("Contact and next steps", `RealTrust and ApArt Hotel are operated by SC Imo Business Centrum SRL. Real estate activity started in ${REAL_ESTATE_SINCE}, short-term rental management in ${HOTEL_MANAGEMENT_SINCE}. Contact is available 24/7 at +40 799 069 256 or info@realtrust.ro. There is no office open to customers: viewings take place at the property and discussions can be remote. Consult <a href="${B}/evaluare-gratuita">free valuation</a>, <a href="${B}/calculator-randament">ROI calculator</a> or <a href="${B}/cazare">ApArt Hotel accommodation</a>.`), body: [
+    sections.map(([title, paragraphs]) => sec(title, ...paragraphs)).join(""),
+    localTimisoara("Criteriile locale se verifică pe adresa proprietății, în funcție de scopul tău."),
+    zoneGuide("Compară accesul și tipul de proprietate înainte de a alege o zonă."),
+    processBlock("solicitarea ta imobiliară în Timișoara"),
+    glossary,
+    sec("Condiții transparente și estimări, nu garanții", commercialFacts),
+    contactBlock(`Pentru următorul pas consultă ${a("/evaluare-gratuita", "evaluarea gratuită")}, ${a("/calculator-randament", "Calculatorul de randament imobiliar")} sau ${a("/cazare", "cazarea ApArt Hotel")}.`),
+  ].join("") };
+}
+
+for (const path of ["/cazare", "/oaspeti"]) {
+  const intro = path === "/cazare"
+    ? sec("Cazare ApArt Hotel: alegerea apartamentului pentru sejur", "Pagina de cazare este punctul de plecare pentru un sejur în Timișoara, fie că vii pentru lucru, studii, o vizită medicală sau câteva zile în oraș. Alege proprietatea după datele reale ale călătoriei și după facilitățile confirmate în descriere, nu doar după numele ansamblului. Înainte de rezervare, verifică adresa, capacitatea și condițiile, apoi păstrează confirmarea pentru sosire. Dacă ai o cerință esențială, discut-o înainte de plată. Oferta se schimbă odată cu disponibilitatea, iar fotografiile și informațiile apartamentului ales au prioritate față de orice prezentare generală. Ghidul de mai jos te ajută să compari zonele, costul complet și organizarea sejurului. Pentru proprietarii care caută administrare, informațiile comerciale sunt în pagina dedicată proprietarilor, separat de rezervările pentru oaspeți.")
+    : sec("Lista de apartamente: compară proprietățile disponibile", "Lista pentru oaspeți permite compararea apartamentelor din Timișoara după informațiile afișate pentru fiecare proprietate. Pornește de la datele sejurului, bugetul total și numărul de persoane, apoi verifică zona, accesul și dotările importante. Un apartament disponibil într-o perioadă poate fi rezervat în alta, așa că verificarea calendarului rămâne necesară înainte de plată. Fotografiile reprezintă unitatea descrisă, nu un standard identic pentru toate locuințele. Dacă ai nevoie de parcare, accesibilitate sau o anumită distribuție a paturilor, confirmă aceste detalii pentru unitatea aleasă. Consultă și pagina principală de cazare pentru organizarea sosirii și condițiile sejurului. Ghidul de mai jos explică ce merită comparat și ce informații trebuie păstrate private, astfel încât alegerea unui apartament să fie făcută pe date concrete, fără a confunda o simplă căutare cu o rezervare confirmată.");
+  const introEn = path === "/cazare"
+    ? sec("ApArt Hotel accommodation: choosing your stay", "Start with your actual dates and confirmed amenities, whether travelling for work, study, a medical visit or a city break. Check the address, capacity and conditions before booking and keep the confirmation. Discuss essential requirements before paying. Availability changes, and the selected apartment's photos and information take precedence over a general presentation. The guide below compares areas, complete costs and arrival arrangements. Property management information for owners is separate from guest bookings.")
+    : sec("Apartment listings: compare the available properties", "Compare Timișoara apartments using the information for each unit. Start with stay dates, total budget and guest count, then check the area, access and essential amenities. Recheck availability before payment. Photos represent the listed apartment, not identical amenities in every unit. Confirm parking, accessibility and bed arrangements for your chosen property. Also consult the main accommodation page for arrival and stay conditions. A search is not a confirmed reservation.");
+  LOW_SCORE_PAGE_SEO[path] = { body: intro + GUEST_STAY_GUIDE_RO, bodyEn: introEn + GUEST_STAY_GUIDE_EN };
+}
 
 export const getLowScorePageSeo = (pathname: string) => LOW_SCORE_PAGE_SEO[pathname.replace(/\/+$/, "") || "/"];

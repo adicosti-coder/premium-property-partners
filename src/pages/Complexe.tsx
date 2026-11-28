@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
 import SEOHead from "@/components/SEOHead";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import { Button } from "@/components/ui/button";
 import PageSummary from "@/components/PageSummary";
 import { Badge } from "@/components/ui/badge";
@@ -497,6 +498,7 @@ const Complexe = () => {
         </section>
       </main>
 
+      <Suspense fallback={null}><PageSeoGuide path="/ansambluri-rezidentiale" /></Suspense>
       <Footer />
     </>
   );
