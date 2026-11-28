@@ -269,6 +269,9 @@ Deno.serve(async (req) => {
   const intakeConversations = new Map<string, string>();
   const quickReplyConversations = new Map<string, { phone: string; kind: string; text: string }>();
 
+  const { data: agentSettingsEarly } = await supabase
+    .from("wa_agent_settings").select("enabled").eq("id", 1).maybeSingle();
+  const agentEnabledEarly = !!agentSettingsEarly?.enabled;
   for (const entry of entries) {
     for (const change of entry?.changes || []) {
       const value = change?.value;
@@ -858,6 +861,11 @@ Deno.serve(async (req) => {
             console.error("[wa-webhook] auto-reply dedupe check failed:", e);
           }
         }
+        // Cu agentul AI activ, răspunsurile pe cuvinte-cheie (client_*/auto_*) nu mai
+        // pleacă: au produs greșeli grave (proprietari tratați drept clienți, cifra
+        // din meniu luată drept zonă, textul clientului repetat). Rămân doar cele de
+        // siguranță/proces (acord, retragere, STOP, NU, butoane, predări).
+        if (quick && agentEnabledEarly && /^(client_|auto_)/.test(quick.kind)) quick = null;
         if (isClearRefusal(text) || /^\s*stop\b/i.test(text)) {
           quick = { kind: /^\s*stop\b/i.test(text) ? "quick_stop" : "quick_no", text: "Am înțeles. Nu vă mai contactăm. O zi frumoasă!" };
           conversationsToReply.delete(convId);
