@@ -134,7 +134,7 @@ const AutorAdrianCosti = () => {
               Adrian Costi este fondatorul și CEO-ul RealTrust ({BRAND.legalName}), companie
               imobiliară din Timișoara. Activează din {REAL_ESTATE_SINCE} în tranzacții și
               administrare de proprietăți în Timișoara și vestul României și coordonează direct
-              administrarea celor 15 apartamente din portofoliul RealTrust, operate în regim hotelier
+              administrarea celor 16 apartamente din portofoliul RealTrust, operate în regim hotelier
               sub brandul ApArt Hotel. Este identitatea editorială din spatele ghidurilor și
               analizelor publicate pe realtrust.ro.
             </p>
@@ -153,7 +153,7 @@ const AutorAdrianCosti = () => {
             <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
               Filosofia declarată de lucru este un portofoliu restrâns și atent operat, în locul
               administrării superficiale a unui număr mare de unități — motivul pentru care
-              portofoliul administrat este de 15 apartamente, fiecare cu implicare directă în
+              portofoliul administrat este de 16 apartamente, fiecare cu implicare directă în
               amenajare, pricing și relația cu oaspeții.
             </p>
           </section>

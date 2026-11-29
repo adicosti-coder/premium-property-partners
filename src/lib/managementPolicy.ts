@@ -10,7 +10,7 @@ export const MANAGEMENT_POLICY = {
   noticeDays: 30,
   yieldMin: 0.065,
   yieldMax: 0.094,
-  activeStaysFallback: 13,
+  activeStaysFallback: 16,
 } as const;
 
 export function calculateManagedIncome(input: {

@@ -8,7 +8,7 @@
  *  1. it answers the question in the FIRST sentence (extractable as a snippet);
  *  2. it contains no invented figures — only the published RealTrust
  *     assumptions (70% occupancy, 9.4% net
- *     reference yield, management packages 15% / 18% / 20%, 15 managed
+ *     reference yield, management packages 16% / 18% / 20%, 16 managed
  *     units) or facts stated elsewhere on the site;
  *  3. it points to the page that owns the topic, so the answer is linked back
  *     to its primary source instead of being duplicated.
@@ -70,7 +70,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cine poate administra un apartament în regim hotelier în Timișoara?",
     answer:
-      "Un apartament în regim hotelier poate fi administrat de proprietar sau de o firmă de property management care operează pe baza unui contract de administrare. RealTrust — marca de servicii imobiliare a Imo Business Centrum SRL — administrează 15 unități în Timișoara și le operează sub brandul de cazare ApArt Hotel; activitatea de cazare cere clasificarea unității și declararea lunară a taxei hoteliere, iar aceste obligații le gestionăm noi.",
+      "Un apartament în regim hotelier poate fi administrat de proprietar sau de o firmă de property management care operează pe baza unui contract de administrare. RealTrust — marca de servicii imobiliare a Imo Business Centrum SRL — administrează 16 unități în Timișoara și le operează sub brandul de cazare ApArt Hotel; activitatea de cazare cere clasificarea unității și declararea lunară a taxei hoteliere, iar aceste obligații le gestionăm noi.",
     source: { href: "/pentru-proprietari", label: "RealTrust property management" },
   },
   {
