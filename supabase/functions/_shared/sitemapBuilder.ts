@@ -120,6 +120,7 @@ export const GUEST_APARTMENTS: { slug: string; name: string; image?: string }[] 
   { slug: "xcity-3-apart-hotel", name: "XCity 3 ApArt Hotel by RealTrust", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/42/7718/69009-m.jpg" },
   { slug: "ring-residence-apart-hotel", name: "RING Family Residence - ApArt Hotel by RealTrust", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/1/7778/73005-m.jpg" },
   { slug: "dorobantilor-residence-apart-hotel", name: "DOROBANTILOR RESIDENCE - Executive ApArt Hotel by RealTrust", image: "https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/dorobantilor/01.jpg" },
+  { slug: "morning-sun-deluxe-apart-hotel", name: "MORNING SUN DeLuxe - ApArt Hotel by RealTrust", image: "https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/morning-sun/01.jpg" },
 ];
 
 export function buildStaticSitemap(): string {

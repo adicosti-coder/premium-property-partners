@@ -37,6 +37,7 @@ const propertyCoordinates: Record<string, [number, number]> = {
   'xcity-3-apart-hotel': [21.2097495, 45.7731836],
   'ring-residence-apart-hotel': [21.2089144, 45.7818452],
   'dorobantilor-residence-apart-hotel': [21.2607596, 45.7623254],
+  'morning-sun-deluxe-apart-hotel': [21.24029977, 45.77595459],
 };
 
 interface PropertyMapProps {
