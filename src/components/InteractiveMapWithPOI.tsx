@@ -64,6 +64,7 @@ const apartmentCoordinates: { name: string; slug: string; coords: [number, numbe
   { name: 'RING Family Residence - ApArt Hotel by RealTrust', slug: 'ring-residence-apart-hotel', coords: [21.2089144, 45.7818452] },
   { name: 'DOROBANTILOR RESIDENCE - Executive ApArt Hotel by RealTrust', slug: 'dorobantilor-residence-apart-hotel', coords: [21.2607596, 45.7623254] },
   { name: 'MORNING SUN DeLuxe - ApArt Hotel by RealTrust', slug: 'morning-sun-deluxe-apart-hotel', coords: [21.24029977, 45.77595459] },
+  { name: 'LIREI DeLuxe Central RESIDENCE - ApArt Hotel by RealTrust', slug: 'lirei-deluxe-central-residence-apart-hotel', coords: [21.23018430, 45.77422620] },
 ];
 
 interface POI {

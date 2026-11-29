@@ -67,6 +67,7 @@ const exactCoordinatesBySlug: Record<string, [number, number]> = {
   'ring-residence-apart-hotel': [21.2089144, 45.7818452],
   'dorobantilor-residence-apart-hotel': [21.2607596, 45.7623254],
   'morning-sun-deluxe-apart-hotel': [21.24029977, 45.77595459],
+  'lirei-deluxe-central-residence-apart-hotel': [21.23018430, 45.77422620],
   'apartament-1-5-camere-43-5-m2-4-5-m2-ext-vivalia-v6-full-mobilat-la-comanda': [21.2402393, 45.7634713],
   'apartament-2-camere-vivalia-parter-parcare-terasa-mare-iulius-mall': [21.240401, 45.762866],
   'ideal-investitie-utilat-complet-mobilat': [21.234161, 45.7579883],
