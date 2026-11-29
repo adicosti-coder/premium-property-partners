@@ -54,7 +54,8 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
-  if (!(await isInternalCall(req))) {
+  const internalCaller = await isInternalCall(req)
+  if (!internalCaller) {
     const auth = await requireAdmin(req, corsHeaders)
     if (!auth.ok) return auth.response!
   }
@@ -151,6 +152,30 @@ Deno.serve(async (req) => {
 
   // Create Supabase client with service role (bypasses RLS)
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+  // Recipient bound for manual (admin UI) sends: only team addresses — the
+  // company domain or the email of an admin account. Internal callers
+  // (triggers, cron, other functions) keep their server-chosen recipients.
+  if (!internalCaller && !template.to) {
+    const target = String(effectiveRecipient).trim().toLowerCase()
+    let allowed = /@realtrust\.ro$/.test(target)
+    if (!allowed) {
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .in('role', ['admin', 'super_admin'])
+      for (const r of roles ?? []) {
+        const { data: u } = await supabase.auth.admin.getUserById(r.user_id)
+        if (u?.user?.email?.toLowerCase() === target) { allowed = true; break }
+      }
+    }
+    if (!allowed) {
+      return new Response(
+        JSON.stringify({ error: 'Recipient not allowed' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+  }
 
   // 1.5 IDEMPOTENCY GUARD — if this idempotency_key has already been sent
   // successfully, return the previous result without re-sending.
