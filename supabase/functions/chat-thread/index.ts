@@ -13,10 +13,14 @@ Deno.serve(async (req) => {
     if (typeof sessionId !== "string" || !/^[0-9a-f-]{36}$/i.test(sessionId)) return json({ error: "invalid_session" }, 400);
     const sinceIso = typeof since === "string" && !isNaN(Date.parse(since)) ? new Date(since).toISOString() : new Date(0).toISOString();
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: conv } = await sb.from("chat_conversations").select("id").eq("session_id", sessionId).maybeSingle();
-    if (!conv) return json({ messages: [] });
+    // Conversations are stored as "<uuid>:<scope>" (scope = verified chat ticket or user),
+    // possibly split across ticket refreshes — match every row of this browser's UUID.
+    const sid = sessionId.toLowerCase();
+    const { data: convs } = await sb.from("chat_conversations").select("id")
+      .or(`session_id.eq.${sid},session_id.like.${sid}:*`).limit(20);
+    if (!convs?.length) return json({ messages: [] });
     const { data } = await sb.from("chat_messages").select("id, content, created_at")
-      .eq("conversation_id", conv.id).eq("role", "agent").gt("created_at", sinceIso)
+      .in("conversation_id", convs.map((c) => c.id)).eq("role", "agent").gt("created_at", sinceIso)
       .order("created_at").limit(20);
     return json({ messages: data ?? [] });
   } catch (e) {
