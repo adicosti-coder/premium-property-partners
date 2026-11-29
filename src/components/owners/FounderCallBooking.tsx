@@ -144,7 +144,7 @@ const FounderCallBooking = () => {
     });
 
     try {
-      const { data, error } = await supabase.functions.invoke("book-owner-call", {
+      const { error } = await supabase.functions.invoke("book-owner-call", {
         body: {
           name: name.trim(),
           phone: phone.trim(),
@@ -177,8 +177,6 @@ const FounderCallBooking = () => {
         t: selectedSlot,
         n: name.trim().split(" ")[0],
       });
-      const appointmentId = (data as { appointment_id?: string } | null)?.appointment_id;
-      if (appointmentId) params.set("id", appointmentId);
       navigate(`/programare-confirmata?${params.toString()}`);
     } catch {
       toast({ title: t.errTitle, description: t.errDesc, variant: "destructive" });

@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
 
     if (error) {
       if (error.code === "23505") {
-        return new Response(JSON.stringify({ success: true, duplicate: true }), {
+        return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: { ...cors, ...securityHeaders, "Content-Type": "application/json" },
         });
