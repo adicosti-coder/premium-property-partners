@@ -293,6 +293,76 @@ Return as {"reviews": [...]}`
   }
 }
 
+
+/** Reads a balanced JSON object starting at `start` (must be '{'). */
+function readJsonObject(text: string, start: number): string | null {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) return text.slice(start, i + 1); }
+  }
+  return null;
+}
+
+interface BookingPageData { reviews: ScrapedReview[]; rating: number | null; reviewCount: number | null }
+
+/** Parses the property page HTML: JSON-LD aggregate score and embedded featured reviews. */
+export function parseBookingPropertyHtml(html: string): BookingPageData {
+  let rating: number | null = null;
+  let reviewCount: number | null = null;
+  const agg = html.match(/"aggregateRating"\s*:\s*\{[^}]*\}/);
+  if (agg) {
+    const rv = agg[0].match(/"ratingValue"\s*:\s*([\d.]+)/);
+    const rc = agg[0].match(/"reviewCount"\s*:\s*(\d+)/);
+    if (rv) rating = Number(rv[1]);
+    if (rc) reviewCount = Number(rc[1]);
+  }
+  const reviews: ScrapedReview[] = [];
+  const seen = new Set<string>();
+  const re = /"FeaturedReview:(\d+)":\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    if (seen.has(m[1])) continue;
+    const raw = readJsonObject(html, m.index + m[0].length - 1);
+    if (!raw) continue;
+    try {
+      const r = JSON.parse(raw);
+      const score = Number(r.averageScore);
+      if (!r.guestName || !Number.isFinite(score)) continue;
+      seen.add(m[1]);
+      const content = [r.positiveText, r.negativeText].map((t: unknown) => String(t ?? '').trim()).filter(Boolean).join('\n\n');
+      reviews.push({
+        guest_name: String(r.guestName),
+        guest_country: r.guestCountryCode ? String(r.guestCountryCode).toUpperCase() : undefined,
+        rating: score,
+        title: r.title ? String(r.title) : undefined,
+        content: content || undefined,
+        date: r.completed ? new Date(Number(r.completed) * 1000).toISOString().slice(0, 10) : undefined,
+      });
+    } catch { /* skip malformed */ }
+  }
+  return { reviews, rating, reviewCount };
+}
+
+/** Primary path: Scrape.do reads the public property page (no Firecrawl credits). */
+async function scrapeViaScrapeDo(bookingUrl: string): Promise<BookingPageData | null> {
+  const key = Deno.env.get('SCRAPE_DO_API_KEY');
+  if (!key) return null;
+  try {
+    const resolved = (await resolveShareUrl(bookingUrl)).split('?')[0];
+    const res = await fetch(`https://api.scrape.do/?token=${key}&url=${encodeURIComponent(resolved)}&geoCode=ro`);
+    if (!res.ok) { await res.text().catch(() => ''); console.warn(`Scrape.do ${res.status}`); return null; }
+    const data = parseBookingPropertyHtml(await res.text());
+    return data.rating !== null || data.reviews.length > 0 ? data : null;
+  } catch (e) {
+    console.warn('Scrape.do failed:', (e as Error).message);
+    return null;
+  }
+}
+
 import { requireAdmin } from "../_shared/adminAuth.ts";
 
 Deno.serve(async (req) => {
@@ -304,8 +374,7 @@ Deno.serve(async (req) => {
   if (!auth.ok) return auth.response!;
 
   try {
-    const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY');
-    if (!firecrawlKey) throw new Error('FIRECRAWL_API_KEY not configured');
+    const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY') ?? '';
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -352,7 +421,21 @@ Deno.serve(async (req) => {
       console.log(`\n--- Scraping reviews for ${prop.property_slug} ---`);
       let reviews: ScrapedReview[];
       try {
-        reviews = await scrapeReviews(prop.booking_com_url, firecrawlKey);
+        const page = await scrapeViaScrapeDo(prop.booking_com_url);
+        if (page) {
+          reviews = page.reviews;
+          if (page.rating !== null) {
+            await supabase.from('property_live_data').update({
+              rating: page.rating,
+              reviews_count: page.reviewCount,
+              last_rating_update: new Date().toISOString(),
+              scrape_error: null,
+            }).eq('property_slug', prop.property_slug);
+          }
+        } else {
+          if (!firecrawlKey) throw new Error('Booking nu a putut fi citit.');
+          reviews = await scrapeReviews(prop.booking_com_url, firecrawlKey);
+        }
       } catch (e) {
         const msg = (e as Error).message;
         results[prop.property_slug] = { error: msg };

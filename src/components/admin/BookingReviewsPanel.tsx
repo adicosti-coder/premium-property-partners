@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { toast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,8 +124,30 @@ const BookingReviewsPanel = () => {
     return { count: rows.length, totalReviews, avg, needsAttention };
   }, [rows, nameBySlug]);
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin", "booking-reviews"] });
+  const [syncing, setSyncing] = useState(false);
+  const refresh = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    const slugs = rows.filter((r) => r.booking_com_url).map((r) => r.property_slug);
+    let ok = 0;
+    const failed: string[] = [];
+    for (const slug of slugs) {
+      const { data, error } = await supabase.functions.invoke("scrape-booking-reviews", {
+        body: { property_slug: slug },
+      });
+      const res = (data as { results?: Record<string, { error?: string }> } | null)?.results?.[slug];
+      if (error || res?.error) failed.push(slug);
+      else ok++;
+    }
+    await queryClient.invalidateQueries({ queryKey: ["admin", "booking-reviews"] });
+    setSyncing(false);
+    toast({
+      title: failed.length ? "Preluare parțială de pe Booking" : "Recenzii preluate de pe Booking",
+      description: failed.length
+        ? `${ok} apartamente actualizate, ${failed.length} cu erori: ${failed.join(", ")}`
+        : `${ok} apartamente actualizate (note, număr de evaluări și recenzii).`,
+      variant: failed.length && !ok ? "destructive" : undefined,
+    });
   };
 
   if (liveQuery.isError) {
@@ -135,7 +158,7 @@ const BookingReviewsPanel = () => {
           <CardDescription>Datele nu au putut fi încărcate.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={refresh} variant="outline" className="gap-2">
+          <Button onClick={() => queryClient.invalidateQueries({ queryKey: ["admin", "booking-reviews"] })} variant="outline" className="gap-2">
             <RefreshCw className="w-4 h-4" /> Încearcă din nou
           </Button>
         </CardContent>
@@ -160,12 +183,14 @@ const BookingReviewsPanel = () => {
         </div>
         <Button
           onClick={refresh}
+          disabled={syncing}
           variant="outline"
           size="sm"
           className="gap-2"
-          aria-label="Reîmprospătează lista de recenzii"
+          aria-label="Preia notele și recenziile de pe Booking"
         >
-          <RefreshCw className="w-4 h-4" /> Reîmprospătează
+          <RefreshCw className={`w-4 h-4${syncing ? " animate-spin" : ""}`} />
+          {syncing ? "Se preiau de pe Booking…" : "Reîmprospătează"}
         </Button>
       </CardHeader>
       <CardContent>
