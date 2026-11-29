@@ -58,7 +58,7 @@ const exactCoordinatesBySlug: Record<string, [number, number]> = {
   'fullview-studio-deluxe': [21.2327865, 45.7418891],
   'avenue-of-mara-apart-hotel': [21.2148126, 45.753754],
   'helios-apart-hotel': [21.2344862, 45.7432988],
-  'ateneo-trevi-2-apart-hotel': [21.236043, 45.721480],
+  'ateneo-trevi-2-apart-hotel': [21.2358756, 45.7216392],
   'sunset-da-ra-studio-deluxe': [21.2148126, 45.753754],
   'ateneo-apart-hotel-studio-deluxe': [21.2098, 45.779],
   'modern-studio-apart-hotel': [21.2602816, 45.7656277],

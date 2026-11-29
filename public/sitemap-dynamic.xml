@@ -1823,18 +1823,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/green-forest-apart-hotel"/>
   </url>
 <url>
-    <loc>https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/30eac8d0-97d3-4479-a4d5-73d0a246199d/imported-0.jpg</image:loc>
-      <image:title>City of Mara Apartament cu 2 camere - ApArt Hotel Timișoara</image:title>
-    </image:image>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
-  </url>
-<url>
     <loc>https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
@@ -1847,16 +1835,16 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel"/>
   </url>
 <url>
-    <loc>https://realtrust.ro/proprietate/fullview-studio-deluxe</loc>
-    <lastmod>2026-11-29</lastmod>
+    <loc>https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere</loc>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/cross-square/01.jpg</image:loc>
-      <image:title>Cross Square House by RealTrust - ApArt Hotel Timișoara</image:title>
+      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/30eac8d0-97d3-4479-a4d5-73d0a246199d/imported-0.jpg</image:loc>
+      <image:title>City of Mara Apartament cu 2 camere - ApArt Hotel Timișoara</image:title>
     </image:image>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
   </url>
 <url>
     <loc>https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie</loc>
@@ -1869,6 +1857,18 @@
     </image:image>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie"/>
+  </url>
+<url>
+    <loc>https://realtrust.ro/proprietate/fullview-studio-deluxe</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/cross-square/01.jpg</image:loc>
+      <image:title>Cross Square House by RealTrust - ApArt Hotel Timișoara</image:title>
+    </image:image>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
   </url>
 <url>
     <loc>https://realtrust.ro/proprietate/avenue-of-mara-apart-hotel</loc>
@@ -1908,12 +1908,12 @@
   </url>
 <url>
     <loc>https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel</loc>
-    <lastmod>2026-10-17</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images//assets/apt-05.webp</image:loc>
-      <image:title>Apicultorilor House by RealTrust - ApArt Hotel Timișoara</image:title>
+      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/attractive-house/01.jpg</image:loc>
+      <image:title>ATTRACTIVE HOUSE by RealTrust - ApArt Hotel Timișoara</image:title>
     </image:image>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel"/>

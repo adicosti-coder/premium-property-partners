@@ -55,7 +55,7 @@ const apartmentCoordinates: { name: string; slug: string; coords: [number, numbe
   { name: 'Cross Square House by RealTrust', slug: 'fullview-studio-deluxe', coords: [21.2327865, 45.7418891] },
   { name: 'Avenue of Mara ApArt Hotel', slug: 'avenue-of-mara-apart-hotel', coords: [21.2165, 45.7500] },
   { name: 'Helios ApArt Hotel', slug: 'helios-apart-hotel', coords: [21.2280, 45.7490] },
-  { name: 'Apicultorilor House by RealTrust', slug: 'ateneo-trevi-2-apart-hotel', coords: [21.236043, 45.721480] },
+  { name: 'ATTRACTIVE HOUSE by RealTrust', slug: 'ateneo-trevi-2-apart-hotel', coords: [21.2358756, 45.7216392] },
   { name: 'Sunset Da Ra Studio Deluxe', slug: 'sunset-da-ra-studio-deluxe', coords: [21.2180, 45.7495] },
   { name: 'Ateneo ApArt Hotel Studio Deluxe', slug: 'ateneo-apart-hotel-studio-deluxe', coords: [21.2055, 45.7785] },
   { name: 'Modern Studio ApArt Hotel', slug: 'modern-studio-apart-hotel', coords: [21.2100, 45.7350] },
