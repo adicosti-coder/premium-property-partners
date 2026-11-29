@@ -174,6 +174,8 @@ function parseReviewsFromMarkdown(markdown: string): ScrapedReview[] {
  * Scrape reviews using Firecrawl with both JSON (for structured data) and
  * Markdown (for fallback parsing). Uses the dedicated reviews URL.
  */
+class ScrapeBlockedError extends Error {}
+
 async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<ScrapedReview[]> {
   try {
     const resolvedUrl = await resolveShareUrl(bookingUrl);
@@ -205,6 +207,12 @@ Return as {"reviews": [...]}`
       }),
     });
 
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      throw new ScrapeBlockedError(response.status === 402
+        ? 'Creditele lunare pentru citirea paginilor Booking s-au epuizat.'
+        : `Booking nu a putut fi citit (cod ${response.status}). ${body.slice(0, 120)}`);
+    }
     const data = await response.json();
     const jsonData = data?.data?.json || data?.json;
     const markdown = data?.data?.markdown || data?.markdown || '';
@@ -279,6 +287,7 @@ Return as {"reviews": [...]}`
     console.log(`Final merged: ${mergedReviews.length} reviews`);
     return mergedReviews;
   } catch (error) {
+    if (error instanceof ScrapeBlockedError) throw error;
     console.error(`Error scraping reviews:`, error);
     return [];
   }
@@ -341,7 +350,15 @@ Deno.serve(async (req) => {
       }
 
       console.log(`\n--- Scraping reviews for ${prop.property_slug} ---`);
-      const reviews = await scrapeReviews(prop.booking_com_url, firecrawlKey);
+      let reviews: ScrapedReview[];
+      try {
+        reviews = await scrapeReviews(prop.booking_com_url, firecrawlKey);
+      } catch (e) {
+        const msg = (e as Error).message;
+        results[prop.property_slug] = { error: msg };
+        await supabase.from('property_live_data').update({ scrape_error: msg }).eq('property_slug', prop.property_slug);
+        continue;
+      }
 
       let inserted = 0;
       let skipped = 0;
@@ -396,6 +413,13 @@ Deno.serve(async (req) => {
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
 
+    const vals = Object.values(results) as Array<{ error?: string }>;
+    const failed = vals.filter((v) => v.error);
+    if (vals.length > 0 && failed.length === vals.length) {
+      return new Response(JSON.stringify({ success: false, error: failed[0].error, results }), {
+        status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
     return new Response(JSON.stringify({ success: true, results }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

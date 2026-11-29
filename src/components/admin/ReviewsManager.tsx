@@ -216,18 +216,19 @@ const ReviewsManager = () => {
   const { data: properties } = useQuery({
     queryKey: ["admin-properties-with-reviews"],
     queryFn: async () => {
-      // Only show properties that actually have reviews
+      // All active stays, plus any inactive property that still has reviews
       const { data: reviewProps, error: rpErr } = await supabase
         .from("property_reviews")
         .select("property_id");
       if (rpErr) throw rpErr;
       const uniqueIds = [...new Set((reviewProps || []).map(r => r.property_id))];
-      if (uniqueIds.length === 0) return [] as Property[];
-      
+      const filter = uniqueIds.length
+        ? `is_active.eq.true,id.in.(${uniqueIds.join(",")})`
+        : "is_active.eq.true";
       const { data, error } = await supabase
         .from("properties")
         .select("id, name")
-        .in("id", uniqueIds)
+        .or(filter)
         .order("name");
       if (error) throw error;
       return data as Property[];
