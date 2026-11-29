@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { GUEST_REPUTATION } from "@/lib/businessFacts";
 import { AlertTriangle, ExternalLink, RefreshCw, Star } from "lucide-react";
 
 /**
@@ -150,9 +151,11 @@ const BookingReviewsPanel = () => {
           <CardDescription>
             {liveQuery.isLoading
               ? "Se încarcă…"
-              : `${stats.count} apartamente · ${stats.totalReviews} recenzii · nota medie ${
-                  stats.avg !== null ? stats.avg.toFixed(1) : "—"
-                }/10 · ${stats.needsAttention} de verificat`}
+              : `${stats.count} apartamente · ${stats.totalReviews} recenzii sincronizate · scor companie Booking ${String(
+                  GUEST_REPUTATION.ratingValue,
+                ).replace(".", ",")}/10 (media simplă a apartamentelor sincronizate: ${
+                  stats.avg !== null ? stats.avg.toFixed(1).replace(".", ",") : "—"
+                }) · ${stats.needsAttention} de verificat`}
           </CardDescription>
         </div>
         <Button
