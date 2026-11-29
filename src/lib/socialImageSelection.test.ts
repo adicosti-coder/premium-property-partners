@@ -46,3 +46,40 @@ describe("Meta aspect validation (36003)", () => {
   it("rejects landscape 16:9 for feed", () => expect(metaAspectError(1920, 1080)).not.toBeNull());
   it("rejects square for story", () => expect(metaAspectError(1080, 1080, true)).not.toBeNull());
 });
+
+const STORAGE = "https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public";
+
+describe("blog-images photos stay publishable (og-image substring bug)", () => {
+  it.each([
+    `${STORAGE}/blog-images/targ-craciun-2026/casute-iluminate.jpg`,
+    `${STORAGE}/blog-images/featured/regim-hotelier-iosefin-timisoara-1793082028759.png`,
+    `${STORAGE}/blog-images/social/timisoara-investitii.jpg`,
+    "/storage/v1/object/public/blog-images/targ-craciun-2026/piata-victoriei-noaptea.jpg",
+  ])("accepts real photo %s", (url) => {
+    expect(usableSocialImage(url, "Târgul de Crăciun Timișoara 2026", "blog")).toContain("blog-images/");
+  });
+  it("keeps the bucket name out of the placeholder decision", () => {
+    expect(usableSocialImage(`${STORAGE}/blog-images-x/photo.jpg`, "Articol", "blog")).toContain("blog-images-x/photo.jpg");
+  });
+  it("selects a blog-images photo instead of failing with no publishable image", () => {
+    expect(selectSocialImage("Târgul de Crăciun", "blog", [`${STORAGE}/blog-images/targ-craciun-2026/afumaturi.jpg`])).toBe(
+      `${STORAGE}/blog-images/targ-craciun-2026/afumaturi.jpg`,
+    );
+  });
+  it("still filters off-topic photos for tax and finance articles", () => {
+    expect(usableSocialImage(`${STORAGE}/blog-images/social/smart-locks.jpg`, "Taxă hotelieră 2026", "blog")).toBeNull();
+  });
+});
+
+describe("generic placeholder assets stay rejected", () => {
+  it.each([
+    "/og-image.jpg", "/og-image.png", "/og-default.jpg", "/placeholder.svg", "/placeholder.png",
+    "/no-image.png", "/no_image.jpg", "/default-image.jpg", "/default_image.jpg", "/favicon.ico",
+    "/social-preview.jpg", "/images/hero-optimized-1920w.webp", "/logo.png", "/logo-realtrust.svg",
+    `${STORAGE}/blog-images/og-image.jpg`, `${STORAGE}/blog-images/placeholder.png`,
+  ])("rejects %s", (url) => expect(usableSocialImage(url, "Articol", "blog")).toBeNull());
+  it("rejects placeholder folders holding a real file name", () => {
+    expect(usableSocialImage("/og-image/photo.jpg", "Articol", "blog")).toBeNull();
+    expect(usableSocialImage("/assets/logo/icon.png", "Articol", "blog")).toBeNull();
+  });
+});
