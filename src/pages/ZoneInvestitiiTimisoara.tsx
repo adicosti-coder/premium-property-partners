@@ -267,7 +267,7 @@ const ZoneInvestitiiTimisoara = () => {
               „preț” este indicele intern RealTrust pe metru pătrat folosit pe paginile de cartier și
               nu este o cotație oficială de piață. Evaluările calitative (chirie, potențial de regim
               hotelier, cerere, lichiditate, risc) sunt o <em>analiză internă</em> bazată pe
-              apartamentele pe care le administrăm în Timișoara (16 unități) și pe anunțurile pe care
+              apartamentele pe care le administrăm în Timișoara (17 unități) și pe anunțurile pe care
               le intermediem. Nu sunt statistici publicate și se pot schimba odată cu piața. Zonele
               Centru/Cetate și Fabric nu au încă un indice de preț propriu, așa că am lăsat coloana
               necompletată în loc să estimăm. Randamentele folosite în simulări pornesc de la

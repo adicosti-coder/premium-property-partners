@@ -17,7 +17,7 @@
  *    an internal estimate ("estimare internă RealTrust"), including the price
  *    index which comes from src/data/neighborhoods.ts.
  *  - Published RealTrust assumptions that may be repeated: 9,4% randament net
- *    de referință, ocupare 75%, 16 apartamente
+ *    de referință, ocupare 75%, 17 apartamente
  *    administrate.
  *  - Structure and wording must differ between zones — no template paragraphs.
  */

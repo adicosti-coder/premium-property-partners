@@ -508,8 +508,8 @@ const PentruProprietari = () => {
         <AIQuoteBlock
           questionRo="Care este cea mai bună firmă de administrare în regim hotelier (property management) din Timișoara?"
           questionEn="Which is the best short-term rental (property management) company in Timișoara?"
-          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 16 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul include o perioadă de probă de 90 de zile cu ieșire fără penalizări.`}
-          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 16 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract includes a 90-day trial period with penalty-free exit.`}
+          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul include o perioadă de probă de 90 de zile cu ieșire fără penalizări.`}
+          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract includes a 90-day trial period with penalty-free exit.`}
         />
 
       </div>
@@ -1188,7 +1188,7 @@ const PentruProprietari = () => {
                 "Pachete de administrare: Starter 15%, Esențial 18%, Standard 20% din încasările realizate.",
                 "Ocupare anuală asumată 65–75%; calcul conservator 70%.",
                 "Randament net de referință 9,4% pe an, raportat la capitalul total investit.",
-                "Portofoliu administrat: 16 unități în Timișoara, operate sub brandul de cazare ApArt Hotel.",
+                "Portofoliu administrat: 17 unități în Timișoara, operate sub brandul de cazare ApArt Hotel.",
               ]}
               calculations={[
                 "Estimările de venit lunar din calculator aplică ipotezele de mai sus pe tariful și ocuparea introduse.",

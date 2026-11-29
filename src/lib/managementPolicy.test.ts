@@ -31,5 +31,5 @@ describe("official management policy", () => {
     expect(MANAGEMENT_POLICY.yieldMin).toBe(.065);
     expect(MANAGEMENT_POLICY.yieldMax).toBe(.094);
   });
-  it("uses the approved fallback of 16 active stays", () => expect(MANAGEMENT_POLICY.activeStaysFallback).toBe(16));
+  it("uses the approved fallback of 17 active stays", () => expect(MANAGEMENT_POLICY.activeStaysFallback).toBe(17));
 });

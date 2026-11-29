@@ -74,7 +74,7 @@ function parseProperties(): Prop[] {
 const FAQ: Array<[string, string]> = [
   [
     "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
-    "RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de 16 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.",
+    "RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.",
   ],
   [
     "Ce este regimul hotelier?",
@@ -117,7 +117,7 @@ function build(props: Prop[]): string {
   lines.push("## Rezumat citabil");
   lines.push("");
   lines.push(
-    "RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 16 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–20% din net (brut minus canale și utilități).",
+    "RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–20% din net (brut minus canale și utilități).",
   );
   lines.push("");
   lines.push("## Ce este RealTrust?");
