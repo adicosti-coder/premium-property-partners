@@ -114,7 +114,7 @@ export function buildSitemapIndex(): string {
 // /proprietate/<slug>, identic cu prerender-ul SEO. Ține lista sincronizată
 // când adaugi un apartament nou.
 export const GUEST_APARTMENTS: { slug: string; name: string; image?: string }[] = [
-  { slug: "fullview-studio-deluxe", name: "Cross Square House by RealTrust", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/97/7773/73271-m.jpg" },
+  { slug: "fullview-studio-deluxe", name: "Cross Square House by RealTrust", image: "https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/cross-square/01.jpg" },
   { slug: "sunset-da-ra-studio-deluxe", name: "Sunset Da Ra Studio DeLuxe", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/15/7388/63154-m.jpg" },
   { slug: "moonlight-emerald-suite", name: "Moonlight Emerald Suite by RealTrust", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/22/7799/73158-m.jpg" },
   { slug: "xcity-3-apart-hotel", name: "XCity 3 ApArt Hotel by RealTrust", image: "https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/42/7718/69009-m.jpg" },
