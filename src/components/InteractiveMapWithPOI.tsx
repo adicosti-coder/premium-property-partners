@@ -62,6 +62,7 @@ const apartmentCoordinates: { name: string; slug: string; coords: [number, numbe
   { name: 'Moonlight Emerald Suite by RealTrust', slug: 'moonlight-emerald-suite', coords: [21.2390186, 45.731261] },
   { name: 'XCity 3 ApArt Hotel by RealTrust', slug: 'xcity-3-apart-hotel', coords: [21.2097495, 45.7731836] },
   { name: 'RING Family Residence - ApArt Hotel by RealTrust', slug: 'ring-residence-apart-hotel', coords: [21.2089144, 45.7818452] },
+  { name: 'DOROBANTILOR RESIDENCE - Executive ApArt Hotel by RealTrust', slug: 'dorobantilor-residence-apart-hotel', coords: [21.2607596, 45.7623254] },
 ];
 
 interface POI {
