@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import type { Property } from "@/data/properties";
 
-interface Override { slug: string; seo_title: string | null; seo_description: string | null; image_path: string | null }
+interface Override { slug: string; name: string | null; seo_title: string | null; seo_description: string | null; image_path: string | null }
 
 const toUrl = (p: string) =>
   p.startsWith("http") || p.startsWith("/") ? p : supabase.storage.from("property-images").getPublicUrl(p).data.publicUrl;
@@ -24,7 +24,7 @@ const useCazareOverridesFull = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
-        .select("slug, seo_title, seo_description, image_path")
+        .select("slug, name, seo_title, seo_description, image_path")
         .eq("listing_type", "cazare")
         .eq("is_active", true);
       const map: Record<string, Override> = {};
@@ -49,8 +49,12 @@ const useCazareOverridesFull = () => {
       const cover = o.image_path ? toUrl(o.image_path) : null;
       return {
         ...p,
-        name: o.seo_title?.trim() || p.name,
-        description: o.seo_description?.trim() || p.description,
+        // Cardurile afișează denumirea reală a cazării, nu titlul SEO.
+        name: o.name?.trim() || p.name,
+        description:
+          o.seo_description?.trim() && !/apicultorilor/i.test(o.seo_description)
+            ? o.seo_description.trim()
+            : p.description,
         images: cover ? [cover, ...p.images.filter((i) => i !== cover)] : p.images,
       };
     });
