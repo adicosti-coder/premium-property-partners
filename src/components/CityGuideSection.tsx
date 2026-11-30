@@ -33,7 +33,8 @@ import {
   Check,
   Copy,
   Crown,
-  ChevronRight
+  ChevronRight,
+  BookOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,6 +114,14 @@ const CityGuideSection: React.FC = () => {
     };
     checkSharedPois();
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!showSharedPois) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('ghid-oras')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [showSharedPois]);
 
   // Deep-link support: ?poi_category=restaurant&poi=Noua+Timișoară (used by blog guides)
   useEffect(() => {
@@ -223,6 +232,7 @@ const CityGuideSection: React.FC = () => {
       pdfRating: 'Rating',
       pdfGeneratedOn: 'Generat la',
       pdfNoDescription: 'Fără descriere',
+      openGuide: 'Citește ghidul de 2–4 zile',
     },
     en: {
       badge: 'Local Guide',
@@ -278,6 +288,7 @@ const CityGuideSection: React.FC = () => {
       pdfRating: 'Rating',
       pdfGeneratedOn: 'Generated on',
       pdfNoDescription: 'No description',
+      openGuide: 'Read the 2–4 day guide',
     }
   };
 
@@ -418,27 +429,30 @@ const CityGuideSection: React.FC = () => {
     setSearchParams(searchParams);
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (favoritePois.length === 0) {
       toast.error(language === 'ro' ? 'Nu ai locații favorite pentru export' : 'No favorite locations to export');
       return;
     }
 
-    exportPoiFavoritesPdf({
-      title: t.pdfTitle,
-      pois: favoritePois,
-      language: language as 'ro' | 'en',
-      labels: {
-        category: t.pdfCategory,
-        address: t.pdfAddress,
-        rating: t.pdfRating,
-        generatedOn: t.pdfGeneratedOn,
-        noDescription: t.pdfNoDescription,
-      },
-      categoryLabels: t.categories as Record<string, string>,
-    });
-
-    toast.success(language === 'ro' ? 'PDF exportat cu succes!' : 'PDF exported successfully!');
+    try {
+      await exportPoiFavoritesPdf({
+        title: t.pdfTitle,
+        pois: favoritePois,
+        language: language as 'ro' | 'en',
+        labels: {
+          category: t.pdfCategory,
+          address: t.pdfAddress,
+          rating: t.pdfRating,
+          generatedOn: t.pdfGeneratedOn,
+          noDescription: t.pdfNoDescription,
+        },
+        categoryLabels: t.categories as Record<string, string>,
+      });
+      toast.success(language === 'ro' ? 'PDF exportat cu succes!' : 'PDF exported successfully!');
+    } catch {
+      toast.error(language === 'ro' ? 'PDF-ul nu a putut fi generat. Încearcă din nou.' : 'The PDF could not be generated. Please try again.');
+    }
   };
 
   const handleShareLink = async () => {
@@ -447,25 +461,23 @@ const CityGuideSection: React.FC = () => {
       return;
     }
 
-    // Use the new createShareableLink that saves to database for authenticated users
-    const { link } = await createShareableLink(favorites, userId || undefined);
-    
     try {
-      await navigator.clipboard.writeText(link);
+      const { link } = await createShareableLink(favorites, userId || undefined);
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        const textArea = document.createElement('textarea');
+        textArea.value = link;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
       setLinkCopied(true);
       toast.success(t.linkCopied);
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      // Fallback for older browsers
-      const textArea = document.createElement('textarea');
-      textArea.value = link;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      setLinkCopied(true);
-      toast.success(t.linkCopied);
-      setTimeout(() => setLinkCopied(false), 2000);
+      toast.error(language === 'ro' ? 'Linkul nu a putut fi creat. Încearcă din nou.' : 'The link could not be created. Please try again.');
     }
   };
 
@@ -638,6 +650,14 @@ const CityGuideSection: React.FC = () => {
             {t.subtitle}
           </p>
 
+          <RouterLink to="/blog/ghid-turistic-timisoara-atractii-activitati" className="inline-flex mb-8">
+            <Button variant="outline" className="min-h-12 rounded-full border-primary/30 px-5">
+              <BookOpen className="w-4 h-4 mr-2 text-primary" />
+              {t.openGuide}
+              <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </RouterLink>
+
           {/* Premium Benefits Banner for unauthenticated users */}
           <AnimatePresence>
             {!isAuthenticated && (
@@ -730,7 +750,8 @@ const CityGuideSection: React.FC = () => {
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={language === 'ro' ? 'Șterge căutarea' : 'Clear search'}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -743,7 +764,7 @@ const CityGuideSection: React.FC = () => {
                 variant={selectedCategory === null ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedCategory(null)}
-                className="rounded-full"
+                className="min-h-11 rounded-full px-4"
               >
                 <Filter className="w-4 h-4 mr-1" />
                 {getCategoryLabel('all')}
@@ -757,7 +778,7 @@ const CityGuideSection: React.FC = () => {
                     variant={isSelected ? "default" : "outline"}
                     size="sm"
                     onClick={() => setSelectedCategory(isSelected ? null : category)}
-                    className="rounded-full"
+                    className="min-h-11 rounded-full px-4"
                   >
                     <Icon className="w-4 h-4 mr-1" />
                     {getCategoryLabel(category)}
@@ -807,7 +828,7 @@ const CityGuideSection: React.FC = () => {
                 variant={showFavoritesOnly ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
-                className="rounded-full"
+                className="min-h-11 rounded-full px-4"
               >
                 <Heart className={`w-4 h-4 mr-1 ${showFavoritesOnly ? 'fill-current' : ''}`} />
                 {t.favorites}
@@ -822,7 +843,7 @@ const CityGuideSection: React.FC = () => {
               {favoritesCount > 0 && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="rounded-full">
+                    <Button variant="outline" size="sm" className="min-h-11 rounded-full px-4">
                       <Share2 className="w-4 h-4 mr-1" />
                       <span className="hidden sm:inline">{language === 'ro' ? 'Partajează' : 'Share'}</span>
                     </Button>
@@ -933,7 +954,7 @@ const CityGuideSection: React.FC = () => {
         {/* Recommendations Grid — compact layout */}
         {!isLoading && filteredPois.length > 0 && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
               <AnimatePresence mode="popLayout">
                 {filteredPois.slice(0, visibleCount).map((poi, index) => {
                   const Icon = categoryIcons[poi.category] || MapPin;
@@ -950,7 +971,7 @@ const CityGuideSection: React.FC = () => {
                       className="group relative rounded-xl bg-card border border-border hover:shadow-lg transition-all duration-300 overflow-hidden"
                     >
                       {/* Image */}
-                      <div className="relative h-28 md:h-32 overflow-hidden">
+                      <div className="relative h-48 sm:h-36 md:h-32 overflow-hidden">
                         {poi.image_url ? (
                           <ImageWithFallback 
                             src={poi.image_url} 
@@ -999,11 +1020,13 @@ const CityGuideSection: React.FC = () => {
                             e.stopPropagation();
                             toggleFavorite(poi.id);
                           }}
-                          className="absolute bottom-2 left-2 w-7 h-7 rounded-full bg-background/90 flex items-center justify-center hover:bg-background transition-colors z-10"
-                          aria-label={isFavorite(poi.id) ? 'Remove from favorites' : 'Add to favorites'}
+                          className="absolute bottom-1 left-1 w-11 h-11 rounded-full bg-background/95 flex items-center justify-center hover:bg-background transition-colors z-10 shadow-sm"
+                          aria-label={isFavorite(poi.id)
+                            ? (language === 'ro' ? `Elimină ${poi.name} din favorite` : `Remove ${poi.name_en} from favorites`)
+                            : (language === 'ro' ? `Adaugă ${poi.name} la favorite` : `Add ${poi.name_en} to favorites`)}
                         >
                           <Heart 
-                            className={`w-3.5 h-3.5 transition-colors ${
+                            className={`w-5 h-5 transition-colors ${
                               isFavorite(poi.id) 
                                 ? 'text-rose-500 fill-rose-500' 
                                 : 'text-muted-foreground hover:text-rose-500'
@@ -1020,13 +1043,13 @@ const CityGuideSection: React.FC = () => {
                       </div>
                       
                       {/* Content — compact */}
-                      <div className="p-2.5 md:p-3">
-                        <h3 className="text-sm font-semibold mb-0.5 group-hover:text-primary transition-colors line-clamp-1">
+                      <div className="p-4 md:p-3">
+                        <h3 className="text-base md:text-sm font-semibold mb-1 group-hover:text-primary transition-colors line-clamp-1">
                           {language === 'ro' ? poi.name : poi.name_en}
                         </h3>
                         
                         {(poi.description || poi.description_en) && (
-                          <p className="text-muted-foreground text-xs mb-1.5 line-clamp-2">
+                          <p className="text-muted-foreground text-sm md:text-xs mb-2 line-clamp-2">
                             {language === 'ro' 
                               ? (poi.description || poi.description_en) 
                               : (poi.description_en || poi.description)}
@@ -1034,7 +1057,7 @@ const CityGuideSection: React.FC = () => {
                         )}
 
                         {poi.address && (
-                          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <div className="flex items-center gap-1.5 text-xs md:text-[11px] text-muted-foreground">
                             <MapPin className="w-3 h-3 flex-shrink-0" />
                             <span className="truncate">{poi.address}</span>
                           </div>

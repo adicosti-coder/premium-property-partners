@@ -138,7 +138,7 @@ export const createShareableLink = async (favoriteIds: string[], userId?: string
     
     if (!error) {
       return {
-        link: `${baseUrl}/?share=${shareCode}`,
+        link: `${baseUrl}/cazare?share=${shareCode}#ghid-oras`,
         shareCode,
       };
     }
@@ -148,7 +148,7 @@ export const createShareableLink = async (favoriteIds: string[], userId?: string
   // Fallback to encoded IDs (for non-authenticated users or if save fails)
   const encodedIds = btoa(JSON.stringify(favoriteIds));
   return {
-    link: `${baseUrl}/?shared_pois=${encodedIds}`,
+    link: `${baseUrl}/cazare?shared_pois=${encodedIds}#ghid-oras`,
     shareCode: null,
   };
 };
@@ -157,7 +157,7 @@ export const createShareableLink = async (favoriteIds: string[], userId?: string
 export const generateShareableLink = (favoriteIds: string[]): string => {
   const baseUrl = window.location.origin;
   const encodedIds = btoa(JSON.stringify(favoriteIds));
-  return `${baseUrl}/?shared_pois=${encodedIds}`;
+  return `${baseUrl}/cazare?shared_pois=${encodedIds}#ghid-oras`;
 };
 
 // Parse shared POI IDs from URL (handles both new share codes and legacy encoded IDs)

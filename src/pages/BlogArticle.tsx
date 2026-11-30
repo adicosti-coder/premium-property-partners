@@ -367,6 +367,16 @@ const BlogArticlePage = () => {
   const articleUrl = typeof window !== "undefined" ? window.location.href : "";
   const displayTitle = article ? (language === 'en' && article.title_en ? article.title_en : article.title) : "";
   const displayExcerpt = article ? (language === 'en' && article.excerpt_en ? article.excerpt_en : article.excerpt) : "";
+  const displayCategory = language === "en" && article?.category === "ghiduri" ? "guides" : article?.category || "";
+  const guideTagTranslations: Record<string, string> = {
+    "ghid turistic": "travel guide",
+    "atracții": "attractions",
+    "restaurante": "restaurants",
+    "transport": "transport",
+  };
+  const displayTags = language === "en" && article
+    ? article.tags.map((tag) => guideTagTranslations[tag.toLowerCase()] || tag)
+    : article?.tags || [];
   const rawContent = article ? (language === 'en' && article.content_en ? article.content_en : article.content) : "";
   // Enhance internal anchors: ensure title attr (SEO/a11y) + force same-page nav for /internal links.
   // This hook must run before any early return; otherwise articles crash after the loading state.
@@ -572,7 +582,7 @@ const BlogArticlePage = () => {
 
             <header className="mb-8">
               <div className="flex gap-2 mb-4">
-                <Badge>{article.category}</Badge>
+                <Badge>{displayCategory}</Badge>
                 <Badge className="bg-amber-500/90 text-white border-amber-600">
                   <Crown className="w-3 h-3 mr-1" />
                   {t.premiumBadge}
@@ -766,7 +776,7 @@ const BlogArticlePage = () => {
 
           {/* Article Header */}
           <header className="mb-8">
-            <Badge className="mb-4">{article.category}</Badge>
+            <Badge className="mb-4">{displayCategory}</Badge>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-foreground mb-4">
               {displayTitle}
             </h1>
@@ -890,9 +900,9 @@ const BlogArticlePage = () => {
 
           {/* Tags and Share */}
           <div className="pt-8 border-t border-border space-y-6">
-            {article.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {article.tags.map((tag) => (
+          {displayTags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {displayTags.map((tag) => (
                   <Badge key={tag} variant="secondary">
                     {tag}
                   </Badge>

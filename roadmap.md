@@ -13,3 +13,8 @@
 - [x] Aplică valorile Booking actuale confirmate: Green Forest 9,3/32 și NordOne 9,9/14.
 - [x] Repară sincronizarea recenziilor în ambele tabele și rezolvarea linkurilor scurte prin GET.
 - [x] Asigură Scrape.do înainte de Firecrawl pentru note/prețuri; testează și publică funcțiile.
+- [x] Refă fereastra „Ghid Turistic Timișoara” pentru mobil/desktop, cu design de brand și accesibilitate completă.
+- [x] Îmbunătățește articolul-ghid cu trasee practice, informații verificate și legături către hartă/cazare, în RO și EN.
+- [x] Aliniază emailul ghidului la noua experiență și păstrează livrarea protejată.
+- [x] Îmbunătățește cardurile interactive, favoritele partajate și confirmarea exportului PDF.
+- [x] Rulează testele țintite și verifică vizual fluxul complet pe mobil și desktop.

@@ -41,7 +41,7 @@ serve(async (req) => {
     }
 
     const isRo = language === "ro";
-    const guideUrl = "https://www.realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati";
+    const guideUrl = `https://www.realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati${isRo ? "" : "?lang=en"}`;
     const siteUrl = "https://www.realtrust.ro";
 
     const subject = isRo
@@ -57,27 +57,27 @@ serve(async (req) => {
     
     <!-- Header -->
     <div style="text-align:center;margin-bottom:32px;">
-      <div style="display:inline-block;padding:8px 20px;background:linear-gradient(135deg,#10b981,#0d9488);border-radius:50px;color:#fff;font-size:14px;font-weight:600;letter-spacing:0.5px;">
-        ${isRo ? "🗺️ GHID TURISTIC GRATUIT" : "🗺️ FREE TOURIST GUIDE"}
+      <div style="display:inline-block;padding:9px 20px;background:#102a43;border:1px solid #d4af37;border-radius:50px;color:#f3df9a;font-size:13px;font-weight:700;letter-spacing:1px;">
+        ${isRo ? "GHID LOCAL TIMIȘOARA · GRATUIT" : "TIMIȘOARA LOCAL GUIDE · FREE"}
       </div>
     </div>
 
     <!-- Main Card -->
-    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:16px;padding:32px;margin-bottom:24px;">
-      <h1 style="margin:0 0 12px;font-size:24px;color:#065f46;">
-        ${isRo ? "Bine ai venit în Timișoara! 🎉" : "Welcome to Timișoara! 🎉"}
+    <div style="background:#faf7ef;border:1px solid #e5d9b8;border-radius:16px;padding:32px;margin-bottom:24px;">
+      <h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:28px;color:#102a43;">
+        ${isRo ? "Timișoara te așteaptă" : "Timișoara is waiting for you"}
       </h1>
       <p style="margin:0 0 20px;font-size:16px;color:#374151;line-height:1.6;">
         ${isRo
-          ? "Mulțumim că ai ales să descarci ghidul nostru turistic! Aici găsești tot ce ai nevoie pentru o experiență de neuitat în Timișoara — atracții, restaurante, activități și sfaturi locale."
-          : "Thank you for downloading our tourist guide! Here you'll find everything you need for an unforgettable experience in Timișoara — attractions, restaurants, activities and local tips."
+          ? "Ghidul tău include trasee realiste de 2–4 zile, recomandări de restaurante și cafenele, transport de la aeroport și sfaturi practice verificate. Salvează acest email pentru a avea linkul la îndemână în timpul vizitei."
+          : "Your guide includes realistic 2–4 day itineraries, restaurant and café recommendations, airport transport and verified practical tips. Keep this email handy throughout your visit."
         }
       </p>
       
       <!-- CTA Button -->
       <div style="text-align:center;margin:28px 0;">
-        <a href="${guideUrl}" style="display:inline-block;padding:16px 40px;background:linear-gradient(135deg,#10b981,#0d9488);color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;border-radius:12px;letter-spacing:0.3px;">
-          ${isRo ? "📖 Citește Ghidul Complet" : "📖 Read the Full Guide"}
+        <a href="${guideUrl}" style="display:inline-block;padding:16px 40px;background:#9b7718;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;border-radius:12px;letter-spacing:0.3px;">
+          ${isRo ? "Deschide ghidul complet" : "Open the full guide"}
         </a>
       </div>
     </div>
@@ -92,7 +92,7 @@ serve(async (req) => {
           <td style="padding:8px 12px;background:#f9fafb;border-radius:8px;margin-bottom:8px;">
             <span style="font-size:20px;">🏛️</span>
             <span style="font-size:14px;color:#374151;margin-left:8px;">
-              ${isRo ? "Cele mai importante atracții turistice" : "Top tourist attractions"}
+              ${isRo ? "Trasee pentru 2, 3 sau 4 zile" : "Itineraries for 2, 3 or 4 days"}
             </span>
           </td>
         </tr>
@@ -110,7 +110,7 @@ serve(async (req) => {
           <td style="padding:8px 12px;background:#f9fafb;border-radius:8px;">
             <span style="font-size:20px;">🎭</span>
             <span style="font-size:14px;color:#374151;margin-left:8px;">
-              ${isRo ? "Activități și experiențe unice" : "Activities & unique experiences"}
+              ${isRo ? "Hartă interactivă și locații favorite" : "Interactive map and saved places"}
             </span>
           </td>
         </tr>
@@ -119,7 +119,7 @@ serve(async (req) => {
           <td style="padding:8px 12px;background:#f9fafb;border-radius:8px;">
             <span style="font-size:20px;">💡</span>
             <span style="font-size:14px;color:#374151;margin-left:8px;">
-              ${isRo ? "Sfaturi locale de insider" : "Insider local tips"}
+              ${isRo ? "Aeroport, transport public și vaporetto" : "Airport, public transport and vaporetto"}
             </span>
           </td>
         </tr>
@@ -127,7 +127,7 @@ serve(async (req) => {
     </div>
 
     <!-- Book CTA -->
-    <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);border-radius:16px;padding:28px;text-align:center;margin-bottom:24px;">
+    <div style="background:#102a43;border-radius:16px;padding:28px;text-align:center;margin-bottom:24px;">
       <p style="color:#ffffff;font-size:16px;margin:0 0 16px;font-weight:600;">
         ${isRo
           ? "🏠 Cauți cazare premium în Timișoara?"
@@ -144,11 +144,12 @@ serve(async (req) => {
       <p style="font-size:12px;color:#9ca3af;margin:8px 0;">
         © ${new Date().getFullYear()} RealTrust ApArt Hotel · Timișoara, România
       </p>
-      <p style="font-size:11px;color:#d1d5db;">
+      <p style="font-size:11px;color:#9ca3af;line-height:1.6;">
         ${isRo
           ? "Ai primit acest email pentru că ai solicitat ghidul turistic gratuit."
           : "You received this email because you requested the free tourist guide."
         }
+        <br /><a href="${siteUrl}/politica-confidentialitate${isRo ? "" : "?lang=en"}" style="color:#6b7280;">${isRo ? "Politica de confidențialitate" : "Privacy Policy"}</a>
       </p>
     </div>
   </div>
