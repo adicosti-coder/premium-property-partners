@@ -38,6 +38,7 @@ const propertyCoordinates: Record<string, [number, number]> = {
   'ring-residence-apart-hotel': [21.2089144, 45.7818452],
   'dorobantilor-residence-apart-hotel': [21.2607596, 45.7623254],
   'morning-sun-deluxe-apart-hotel': [21.24029977, 45.77595459],
+  'ateneo-trevi-2-deluxe-terrace-apart-hotel': [21.21121880, 45.78025903],
   'lirei-deluxe-central-residence-apart-hotel': [21.23018430, 45.77422620],
 };
 

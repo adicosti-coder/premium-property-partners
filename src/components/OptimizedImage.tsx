@@ -90,6 +90,7 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
     !hasSrc ||
     safeSrc.startsWith("data:") ||
     safeSrc.startsWith("blob:") ||
+    safeSrc.includes("/__l5e/assets-v1/") ||
     safeSrc.includes("res.cloudinary.com") ||
     isGoogleImage;
 

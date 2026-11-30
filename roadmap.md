@@ -1,3 +1,5 @@
 # Roadmap
 - [x] Fructus: poze + detalii Booking
 - [x] Helios: poze + detalii Booking
+- [x] ATENEO – TREVI 2: fotografii și detalii Booking, ofertă, hartă, date și sitemap; verificare.
+- [x] Aplică tariful confirmat ATENEO – TREVI 2: 85 €/noapte.
