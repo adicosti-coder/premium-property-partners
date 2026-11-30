@@ -61,6 +61,7 @@ const JOB_FN: Record<string, string> = {
   "blog.hub_clicks_weekly_digest": "blog-hub-weekly-digest",
   "blog.sitemap_refresh": "generate-blog-sitemap",
   "blog.article_draft_autopilot": "blog-article-autopilot",
+  "content.tourist_guide_refresh": "guide-auto-refresh",
   "social.make_scheduled_posts": "process-scheduled-posts",
   "content.self_improve_weekly": "content-self-improve",
   // AI / prospect intelligence
