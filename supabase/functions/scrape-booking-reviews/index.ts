@@ -1,20 +1,7 @@
 import { firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
-
-interface ScrapedReview {
-  guest_name: string;
-  guest_country?: string;
-  rating: number;
-  title?: string;
-  content?: string;
-  date?: string;
-  host_reply?: string;
-}
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { saveBookingAggregate, bookingTargets, parseBookingPropertyHtml, resolveShareUrl, scrapeDoHtml, validBookingAggregate, type BookingPageData, type ScrapedReview } from "../_shared/bookingPage.ts";
 
 /**
  * Convert a Booking.com property URL to the dedicated reviews page URL.
@@ -29,19 +16,6 @@ function toReviewsUrl(propertyUrl: string): string {
     return `https://www.booking.com/reviews/${match[1]}/hotel/${match[2]}`;
   }
   return propertyUrl;
-}
-
-/**
- * Resolve Booking.com share URLs (e.g., /Share-XXXX) to actual property URLs.
- */
-async function resolveShareUrl(url: string): Promise<string> {
-  if (!url.includes('/Share-')) return url;
-  try {
-    const res = await fetch(url, { method: 'HEAD', redirect: 'follow' });
-    return res.url || url;
-  } catch {
-    return url;
-  }
 }
 
 /**
@@ -176,7 +150,7 @@ function parseReviewsFromMarkdown(markdown: string): ScrapedReview[] {
  */
 class ScrapeBlockedError extends Error {}
 
-async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<ScrapedReview[]> {
+async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<BookingPageData> {
   try {
     const resolvedUrl = await resolveShareUrl(bookingUrl);
     const reviewsUrl = toReviewsUrl(resolvedUrl);
@@ -201,7 +175,7 @@ async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<
 - "negative": disliked/negative text VERBATIM
 - "date": review date as YYYY-MM-DD
 - "host_reply": if there is a "Response from the property" text, copy it VERBATIM. If none visible, set null.
-Return as {"reviews": [...]}`
+Also extract the overall property aggregate score as "rating" and total guest-review count as "reviewCount" (not the number visible on this page). Return as {"rating": number, "reviewCount": number, "reviews": [...]}`
         },
         waitFor: 5000,
       }),
@@ -285,80 +259,25 @@ Return as {"reviews": [...]}`
     }
 
     console.log(`Final merged: ${mergedReviews.length} reviews`);
-    return mergedReviews;
+    return { reviews: mergedReviews, rating: Number(jsonData?.rating) || null, reviewCount: Number.isSafeInteger(jsonData?.reviewCount) ? jsonData.reviewCount : null };
   } catch (error) {
     if (error instanceof ScrapeBlockedError) throw error;
     console.error(`Error scraping reviews:`, error);
-    return [];
+    return { reviews: [], rating: null, reviewCount: null };
   }
 }
 
 
-/** Reads a balanced JSON object starting at `start` (must be '{'). */
-function readJsonObject(text: string, start: number): string | null {
-  let depth = 0, inStr = false, esc = false;
-  for (let i = start; i < text.length; i++) {
-    const c = text[i];
-    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
-    if (c === '"') inStr = true;
-    else if (c === '{') depth++;
-    else if (c === '}') { depth--; if (depth === 0) return text.slice(start, i + 1); }
-  }
-  return null;
-}
-
-interface BookingPageData { reviews: ScrapedReview[]; rating: number | null; reviewCount: number | null }
-
-/** Parses the property page HTML: JSON-LD aggregate score and embedded featured reviews. */
-export function parseBookingPropertyHtml(html: string): BookingPageData {
-  let rating: number | null = null;
-  let reviewCount: number | null = null;
-  const agg = html.match(/"aggregateRating"\s*:\s*\{[^}]*\}/);
-  if (agg) {
-    const rv = agg[0].match(/"ratingValue"\s*:\s*([\d.]+)/);
-    const rc = agg[0].match(/"reviewCount"\s*:\s*(\d+)/);
-    if (rv) rating = Number(rv[1]);
-    if (rc) reviewCount = Number(rc[1]);
-  }
-  const reviews: ScrapedReview[] = [];
-  const seen = new Set<string>();
-  const re = /"FeaturedReview:(\d+)":\{/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
-    if (seen.has(m[1])) continue;
-    const raw = readJsonObject(html, m.index + m[0].length - 1);
-    if (!raw) continue;
-    try {
-      const r = JSON.parse(raw);
-      const score = Number(r.averageScore);
-      if (!r.guestName || !Number.isFinite(score)) continue;
-      seen.add(m[1]);
-      const content = [r.positiveText, r.negativeText].map((t: unknown) => String(t ?? '').trim()).filter(Boolean).join('\n\n');
-      reviews.push({
-        guest_name: String(r.guestName),
-        guest_country: r.guestCountryCode ? String(r.guestCountryCode).toUpperCase() : undefined,
-        rating: score,
-        title: r.title ? String(r.title) : undefined,
-        content: content || undefined,
-        date: r.completed ? new Date(Number(r.completed) * 1000).toISOString().slice(0, 10) : undefined,
-      });
-    } catch { /* skip malformed */ }
-  }
-  return { reviews, rating, reviewCount };
-}
-
-/** Primary path: Scrape.do reads the public property page (no Firecrawl credits). */
+/** Primary path: Scrape.do reads the public property page. */
 async function scrapeViaScrapeDo(bookingUrl: string): Promise<BookingPageData | null> {
-  const key = Deno.env.get('SCRAPE_DO_API_KEY');
-  if (!key) return null;
   try {
-    const resolved = (await resolveShareUrl(bookingUrl)).split('?')[0];
-    const res = await fetch(`https://api.scrape.do/?token=${key}&url=${encodeURIComponent(resolved)}&geoCode=ro`);
-    if (!res.ok) { await res.text().catch(() => ''); console.warn(`Scrape.do ${res.status}`); return null; }
-    const data = parseBookingPropertyHtml(await res.text());
-    return data.rating !== null || data.reviews.length > 0 ? data : null;
-  } catch (e) {
-    console.warn('Scrape.do failed:', (e as Error).message);
+    const resolved = await resolveShareUrl(bookingUrl);
+    const html = await scrapeDoHtml(resolved, Deno.env.get('SCRAPE_DO_API_KEY'));
+    if (!html) return null;
+    const data = parseBookingPropertyHtml(html);
+    return validBookingAggregate(data.rating, data.reviewCount) ? data : null;
+  } catch {
+    console.warn('Citirea Booking prin Scrape.do nu a reușit.');
     return null;
   }
 }
@@ -371,73 +290,49 @@ Deno.serve(async (req) => {
   }
 
   const auth = await requireAdmin(req, corsHeaders);
-  if (!auth.ok) return auth.response!;
+  if (!auth.ok) return auth.response ?? new Response('Forbidden', { status: 403, headers: corsHeaders });
 
   try {
     const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY') ?? '';
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error('Configurare indisponibilă.');
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     let targetSlug: string | null = null;
     try {
       const body = await req.json();
+      if (body?.property_slug !== undefined && (typeof body.property_slug !== 'string' || !/^[a-z0-9-]{1,160}$/.test(body.property_slug))) {
+        return new Response(JSON.stringify({ error: 'Identificator proprietate invalid.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       targetSlug = body?.property_slug || null;
     } catch { /* no body */ }
 
-    // Get properties with booking.com URLs
-    let query = supabase
-      .from('property_live_data')
-      .select('property_slug, booking_com_url')
-      .not('booking_com_url', 'is', null);
-
-    if (targetSlug) query = query.eq('property_slug', targetSlug);
-
-    const { data: properties, error: fetchError } = await query;
-    if (fetchError) throw fetchError;
-
-    // Get slug -> property id mapping
-    const { data: propMap, error: propError } = await supabase
-      .from('properties')
-      .select('id, slug')
-      .not('slug', 'is', null);
-    if (propError) throw propError;
-
-    const slugToId: Record<string, string> = {};
-    for (const p of propMap || []) {
-      if (p.slug) slugToId[p.slug] = p.id;
-    }
+    const [{ data: liveRows, error: liveError }, { data: propMap, error: propError }] = await Promise.all([
+      supabase.from('property_live_data').select('property_slug, booking_com_url'),
+      supabase.from('properties').select('id, slug, booking_com_url, booking_url').eq('listing_type', 'cazare').eq('is_active', true),
+    ]);
+    if (liveError || propError) throw liveError ?? propError;
+    const properties = bookingTargets(propMap ?? [], liveRows ?? [], targetSlug);
+    if (targetSlug && !properties.length) throw new Error('Proprietatea nu are un link Booking valid.');
 
     const results: Record<string, any> = {};
 
     for (const prop of (properties || [])) {
-      const propertyId = slugToId[prop.property_slug];
-      if (!propertyId) {
-        results[prop.property_slug] = { error: 'No property ID mapping' };
-        continue;
-      }
-
-      console.log(`\n--- Scraping reviews for ${prop.property_slug} ---`);
+      const propertyId = prop.property_id;
       let reviews: ScrapedReview[];
       try {
-        const page = await scrapeViaScrapeDo(prop.booking_com_url);
-        if (page) {
-          reviews = page.reviews;
-          if (page.rating !== null) {
-            await supabase.from('property_live_data').update({
-              rating: page.rating,
-              reviews_count: page.reviewCount,
-              last_rating_update: new Date().toISOString(),
-              scrape_error: null,
-            }).eq('property_slug', prop.property_slug);
-          }
-        } else {
-          if (!firecrawlKey) throw new Error('Booking nu a putut fi citit.');
-          reviews = await scrapeReviews(prop.booking_com_url, firecrawlKey);
+        const resolved = await resolveShareUrl(prop.booking_com_url);
+        const page = await scrapeViaScrapeDo(resolved)
+          ?? (firecrawlKey ? await scrapeReviews(resolved, firecrawlKey) : null);
+        if (!page || !validBookingAggregate(page.rating, page.reviewCount)) {
+          throw new Error('Nota generală și numărul total de recenzii nu au putut fi citite de pe Booking.');
         }
+        reviews = page.reviews;
+        await saveBookingAggregate(supabase, prop.property_slug, resolved, page.rating, page.reviewCount as number);
       } catch (e) {
-        const msg = (e as Error).message;
+        const msg = e instanceof Error ? e.message : String(e);
         results[prop.property_slug] = { error: msg };
         await supabase.from('property_live_data').update({ scrape_error: msg }).eq('property_slug', prop.property_slug);
         continue;

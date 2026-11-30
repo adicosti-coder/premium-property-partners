@@ -1,28 +1,12 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { saveBookingAggregate, canonicalBookingUrl, parseBookingPropertyHtml, resolveShareUrl, scrapeDoHtml, validBookingAggregate } from "../_shared/bookingPage.ts";
 
 interface PropertyLiveData {
   property_slug: string;
-  booking_url: string;
+  booking_url: string | null;
   booking_com_url: string | null;
-}
-
-/**
- * Resolve Booking.com /Share- short-links to their final URL.
- */
-async function resolveShareUrl(url: string): Promise<string> {
-  if (!url.includes('/Share-')) return url;
-  try {
-    const res = await fetch(url, { method: 'HEAD', redirect: 'follow' });
-    return res.url || url;
-  } catch {
-    return url;
-  }
 }
 
 /**
@@ -91,30 +75,36 @@ function noteFirecrawlIssue(status: number, payload: unknown) {
   console.log(lastFirecrawlError);
 }
 
-/**
- * Scrape price from Pynbooking page using markdown + regex.
- * Detects currency (RON/lei vs EUR) and converts to EUR if needed.
- */
+/** Direct public page, then Scrape.do; metered Firecrawl only as last resort. */
+async function readPage(url: string, firecrawlKey: string): Promise<{ html: string; markdown: string } | null> {
+  const direct = await directScrape(url);
+  const directData = direct?.data as { rawHtml?: string; markdown?: string } | undefined;
+  if (directData?.markdown) return { html: directData.rawHtml ?? '', markdown: directData.markdown };
+  try {
+    const html = await scrapeDoHtml(url, Deno.env.get('SCRAPE_DO_API_KEY'));
+    if (html && html.length > 2000 && !/captcha|Access Denied/i.test(html.slice(0, 3000))) {
+      const markdown = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      return { html, markdown };
+    }
+  } catch {
+    lastFirecrawlError = 'Pagina nu a putut fi citită prin Scrape.do.';
+  }
+  if (!firecrawlKey) return null;
+  const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
+    method: 'POST', headers: { Authorization: `Bearer ${firecrawlKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, formats: ['markdown', 'rawHtml'], waitFor: 3000 }),
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!response.ok) { noteFirecrawlIssue(response.status, await response.text()); return null; }
+  const data = await response.json();
+  return { html: data?.data?.rawHtml ?? '', markdown: data?.data?.markdown ?? '' };
+}
+
 async function scrapePrice(url: string, firecrawlKey: string): Promise<number | null> {
   try {
-    console.log(`Scraping price from: ${url}`);
-    const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${firecrawlKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        url,
-        formats: ['markdown'],
-        waitFor: 3000,
-      }),
-    });
-
-    const data = await response.json();
-    const markdown = data?.data?.markdown || data?.markdown || '';
-    if (!response.ok || !markdown) noteFirecrawlIssue(response.status, data);
-
+    const page = await readPage(url, firecrawlKey);
+    if (!page) return null;
+    const markdown = page.markdown;
     // Try to match price WITH currency indicator
     // Pattern 1: number followed by currency symbol/name
     const ronMatch = markdown.match(/(\d{2,5})\s*(?:lei|RON|ron)/i);
@@ -150,8 +140,8 @@ async function scrapePrice(url: string, firecrawlKey: string): Promise<number | 
     }
 
     return null;
-  } catch (error) {
-    console.error(`Error scraping price from ${url}:`, error);
+  } catch {
+    lastFirecrawlError = 'Tariful nu a putut fi citit.';
     return null;
   }
 }
@@ -162,69 +152,17 @@ async function scrapePrice(url: string, firecrawlKey: string): Promise<number | 
  */
 async function scrapeBookingRating(url: string, firecrawlKey: string): Promise<{ rating: number | null; reviews: number | null }> {
   try {
-    if (!url) return { rating: null, reviews: null };
-
-    const resolvedUrl = await resolveShareUrl(url);
-    console.log(`Scraping rating from: ${resolvedUrl}`);
-
-    const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${firecrawlKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        url: resolvedUrl,
-        formats: ['markdown'],
-        waitFor: 5000,
-      }),
-    });
-
-    const data = await response.json();
-    const markdown = data?.data?.markdown || data?.markdown || '';
-    if (!response.ok || !markdown) noteFirecrawlIssue(response.status, data);
-    console.log(`Markdown length: ${markdown.length}, first 800 chars:`, markdown.substring(0, 800));
-
-
-    const result = parseRatingFromMarkdown(markdown);
-    console.log(`Parsed rating: ${result.rating}, reviews: ${result.reviews}`);
-
-    // Fallback: also try JSON extraction if markdown parsing failed
-    if (!result.rating || !result.reviews) {
-      console.log('Markdown parsing incomplete, trying JSON fallback...');
-      const jsonResponse = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${firecrawlKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: resolvedUrl,
-          formats: ['json'],
-          jsonOptions: {
-            prompt: 'Extract ONLY these two values from this Booking.com page: 1) The overall guest review score (a number like 9.7 out of 10) 2) The total number of guest reviews. Return as JSON: {"rating": <number>, "reviews_count": <number>}. Be precise and extract the EXACT numbers shown on the page.'
-          },
-          waitFor: 5000,
-        }),
-      });
-
-      const jsonData = await jsonResponse.json();
-      const extracted = jsonData?.data?.json || jsonData?.json;
-      console.log('JSON fallback result:', JSON.stringify(extracted));
-
-      if (!result.rating && extracted?.rating) {
-        const r = Number(extracted.rating);
-        if (r > 0 && r <= 10) result.rating = Math.round(r * 10) / 10;
-      }
-      if (!result.reviews && extracted?.reviews_count) {
-        const rc = Number(extracted.reviews_count);
-        if (rc > 0) result.reviews = rc;
-      }
+    const resolvedUrl = url.includes('booking.com') ? await resolveShareUrl(url) : url;
+    const page = await readPage(resolvedUrl, firecrawlKey);
+    if (!page) return { rating: null, reviews: null };
+    const aggregate = parseBookingPropertyHtml(page.html);
+    if (validBookingAggregate(aggregate.rating, aggregate.reviewCount)) {
+      return { rating: aggregate.rating, reviews: aggregate.reviewCount };
     }
-
-    return result;
-  } catch (error) {
-    console.error(`Error scraping rating from ${url}:`, error);
+    const parsed = parseRatingFromMarkdown(page.markdown);
+    return validBookingAggregate(parsed.rating, parsed.reviews) ? parsed : { rating: null, reviews: null };
+  } catch {
+    lastFirecrawlError = 'Nota și numărul recenziilor nu au putut fi citite.';
     return { rating: null, reviews: null };
   }
 }
@@ -240,17 +178,15 @@ Deno.serve(async (req) => {
   // Scheduled runs authenticate with the internal cron secret; humans with an admin JWT.
   if (!(await isInternalCall(req))) {
     const auth = await requireAdmin(req, corsHeaders);
-    if (!auth.ok) return auth.response!;
+    if (!auth.ok) return auth.response ?? new Response('Forbidden', { status: 403, headers: corsHeaders });
   }
 
   try {
-    const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY');
-    if (!firecrawlKey) {
-      throw new Error('FIRECRAWL_API_KEY not configured');
-    }
+    const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY') ?? '';
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error('Configurare indisponibilă.');
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Optional: scrape only specific property
@@ -258,22 +194,29 @@ Deno.serve(async (req) => {
     let triggerSource = 'manual';
     try {
       const body = await req.json();
+      if (body?.property_slug !== undefined && (typeof body.property_slug !== 'string' || !/^[a-z0-9-]{1,160}$/.test(body.property_slug))) {
+        return new Response(JSON.stringify({ error: 'Identificator proprietate invalid.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       targetSlug = body?.property_slug || null;
       if (body?.trigger_source) triggerSource = String(body.trigger_source).slice(0, 40);
     } catch { /* no body */ }
 
 
-    // Fetch all properties to scrape
-    let query = supabase
-      .from('property_live_data')
-      .select('property_slug, booking_url, booking_com_url');
-    if (targetSlug) query = query.eq('property_slug', targetSlug);
-
-    const { data: properties, error: fetchError } = await query;
-    if (fetchError) throw fetchError;
-
+    const [{ data: liveRows, error: liveError }, { data: catalog, error: catalogError }] = await Promise.all([
+      supabase.from('property_live_data').select('property_slug, booking_url, booking_com_url'),
+      supabase.from('properties').select('slug, booking_url, booking_com_url').eq('listing_type', 'cazare').eq('is_active', true),
+    ]);
+    if (liveError || catalogError) throw liveError ?? catalogError;
+    const list: PropertyLiveData[] = (catalog ?? []).filter((p) => p.slug && (!targetSlug || p.slug === targetSlug)).map((p) => {
+      const row = liveRows?.find((r) => r.property_slug === p.slug);
+      return {
+        property_slug: p.slug as string,
+        booking_url: row?.booking_url ?? p.booking_url,
+        booking_com_url: canonicalBookingUrl(row?.booking_com_url) ?? canonicalBookingUrl(p.booking_com_url)
+          ?? canonicalBookingUrl(p.booking_url) ?? row?.booking_com_url ?? p.booking_com_url,
+      };
+    });
     const results: Record<string, any> = {};
-    const list = (properties ?? []) as PropertyLiveData[];
 
     // Start a run log so the Admin tab can show progress and errors.
     const { data: runRow } = await supabase
@@ -333,20 +276,21 @@ Deno.serve(async (req) => {
 
       const { error: updateError } = await supabase
         .from('property_live_data')
-        .update(updates)
-        .eq('property_slug', prop.property_slug);
+        .upsert({ property_slug: prop.property_slug, booking_com_url: prop.booking_com_url, ...updates }, { onConflict: 'property_slug' });
 
-      if (updateError) {
-        console.error(`Error updating ${prop.property_slug}:`, updateError);
-        results[prop.property_slug] = { error: updateError.message };
-      } else {
-        results[prop.property_slug] = updates;
+      let syncError = updateError?.message ?? null;
+      if (!syncError && prop.booking_com_url && validBookingAggregate(updates.rating, updates.reviews_count)) {
+        try {
+          const resolved = await resolveShareUrl(prop.booking_com_url);
+          await saveBookingAggregate(supabase, prop.property_slug, resolved, updates.rating, updates.reviews_count);
+        } catch (error) { syncError = error instanceof Error ? error.message : String(error); }
       }
+      results[prop.property_slug] = syncError ? { error: syncError } : updates;
 
       if (updates.rating) ratingUpdated++;
       if (updates.price_per_night) priceUpdated++;
 
-      const itemError = updateError?.message
+      const itemError = syncError
         || (!updates.rating && prop.booking_com_url
           ? (lastFirecrawlError || 'Nota nu a putut fi citită de pe Booking')
           : null);
@@ -378,18 +322,6 @@ Deno.serve(async (req) => {
           .eq('id', runId);
       }
 
-
-      // Also sync to properties table
-      if (updates.rating || updates.reviews_count) {
-        const propUpdates: Record<string, any> = { updated_at: new Date().toISOString() };
-        if (updates.rating) propUpdates.booking_rating = updates.rating;
-        if (updates.reviews_count) propUpdates.booking_review_count = updates.reviews_count;
-        
-        await supabase
-          .from('properties')
-          .update(propUpdates)
-          .eq('slug', prop.property_slug);
-      }
 
       // Small delay to avoid rate limiting
       await new Promise(resolve => setTimeout(resolve, 1500));

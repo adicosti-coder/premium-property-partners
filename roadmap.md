@@ -9,3 +9,7 @@
 - [x] Securitate selectată: restrânge adăugarea e-mailurilor la servicii interne.
 - [x] Securitate selectată: elimină verificarea WhatsApp cu cheie publică; publică și verifică.
 - [x] Sincronizează denumirile, descrierile RO/EN, tarifele, capacitățile și suprafețele celor 17 cazări din catalog; verifică datele salvate.
+- [x] Aliniază notele, numărul recenziilor și linkurile Booking canonice pentru 17 cazări; corectează identitatea NordOne/Ring.
+- [x] Aplică valorile Booking actuale confirmate: Green Forest 9,3/32 și NordOne 9,9/14.
+- [x] Repară sincronizarea recenziilor în ambele tabele și rezolvarea linkurilor scurte prin GET.
+- [x] Asigură Scrape.do înainte de Firecrawl pentru note/prețuri; testează și publică funcțiile.
