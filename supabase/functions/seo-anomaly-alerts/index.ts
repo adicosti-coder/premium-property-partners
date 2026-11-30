@@ -1,3 +1,5 @@
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const safeHref = (v: unknown) => { try { const u = new URL(String(v)); return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : "#"; } catch { return "#"; } };
 // Detects sudden anomalies (drop >30% on important page, deindex, competitor leapfrog),
 // emails admin via Resend, dedups via seo_anomaly_log.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -105,11 +107,11 @@ serve(async (req) => {
           ${newDrops.length ? `<h2 style="font-size:15px;margin:0 0 8px">📉 Pagini cu scădere &gt;${Math.round(DROP_THRESHOLD*100)}% (7d)</h2>
           <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
             <tr><th style="padding:8px;text-align:left;background:#f3f4f6;font-size:12px">Pagină</th><th style="padding:8px;text-align:right;background:#f3f4f6;font-size:12px">Înainte</th><th style="padding:8px;text-align:right;background:#f3f4f6;font-size:12px">Acum</th><th style="padding:8px;text-align:right;background:#f3f4f6;font-size:12px">Drop</th></tr>
-            ${newDrops.slice(0,15).map(d => `<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:12px"><a href="${d.page}" style="color:#1e3a5f">${d.page.replace(/^https?:\/\/[^/]+/,"")}</a></td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px">${fmt(d.previous)}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px">${fmt(d.current)}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px;color:#b91c1c;font-weight:600">-${d.drop_pct}%</td></tr>`).join("")}
+            ${newDrops.slice(0,15).map(d => `<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:12px"><a href="${esc(safeHref(d.page))}" style="color:#1e3a5f">${esc(String(d.page).replace(/^https?:\/\/[^/]+/,""))}</a></td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px">${fmt(d.previous)}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px">${fmt(d.current)}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #f1f5f9;font-size:12px;color:#b91c1c;font-weight:600">-${d.drop_pct}%</td></tr>`).join("")}
           </table>` : ""}
           ${newLeaps.length ? `<h2 style="font-size:15px;margin:16px 0 8px">🥊 Competitor / poziție</h2>
           <ul style="font-size:13px;color:#1f2937;padding-left:18px">
-            ${newLeaps.slice(0,15).map(l => `<li><b>${l.query}</b> — ${l.reason} (${l.prev || "—"} → ${l.current || "—"})</li>`).join("")}
+            ${newLeaps.slice(0,15).map(l => `<li><b>${esc(l.query)}</b> — ${esc(l.reason)} (${esc(l.prev || "—")} → ${esc(l.current || "—")})</li>`).join("")}
           </ul>` : ""}
           <p style="margin-top:24px;font-size:12px;color:#6b7280">Sistemul de monitorizare automată SEO · <a href="https://realtrust.ro/admin" style="color:#1e3a5f">Deschide dashboard</a></p>
         </div>

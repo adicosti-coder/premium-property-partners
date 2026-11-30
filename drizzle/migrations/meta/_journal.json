@@ -1233,6 +1233,13 @@
       "when": 1796020633055,
       "tag": "0175_restrict_email_enqueue_to_service_role",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796025109179,
+      "tag": "0176_lock_automation_lease_rpcs",
+      "breakpoints": true
     }
   ]
 }
