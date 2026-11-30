@@ -8,3 +8,4 @@
 - [x] Verifică separat cele două apartamente Ateneo și mută Green Forest, apoi NordOne, la finalul listei de cazare.
 - [x] Securitate selectată: restrânge adăugarea e-mailurilor la servicii interne.
 - [x] Securitate selectată: elimină verificarea WhatsApp cu cheie publică; publică și verifică.
+- [x] Sincronizează denumirile, descrierile RO/EN, tarifele, capacitățile și suprafețele celor 17 cazări din catalog; verifică datele salvate.
