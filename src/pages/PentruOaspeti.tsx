@@ -44,7 +44,7 @@ import {
   Building2,
   Navigation
 } from "lucide-react";
-import { getActiveProperties } from "@/data/properties";
+import { getAccommodationProperties } from "@/data/accommodationOrder";
 import { useCazareOverrides } from "@/hooks/useCazareOverrides";
 import { trackListingClick } from "@/lib/listingClickTracking";
 import PropertyCard from "@/components/PropertyCard";
@@ -319,7 +319,7 @@ const PentruOaspeti = () => {
   };
 
   const t = content[language as keyof typeof content] || content.ro;
-  const topProperties = getActiveProperties().slice(0, 3);
+  const topProperties = getAccommodationProperties().slice(0, 3);
   // Register FAQ items via centralized context (single FAQPage per page)
   useRegisterFAQs("pentru-oaspeti", t.faqItems.map((item: { question: string; answer: string }) => ({
     question: item.question,
@@ -610,7 +610,7 @@ const PentruOaspeti = () => {
                   
                   {/* Property Cards - synced with map */}
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {applyOverrides(getActiveProperties()).map((property, index) => (
+                    {applyOverrides(getAccommodationProperties()).map((property, index) => (
                       <PropertyCard key={property.id} property={property} index={index} isFavorite={isFavorite(String(property.id))} onToggleFavorite={(id) => toggleFavorite(id)} />
                     ))}
                   </div>

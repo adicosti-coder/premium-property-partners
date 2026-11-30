@@ -5,3 +5,4 @@
 - [x] Aplică tariful confirmat ATENEO – TREVI 2: 85 €/noapte.
 - [x] Sunset Da-Ra: actualizează informațiile și fotografiile Booking; verifică pagina și datele.
 - [x] Ateneo ApArt Hotel: actualizează informațiile și fotografiile Booking; verifică pagina și datele.
+- [x] Verifică separat cele două apartamente Ateneo și mută Green Forest, apoi NordOne, la finalul listei de cazare.
