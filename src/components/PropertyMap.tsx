@@ -25,10 +25,10 @@ const propertyCoordinates: Record<string, [number, number]> = {
   // Calea Torontalului nr.104K, Trevi 2, Ansamblul Ateneo (spread for tap-target spacing)
   'ateneo-trevi-2-apart-hotel': [21.2358756, 45.7216392],
   // Calea Circumvalațiunii nr.1, City of Mara, M11
-  'sunset-da-ra-studio-deluxe': [21.2150, 45.7540],
+  'sunset-da-ra-studio-deluxe': [21.21535277, 45.75326057],
   // Strada Sinaia nr.2B - City of Mara M2-M7
   // Calea Torontalului nr.104K, Trevi 2, Ansamblul Ateneo
-  'ateneo-apart-hotel-studio-deluxe': [21.2130, 45.7780],
+  'ateneo-apart-hotel-studio-deluxe': [21.21147595, 45.78051291],
   // Bd. Simion Bărnuțiu nr.79 (zona Dorobanților)
   'modern-studio-apart-hotel': [21.2603, 45.7656],
   // Strada Mareșal Constantin Prezan nr.8, sc.A, et.2, ap.7

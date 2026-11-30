@@ -1,4 +1,5 @@
 import { filterPropertyImages, PROPERTY_IMAGE_PLACEHOLDER } from "@/utils/propertyImageFilter";
+import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
 import { useEffect, useState, useCallback, useRef, lazy, Suspense, useMemo } from "react";
 
@@ -309,8 +310,8 @@ const PropertyDetail = () => {
     name: dbProperty.name,
     location: dbProperty.location || "Timișoara",
     images: (Array.isArray(dbProperty.images) && dbProperty.images.length > 0)
-      ? dbProperty.images.map((u: string) => u && u.startsWith("http") ? u : `https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/${u}`)
-      : (dbProperty.image_path ? [dbProperty.image_path.startsWith("http") ? dbProperty.image_path : `https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/${dbProperty.image_path}`] : []),
+      ? dbProperty.images.map((u: string) => resolvePropertyImageUrl(u) || "")
+      : (dbProperty.image_path ? [resolvePropertyImageUrl(dbProperty.image_path) || ""] : []),
     features: [],
     bookingUrl: dbProperty.booking_url || "",
     description: dbProperty.description_ro || "",
@@ -427,10 +428,7 @@ const PropertyDetail = () => {
 
   // Logica de Galerie imagini
   const getPublicUrl = (path: string) => {
-    if (!path) return "";
-    if (path.startsWith("http")) return path;
-    const { data } = supabase.storage.from("property-images").getPublicUrl(path);
-    return data.publicUrl;
+    return resolvePropertyImageUrl(path) || "";
   };
 
   const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
@@ -829,7 +827,7 @@ const PropertyDetail = () => {
               imageUrl={galleryImages[currentImageIndex] || galleryImages[0]}
               description={normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat Timișoara | RealTrust` : `${property.name} — investiție imobiliară Timișoara, randament regim hotelier, property management | RealTrust`}
             />
-            <OptimizedImage src={galleryImages[currentImageIndex] || galleryImages[0]} onError={() => markBroken(galleryImages[currentImageIndex] || galleryImages[0])} alt={(dbProperty?.image_alts?.[currentImageIndex]) || (staticProperty ? getImageAlt(staticProperty, currentImageIndex, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat ${property.location}` : `${property.name} — investiție imobiliară Timișoara, cazare regim hotelier ${property.location}`)} className="w-full h-full object-cover" priority={true} />
+            <OptimizedImage src={galleryImages[currentImageIndex] || galleryImages[0]} onError={() => markBroken(galleryImages[currentImageIndex] || galleryImages[0])} alt={(language === 'ro' ? dbProperty?.image_alts?.[currentImageIndex] : undefined) || (staticProperty ? getImageAlt(staticProperty, currentImageIndex, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat ${property.location}` : `${property.name} — investiție imobiliară Timișoara, cazare regim hotelier ${property.location}`)} className="w-full h-full object-cover" priority={true} />
             <div className="absolute bottom-4 right-4"><Badge variant="secondary">{galleryImages.length} Foto</Badge></div>
             {/* Navigation arrows on hero */}
             {galleryImages.length > 1 && (
@@ -849,7 +847,7 @@ const PropertyDetail = () => {
                     className={`w-20 h-14 sm:w-24 sm:h-16 rounded-lg overflow-hidden border-2 transition-all ${idx === currentImageIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border opacity-70 hover:opacity-100'}`}
                     aria-label={`${language === 'ro' ? 'Fotografie' : 'Photo'} ${idx + 1}`}
                   >
-                    <OptimizedImage src={img} onError={() => markBroken(img)} alt={(dbProperty?.image_alts?.[idx]) || (staticProperty ? getImageAlt(staticProperty, idx, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat foto ${idx + 1}` : `${property.name} — investiție imobiliară Timișoara, randament regim hotelier foto ${idx + 1}`)} className="w-full h-full object-cover" />
+                    <OptimizedImage src={img} onError={() => markBroken(img)} alt={(language === 'ro' ? dbProperty?.image_alts?.[idx] : undefined) || (staticProperty ? getImageAlt(staticProperty, idx, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat foto ${idx + 1}` : `${property.name} — investiție imobiliară Timișoara, randament regim hotelier foto ${idx + 1}`)} className="w-full h-full object-cover" />
                   </button>
                   <p className="text-[10px] text-muted-foreground text-center mt-1 max-w-20 sm:max-w-24 line-clamp-2 leading-tight">{getDisplayCaption(idx)}</p>
                 </div>
