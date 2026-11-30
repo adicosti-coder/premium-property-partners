@@ -1,4 +1,6 @@
 # Edge Function Rules
+- WhatsApp subscription verification uses only `WHATSAPP_VERIFY_TOKEN` through `waWebhookVerification.ts` and fails closed without it — source literals must never authorize setup.
+- Email enqueue is service-role-only at both EXECUTE grants and in-function identity checks — browser accounts cannot choose arbitrary outbound email payloads.
 - Andrei Training Lab simulates text-only Andrei vs Gemini-persona conversations in `voice-agent-training-lab` and applies admin-selected fixes as active playbook lessons — improves the prompt without placing real calls.
 - Andrei's prompt appends objection points derived only from the listing's real price, zone and size/rooms via the shared policy helper; Training Lab can simulate real campaign listings by ID without calling owners — keeps objections factual and type-specific.
 - SellerScan classifies `prospect_listings.seller_type` (privat/agentie/de_verificat) in a DB trigger from the agency blocklist, phone reuse across distinct listings and agency score; the batch campaign calls only `privat` — keeps agencies and unconfirmed sellers out of Andrei's automatic calls.

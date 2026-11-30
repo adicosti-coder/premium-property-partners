@@ -1226,6 +1226,13 @@
       "when": 1795896789729,
       "tag": "0174_admin_delete_whatsapp_conversation",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796020633055,
+      "tag": "0175_restrict_email_enqueue_to_service_role",
+      "breakpoints": true
     }
   ]
 }

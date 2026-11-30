@@ -2,6 +2,7 @@
 // Public endpoint (verify_jwt = false). Validates signature via WHATSAPP_APP_SECRET.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { relayToMake } from "../_shared/makeRelay.ts";
+import { verifyWhatsAppSubscription } from "../_shared/waWebhookVerification.ts";
 import { extractWaLeadDetails, waEngagementBonus, gradeForScore, waSimulationFields } from "../_shared/waLeadExtract.ts";
 import { canonicalWaPhone, phoneVariants, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.ts";
 import {
@@ -221,16 +222,7 @@ Deno.serve(async (req) => {
 
   // ── GET: Meta subscription challenge ─────────────
   if (req.method === "GET") {
-    const url = new URL(req.url);
-    const mode = url.searchParams.get("hub.mode");
-    const token = url.searchParams.get("hub.verify_token");
-    const challenge = url.searchParams.get("hub.challenge");
-    const verifyToken = Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "";
-    // Acceptăm atât valoarea din secret, cât și tokenul fix 'realtrust2026'.
-    if (mode === "subscribe" && token && (token === verifyToken || token === "realtrust2026")) {
-      return new Response(challenge || "", { status: 200 });
-    }
-    return new Response("Forbidden", { status: 403 });
+    return verifyWhatsAppSubscription(new URL(req.url), Deno.env.get("WHATSAPP_VERIFY_TOKEN"));
   }
 
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
