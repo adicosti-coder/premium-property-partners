@@ -1240,6 +1240,13 @@
       "when": 1796025109179,
       "tag": "0176_lock_automation_lease_rpcs",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1796247268324,
+      "tag": "0177_fix_automation_finish_run_anomaly_insert",
+      "breakpoints": true
     }
   ]
 }
