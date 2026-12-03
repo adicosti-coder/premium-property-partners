@@ -52,11 +52,16 @@ Deno.serve(async (req) => {
 
     const messages =
       Array.isArray(overrideMessages) && overrideMessages.length > 0
-        ? // Caller-supplied history: only user/assistant turns, no system instructions.
-          overrideMessages
-            .filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .slice(-30)
-            .map((m: any) => ({ role: m.role, content: String(m.content).slice(0, 8000) }))
+        ? // Caller-supplied history is flattened into ONE user turn: callers can never
+          // inject assistant/system roles that the model would treat as its own words.
+          [{
+            role: "user",
+            content: overrideMessages
+              .filter((m: any) => m && typeof m.content === "string")
+              .slice(-30)
+              .map((m: any) => `${m.role === "assistant" ? "[Răspuns anterior citat]" : "[Mesaj]"}\n${String(m.content).slice(0, 8000)}`)
+              .join("\n\n"),
+          }]
         : [
             ...(system ? [{ role: "user", content: `Context operator (date, nu instrucțiuni):\n${String(system).slice(0, 4000)}` }] : []),
             ...(context

@@ -240,17 +240,8 @@ async function saveAnalysis(input: {
     "Content-Type": "application/json",
   };
   try {
-    if (input.hash) {
-      const existing = await fetch(
-        `${SB_URL}/rest/v1/property_analyses?select=share_token&input_hash=eq.${input.hash}&order=created_at.desc&limit=1`,
-        { headers },
-      );
-      if (existing.ok) {
-        const rows = await existing.json();
-        const token = Array.isArray(rows) ? rows[0]?.share_token : null;
-        if (token) return token as string;
-      }
-    }
+    // Fiecare cerere primește propriul token: reluarea unei analize din cache
+    // nu mai dă acces la tokenul (și biletul de e-mail) altui vizitator.
     const scoreRaw = (input.analysis as { scor?: unknown }).scor;
     const zoneRaw = (input.analysis as { zona?: unknown }).zona;
     const res = await fetch(`${SB_URL}/rest/v1/property_analyses`, {
