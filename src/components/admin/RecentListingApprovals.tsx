@@ -22,8 +22,8 @@ export default function RecentListingApprovals() {
     queryKey: ["admin", "recent-inspection-approvals"], staleTime: 30000, refetchInterval: 60000,
     queryFn: async () => {
       const { data, error } = await supabase.from("listing_inspections")
-        .select("id, prospect_listing_id, clean_title, clean_description, price, neighborhood, status, prospect_listings(title, category, contact_phone, phone_normalized, source_url, zone, price, currency, rooms, size, images, description)")
-        .eq("status", "pending").order("created_at", { ascending: false }).limit(100);
+        .select("id, prospect_listing_id, clean_title, clean_description, price, neighborhood, status, prospect_listings!inner(dismissed_at, title, category, contact_phone, phone_normalized, source_url, zone, price, currency, rooms, size, images, description)")
+        .eq("status", "pending").is("prospect_listings.dismissed_at", null).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return (data ?? []) as InspectionRow[];
     },
