@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
-import { Check, X, Loader2, Phone, ExternalLink, AlertTriangle } from "lucide-react";
+import { Check, X, Loader2, Phone, ExternalLink, AlertTriangle, Building2, CalendarX } from "lucide-react";
 import { toast } from "sonner";
 
 interface InspectionRow {
@@ -15,7 +15,7 @@ interface InspectionRow {
 }
 export default function RecentListingApprovals() {
   const [params] = useSearchParams();
-  const [decision, setDecision] = useState<{ row: InspectionRow; action: "approve" | "reject" } | null>(null);
+  const [decision, setDecision] = useState<{ row: InspectionRow; action: "approve" | "reject" | "agency" | "expired" } | null>(null);
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const q = useQuery({
@@ -32,6 +32,17 @@ export default function RecentListingApprovals() {
     if (!decision || busy) return;
     setBusy(true);
     try {
+      if (decision.action === "agency" || decision.action === "expired") {
+        const rpc = decision.action === "agency"
+          ? await supabase.rpc("admin_mark_prospect_agency", { p_id: decision.row.prospect_listing_id })
+          : await supabase.rpc("admin_dismiss_prospect", { p_id: decision.row.prospect_listing_id, p_reason: "expirat" });
+        if (rpc.error) throw rpc.error;
+        const rej = await supabase.functions.invoke("admin-review-inspection", { body: { inspection_id: decision.row.id, action: "reject" } });
+        if (rej.error || !rej.data?.success) throw new Error("Anunțul a fost marcat, dar inspecția nu a putut fi închisă");
+        toast.success(decision.action === "agency" ? "Marcat ca agenție — nu primește mesaje și nu se publică" : "Marcat ca expirat — scos din fluxul de publicare");
+        setDecision(null);
+        return;
+      }
       const { data, error } = await supabase.functions.invoke("admin-review-inspection", { body: { inspection_id: decision.row.id, action: decision.action } });
       if (error || !data?.success) throw new Error(data?.error || "Decizia nu a putut fi procesată");
       toast.success(data.published ? "Anunț publicat pe realtrust.ro" : data.waiting_consent ? "Aprobat — publicarea așteaptă acordul proprietarului" : "Anunț respins");
@@ -64,13 +75,15 @@ export default function RecentListingApprovals() {
         <div className="flex flex-wrap gap-2">
           <Button className="min-h-12 gap-2" onClick={() => { if (!price) toast.warning("Atenție: anunțul nu are preț. Completați prețul înainte de publicare."); setDecision({ row, action: "approve" }); }} disabled={busy}><Check className="h-4 w-4"/>Aprobă și publică</Button>
           <Button variant="outline" className="min-h-12 gap-2" onClick={() => setDecision({ row, action: "reject" })} disabled={busy}><X className="h-4 w-4"/>Respinge</Button>
+          <Button variant="outline" className="min-h-12 gap-2" onClick={() => setDecision({ row, action: "agency" })} disabled={busy}><Building2 className="h-4 w-4"/>Agenție</Button>
+          <Button variant="outline" className="min-h-12 gap-2" onClick={() => setDecision({ row, action: "expired" })} disabled={busy}><CalendarX className="h-4 w-4"/>Anunț expirat</Button>
           {src && <Button asChild variant="outline" className="min-h-12 gap-2"><a href={src} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4"/>Vezi anunțul original</a></Button>}
           {phone && <><Button asChild variant="ghost" size="icon" className="min-h-12 min-w-12"><a href={`tel:${phone}`} aria-label="Sună proprietarul"><Phone className="h-4 w-4"/></a></Button><Button asChild variant="ghost" className="min-h-12 gap-2"><a href={`/admin/whatsapp-chat?phone=${encodeURIComponent(phone)}`}><ExternalLink className="h-4 w-4"/>Conversație</a></Button></>}
         </div>
       </li>;
     })}</ul>}
     <AlertDialog open={!!decision} onOpenChange={open => { if (!open && !busy) setDecision(null); }}>
-      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{decision?.action === "approve" ? "Aprobi publicarea anunțului?" : "Respingi anunțul?"}</AlertDialogTitle><AlertDialogDescription>{decision?.row.clean_title || "Anunț"}. {decision?.action === "approve" && !(decision.row.price || decision.row.prospect_listings?.price) ? "ATENȚIE: anunțul nu are preț și va apărea incomplet. " : ""}{decision?.action === "approve" ? "Publicarea se face numai dacă există acordul proprietarului; altfel rămâne în așteptarea acordului." : "Anunțul nu va fi publicat. Istoricul rămâne păstrat."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Înapoi</AlertDialogCancel><Button onClick={apply} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin mr-2"/>}Confirmă</Button></AlertDialogFooter></AlertDialogContent>
+      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{decision?.action === "approve" ? "Aprobi publicarea anunțului?" : decision?.action === "agency" ? "Marchezi anunțul ca agenție?" : decision?.action === "expired" ? "Marchezi anunțul ca expirat?" : "Respingi anunțul?"}</AlertDialogTitle><AlertDialogDescription>{decision?.row.clean_title || "Anunț"}. {decision?.action === "approve" && !(decision.row.price || decision.row.prospect_listings?.price) ? "ATENȚIE: anunțul nu are preț și va apărea incomplet. " : ""}{decision?.action === "approve" ? "Publicarea se face numai dacă există acordul proprietarului; altfel rămâne în așteptarea acordului." : decision?.action === "agency" ? "Numărul nu va mai primi mesaje, anunțul nu se publică. Se poate anula din Triere anunțuri." : decision?.action === "expired" ? "Anunțul devine inactiv, trimiterile programate se anulează și nu se publică. Se poate anula din Triere anunțuri." : "Anunțul nu va fi publicat. Istoricul rămâne păstrat."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Înapoi</AlertDialogCancel><Button onClick={apply} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin mr-2"/>}Confirmă</Button></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
   </section>;
 }
