@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabaseClient";
+import { fetchTodayWork, TODAY_QUERY_KEY } from "@/lib/adminTodayWork";
 import OutreachMonitorPanel from "./OutreachMonitorPanel";
 import AndreiCallsCounter from "./AndreiCallsCounter";
 import SocialPostDraftsPanel from "./SocialPostDraftsPanel";
@@ -16,8 +16,6 @@ import {
   Loader2, RefreshCw, Search, CheckCircle2, MessageSquare, TrendingDown,
   Clock, AlertTriangle, ArrowRight, Flame, PhoneOff, PhoneCall, ListOrdered,
 } from "lucide-react";
-
-const AMBIGUOUS_TYPES = ["generic_search", "sale", "rent", "vanzare", "necunoscut"];
 
 interface ActionCard {
   key: string;
@@ -38,14 +36,6 @@ const TONE: Record<ActionCard["tone"], string> = {
   slate: "border-border bg-muted/20",
 };
 
-const since = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
-
-async function headCount(build: () => PromiseLike<{ count: number | null; error: unknown }>) {
-  const { count, error } = await build();
-  if (error) return 0;
-  return count ?? 0;
-}
-
 /**
  * „Astăzi” — singurul ecran de start de care ai nevoie.
  * Adună tot ce cere o acțiune acum și te duce direct în secțiunea care o rezolvă,
@@ -54,63 +44,19 @@ async function headCount(build: () => PromiseLike<{ count: number | null; error:
 export default function DailyCommandCenter() {
   const navigate = useNavigate();
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["admin-daily-command-center"],
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    queryKey: TODAY_QUERY_KEY,
     staleTime: 30_000,
-    refetchInterval: 90_000,
-    queryFn: async () => {
-      const [
-        toVerify, hot, newToday, outreachPending, waPending, waFailed,
-        priceDrops, expiringSoon, anomalies,
-      ] = await Promise.all([
-        headCount(() => supabase.from("prospect_listings")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true)
-          .or(`prospect_type.in.(${AMBIGUOUS_TYPES.join(",")}),prospect_type.is.null`)),
-        headCount(() => supabase.from("prospect_listings")
-          .select("*", { count: "exact", head: true })
-          .eq("lifecycle_status", "new")
-          .gt("lead_score", 80)),
-        headCount(() => supabase.from("prospect_listings")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true)
-          .gte("created_at", since(24))),
-        headCount(() => supabase.from("owner_outreach_messages")
-          .select("*", { count: "exact", head: true })
-          .in("status", ["auto_queued", "draft", "pending"])),
-        headCount(() => supabase.from("wa_outbound_queue")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "pending")),
-        headCount(() => supabase.from("wa_outbound_queue")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "failed")),
-        headCount(() => supabase.from("prospect_price_drop_alerts")
-          .select("*", { count: "exact", head: true })
-          .gte("alerted_at", since(24))),
-        headCount(() => supabase.from("prospect_listings")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true)
-          .lt("last_seen_at", since(21 * 24))),
-        headCount(() => supabase.from("automation_anomalies")
-          .select("*", { count: "exact", head: true })
-          .is("acknowledged_at", null)),
-      ]);
-
-      // Prospecte distincte al căror număr nu are WhatsApp (eroare Meta 131026).
-      const { data: noWaRows } = await supabase
-        .from("wa_outbound_queue")
-        .select("prospect_listing_id")
-        .eq("status", "failed")
-        .ilike("last_error", "%131026%")
-        .not("prospect_listing_id", "is", null)
-        .limit(500);
-      const noWhatsApp = new Set((noWaRows ?? []).map((r: any) => r.prospect_listing_id)).size;
-
-      return { toVerify, hot, newToday, outreachPending, waPending, waFailed, priceDrops, expiringSoon, anomalies, noWhatsApp };
-    },
+    refetchInterval: 30_000,
+    refetchOnMount: "always",
+    queryFn: fetchTodayWork,
   });
 
   const go = useCallback((tab: string, route?: string) => {
+    if (route === "#aprobari-recente") {
+      document.getElementById("aprobari-recente")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     if (route) navigate(route);
     else navigate(tab === "dashboard" ? "/admin" : `/admin/${tab}`);
   }, [navigate]);
@@ -119,18 +65,16 @@ export default function DailyCommandCenter() {
 
   const cards: ActionCard[] = d ? [
     { key: "new", label: "Anunțuri noi (24h)", hint: "găsite automat pe portaluri", count: d.newToday, tab: "flux-proprietari", icon: Search, tone: "blue" },
-    { key: "verify", label: "De verificat", hint: "așteaptă aprobarea ta", count: d.toVerify, tab: "flux-proprietari", route: TODAY_ROUTES.verify, icon: CheckCircle2, tone: "amber" },
+    { key: "verify", label: "De verificat", hint: "anunțuri active care așteaptă aprobarea", count: d.toVerify, tab: "astazi", route: "#aprobari-recente", icon: CheckCircle2, tone: "amber" },
     { key: "hot", label: "Proprietari fierbinți", hint: "scor peste 80, gata de contact", count: d.hot, tab: "flux-proprietari", route: TODAY_ROUTES.contact, icon: Flame, tone: "rose" },
     { key: "outreach", label: "Mesaje pregătite", hint: "oferte de trimis proprietarilor", count: d.outreachPending, tab: "flux-proprietari", route: TODAY_ROUTES.contact, icon: MessageSquare, tone: "green" },
     { key: "wa", label: "În coada WhatsApp", hint: "așteaptă trimiterea", count: d.waPending, tab: "hub-whatsapp", route: TODAY_ROUTES.whatsappQueue, icon: MessageSquare, tone: "slate" },
-    { key: "wa-failed", label: "WhatsApp eșuate", hint: "necesită reluare manuală", count: d.waFailed, tab: "hub-whatsapp", route: TODAY_ROUTES.whatsappQueue, icon: AlertTriangle, tone: d.waFailed > 0 ? "rose" : "slate" },
+    { key: "wa-failed", label: "WhatsApp eșuate", hint: "erori reale — de verificat sau reluat", count: d.waFailed, tab: "hub-whatsapp", route: TODAY_ROUTES.whatsappQueue, icon: AlertTriangle, tone: d.waFailed > 0 ? "rose" : "slate" },
     { key: "drops", label: "Scăderi de preț (24h)", hint: "ocazii de negociere", count: d.priceDrops, tab: "price-drops", icon: TrendingDown, tone: "green" },
     { key: "stale", label: "Posibil expirate", hint: "nevăzute peste 21 de zile", count: d.expiringSoon, tab: "expired-listings", icon: Clock, tone: "slate" },
     { key: "anomalies", label: "Probleme automatizări", hint: "nerezolvate", count: d.anomalies, tab: "automation", icon: AlertTriangle, tone: d.anomalies > 0 ? "rose" : "slate" },
     { key: "no-wa", label: "Necesită Apel Telefonic (Fără WhatsApp)", hint: "numere fără WhatsApp — de sunat direct", count: d.noWhatsApp, tab: "unified-pipeline", route: TODAY_ROUTES.noWhatsApp, icon: PhoneOff, tone: d.noWhatsApp > 0 ? "rose" : "slate" },
   ] : [];
-
-  const urgent = cards.filter((c) => c.count > 0 && ["verify", "hot", "outreach", "wa-failed", "anomalies", "no-wa"].includes(c.key));
 
   return (
     <div className="space-y-6">
@@ -139,8 +83,8 @@ export default function DailyCommandCenter() {
           <div className="min-w-0">
             <CardTitle className="flex flex-wrap items-center gap-2">
               Astăzi
-              {urgent.length > 0 && (
-                <Badge variant="destructive">{urgent.reduce((s, c) => s + c.count, 0)} de rezolvat</Badge>
+              {d && d.urgentTotal > 0 && (
+                <Badge variant="destructive" title="Cazuri distincte; același anunț este numărat o singură dată">{d.urgentTotal} de rezolvat</Badge>
               )}
             </CardTitle>
             <CardDescription>
@@ -152,6 +96,7 @@ export default function DailyCommandCenter() {
           </Button>
         </CardHeader>
         <CardContent>
+          {isError && <p role="alert" className="mb-3 text-sm text-destructive">Contoarele nu au putut fi actualizate. Reîmprospătați pentru a reîncerca.</p>}
           {isLoading ? (
             // Same grid and card height as the loaded state, so counters arriving never push the panels below.
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3" aria-busy="true" aria-label="Se încarcă">
@@ -162,11 +107,12 @@ export default function DailyCommandCenter() {
           ) : (
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3">
               {cards.map((c) => (
-                <button
+                <Button
                   key={c.key}
                   type="button"
                   onClick={() => go(c.tab, c.route)}
-                  className={`min-w-0 text-left rounded-lg border p-3 min-h-[96px] transition-colors hover:bg-accent/40 ${TONE[c.tone]}`}
+                  variant="outline"
+                  className={`block h-auto whitespace-normal min-w-0 text-left rounded-lg border p-3 min-h-[96px] transition-colors hover:bg-accent/40 ${TONE[c.tone]}`}
                   aria-label={`${c.label}: ${c.count}. Deschide secțiunea.`}
                 >
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -175,7 +121,7 @@ export default function DailyCommandCenter() {
                   </div>
                   <div className="mt-1 text-2xl font-semibold tabular-nums">{c.count}</div>
                   <div className="text-[11px] text-muted-foreground line-clamp-2">{c.hint}</div>
-                </button>
+                </Button>
               ))}
             </div>
           )}

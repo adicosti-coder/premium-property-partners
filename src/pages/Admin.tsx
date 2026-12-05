@@ -24,6 +24,7 @@ import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import { useNewLeadsNotification } from "@/hooks/useNewLeadsNotification";
 import { useQuery } from "@tanstack/react-query";
+import { fetchHotOwnerCount } from "@/lib/adminTodayWork";
 
 const SIDEBAR_OPEN_KEY = "admin:sidebar-open";
 
@@ -84,15 +85,7 @@ const Admin = () => {
 
   const { data: hotProspectsCount = 0 } = useQuery({
     queryKey: ["prospect-listings-hot-count"],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from("prospect_listings")
-        .select("*", { count: "exact", head: true })
-        .eq("lifecycle_status", "new")
-        .gt("lead_score", 80);
-      if (error) return 0;
-      return count ?? 0;
-    },
+    queryFn: fetchHotOwnerCount,
     staleTime: 30_000,
     refetchInterval: 60_000,
     enabled: !!user && isAdmin,

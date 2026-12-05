@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
+import { fetchHotOwnerCount } from "@/lib/adminTodayWork";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -86,15 +87,14 @@ const AdminDashboard = () => {
     queryKey: ["admin-dashboard-hot-prospects"],
     queryFn: async () => {
       const [hotRes, callingRes, interestedRes] = await Promise.all([
-        supabase.from("prospect_listings").select("*", { count: "exact", head: true })
-          .eq("lifecycle_status", "new").gt("lead_score", 80),
+        fetchHotOwnerCount(),
         supabase.from("prospect_listings").select("*", { count: "exact", head: true })
           .eq("lifecycle_status", "calling"),
         supabase.from("prospect_listings").select("*", { count: "exact", head: true })
           .eq("lifecycle_status", "interested"),
       ]);
       return {
-        hot: hotRes.count ?? 0,
+        hot: hotRes,
         calling: callingRes.count ?? 0,
         interested: interestedRes.count ?? 0,
       };
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
         supabase.from("properties").select("*", { count: "exact", head: true }).eq("is_active", false),
         supabase.from("properties").select("*", { count: "exact", head: true }).eq("is_active", true).eq("listing_type", "vanzare"),
         supabase.from("properties").select("*", { count: "exact", head: true }).eq("is_active", true).eq("listing_type", "inchiriere"),
-        supabase.from("prospect_listings").select("*", { count: "exact", head: true }).eq("is_active", true).gt("lead_score", 80),
+        fetchHotOwnerCount(),
         supabase.from("properties").select("*", { count: "exact", head: true }).eq("is_active", false).contains("features", ["necesită-verificare"]),
         supabase.from("properties").select("*", { count: "exact", head: true }).eq("is_active", false).lt("created_at", sevenDaysAgo).not("features", "cs", "{arhivat}"),
         supabase.from("prospect_listings").select("*", { count: "exact", head: true }).eq("is_active", true).eq("lifecycle_status", "new"),
@@ -138,7 +138,7 @@ const AdminDashboard = () => {
         drafts: draftsRes.count ?? 0,
         sales: activeSalesRes.count ?? 0,
         rentals: activeRentalsRes.count ?? 0,
-        hotProspects: hotRes.count ?? 0,
+        hotProspects: hotRes,
         needsReview: reviewRes.count ?? 0,
         staleDrafts: staleDraftsRes.count ?? 0,
         newProspects: newProspectsRes.count ?? 0,

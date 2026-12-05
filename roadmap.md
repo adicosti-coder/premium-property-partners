@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Astăzi: verifică și corectează numărarea agențiilor/expiratelor și suprapunerile; testează contoarele și pagina Admin.
 - [x] Fructus: poze + detalii Booking
 - [x] Helios: poze + detalii Booking
 - [x] ATENEO – TREVI 2: fotografii și detalii Booking, ofertă, hartă, date și sitemap; verificare.

@@ -15,6 +15,8 @@ export type QueueBucket =
   | "sent";      // trimis / a răspuns
 
 export interface QueueItemLike {
+  /** Historical outreach linked to a listing removed from active work. */
+  actionable?: boolean;
   status: string;
   last_error: string | null;
   scheduled_at: string | null;
@@ -54,6 +56,7 @@ export function metaErrorCode(err: string | null | undefined): string | null {
 }
 
 export function classifyQueueItem(item: QueueItemLike, ctx: QueueContext = {}): QueueBucket {
+  if (item.actionable === false && ["pending", "sending", "failed"].includes(item.status)) return "benign";
   const now = ctx.now ?? Date.now();
   const err = item.last_error ?? "";
   switch (item.status) {

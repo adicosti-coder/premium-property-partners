@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { Users, Flame, Zap, Building2, CalendarCheck, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fetchHotOwnerCount } from "@/lib/adminTodayWork";
 
 /**
  * Strip compact de KPI live afișat în partea de sus a AdminDashboard.
@@ -30,15 +31,8 @@ export function AdminUnifiedKpiBar() {
   });
 
   const { data: hotProspects = 0 } = useQuery({
-    queryKey: ["kpi:hot-prospects"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("prospect_listings")
-        .select("*", { count: "exact", head: true })
-        .eq("lifecycle_status", "new")
-        .gt("lead_score", 80);
-      return count ?? 0;
-    },
+    queryKey: ["prospect-listings-hot-count"],
+    queryFn: fetchHotOwnerCount,
     staleTime: 30_000,
     refetchInterval: 30_000,
   });

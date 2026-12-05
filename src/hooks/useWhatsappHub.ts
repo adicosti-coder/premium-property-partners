@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { needsAttention } from "../../supabase/functions/_shared/waHubRules";
+import { isOpenProspect, OPEN_PROSPECT_COLUMNS, type WorkProspect } from "@/lib/adminTodayWork";
 
 export type HubQueueRow = {
+  actionable?: boolean;
   id: string;
   phone_normalized: string;
   prospect_listing_id: string | null;
@@ -58,12 +60,15 @@ export function useHubQueue() {
       const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
       const { data, error } = await supabase
         .from("wa_outbound_queue")
-        .select(QUEUE_COLS)
+        .select(`${QUEUE_COLS},prospect:prospect_listings(${OPEN_PROSPECT_COLUMNS})`)
         .or(`created_at.gte.${since},status.in.(pending,sending,failed)`)
         .order("created_at", { ascending: false })
         .limit(2000);
       if (error) throw error;
-      return (data ?? []) as HubQueueRow[];
+      return (data ?? []).map(row => {
+        const prospect = row.prospect as WorkProspect | null;
+        return { ...row, actionable: !row.prospect_listing_id || (isOpenProspect(prospect) && !prospect?.do_not_call) };
+      }) as HubQueueRow[];
     },
     staleTime: 30_000,
     refetchInterval: 60_000,

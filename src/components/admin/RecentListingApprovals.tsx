@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Check, X, Loader2, Phone, ExternalLink, AlertTriangle, Building2, CalendarX } from "lucide-react";
 import { toast } from "sonner";
+import { TODAY_QUERY_KEY } from "@/lib/adminTodayWork";
 
 interface InspectionRow {
   id: string; prospect_listing_id: string; clean_title: string | null;
@@ -23,7 +24,13 @@ export default function RecentListingApprovals() {
     queryFn: async () => {
       const { data, error } = await supabase.from("listing_inspections")
         .select("id, prospect_listing_id, clean_title, clean_description, price, neighborhood, status, prospect_listings!inner(dismissed_at, title, category, contact_phone, phone_normalized, source_url, zone, price, currency, rooms, size, images, description)")
-        .eq("status", "pending").is("prospect_listings.dismissed_at", null).order("created_at", { ascending: false }).limit(100);
+        .eq("status", "pending").is("prospect_listings.dismissed_at", null)
+        .eq("prospect_listings.is_active", true)
+        .not("prospect_listings.lifecycle_status", "in", "(expired,rejected)")
+        .or("seller_type.is.null,seller_type.neq.agentie", { referencedTable: "prospect_listings" })
+        .or("prospect_type.is.null,prospect_type.neq.agentie", { referencedTable: "prospect_listings" })
+        .or("outreach_status.is.null,outreach_status.neq.blocked_agency", { referencedTable: "prospect_listings" })
+        .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return (data ?? []) as InspectionRow[];
     },
@@ -48,7 +55,13 @@ export default function RecentListingApprovals() {
       toast.success(data.published ? "Anunț publicat pe realtrust.ro" : data.waiting_consent ? "Aprobat — publicarea așteaptă acordul proprietarului" : "Anunț respins");
       setDecision(null);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Acțiunea a eșuat"); }
-    finally { setBusy(false); await client.invalidateQueries({ queryKey: ["admin", "recent-inspection-approvals"] }); }
+    finally { setBusy(false); await Promise.all([
+      client.invalidateQueries({ queryKey: ["admin", "recent-inspection-approvals"] }),
+      client.invalidateQueries({ queryKey: TODAY_QUERY_KEY }),
+      client.invalidateQueries({ queryKey: ["owner-flow"] }),
+      client.invalidateQueries({ queryKey: ["prospect-listings-hot-count"] }),
+      client.invalidateQueries({ queryKey: ["wa-hub", "queue"] }),
+    ]); }
   };
   const highlighted = params.get("inspection");
   const sectionRef = useRef<HTMLElement>(null);
