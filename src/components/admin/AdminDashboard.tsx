@@ -6,7 +6,7 @@ import { fetchHotOwnerCount } from "@/lib/adminTodayWork";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, CalendarDays, TrendingUp, Home, Users, Percent, BarChart3, RefreshCw, Star, FileSearch, MessageSquare, Phone, Flame, ClipboardList, ArrowRight, Copy, Check, ArrowDownUp, Building2, EyeOff } from "lucide-react";
+import { Loader2, CalendarDays, TrendingUp, Home, Users, Percent, BarChart3, RefreshCw, Star, FileSearch, MessageSquare, Phone, Flame, ClipboardList, ArrowRight, Copy, Check, ArrowDownUp, Building2, EyeOff, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1022,7 +1022,26 @@ function ProspectContactsCard({ prospects }: { prospects: ProspectContact[] }) {
                       </>
                     )}
                   </div>
-                  <div className="flex justify-end gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {prospect.source_url ? (
+                      <Button asChild size="sm" variant="outline" className="gap-1.5 shrink-0">
+                        <a
+                          href={prospect.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Deschide anunțul original într-o fereastră nouă"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Deschide anunț</span>
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" disabled title="Anunțul nu are link sursă">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>Deschide anunț</span>
+                      </Button>
+                    )}
+                    <div className="ml-auto flex items-center gap-2 flex-wrap">
                     <DismissExpiredButton
                       id={prospect.id}
                       title={prospect.title}
@@ -1043,6 +1062,7 @@ function ProspectContactsCard({ prospects }: { prospects: ProspectContact[] }) {
                       onMarked={() => hideOptimistic(prospect.id)}
                       onUndo={() => restoreOptimistic(prospect.id)}
                     />
+                    </div>
                   </div>
 
                 </div>
