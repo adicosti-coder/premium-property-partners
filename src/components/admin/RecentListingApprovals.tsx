@@ -23,7 +23,7 @@ export default function RecentListingApprovals() {
     queryFn: async () => {
       const { data, error } = await supabase.from("listing_inspections")
         .select("id, prospect_listing_id, clean_title, clean_description, price, neighborhood, status, prospect_listings(title, category, contact_phone, phone_normalized, source_url, zone, price, currency, rooms, size, images, description)")
-        .in("status", ["pending", "approved_waiting_consent", "approved"]).order("created_at", { ascending: false }).limit(100);
+        .eq("status", "pending").order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return (data ?? []) as InspectionRow[];
     },
