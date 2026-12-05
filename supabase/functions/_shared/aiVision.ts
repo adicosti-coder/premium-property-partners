@@ -50,7 +50,7 @@ export async function enhanceImage(imageUrl: unknown, mode = "enhance", style = 
   if (typeof imageUrl !== "string" || !imageUrl) throw new AIError(400, "imageUrl required");
   const g = isUrlAllowed(imageUrl);
   if (!g.ok) throw new AIError(403, `Forbidden URL: ${g.reason}`);
-  const f = await fetchWithSizeCap(imageUrl);
+  const f = await fetchWithSizeCap(imageUrl, undefined, undefined, {});
   if (!f.ok || !f.bytes) throw new AIError(f.status || 502, f.error || "fetch failed");
   let bin = "";
   for (let i = 0; i < f.bytes.length; i++) bin += String.fromCharCode(f.bytes[i]);

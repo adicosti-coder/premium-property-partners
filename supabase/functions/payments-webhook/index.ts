@@ -38,6 +38,11 @@ async function findContractBySessionId(sessionId: string) {
 }
 
 async function markContractPaid(session: any, env: StripeEnv) {
+  // Once live payments exist, a test-mode payment must never settle a real contract.
+  if (env === "sandbox" && Deno.env.get("STRIPE_LIVE_API_KEY")) {
+    console.warn("payments-webhook: sandbox payment ignored because live payments are configured");
+    return;
+  }
   const contractId = session?.metadata?.contract_id;
   if (!contractId) {
     // Fallback lookup by session id if metadata is missing.

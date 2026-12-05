@@ -449,7 +449,7 @@ When you complete a full property analysis, include a structured report at the e
       { role: "user", content: userContent },
     ];
 
-    console.log(`[chatbot] Request from ${getClientIP(req)}, lang: ${language}`);
+    console.log(`[chatbot] Request received, lang: ${language}`);
 
     // ─── Step 1: Initial call with tools (non-streaming) ────
 

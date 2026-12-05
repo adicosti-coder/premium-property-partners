@@ -59,6 +59,10 @@ Deno.serve(async (req) => {
 
     const bytes = b64ToBytes(pdfBase64.replace(/\s/g, ""));
     if (bytes.length < 200) return json({ error: "Invalid PDF payload" }, 400);
+    // Must really be a PDF: "%PDF-" header and an "%%EOF" marker near the end.
+    const head = String.fromCharCode(...bytes.slice(0, 5));
+    const tail = String.fromCharCode(...bytes.slice(-1024));
+    if (head !== "%PDF-" || !tail.includes("%%EOF")) return json({ error: "Invalid PDF payload" }, 400);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,

@@ -214,10 +214,10 @@ const handler = async (req: Request): Promise<Response> => {
   const clientIP = getClientIP(req);
   const rateLimit = checkRateLimit(clientIP);
 
-  console.log(`AI Chatbot - IP: ${clientIP}, Remaining: ${rateLimit.remaining}, Allowed: ${rateLimit.allowed}`);
+  console.log(`AI Chatbot - Remaining: ${rateLimit.remaining}, Allowed: ${rateLimit.allowed}`);
 
   if (!rateLimit.allowed) {
-    console.warn(`Rate limit exceeded for IP: ${clientIP}`);
+    console.warn("AI Chatbot rate limit exceeded");
     return new Response(
       JSON.stringify({
         error: "Too many requests",
@@ -248,7 +248,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Block common prompt-injection attempts early (best-effort)
     if (message && isSuspiciousPrompt(message)) {
-      console.warn("Blocked suspicious prompt injection attempt from IP:", clientIP);
+      console.warn("Blocked suspicious prompt injection attempt");
       return new Response(
         JSON.stringify({
           error: "Suspicious input",
@@ -262,7 +262,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Verify CAPTCHA token
     if (!captchaToken) {
-      console.warn("Missing CAPTCHA token from IP:", clientIP);
+      console.warn("Missing CAPTCHA token");
       return new Response(
         JSON.stringify({
           error: "CAPTCHA required",
@@ -281,7 +281,7 @@ const handler = async (req: Request): Promise<Response> => {
     const captchaValid = await verifyCaptcha(captchaToken, "ai_chatbot", clientIP, userAgent);
 
     if (!captchaValid) {
-      console.warn("CAPTCHA verification failed for IP:", clientIP);
+      console.warn("CAPTCHA verification failed");
       return new Response(
         JSON.stringify({
           error: "CAPTCHA verification failed",

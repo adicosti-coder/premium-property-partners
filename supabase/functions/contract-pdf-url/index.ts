@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
     const { data: signed, error: signErr } = await admin.storage
       .from(BUCKET)
-      .createSignedUrl(path, 600);
+      .createSignedUrl(path, 60);
     if (signErr || !signed?.signedUrl) return json({ error: signErr?.message ?? "Signed URL eșuat" }, 500);
 
     await logAudit(admin, {

@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     const { data: signed, error: signErr } = await admin.storage
       .from("lead-reports")
-      .createSignedUrl(lead.report_pdf_path, 60 * 10);
+      .createSignedUrl(lead.report_pdf_path, 60);
 
     if (signErr || !signed?.signedUrl) return json({ error: "sign_failed" }, 500);
 

@@ -48,6 +48,18 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    // One guide email per lead: repeated calls with the same address send nothing more.
+    const leadId = recent[0].id;
+    const { data: alreadySent } = await admin.from("lead_events").select("id")
+      .eq("lead_id", leadId).eq("event_type", "investor_guide_email").limit(1);
+    if (alreadySent && alreadySent.length > 0) {
+      return new Response(JSON.stringify({ success: true }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    await admin.from("lead_events").insert({
+      lead_id: leadId, event_type: "investor_guide_email", status: "success",
+      actor: "send-investor-guide-email", message: "Ghid investitor trimis", metadata: {},
+    });
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     if (!resendApiKey) {

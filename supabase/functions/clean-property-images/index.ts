@@ -1,3 +1,4 @@
+import { fetchWithSizeCap } from "../_shared/urlGuard.ts";
 // clean-property-images
 // Lightweight, memory-safe replacement for process-listing-images.
 // For each image of a property, calls Dewatermark.ai (no local decode), uploads
@@ -36,10 +37,11 @@ async function fetchBytes(url: string): Promise<Uint8Array | null> {
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 15000);
-    const r = await fetch(smallerVariant(url), { signal: ctl.signal });
+    // Only allowlisted image hosts, re-checked on every redirect.
+    const r = await fetchWithSizeCap(smallerVariant(url), { signal: ctl.signal }, undefined, {});
     clearTimeout(t);
-    if (!r.ok) return null;
-    return new Uint8Array(await r.arrayBuffer());
+    if (!r.ok || !r.bytes) return null;
+    return r.bytes;
   } catch {
     return null;
   }

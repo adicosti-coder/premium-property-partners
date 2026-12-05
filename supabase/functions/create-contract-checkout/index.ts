@@ -64,7 +64,6 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === "string" ? body.token : "";
-    const environment: StripeEnv = body?.environment === "live" ? "live" : "sandbox";
     const returnUrl = typeof body?.returnUrl === "string" ? body.returnUrl : "";
     if (!/^[a-f0-9]{32,64}$/i.test(token)) return json({ error: "Token invalid" }, 400);
     // Only our own hosts may receive the Stripe redirect (open-redirect guard).
@@ -85,6 +84,11 @@ Deno.serve(async (req) => {
       safeReturnUrl = "";
     }
     if (!safeReturnUrl) return json({ error: "returnUrl invalid" }, 400);
+    // The server, not the caller, picks the payment environment: production hosts
+    // always pay live; test payments are only possible from the editor preview.
+    const environment: StripeEnv = ALLOWED_RETURN_HOSTS.includes(new URL(safeReturnUrl).hostname.toLowerCase())
+      ? "live"
+      : "sandbox";
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
