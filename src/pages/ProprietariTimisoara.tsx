@@ -13,6 +13,7 @@ import { guestRatingLabel } from "@/lib/businessFacts";
 import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { OWNER_ADS_DEFAULT, OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData, buildOwnerAdsWhatsappMessage, buildOwnerAdsNotification } from "@/lib/ownerAdsEstimate";
 import apartmentPhoto from "@/assets/sunset-booking/sunset-studio-01.webp.asset.json";
+import { getPublicRouteSeo } from "@/lib/publicRouteSeo";
 
 const OwnerAdsSecurity = lazy(() => import("@/components/OwnerAdsSecurity"));
 const OwnerAdsPortfolio = lazy(() => import("@/components/OwnerAdsPortfolio"));
@@ -21,6 +22,7 @@ const WHATSAPP_NUMBER = "40799069256";
 const ProprietariTimisoara = () => {
   const { language } = useLanguage();
   const en = language === "en";
+  const seo = getPublicRouteSeo("/proprietari-timisoara", en ? "en" : "ro");
   const t = (ro: string, english: string) => en ? english : ro;
   const fmt = (n: number) => Math.round(n).toLocaleString(en ? "en-GB" : "ro-RO");
   const [zone, setZone] = useState<string>(OWNER_ADS_DEFAULT.zone_key);
@@ -103,7 +105,7 @@ const ProprietariTimisoara = () => {
   };
 
   return <div className="min-h-screen bg-card text-foreground pb-56 sm:pb-40">
-    <SEOHead title={t("Administrare apartamente Timișoara | Ofertă RealTrust", "Apartment management Timișoara | RealTrust offer")} description={t("Află gratuit intervalul de venit al apartamentului tău din Timișoara și cere oferta de administrare. Probă 90 de zile, contact în 24h.", "Get a free income estimate for your Timișoara apartment and request a management offer. 90-day trial, contact within 24 hours.")} url="https://realtrust.ro/proprietari-timisoara" noIndex />
+    <SEOHead title={seo?.title} description={seo?.description} image={seo?.image} imageAlt={t("Sunset Da-Ra — apartament administrat de ApArt Hotel în Timișoara", "Sunset Da-Ra — apartment managed by ApArt Hotel in Timișoara")} type="website" url="https://realtrust.ro/proprietari-timisoara" noIndex />
     <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
       <span className="font-serif text-2xl font-bold">Real<span className="text-primary">Trust</span></span>
       <div className="flex items-center gap-2">

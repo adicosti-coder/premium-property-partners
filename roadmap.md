@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Optimizează titlul, descrierea și Open Graph pentru /proprietari-timisoara; 76 teste, verificare document prerandat și pagină, fără schimbarea formularului/calculatorului.
+- [x] Verifică reclamele Meta: o cerere atribuită la 7,43 lei, două reclame active; recomandări fără modificări de buget/campanie.
+- [ ] Formulare „fără riscuri” în reclamele active — așteaptă confirmarea înlocuirii cu condițiile reale de probă/preaviz.
 - [x] Securitate selectată: protejează tokenurile leadurilor, verifică importurile reale, restrânge sitemapurile și publicarea programată.
 - [ ] Securitate selectată: restricții pentru competitori și statistici publice — așteaptă confirmarea impactului.
 - [x] Pagina reclame: comparație imediată cu chiria tipică, estimare inițială, text aliniat reclamei și fotografie reală.
