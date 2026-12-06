@@ -117,7 +117,7 @@ const ProprietariTimisoara = () => {
   return <div className="min-h-screen bg-card text-foreground pb-56 sm:pb-40">
     <SEOHead title={seo?.title} description={seo?.description} image={seo?.image} imageAlt={t("Sunset Da-Ra — apartament administrat de ApArt Hotel în Timișoara", "Sunset Da-Ra — apartment managed by ApArt Hotel in Timișoara")} type="website" url="https://realtrust.ro/proprietari-timisoara" noIndex />
     <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-      <span className="font-serif text-2xl font-bold">Real<span className="text-primary">Trust</span></span>
+      <Link to={en ? "/?lang=en" : "/"} aria-label={t("RealTrust – pagina principală", "RealTrust – home page")} className="inline-flex min-h-12 items-center rounded-md font-serif text-2xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Real<span className="text-primary">Trust</span></Link>
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">ApArt Hotel · Timișoara</span>
         <ThemeToggle />
