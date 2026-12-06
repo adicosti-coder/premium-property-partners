@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Clock3, ShieldCheck, Star, Loader2, Building2 } from "lucide-react";
 import SEOHead from "@/components/SEOHead";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,7 +79,10 @@ const ProprietariTimisoara = () => {
     <SEOHead title={t("Administrare apartamente Timișoara | Ofertă RealTrust", "Apartment management Timișoara | RealTrust offer")} description={t("Află gratuit intervalul de venit al apartamentului tău din Timișoara și cere oferta de administrare. Probă 90 de zile, contact în 24h.", "Get a free income estimate for your Timișoara apartment and request a management offer. 90-day trial, contact within 24 hours.")} url="https://realtrust.ro/proprietari-timisoara" noIndex />
     <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
       <span className="font-serif text-2xl font-bold">Real<span className="text-primary">Trust</span></span>
-      <span className="text-xs text-muted-foreground">ApArt Hotel · Timișoara</span>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">ApArt Hotel · Timișoara</span>
+        <ThemeToggle />
+      </div>
     </header>
     <section className="relative isolate overflow-hidden bg-navy text-on-hero">
       <img src={cityPhoto} alt={t("Piața Unirii din Timișoara", "Union Square in Timișoara")} width={1200} height={800} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
