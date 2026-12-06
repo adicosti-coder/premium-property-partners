@@ -116,6 +116,7 @@ const ZoneInvestitiiTimisoara = lazyWithRetry(() => import("./pages/ZoneInvestit
 const GhidEvaluareApartament = lazyWithRetry(() => import("./pages/GhidEvaluareApartament"));
 const AutorAdrianCosti = lazyWithRetry(() => import("./pages/AutorAdrianCosti"));
 const CalculatorROI = lazyWithRetry(() => import("./pages/CalculatorROI"));
+const ProprietariTimisoara = lazyWithRetry(() => import("./pages/ProprietariTimisoara"));
 const AnalizaROIApartament = lazyWithRetry(() => import("./pages/AnalizaROIApartament"));
 const CityOfMaraTimisoara = lazyWithRetry(() => import("./pages/CityOfMaraTimisoara"));
 const PiataImobiliara = lazyWithRetry(() => import("./pages/PiataImobiliara"));
@@ -329,6 +330,7 @@ const App = () => (
                     <Route path="/autor/adrian-costi" element={<AutorAdrianCosti />} />
 
                     <Route path="/calculator-randament" element={<CalculatorROI />} />
+                    <Route path="/proprietari-timisoara" element={<ProprietariTimisoara />} />
                     <Route path="/calculator-roi" element={<RedirectWithQuery to="/calculator-randament" />} />
                     <Route path="/admin/cereri-randament" element={<CereriRandament />} />
                     <Route path="/admin/andrei" element={<AndreiDashboard />} />

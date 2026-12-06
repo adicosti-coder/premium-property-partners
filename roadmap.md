@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Creează /proprietari-timisoara: trei câmpuri locale, estimare gratuită și ofertă după nume/telefon, fără modificarea calculatorului actual.
+- [x] Validează cererile pe server; testează salvarea/conversia cu răspuns controlat și pagina pe mobil/desktop; verifică respingerea live a cererilor invalide.
+- [ ] Verifică o cerere reală după publicare: Turnstile refuză localhost, deci salvarea live și livrarea notificărilor nu au fost testate.
 - [x] Securitate selectată: restrânge cele patru operații interne; verifică permisiunile fără modificarea istoricului.
 - [x] Securitate selectată: validează fotografiile importate și protejează contorul articolelor; testează și publică.
 - [x] Securitate selectată: elimină destinațiile arbitrare din preluarea directă a competitorilor; actualizează numai cele opt findings.

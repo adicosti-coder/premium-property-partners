@@ -1,0 +1,142 @@
+import { lazy, Suspense, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle2, Clock3, ShieldCheck, Star, Loader2, Building2 } from "lucide-react";
+import SEOHead from "@/components/SEOHead";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { guestRatingLabel } from "@/lib/businessFacts";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData } from "@/lib/ownerAdsEstimate";
+import cityPhoto from "@/assets/poi/piata-unirii-timisoara.jpg";
+
+const OwnerAdsSecurity = lazy(() => import("@/components/OwnerAdsSecurity"));
+
+const ProprietariTimisoara = () => {
+  const { language } = useLanguage();
+  const en = language === "en";
+  const t = (ro: string, english: string) => en ? english : ro;
+  const fmt = (n: number) => Math.round(n).toLocaleString(en ? "en-GB" : "ro-RO");
+  const [zone, setZone] = useState("");
+  const [rooms, setRooms] = useState("2");
+  const [surface, setSurface] = useState("55");
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contact, setContact] = useState({ name: "", phone: "", consent: false });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [rent, setRent] = useState("");
+  const locked = useRef(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const submission = useRef<{ fingerprint: string; id: string } | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const parsed = ownerAdsPropertySchema.safeParse({ zone_key: zone, rooms: Number(rooms), surface_sqm: Number(surface), location_mode: "local", intent: "hotelier" });
+  const estimate = parsed.success ? estimateOwnerAds(parsed.data) : null;
+  const result = estimate?.result;
+  const openContact = () => {
+    if (!parsed.success) { setErrors({ property: t("Selectează zona și o suprafață între 15 și 500 m².", "Choose a valid area and floor space between 15 and 500 m².") }); return; }
+    setErrors({}); setContactOpen(true);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (locked.current || !parsed.success || saved) return;
+    const checked = ownerAdsContactSchema.safeParse(contact);
+    if (!checked.success) {
+      const next: Record<string, string> = {};
+      for (const [key, messages] of Object.entries(checked.error.flatten().fieldErrors)) if (messages?.[0]) next[key] = messages[0];
+      setErrors(next); return;
+    }
+    if (!captcha) { setErrors({ submit: t("Așteaptă verificarea de securitate sau reîncarcă pagina dacă a eșuat.", "Wait for security verification or reload the page if it failed.") }); return; }
+    locked.current = true; setBusy(true); setErrors({});
+    try {
+      const { submitLead } = await import("@/lib/leadSubmission");
+      const { withCampaignTracking } = await import("@/lib/campaignAttribution");
+      const { formatPhoneInput, trackCriticalConversion } = await import("@/lib/conversionTracking");
+      const data = withCampaignTracking({ ...buildOwnerAdsData(parsed.data), gdpr_consent: true, gdpr_consent_version: "owner-ads-2026-12", callback_requested: true });
+      const fingerprint = JSON.stringify({ contact: checked.data, data });
+      if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, id: crypto.randomUUID() };
+      const response = await submitLead({
+        name: checked.data.name, whatsapp_number: formatPhoneInput(checked.data.phone),
+        property_type: "apartament", property_area: parsed.data.surface_sqm,
+        source: OWNER_ADS_SOURCE, viaServer: true, submission_id: submission.current.id,
+        captcha_token: captcha,
+        message: `[Ofertă administrare · Reclame Timișoara] ${data.location} · ${rooms} camere · ${surface} m² · Apel solicitat în 24h. Analiza verificată și comparația cu chiria actuală se stabilesc cu proprietarul.`,
+        simulation_data: data,
+      });
+      if (!response.ok || !response.leadId) { setErrors({ submit: t("Cererea nu a fost confirmată. Încearcă din nou; datele rămân completate.", "Your request was not confirmed. Please retry; your details are preserved.") }); return; }
+      setSaved(true); setContactOpen(false);
+      trackCriticalConversion("Lead_Submit", { source: OWNER_ADS_SOURCE, value: 90, currency: "EUR" });
+    } catch { setErrors({ submit: t("Nu am putut confirma salvarea. Verifică conexiunea și încearcă din nou.", "We could not confirm your request. Check your connection and retry.") }); }
+    finally { locked.current = false; setBusy(false); }
+  };
+
+  return <div className="min-h-screen bg-card text-foreground pb-56 sm:pb-40">
+    <SEOHead title={t("Administrare apartamente Timișoara | Ofertă RealTrust", "Apartment management Timișoara | RealTrust offer")} description={t("Află gratuit intervalul de venit al apartamentului tău din Timișoara și cere oferta de administrare. Probă 90 de zile, contact în 24h.", "Get a free income estimate for your Timișoara apartment and request a management offer. 90-day trial, contact within 24 hours.")} url="https://realtrust.ro/proprietari-timisoara" noIndex />
+    <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+      <span className="font-serif text-2xl font-bold">Real<span className="text-primary">Trust</span></span>
+      <span className="text-xs text-muted-foreground">ApArt Hotel · Timișoara</span>
+    </header>
+    <section className="relative isolate overflow-hidden bg-navy text-on-hero">
+      <img src={cityPhoto} alt={t("Piața Unirii din Timișoara", "Union Square in Timișoara")} width={1200} height={800} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+      <div className="absolute inset-0 -z-10 bg-navy/75" />
+      <div className="mx-auto max-w-5xl px-5 py-7 md:py-10">
+        <p className="mb-2 text-sm text-gold-on-hero">{t("Pentru proprietarii din Timișoara", "For apartment owners in Timișoara")}</p>
+        <h1 className="max-w-3xl font-serif text-3xl leading-tight md:text-4xl">{t("Administrarea apartamentului tău, cu RealTrust", "Your apartment management, with RealTrust")}</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed md:text-base">{t("Tu păstrezi apartamentul. Noi ne ocupăm de oaspeți, rezervări și administrare. Află cât ar putea produce în regim hotelier.", "You keep your apartment. We take care of guests, bookings and management. Find out its potential short-term rental income.")}</p>
+      </div>
+    </section>
+    <main className="mx-auto max-w-5xl px-5 pt-7">
+      <div className="grid gap-8 md:grid-cols-[1fr_1.1fr] md:gap-12">
+        <section aria-labelledby="estimate-title">
+          <div className="mb-5 flex items-center gap-2 text-sm text-primary"><Building2 className="h-5 w-5" aria-hidden />{t("Estimare gratuită · fără obligații", "Free estimate · no commitment")}</div>
+          <h2 id="estimate-title" className="font-serif text-2xl">{t("Cât poate produce apartamentul tău?", "How much could your apartment earn?")}</h2>
+          <div className="mt-5 space-y-4">
+            <div className="space-y-2"><Label htmlFor="ads-zone">{t("Zonă din Timișoara", "Area in Timișoara")}</Label>
+              <Select value={zone} onValueChange={setZone} disabled={busy || saved}><SelectTrigger id="ads-zone" className="min-h-12 bg-card"><SelectValue placeholder={t("Alege zona", "Choose an area")} /></SelectTrigger><SelectContent>{OWNER_ADS_ZONES.map(z => <SelectItem key={z.value} value={z.value}>{z.label}</SelectItem>)}</SelectContent></Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2"><Label htmlFor="ads-rooms">{t("Camere", "Rooms")}</Label><Select value={rooms} onValueChange={setRooms} disabled={busy || saved}><SelectTrigger id="ads-rooms" className="min-h-12 bg-card"><SelectValue /></SelectTrigger><SelectContent>{[1, 2, 3, 4].map(n => <SelectItem key={n} value={String(n)}>{n} {t(n === 1 ? "cameră" : "camere", n === 1 ? "room" : "rooms")}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-2"><Label htmlFor="ads-surface">{t("Suprafață (m²)", "Floor space (m²)")}</Label><Input id="ads-surface" type="number" inputMode="numeric" min={15} max={500} step={1} value={surface} onChange={e => setSurface(e.target.value)} disabled={busy || saved} className="min-h-12 bg-card" aria-describedby="ads-property-error" /></div>
+            </div>
+            {errors.property && <p id="ads-property-error" role="alert" className="text-sm text-destructive">{errors.property}</p>}
+          </div>
+        </section>
+        <section aria-label={t("Venit estimat și ofertă", "Estimated income and offer")} className="border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+          <p className="text-sm text-muted-foreground">{t("Venit net lunar estimat pentru proprietar", "Estimated monthly net income for the owner")}</p>
+          <div aria-live="polite" className="mt-2 min-h-14 font-serif text-3xl font-bold md:text-4xl">{result ? `${fmt(result.netMin)} – ${fmt(result.netMax)} €` : t("Alege zona", "Choose an area")}</div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("Estimare orientativă, nu venit garantat. Ocupare 70%, canale estimate 15%, utilități 120 €/lună și administrare 15–20% din net. Menaj separat; taxele personale și reparațiile nu sunt incluse.", "Indicative estimate, not guaranteed income. 70% occupancy, estimated channel fees 15%, utilities €120/month and management 15–20% of net income. Cleaning separate; personal taxes and repairs excluded.")}</p>
+          {!saved && <>
+            <Button onClick={openContact} disabled={busy} className="mt-5 h-auto min-h-16 w-full whitespace-normal px-4 py-3 text-left leading-snug"><span>{t("Vreau oferta de administrare pentru apartamentul meu", "I want a management offer for my apartment")}<span className="mt-1 block text-xs">{t("Te sunăm în 24h", "We will call you within 24 hours")}</span></span><ArrowRight aria-hidden /></Button>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs"><span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-primary" aria-hidden />{t(`Probă ${MANAGEMENT_POLICY.trialDays} de zile`, `${MANAGEMENT_POLICY.trialDays}-day trial`)}</span><span className="flex items-center gap-1.5"><Star className="h-4 w-4 text-primary" aria-hidden />{guestRatingLabel(language)}/10 Booking</span></div>
+            <p className="mt-3 text-xs text-muted-foreground">{t("Veniturile pe luni și oferta personalizată, după nume și telefon. Comparația exactă necesită chiria ta actuală; cifra apartamentului se verifică împreună cu tine.", "Monthly estimates and a personalised offer after your name and phone. An exact comparison requires your current rent; your apartment's income is verified together with you.")}</p>
+          </>}
+        </section>
+      </div>
+      {contactOpen && !saved && <div ref={formRef} className="mt-8 border-t border-border pt-7">
+        <h2 className="font-serif text-2xl">{t("Oferta pentru apartamentul tău", "Your apartment's offer")}</h2>
+        <form onSubmit={submit} noValidate className="mt-5 max-w-xl space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">{(["name", "phone"] as const).map(key => <div key={key} className="space-y-2"><Label htmlFor={`ads-${key}`}>{key === "name" ? t("Nume", "Name") : t("Telefon", "Phone")}</Label><Input id={`ads-${key}`} type={key === "phone" ? "tel" : "text"} autoComplete={key === "phone" ? "tel" : "name"} inputMode={key === "phone" ? "tel" : "text"} maxLength={key === "phone" ? 30 : 80} placeholder={key === "phone" ? "07XX XXX XXX" : ""} value={contact[key]} onChange={e => setContact({ ...contact, [key]: e.target.value })} disabled={busy} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `ads-${key}-error` : undefined} className="min-h-12" />{errors[key] && <p id={`ads-${key}-error`} role="alert" className="text-sm text-destructive">{errors[key]}</p>}</div>)}</div>
+          <div className="flex items-start gap-3"><Checkbox id="ads-consent" checked={contact.consent} onCheckedChange={v => setContact({ ...contact, consent: v === true })} disabled={busy} className="mt-1" /><Label htmlFor="ads-consent" className="min-h-12 text-xs leading-relaxed font-normal">{t("Sunt de acord să fiu contactat prin telefon/WhatsApp pentru această ofertă și cu prelucrarea datelor conform ", "I agree to be contacted by phone/WhatsApp about this offer and to data processing under the ")}<Link className="underline" to="/politica-confidentialitate">{t("politicii de confidențialitate", "privacy policy")}</Link>.</Label></div>
+          <Suspense fallback={null}><OwnerAdsSecurity onToken={setCaptcha} english={en} /></Suspense>
+          {errors.consent && <p role="alert" className="text-sm text-destructive">{errors.consent}</p>}{errors.submit && <p role="alert" className="text-sm text-destructive">{errors.submit}</p>}
+          <Button type="submit" disabled={busy} className="min-h-12 h-auto whitespace-normal py-3">{busy ? <Loader2 className="animate-spin" aria-hidden /> : <Clock3 aria-hidden />}{busy ? t("Se salvează…", "Saving…") : t("Solicită oferta — te sunăm în 24h", "Request an offer — we call within 24h")}</Button>
+          <p className="text-xs text-muted-foreground">{t("Fără abonare la newsletter. Nicio publicare a apartamentului fără acordul tău.", "No newsletter subscription. No listing publication without your consent.")}</p>
+        </form>
+      </div>}
+      {saved && estimate && <section className="mt-8 border-t border-border pt-7" aria-labelledby="saved-title">
+        <div role="status" className="flex gap-3"><CheckCircle2 className="h-6 w-6 shrink-0 text-success" aria-hidden /><div><h2 id="saved-title" className="text-lg font-semibold">{t("Cererea a fost înregistrată", "Your request has been saved")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("Te sunăm în 24h pentru verificarea apartamentului și oferta de administrare. Cifrele de mai jos rămân estimative, nu reprezintă oferta verificată.", "We will call within 24h to assess your apartment and prepare the management offer. The figures below remain estimates, not a verified offer.")}</p></div></div>
+        <div className="mt-7 grid gap-8 md:grid-cols-2">
+          <div><h3 className="mb-3 font-serif text-xl">{t("Venituri pe luni · estimare sezonieră", "Monthly income · seasonal estimate")}</h3><table className="w-full text-sm"><thead><tr className="border-b border-border text-muted-foreground"><th className="py-2 text-left font-normal">{t("Lună", "Month")}</th><th className="py-2 text-right font-normal">{t("Venit net estimat", "Estimated net income")}</th></tr></thead><tbody>{estimate.months.map(m => <tr key={m.month} className="border-b border-border/50"><td className="py-2">{new Intl.DateTimeFormat(en ? "en" : "ro", { month: "long" }).format(new Date(2026, m.month, 1))}</td><td className="py-2 text-right tabular-nums">{fmt(m.hotel)} €</td></tr>)}</tbody></table></div>
+          <div><h3 className="font-serif text-xl">{t("Comparația cu chiria ta actuală", "Comparison with your current rent")}</h3><Label htmlFor="ads-rent" className="mt-4 block text-sm">{t("Chiria actuală (€/lună), opțional", "Current rent (€/month), optional")}</Label><Input id="ads-rent" type="number" inputMode="decimal" min={0} max={10000} value={rent} onChange={e => setRent(e.target.value)} className="mt-2 min-h-12" />{rent !== "" && Number(rent) >= 0 && Number(rent) <= 10000 && <p className="mt-4 text-base">{t("Diferența față de venitul estimat:", "Difference from estimated income:")} <strong>{fmt(estimate.result.netMin - Number(rent))} – {fmt(estimate.result.netMax - Number(rent))} €/lună</strong></p>}<p className="mt-3 text-xs text-muted-foreground">{t("Comparăm estimarea netă cu suma introdusă de tine, nu cu o chirie inventată. Dotările, starea apartamentului și costurile reale se verifică la discuție.", "We compare the net estimate with the amount you enter, not an invented rent. Amenities, condition and actual costs are verified during our conversation.")}</p></div>
+        </div>
+      </section>}
+      <section className="mt-10 border-t border-border py-7 text-sm text-muted-foreground"><h2 className="mb-3 text-lg font-semibold text-foreground">{t("Începi cu o perioadă de probă", "Start with a trial period")}</h2><p>{t(`Contract de ${MANAGEMENT_POLICY.contractMonths} luni, cu probă/reziliere în ${MANAGEMENT_POLICY.trialDays} de zile și preaviz de ${MANAGEMENT_POLICY.noticeDays} de zile. Administrare 15–20% din venitul net (brut minus canale și utilități), menaj separat.`, `${MANAGEMENT_POLICY.contractMonths}-month contract, ${MANAGEMENT_POLICY.trialDays}-day trial/termination period and ${MANAGEMENT_POLICY.noticeDays} days' notice. Management 15–20% of net income (gross less channels and utilities), cleaning separate.`)}</p></section>
+    </main>
+    <footer className="mx-auto max-w-5xl border-t border-border px-5 py-5 text-xs text-muted-foreground">RealTrust · ApArt Hotel · SC Imo Business Centrum SRL <span className="block mt-2"><Link to="/politica-confidentialitate" className="underline">{t("Confidențialitate", "Privacy")}</Link> · <Link to="/termeni-si-conditii" className="underline">{t("Termeni și condiții", "Terms and conditions")}</Link></span></footer>
+  </div>;
+};
+export default ProprietariTimisoara;

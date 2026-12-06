@@ -31,7 +31,7 @@ const GlobalChatAssistant = () => {
     };
   }, [ready]);
 
-  if (/^\/admin(\/|$)/.test(pathname) || !ready) return null;
+  if (/^\/admin(\/|$)/.test(pathname) || pathname === "/proprietari-timisoara" || !ready) return null;
   return (
     <Suspense fallback={null}>
       <AIChatbot initialOpen={openOnMount} />

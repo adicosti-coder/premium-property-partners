@@ -7,6 +7,7 @@ test("ROI and quick-estimate forms keep their attribution when saved securely", 
     "pre_calc_owner",
     "pentru_proprietari_precalc",
     "homepage_owners_teaser",
+    "calculator_unificat_proprietari_timisoara",
   ]) {
     expect(normalizeLeadSource(source)).toBe(source);
   }

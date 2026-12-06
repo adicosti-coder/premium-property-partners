@@ -109,7 +109,7 @@ export const COOKIE_BANNER_TEXT = {
 const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
   const { language } = useLanguage();
   const { pathname } = useLocation();
-  const compact = pathname === "/calculator-randament";
+  const compact = pathname === "/calculator-randament" || pathname === "/proprietari-timisoara";
   const tx = language === "en" ? COOKIE_BANNER_TEXT.en : COOKIE_BANNER_TEXT.ro;
   const [visible, setVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);

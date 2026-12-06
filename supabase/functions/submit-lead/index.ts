@@ -6,6 +6,22 @@ import { beginIdempotent } from "../_shared/idempotency.ts";
 import { applyRateLimit } from "../_shared/rateLimiter.ts";
 import { shouldSendLegacyLeadAlert } from "../_shared/calculatorLeadFlow.ts";
 import { normalizeLeadSource } from "./sourceValidation.ts";
+import { z } from "https://esm.sh/zod@3.25.76";
+import { OWNER_ADS_SOURCE, validOwnerAdsProperty } from "../_shared/ownerAdsPolicy.ts";
+
+const ownerAdsRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80).regex(/^[^<>\r\n]+$/),
+  whatsapp_number: z.string().transform(v => v.replace(/[\s().-]/g, "")).refine(v => /^(?:\+?40|0)7\d{8}$/.test(v)),
+  property_type: z.literal("apartament"),
+  property_area: z.number().int().min(15).max(500),
+  submission_id: z.string().uuid(),
+  captcha_token: z.string().min(1).max(2048),
+  simulation_data: z.object({
+    zone_key: z.string(), rooms: z.number().int().min(1).max(4), surface_sqm: z.number().int().min(15).max(500),
+    location_mode: z.literal("local"), intent: z.literal("hotelier"), gdpr_consent: z.literal(true),
+    realtrust_net_min: z.number().finite().nonnegative(), realtrust_net_max: z.number().finite().nonnegative(),
+  }).passthrough().refine(validOwnerAdsProperty),
+}).refine(v => v.property_area === v.simulation_data.surface_sqm);
 
 
 function validateString(value: unknown, maxLength: number): string {
@@ -66,6 +82,11 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const body = await req.json();
+    if (body.source === OWNER_ADS_SOURCE) {
+      const limited = applyRateLimit(req, corsHeaders, { maxRequests: 3, windowMs: 60_000 });
+      if (limited) return limited;
+      if (!ownerAdsRequestSchema.safeParse(body).success) return new Response(JSON.stringify({ error: "Invalid apartment management request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const calculator = typeof body.source === "string" && body.source.startsWith("calculator_unificat");
     // Saved calculations are independent requests; no phone/time cooldown.
     if (!calculator) {
@@ -154,7 +175,7 @@ const handler = async (req: Request): Promise<Response> => {
     // --- Turnstile CAPTCHA verification (if token provided) ---
     if (body.captcha_token) {
       const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
-      if (source === "whatsapp_viewing" && !turnstileSecret) {
+      if ((source === "whatsapp_viewing" || source === OWNER_ADS_SOURCE) && !turnstileSecret) {
         return new Response(JSON.stringify({ error: "Security verification unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (turnstileSecret) {

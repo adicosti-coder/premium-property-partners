@@ -7,6 +7,7 @@ const VALID_SOURCES = [
   "calculator_unificat_link", "calculator_unificat_foto",
   "calculator_roi_widget", "pre_calc_owner", "pentru_proprietari_precalc",
   "homepage_owners_teaser",
+  "calculator_unificat_proprietari_timisoara",
 ];
 
 /** Keep known attribution intact; never persist an arbitrary caller-provided source. */
