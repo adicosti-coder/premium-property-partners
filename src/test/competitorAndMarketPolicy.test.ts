@@ -12,7 +12,7 @@ describe("competitor host policy", () => {
 
 describe("public market result", () => {
   it("removes inventory distribution figures", () => {
-    const r = publicMarketResult({ total_score: 70, median_ppm: 2000, histogram: [1], trend: [1], comparables: 40, p25_ppm: 1, p75_ppm: 2 });
-    expect(r).toEqual({ total_score: 70, median_ppm: 2000 });
+    const r = publicMarketResult({ total_score: 70, median_ppm: 2000, diff_pct: 5, finance: { fair_value_eur: 1 }, histogram: [1], trend: [1], comparables: 40, p25_ppm: 1, p75_ppm: 2 });
+    expect(r).toEqual({ total_score: 70 });
   });
 });

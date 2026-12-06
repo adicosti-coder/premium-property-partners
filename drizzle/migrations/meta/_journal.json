@@ -1275,6 +1275,13 @@
       "when": 1796595319679,
       "tag": "0181_protect_selected_lead_and_poi_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1796598341503,
+      "tag": "0182_revoke_public_retry_crm_syncs",
+      "breakpoints": true
     }
   ]
 }

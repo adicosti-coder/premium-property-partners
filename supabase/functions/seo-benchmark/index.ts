@@ -3,6 +3,7 @@ import { firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 // Returns: title/meta/H1/H2 array, schema types + raw blocks, word count,
 // PageSpeed (Core Web Vitals) for mobile, local keyword presence, and a
 // "best-in-class" merged JSON-LD recommendation.
+import { isApprovedCompetitorUrl } from "../_shared/competitorHostPolicy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { assertSafePublicUrl, isOwnSiteUrl } from "../_shared/ssrfGuard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -223,6 +224,7 @@ serve(async (req) => {
         return true;
       } catch { return false; }
     };
+    if (!isApprovedCompetitorUrl(competitor_url)) return json({ error: "Competitorul nu este pe lista aprobată" }, 400);
     if (!isOwnSiteUrl(our_url)) return json({ error: "our_url trebuie să fie pe realtrust.ro" }, 400);
     if (!isPublicWebUrl(our_url) || !isPublicWebUrl(competitor_url)) return json({ error: "URL invalid (doar site-uri publice http/https)" }, 400);
 

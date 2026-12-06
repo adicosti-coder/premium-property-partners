@@ -172,6 +172,7 @@ const handler = async (req: Request): Promise<Response> => {
     const email = body.email ? validateString(body.email, 255) : null;
     const message = body.message ? validateString(body.message, 2000) : null;
 
+    let captchaVerified = false;
     // --- Turnstile CAPTCHA verification (if token provided) ---
     if (body.captcha_token) {
       const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
@@ -189,6 +190,7 @@ const handler = async (req: Request): Promise<Response> => {
         });
         const captchaResult = await captchaResp.json();
 
+        captchaVerified = !!captchaResult.success;
         if (!captchaResult.success) {
           return new Response(JSON.stringify({ error: "CAPTCHA verification failed" }), {
             status: 403,
@@ -341,7 +343,8 @@ const handler = async (req: Request): Promise<Response> => {
             templateData: { source: "contact", message: String(body.message ?? "").slice(0, 500), phone: whatsappNumber, email: email || undefined, page: "/contact" },
           },
         });
-        if (email) {
+        // A visitor-chosen inbox is mailed only after a verified CAPTCHA.
+        if (email && captchaVerified) {
           await supabase.functions.invoke("send-transactional-email", {
             headers: { "x-webhook-secret": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
             body: {

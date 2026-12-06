@@ -42,7 +42,7 @@ export interface AnalysisPdfInput {
     target_low: number;
     target_high: number;
     asking_ppm: number;
-    median_ppm: number;
+    median_ppm?: number;
     comparables?: number;
     classic_rent_month: number;
     hotel_net_month_min: number;
@@ -284,7 +284,7 @@ export function generateAnalysisPdf(input: AnalysisPdfInput): jsPDF {
       Object.entries(m.scores).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}/100`),
       "-",
     );
-    paragraph(`Pret cerut: ${num(a.pret_listare, " EUR")} (${m.asking_ppm} EUR/m2, mediana ${m.median_ppm} EUR/m2${m.comparables ? `, ${m.comparables} anunturi comparabile` : ""})`, 10, NAVY);
+    paragraph(`Pret cerut: ${num(a.pret_listare, " EUR")} (${m.asking_ppm} EUR/m2${m.median_ppm ? `, mediana ${m.median_ppm} EUR/m2` : ""}${m.comparables ? `, ${m.comparables} anunturi comparabile` : ""})`, 10, NAVY);
     paragraph(`Spatiu de negociere: ~${num(m.negotiation_eur, " EUR")}`, 12, NAVY);
     paragraph(`Pret tinta recomandat: ${num(m.target_low, " EUR")} - ${num(m.target_high, " EUR")}`, 12, NAVY);
     paragraph(`Chirie clasica estimata: ${num(m.classic_rent_month, " EUR")}/luna; regim hotelier RealTrust: ~${num(m.hotel_net_month_min, " EUR")}–${num(m.hotel_net_month_max, " EUR")}/luna net (randament tinta 6,5–9,4%).`, 10);

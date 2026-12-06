@@ -71,8 +71,7 @@ export function useNotifications() {
             table: "user_notifications",
             filter: `user_id=eq.${user.id}`,
           },
-          (payload) => {
-            console.log("Notification change:", payload);
+          () => {
             fetchNotifications();
           }
         )

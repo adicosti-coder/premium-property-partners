@@ -21,9 +21,9 @@ interface Market {
   zone_label: string;
   scope: "zona" | "oras";
   comparables?: number;
-  median_ppm: number;
+  median_ppm?: number;
   asking_ppm: number;
-  diff_pct: number;
+  diff_pct?: number;
   total_score: number;
   scores: Record<"lichiditate" | "cerere_inchiriere" | "calitate_zona" | "transport" | "pret_mp", number>;
   negotiation_eur: number;
@@ -219,7 +219,7 @@ const AnalizaAnunt = ({ prefill }: { prefill?: AnalizaPrefill } = {}) => {
         }
         description={
           analysis && market
-            ? `${analysis.titlu || "Proprietate"} — scor ${market.total_score}/100, preț țintă ${eur(market.target_low)}–${eur(market.target_high)}, ${eur(market.asking_ppm)}/m² față de mediana de ${eur(market.median_ppm)}/m² ${market.scope === "zona" ? `în ${market.zone_label}` : "în Timișoara"}.`
+            ? `${analysis.titlu || "Proprietate"} — scor ${market.total_score}/100, preț țintă ${eur(market.target_low)}–${eur(market.target_high)}, ${eur(market.asking_ppm)}/m²${market.median_ppm ? ` față de mediana de ${eur(market.median_ppm)}/m² ${market.scope === "zona" ? `în ${market.zone_label}` : "în Timișoara"}` : ""}.`
             : "Lipește linkul de pe Storia, OLX, Publi24 sau Imobiliare.ro și primești scorul proprietății, marja de negociere și prețul țintă."
         }
         socialDescription={
@@ -323,8 +323,8 @@ const AnalizaAnunt = ({ prefill }: { prefill?: AnalizaPrefill } = {}) => {
                       <p className="text-2xl font-bold text-foreground">{eur(market.target_low)} – {eur(market.target_high)}</p>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      {eur(market.asking_ppm)}/m² față de mediana de {eur(market.median_ppm)}/m²{" "}
-                      {market.scope === "zona" ? `în ${market.zone_label}` : "în Timișoara"} ({market.diff_pct > 0 ? "+" : ""}{market.diff_pct}%),
+                      {eur(market.asking_ppm)}/m²{market.median_ppm != null && <>{" "}față de mediana de {eur(market.median_ppm)}/m²{" "}
+                      {market.scope === "zona" ? `în ${market.zone_label}` : "în Timișoara"} ({(market.diff_pct ?? 0) > 0 ? "+" : ""}{market.diff_pct}%)</>},
                       {market.comparables ? `din ${market.comparables} anunțuri comparabile ` : "pe baza anunțurilor "}din ultimele 6 luni.
                     </p>
                     <GoogleMapEmbed query={analysis.zona || market.zone_label} title="Zona anunțului pe Google Maps" className="h-64" />

@@ -16,7 +16,7 @@ const ZONES = ["Centru / Cetate", "Iosefin", "Fabric", "Dumbrăvița", "Aradului
 const eur = (n: number) => `${Math.round(n).toLocaleString("ro-RO")} €`;
 
 type Report = {
-  zone_label: string; comparables?: number; median_ppm: number; asking_ppm: number; diff_pct: number;
+  zone_label: string; comparables?: number; median_ppm?: number; asking_ppm: number; diff_pct?: number;
   total_score: number; target_low: number; target_high: number; negotiation_eur: number;
   classic_rent_month: number; classic_yield_pct: number; hotel_net_month_min: number; hotel_net_month_max: number;
 };
@@ -82,7 +82,7 @@ export default function AnalizaGratuita() {
             <CardContent className="grid gap-4 sm:grid-cols-2 text-sm">
               <div><div className="text-muted-foreground">Preț țintă estimat</div><div className="text-2xl font-semibold">{eur(report.target_low)} – {eur(report.target_high)}</div></div>
               <div><div className="text-muted-foreground">Scor proprietate</div><div className="text-2xl font-semibold">{report.total_score}/100</div></div>
-              <div><div className="text-muted-foreground">Prețul tău / median zonă</div><div className="font-medium">{report.asking_ppm} €/m² vs {report.median_ppm} €/m² ({report.diff_pct > 0 ? "+" : ""}{report.diff_pct}%)</div></div>
+              <div><div className="text-muted-foreground">{report.median_ppm != null ? "Prețul tău / median zonă" : "Prețul tău pe m²"}</div><div className="font-medium">{report.asking_ppm} €/m²{report.median_ppm != null && <> vs {report.median_ppm} €/m² ({(report.diff_pct ?? 0) > 0 ? "+" : ""}{report.diff_pct}%)</>}</div></div>
               <div><div className="text-muted-foreground">Chirie clasică estimată</div><div className="font-medium">{eur(report.classic_rent_month)}/lună · {report.classic_yield_pct}% brut</div></div>
               <div><div className="text-muted-foreground">Regim hotelier (estimare)</div><div className="font-medium">{eur(report.hotel_net_month_min)}–{eur(report.hotel_net_month_max)}/lună net · 6,5–9,4%/an</div></div>
               <p className="sm:col-span-2 text-xs text-muted-foreground">Estimare calculată automat din anunțuri publice similare; nu este o evaluare autorizată. Pentru un anunț publicat, folosește <Link to="/analiza-anunt" className="underline">analiza după link</Link>.</p>
