@@ -34,3 +34,6 @@
 - [x] Aliniază emailul ghidului la noua experiență și păstrează livrarea protejată.
 - [x] Îmbunătățește cardurile interactive, favoritele partajate și confirmarea exportului PDF.
 - [x] Rulează testele țintite și verifică vizual fluxul complet pe mobil și desktop.
+- [x] /proprietari-timisoara: pași intermediari Meta, trimitere clienți calificați din Admin, imagine mobilă ușoară, raport lunar, întrebări frecvente, bară fixă mobil, promisiune Adrian Costi.
+- [ ] Studiu de caz real — așteaptă cifrele și acordul scris al proprietarului.
+- [ ] Foto/video 30s Adrian Costi — așteaptă materialul înregistrat.

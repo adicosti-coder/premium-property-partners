@@ -147,7 +147,10 @@ export type ConversionEvent =
   | "begin_checkout"
   | "schedule_call"
   | "booking_completed"
-  | "purchase";
+  | "purchase"
+  /* Owner ads page intermediate steps (optimisation fallback when leads are rare) */
+  | "owner_ads_zone_selected"
+  | "owner_ads_form_open";
 
 /** Map our canonical events to Meta's taxonomy (standard events when possible). */
 const META_EVENT_MAP: Record<string, { name: string; custom: boolean }> = {
@@ -175,6 +178,8 @@ const META_EVENT_MAP: Record<string, { name: string; custom: boolean }> = {
   schedule_call: { name: "Schedule", custom: false },
   booking_completed: { name: "Purchase", custom: false },
   purchase: { name: "Purchase", custom: false },
+  owner_ads_zone_selected: { name: "OwnerAds_ZoneSelected", custom: true },
+  owner_ads_form_open: { name: "OwnerAds_FormOpened", custom: true },
 };
 
 /**

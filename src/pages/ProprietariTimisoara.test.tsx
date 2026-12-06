@@ -24,7 +24,7 @@ vi.mock("@/components/ui/select", () => ({
 async function completeForm() {
   render(<MemoryRouter><ProprietariTimisoara /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText("Zonă test"), { target: { value: "cetate" } });
-  fireEvent.click(screen.getByRole("button", { name: /Vreau oferta/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Vreau oferta de administrare/ }));
   fireEvent.change(screen.getByLabelText("Nume"), { target: { value: "Test cerere" } });
   fireEvent.change(screen.getByLabelText("Telefon"), { target: { value: "0722 123 456" } });
   fireEvent.click(screen.getByRole("checkbox"));

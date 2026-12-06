@@ -941,6 +941,7 @@ const LeadsManager = () => {
                   <TableHead>Mesaj</TableHead>
                   <TableHead>Etapă</TableHead>
                   <TableHead>Conversie</TableHead>
+                  <TableHead>Meta: client calificat</TableHead>
                   <TableHead>Acord DA</TableHead>
                   <TableHead>{text.source}</TableHead>
                   <TableHead>{text.date}</TableHead>

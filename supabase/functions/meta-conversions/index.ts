@@ -18,7 +18,7 @@ import { checkRateLimit } from "../_shared/rateLimiter.ts";
 const ALLOWED_EVENTS: Record<string, boolean> = {
   Lead: false, Subscribe: false, Contact: false, ViewContent: false, FindLocation: false,
   AddToCart: false, InitiateCheckout: false, Schedule: false, Purchase: false,
-  PreCalc_Completed: true, Share: true,
+  PreCalc_Completed: true, Share: true, OwnerAds_ZoneSelected: true, OwnerAds_FormOpened: true,
 };
 
 const ALLOWED_HOSTS = ["realtrust.ro", "www.realtrust.ro", "realtrust-aparthotel.lovable.app"];
