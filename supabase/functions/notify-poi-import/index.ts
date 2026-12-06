@@ -143,10 +143,10 @@ serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY')!;
-    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
+    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -155,7 +155,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const shareCode = typeof body?.shareCode === 'string' ? body.shareCode.trim() : '';
     const rawName = typeof body?.importerName === 'string' ? body.importerName.trim().slice(0, 80) : '';
-    const importedCount = Math.max(1, Math.min(500, Math.trunc(Number(body?.importedCount) || 1)));
+    // Counts are derived from saved favorites, never from the request.
 
     if (!shareCode || shareCode.length > 64 || !/^[A-Za-z0-9_-]+$/.test(shareCode)) {
       return new Response(
@@ -178,90 +178,21 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Processing import notification for share code: ${shareCode}`);
-
-    // Get the shared link to find the original sharer
-    const { data: sharedLink, error: linkError } = await supabase
-      .from('shared_poi_links')
-      .select('id, user_id, import_count, name')
-      .eq('share_code', shareCode)
-      .single();
-
-    if (linkError || !sharedLink) {
-      console.error('Error fetching shared link:', linkError);
-      return new Response(
-        JSON.stringify({ error: 'Shared link not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const { data: verifiedImport, error: claimError } = await supabase.rpc(
+      'claim_verified_poi_import', { p_share_code: shareCode, p_importer: importerId }
+    );
+    if (claimError) {
+      return new Response(JSON.stringify({ error: 'Could not verify import' }), {
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
-
-    // Contorul proprietarului linkului crește doar pentru importuri reale ale altor
-    // utilizatori: propriul link nu se numără, iar fiecare importator contează o singură dată.
-    if (sharedLink.user_id === importerId) {
-      return new Response(
-        JSON.stringify({ success: true, counted: false }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (!verifiedImport) {
+      return new Response(JSON.stringify({ success: true, counted: false }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
-    const { count: priorByImporter } = await supabase
-      .from('poi_import_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('shared_link_id', sharedLink.id)
-      .eq('imported_by', importerId);
-    if ((priorByImporter || 0) > 0) {
-      return new Response(
-        JSON.stringify({ success: true, counted: false }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // ── Anti-spam: cap notifications per share code (max 5 in the last hour) ──
-    const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentEvents } = await supabase
-      .from('poi_import_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('shared_link_id', sharedLink.id)
-      .gte('created_at', sinceIso);
-
-    if ((recentEvents || 0) >= 5) {
-      console.log(`Rate limit reached for share code ${shareCode} — skipping notification`);
-      return new Response(
-        JSON.stringify({ success: true, throttled: true }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Log import event first (importer id derived from the JWT), then derive the
-    // public counter from distinct verified importers — callers never set it directly.
-    const { error: eventError } = await supabase
-      .from('poi_import_events')
-      .insert({ shared_link_id: sharedLink.id, imported_count: importedCount, imported_by: importerId });
-
-    if (eventError) {
-      console.error('Error logging import event:', eventError);
-      return new Response(
-        JSON.stringify({ error: 'Could not record import' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const { data: importerRows } = await supabase
-      .from('poi_import_events')
-      .select('imported_by')
-      .eq('shared_link_id', sharedLink.id)
-      .not('imported_by', 'is', null)
-      .neq('imported_by', sharedLink.user_id)
-      .limit(10000);
-    const distinctImporters = new Set((importerRows || []).map((r: { imported_by: string }) => r.imported_by)).size;
-
-    const { error: updateError } = await supabase
-      .from('shared_poi_links')
-      .update({ import_count: distinctImporters, last_imported_at: new Date().toISOString() })
-      .eq('id', sharedLink.id);
-
-    if (updateError) {
-      console.error('Error updating import count:', updateError);
-    }
+    const sharedLink = { user_id: verifiedImport.user_id, import_count: verifiedImport.import_count };
+    const importedCount = verifiedImport.imported_count;
 
     // Get the sharer's email from auth.users
     let sharerEmail: string | null = null;
@@ -370,13 +301,13 @@ serve(async (req) => {
         pushSent: pushSentCount,
         pushFailed: failedEndpoints.length,
         emailSent,
-        importCount: (sharedLink.import_count || 0) + 1
+        importCount: sharedLink.import_count
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Error in notify-poi-import function:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = 'Could not process import';
     return new Response(
       JSON.stringify({ error: errorMessage }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -185,7 +185,7 @@ export const usePoiFavorites = () => {
   }, [isFavorite, addFavoriteMutation, removeFavoriteMutation]);
 
   const importFavorites = useCallback((poiIds: string[]) => {
-    bulkAddFavoritesMutation.mutate(poiIds);
+    return bulkAddFavoritesMutation.mutateAsync(poiIds);
   }, [bulkAddFavoritesMutation]);
 
   return {

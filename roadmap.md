@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Securitate selectată: protejează tokenurile leadurilor, verifică importurile reale, restrânge sitemapurile și publicarea programată.
+- [ ] Securitate selectată: restricții pentru competitori și statistici publice — așteaptă confirmarea impactului.
 - [x] Pagina reclame: comparație imediată cu chiria tipică, estimare inițială, text aliniat reclamei și fotografie reală.
 - [x] Pagina reclame: exemple pe zonă, alternativă WhatsApp și confirmare automată după salvarea formularului; 141 teste și verificări mobil/desktop, succes/eșec controlate.
 - [x] Creează /proprietari-timisoara: trei câmpuri locale, estimare gratuită și ofertă după nume/telefon, fără modificarea calculatorului actual.

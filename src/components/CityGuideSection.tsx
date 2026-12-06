@@ -485,7 +485,11 @@ const CityGuideSection: React.FC = () => {
   const handleImportFavorites = async () => {
     if (!sharedPoiIds) return;
     
-    importFavorites(sharedPoiIds);
+    try {
+      await importFavorites(sharedPoiIds);
+    } catch {
+      return; // Never notify an import that failed to persist.
+    }
     
     // Send notification to the original sharer if this is a tracked share
     // Include userId if authenticated for tracking who imported

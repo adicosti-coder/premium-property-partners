@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
+import { approvedSitemapSelection } from "../_shared/sitemapSubmissionPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,20 +13,13 @@ const GATEWAY = "https://connector-gateway.lovable.dev/google_search_console";
 const SITE = "https://realtrust.ro/";
 const SITE_ENC = encodeURIComponent(SITE);
 
-const SITEMAPS = [
-  "https://realtrust.ro/sitemap.xml",
-  "https://realtrust.ro/sitemap-static.xml",
-  "https://mvzssjyzbwccioqvhjpo.supabase.co/functions/v1/generate-sitemap",
-  "https://mvzssjyzbwccioqvhjpo.supabase.co/functions/v1/generate-blog-sitemap",
-];
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   // ── Auth gate: internal cron/service-role call, or an authenticated admin ──
   if (!(await isInternalCall(req))) {
     const auth = await requireAdmin(req, corsHeaders);
-    if (!auth.ok) return auth.response!;
+    if (!auth.ok && auth.response) return auth.response;
   }
 
 
@@ -43,13 +37,15 @@ serve(async (req) => {
     "X-Connection-Api-Key": GSC_API_KEY,
   };
 
-  let urls = SITEMAPS;
+  let urls: string[];
   try {
-    if (req.method === "POST") {
-      const body = await req.json().catch(() => ({}));
-      if (Array.isArray(body?.urls) && body.urls.length) urls = body.urls;
-    }
-  } catch { /* ignore */ }
+    const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+    urls = approvedSitemapSelection(body?.urls);
+  } catch {
+    return new Response(JSON.stringify({ error: "Sitemap neaprobat." }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   const results: Array<{ url: string; ok: boolean; status: number; error?: string }> = [];
   for (const sm of urls) {

@@ -5359,6 +5359,7 @@ export type Database = {
           imported_by: string | null
           imported_count: number
           shared_link_id: string
+          verified_import: boolean
         }
         ComputedFields: never
         Insert: {
@@ -5367,6 +5368,7 @@ export type Database = {
           imported_by?: string | null
           imported_count?: number
           shared_link_id: string
+          verified_import?: boolean
         }
         Update: {
           created_at?: string
@@ -5374,6 +5376,7 @@ export type Database = {
           imported_by?: string | null
           imported_count?: number
           shared_link_id?: string
+          verified_import?: boolean
         }
         Relationships: [
           {
@@ -13489,6 +13492,10 @@ export type Database = {
       claim_calculator_notification: {
         Args: { p_channel: string; p_lead_id: string; p_retry?: boolean }
         Returns: number
+      }
+      claim_verified_poi_import: {
+        Args: { p_importer: string; p_share_code: string }
+        Returns: Json
       }
       cleanup_capi_delivery_log: {
         Args: Record<PropertyKey, never>

@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { withCampaignTracking } from "@/lib/campaignAttribution";
 import { trackConversion, formatPhoneInput } from "@/lib/conversionTracking";
 import { neighborhoods } from "@/data/neighborhoods";
+import { analysisLeadReceiptPath } from "./analysisLeadReceipt";
 const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 
 const Header = lazy(() => import("@/components/Header"));
@@ -124,7 +125,7 @@ const AnalizaProprietate = () => {
         email: form.email,
       });
 
-      navigate(`/status-lead/${data}`);
+      navigate(analysisLeadReceiptPath(data));
     } catch {
       toast.error("Nu am putut trimite analiza. Te rugăm să încerci din nou.");
       setSubmitting(false);

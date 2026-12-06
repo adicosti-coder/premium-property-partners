@@ -24,6 +24,32 @@ const SUPABASE_ANON_KEY =
 let anon: SupabaseClient;
 let online = true;
 
+describe("selected security fixes — private mutations", () => {
+  it("anonymous callers cannot publish scheduled blog articles", async () => {
+    if (!online) return;
+    const { error } = await anon.rpc("auto_publish_scheduled_articles");
+    expect(error?.code).toBe("42501");
+  });
+
+  it("anonymous callers cannot claim verified favorite imports", async () => {
+    if (!online) return;
+    const { error } = await anon.rpc("claim_verified_poi_import", {
+      p_share_code: "security-regression-nonexistent",
+      p_importer: "00000000-0000-0000-0000-000000000000",
+    });
+    expect(error?.code).toBe("42501");
+  });
+
+  it("anonymous callers cannot fabricate favorite import events", async () => {
+    if (!online) return;
+    const { error } = await anon.from("poi_import_events").insert({
+      shared_link_id: "00000000-0000-0000-0000-000000000000",
+      imported_count: 99,
+    });
+    expect(error?.code).toBe("42501");
+  });
+});
+
 beforeAll(async () => {
   anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
