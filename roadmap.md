@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Calculator mobil: compactează bannerul, elimină suprapunerile și ieșirile sociale din rezultate; verifică WhatsApp.
+- [x] Calculator: prioritizează conținutul principal și amână graficul; rulează testele și verifică mobil/desktop.
 - [x] Astăzi: verifică și corectează numărarea agențiilor/expiratelor și suprapunerile; testează contoarele și pagina Admin.
 - [x] Fructus: poze + detalii Booking
 - [x] Helios: poze + detalii Booking

@@ -19,6 +19,7 @@ import { REMOVED_ZONE_REDIRECTS } from '../src/data/removedZonePaths';
 import { buildAggregateRating, brandAggregateRating } from '../src/lib/reviewStructuredData';
 import { ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA, LODGING_BUSINESS_SCHEMA } from '../src/lib/orgIdentity';
 import { CONTACT_HOURS, REAL_ESTATE_SINCE } from '../src/lib/businessFacts';
+import { CALCULATOR_PAGE_INTRO } from '../src/lib/calculatorPageIntro';
 import { HOMEPAGE_SEO } from '../src/constants/homepageSeo';
 import { ANALYSIS_PRERENDER_BODY, HOMEPAGE_PRERENDER_BODY } from '../src/lib/prioritySeoContent';
 import {
@@ -1853,7 +1854,19 @@ export function generateHtml(template: string, route: PrerenderRoute, protectedH
   // title before any JS so real-user FCP/LCP don't wait for the app bundle.
   // Removed by src/main.tsx once React renders its own H1 (max 3s).
   const ROUTE_SHELL_PATHS = new Set(['/imobiliare', '/cazare', '/contact']);
-  const routeShell = ROUTE_SHELL_PATHS.has(route.path)
+  const routeShell = route.path === '/calculator-randament'
+    ? `
+    <style>
+      #route-shell.calculator-shell{position:absolute;top:0;left:0;right:0;z-index:20;pointer-events:none;min-height:100vh;background:hsl(var(--background));padding:6rem 1rem 3rem;text-align:center;color:hsl(var(--foreground))}
+      .calculator-shell-title{font-family:'Playfair Display','Playfair Fallback',Georgia,serif;font-weight:600;font-size:1.25rem;line-height:1.4;margin:0 auto .5rem;max-width:54rem}
+      .calculator-shell-description{font-size:.875rem;line-height:1.5;margin:0 auto;max-width:42rem;color:hsl(var(--muted-foreground))}
+      @media(min-width:768px){#route-shell.calculator-shell{padding-top:7.5rem}.calculator-shell-title{font-size:2.25rem;line-height:1.1}.calculator-shell-description{font-size:1.125rem;line-height:1.5}}
+    </style>
+    <div id="route-shell" class="calculator-shell" aria-hidden="true">
+      <p class="calculator-shell-title">${escapeHtml(CALCULATOR_PAGE_INTRO.title)}</p>
+      <p class="calculator-shell-description">${escapeHtml(CALCULATOR_PAGE_INTRO.description)} <strong>${escapeHtml(CALCULATOR_PAGE_INTRO.promise)}</strong></p>
+    </div>`
+    : ROUTE_SHELL_PATHS.has(route.path)
     ? `
     <div id="route-shell" aria-hidden="true" style="position:absolute;top:0;left:0;right:0;z-index:20;pointer-events:none;min-height:100vh;background:hsl(var(--background,0 0% 100%));padding:9rem 1.5rem 3rem;text-align:center;font-family:'Inter Fallback',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:hsl(var(--foreground,222 47% 11%))">
       <p style="font-family:'Playfair Fallback',Georgia,serif;font-weight:700;font-size:clamp(2.25rem,5vw,3.75rem);line-height:1.15;margin:0 auto 1.5rem;max-width:56rem">${escapeHtml(route.h1)}</p>

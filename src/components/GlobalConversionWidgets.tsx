@@ -47,6 +47,8 @@ const InlineCalculatorPopup = lazyWithChunkRecovery(() => import("@/components/I
 const FeedbackBanner = lazyWithChunkRecovery(() => import("@/components/FeedbackBanner"));
 
 interface GlobalConversionWidgetsProps {
+  /** Focused tools keep nonessential popups out of their workflow. */
+  showEngagement?: boolean;
   showMobileCTA?: boolean;
   showExitIntent?: boolean;
   /** @deprecated The Andrei chat is global (GlobalChatAssistant); kept for existing callers. */
@@ -60,6 +62,7 @@ interface GlobalConversionWidgetsProps {
  * Phase 2 (4s): engagement widgets (chatbot, exit intent, referral)
  */
 const GlobalConversionWidgets = ({
+  showEngagement = true,
   showMobileCTA = true,
   showExitIntent = true,
   showVoiceWidget = true,
@@ -88,7 +91,7 @@ const GlobalConversionWidgets = ({
 
     const triggerPhase1 = () => {
       deferPastPaint(() => setPhase1Ready(true));
-      t2 = setTimeout(() => setPhase2Ready(true), 3000);
+      if (showEngagement) t2 = setTimeout(() => setPhase2Ready(true), 3000);
       events.forEach(e => document.removeEventListener(e, triggerPhase1));
     };
 
@@ -101,7 +104,7 @@ const GlobalConversionWidgets = ({
       clearTimeout(t2);
       events.forEach(e => document.removeEventListener(e, triggerPhase1));
     };
-  }, []);
+  }, [showEngagement]);
 
   // Remove the external ElevenLabs embed widget so only the in-app assistant remains.
   useEffect(() => {
@@ -135,7 +138,7 @@ const GlobalConversionWidgets = ({
       )}
 
       {/* Phase 2: engagement widgets after 4s */}
-      {phase2Ready && (
+      {showEngagement && phase2Ready && (
         <Suspense fallback={null}>
           
           <PWAInstallPrompt />

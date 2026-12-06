@@ -129,6 +129,13 @@ describe("trackConversion", () => {
     expect(fbq).not.toHaveBeenCalled();
   });
 
+  it("counts a WhatsApp opening as Contact, not an unverified Lead", () => {
+    setConsent("all");
+    trackConversion({ event: "whatsapp_click", source: "calculator_unificat_manual" });
+    expect(fbq).toHaveBeenCalledWith("track", "Contact", expect.objectContaining({ content_name: "calculator_unificat_manual" }), expect.any(Object));
+    expect(fbq.mock.calls.some((call) => call[1] === "Lead")).toBe(false);
+  });
+
   it("never pushes PII into the dataLayer", () => {
     setConsent("all");
     trackConversion({

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { ArrowDown, ArrowRight, Camera, Check, FileDown, Info, Lightbulb, Link2, Loader2, MessageCircle, PenLine, RotateCcw, Sparkles, TrendingUp, Upload, X } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { useLazyVisible } from "@/hooks/useLazyVisible";
 import { Slider } from "@/components/ui/slider";
 import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { applyScenario, monthlyProjection, MONTH_LABELS, NIGHTLY_SLIDER_MAX_FACTOR, NIGHTLY_SLIDER_MIN_FACTOR } from "@/lib/unifiedCalculator";
@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from "sonner";
 import { submitLead } from "@/lib/leadSubmission";
 import { roMobileField } from "@/lib/phoneField";
-import { SocialFollow } from "@/components/social/SocialFollow";
 import { supabase, supabaseConfig, getSupabasePublishableKey } from "@/lib/supabaseClient";
 import { withCampaignTracking } from "@/lib/campaignAttribution";
 import { trackCriticalConversion, formatPhoneInput } from "@/lib/conversionTracking";
@@ -36,6 +35,8 @@ import { CalculatorZoneProof } from "@/components/calculator/CalculatorZoneProof
 const WHATSAPP_NUMBER = "40799069256";
 const ANALYSIS_URL = `${supabaseConfig.url}/functions/v1/public-listing-analysis`;
 const MAX_PHOTOS = 8;
+const CalculatorMonthlyChart = lazy(() => import("@/components/calculator/CalculatorMonthlyChart"));
+const SocialFollow = lazy(() => import("@/components/social/SocialFollow").then((module) => ({ default: module.SocialFollow })));
 
 type InputMode = "manual" | "link" | "foto";
 
@@ -87,8 +88,9 @@ const Choice = ({ active, onClick, children }: { active: boolean; onClick: () =>
   </Button>
 );
 
-const UnifiedCalculator = () => {
+const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const { language } = useLanguage();
+  const [chartRef, chartVisible] = useLazyVisible("200px");
   const [nightlyOverride, setNightlyOverride] = useState<number | null>(null);
   const [occOverride, setOccOverride] = useState<number | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -333,6 +335,8 @@ const UnifiedCalculator = () => {
   const openWhatsapp = () => {
     if (!validateInputs()) return;
     trackCalculatorEvent("calculator_whatsapp_open", analyticsContext);
+    // A chat opening is Contact, never Lead; Lead requires a saved request.
+    trackCriticalConversion("whatsapp_click", { source: leadSource });
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildMessage(prefill.name))}`, "_blank", "noopener,noreferrer");
   };
 
@@ -545,18 +549,18 @@ leadSent ? (
   return (
     <div data-calculator-ready="true" className="overflow-clip rounded-3xl border border-border bg-card shadow-elegant">
       <div className="border-b border-border px-4 py-4 md:px-10 md:py-8">
-        <div className="mb-2 flex items-center gap-2">
+        <div className={`${focused ? "hidden md:flex" : "flex"} mb-2 items-center gap-2`}>
           <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
           <span className="text-xs font-semibold uppercase tracking-widest text-primary">{ro ? "Calculator venit · rezultat pe loc" : "Income calculator · instant result"}</span>
         </div>
-        <h2 className="font-serif text-2xl font-semibold text-foreground md:text-3xl">{ro ? "Cât valorează și cât poate aduce proprietatea ta?" : "How much is your property worth and how much can it earn?"}</h2>
+        <h2 className={`font-serif ${focused ? "text-xl" : "text-2xl"} font-semibold text-foreground md:text-3xl`}>{ro ? "Cât valorează și cât poate aduce proprietatea ta?" : "How much is your property worth and how much can it earn?"}</h2>
         {welcomeOpen && prefill.name && (
           <div role="status" className="mt-3 flex items-start justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-foreground">
             <p>{ro ? `Bună, ${prefill.name}! Am pregătit deja calculul${prefill.zone ? ` pentru ${zoneLabel}` : ""}. Verifică datele și ajustează ce nu se potrivește.` : `Hi ${prefill.name}! Your calculation is ready${prefill.zone ? ` for ${zoneLabel}` : ""}. Check the details and adjust anything that doesn't fit.`}</p>
             <button type="button" onClick={() => setWelcomeOpen(false)} aria-label={ro ? "Închide mesajul de bun venit" : "Close welcome message"} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
           </div>
         )}
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ro ? "Completează datele, iar cifrele se actualizează imediat. Fără pași de continuare și fără date personale până nu ceri tu raportul." : "Fill in the details and the figures update instantly. No extra steps, no personal details until you ask for the report."}</p>
+        <p className={`${focused ? "hidden md:block" : ""} mt-2 max-w-2xl text-sm text-muted-foreground`}>{ro ? "Completează datele, iar cifrele se actualizează imediat. Fără pași de continuare și fără date personale până nu ceri tu raportul." : "Fill in the details and the figures update instantly. No extra steps, no personal details until you ask for the report."}</p>
       </div>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
@@ -626,6 +630,13 @@ leadSent ? (
               </TabsContent>
             </Tabs>
           </section>
+
+          {focused && (
+            <Button type="button" variant="outline" className="min-h-14 w-full justify-between gap-2 whitespace-normal text-left lg:hidden" onClick={() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              <span><span className="block text-xs text-muted-foreground">{ro ? "Venit net estimat" : "Estimated net income"}</span><span className="font-semibold">{surfaceValid ? `${fmt(s.netMin)}–${fmt(s.netMax)} €/${ro ? "lună" : "mo"}` : "—"}</span></span>
+              <ArrowDown className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            </Button>
+          )}
 
           <fieldset>
             <legend className="contents">{sectionTitle(2, ro ? "Tip proprietate" : "Property type")}</legend>
@@ -705,7 +716,7 @@ leadSent ? (
           </fieldset>
 
           {/* Bară rezultat pe telefon */}
-          <div className={`fixed left-3 right-[84px] bottom-[76px] z-40 transition-all duration-300 lg:hidden ${showBar ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`} aria-hidden={!showBar}>
+          {!focused && <div className={`fixed left-3 right-[84px] bottom-[76px] z-40 transition-all duration-300 lg:hidden ${showBar ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`} aria-hidden={!showBar}>
             <button type="button" tabIndex={showBar ? 0 : -1} onClick={() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-background px-4 py-2 text-left shadow-elegant">
               <span>
                 <span className="block text-xs text-muted-foreground">{ro ? "Venit net estimat" : "Estimated net income"}</span>
@@ -713,7 +724,7 @@ leadSent ? (
               </span>
               <span className="flex items-center gap-1 text-sm font-semibold text-primary">{ro ? "Vezi detaliile" : "See details"}<ArrowDown className="h-4 w-4" aria-hidden="true" /></span>
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* ── Rezultat live ── */}
@@ -781,14 +792,8 @@ leadSent ? (
                 <div className="rounded-2xl border border-border bg-background p-3 md:p-4">
                   <p className="text-sm font-semibold text-foreground">{ro ? "Venit net pe 12 luni" : "Net income over 12 months"}</p>
                   <p className="text-xs text-muted-foreground">{ro ? `Cea mai bună lună: ${bestMonth.label} (~${fmt(bestMonth.hotel)} €) · cea mai slabă: ${weakMonth.label} (~${fmt(weakMonth.hotel)} €)` : `Best month: ${bestMonth.label} (~€${fmt(bestMonth.hotel)}) · weakest: ${weakMonth.label} (~€${fmt(weakMonth.hotel)})`}</p>
-                  <div className="mt-2 md:mt-3 h-36" role="img" aria-label={ro ? `Grafic venit lunar, între ${fmt(weakMonth.hotel)} și ${fmt(bestMonth.hotel)} euro` : `Monthly income chart, between ${fmt(weakMonth.hotel)} and ${fmt(bestMonth.hotel)} euro`}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                        <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-                        <Tooltip cursor={{ fill: "hsl(var(--muted))" }} formatter={(v: number) => [`${fmt(v)} €`, ro ? "Venit net" : "Net income"]} contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                        <Bar dataKey="hotel" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                  <div ref={chartRef} className="mt-2 md:mt-3 h-36" role="img" aria-label={ro ? `Grafic venit lunar, între ${fmt(weakMonth.hotel)} și ${fmt(bestMonth.hotel)} euro` : `Monthly income chart, between ${fmt(weakMonth.hotel)} and ${fmt(bestMonth.hotel)} euro`}>
+                    {chartVisible && <Suspense fallback={<div className="h-full animate-pulse rounded bg-muted" />}><CalculatorMonthlyChart data={chartData} language={ro ? "ro" : "en"} /></Suspense>}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{ro ? "Sezonalitate ilustrativă Timișoara; totalul anual rămâne același." : "Illustrative Timișoara seasonality; the annual total stays the same."}</p>
                 </div>
@@ -800,7 +805,7 @@ leadSent ? (
                     {costRows.map((row) => (
                       <div key={row.label} className="flex justify-between gap-3 py-1.5 md:py-2">
                         <dt className={row.strong ? "font-medium text-foreground" : "text-muted-foreground"}>{row.label}</dt>
-                        <dd className="shrink-0 font-medium text-foreground">{row.range ?? `${row.value! < 0 ? "−" : ""}${fmt(Math.abs(row.value!))} €`}</dd>
+                        <dd className="shrink-0 font-medium text-foreground">{row.range ?? `${(row.value ?? 0) < 0 ? "−" : ""}${fmt(Math.abs(row.value ?? 0))} €`}</dd>
                       </div>
                     ))}
                     <div className="flex justify-between gap-3 py-1.5 md:py-2">
@@ -815,7 +820,7 @@ leadSent ? (
             )}
 
             {isDesktop && leadAction}
-            <SocialFollow dismissible />
+            {!focused && <Suspense fallback={null}><SocialFollow dismissible /></Suspense>}
           </div>
         </aside>
       </div>

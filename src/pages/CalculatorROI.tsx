@@ -1,21 +1,24 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
-import BackToTop from "@/components/BackToTop";
 import UnifiedCalculator from "@/components/UnifiedCalculator";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { REAL_ESTATE_AGENT_REF, FINANCIAL_SERVICE_SCHEMA } from "@/lib/orgIdentity";
 import { Link } from "react-router-dom";
-import { Coins, Home, Wrench, Receipt, BedDouble, TrendingUp, Wallet, BookOpen, HelpCircle, MessageCircle } from "lucide-react";
+import { Coins, Home, Wrench, Receipt, BedDouble, TrendingUp, Wallet, BookOpen, HelpCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { useLazyVisible } from "@/hooks/useLazyVisible";
+import { CALCULATOR_PAGE_INTRO } from "@/lib/calculatorPageIntro";
+const Header = lazy(() => import("@/components/Header"));
+const Footer = lazy(() => import("@/components/Footer"));
+const BackToTop = lazy(() => import("@/components/BackToTop"));
 const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
 
 const CalculatorROI = () => {
+  const [footerRef, footerVisible] = useLazyVisible("400px");
   const breadcrumbItems = [
     { label: "Acasă", href: "/" },
     { label: "Calculator de randament imobiliar" },
@@ -101,36 +104,28 @@ const CalculatorROI = () => {
           areaServed: { "@type": "City", name: "Timișoara" },
         }]}
       />
-      <Header />
+      <Suspense fallback={null}><Header /></Suspense>
 
       <main className="pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-4xl">
-          <PageBreadcrumb items={breadcrumbItems} />
+          <PageBreadcrumb items={breadcrumbItems} className="hidden md:block" />
 
-          <div className="text-center mb-6">
-            <h1 className="text-2xl md:text-4xl font-serif font-semibold text-foreground mb-2">
-              Calculator de randament imobiliar Timișoara
+          <div className="text-center mb-4 md:mb-6">
+            <h1 className="text-xl md:text-4xl font-serif font-semibold text-foreground mb-2">
+              {CALCULATOR_PAGE_INTRO.title}
             </h1>
-            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
-              Compară chiria clasică pe termen lung cu regimul hotelier, pe chirii și prețuri reale din zona ta din Timișoara. <strong>Rezultat în 1 minut, gratuit.</strong>
+            <p className="text-sm md:text-lg text-muted-foreground max-w-2xl mx-auto">
+              {CALCULATOR_PAGE_INTRO.description} <strong>{CALCULATOR_PAGE_INTRO.promise}</strong>
             </p>
             <ul className="mt-4 flex flex-wrap justify-center gap-2 text-xs md:text-sm" aria-label="Avantaje">
               <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">6,5–9,4% net estimat</li>
               <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">90 zile probă</li>
               <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">{GUEST_SCORE_RO}/10 recenzii oaspeți</li>
             </ul>
-            <a
-              href={`https://wa.me/40799069256?text=${encodeURIComponent("Bună! Vreau o estimare de randament pentru apartamentul meu din Timișoara.")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-whatsapp px-6 text-sm font-semibold text-whatsapp-foreground hover:bg-whatsapp-hover"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" /> Întreabă direct pe WhatsApp
-            </a>
           </div>
 
           <div id="calculator" className="scroll-mt-24">
-            <UnifiedCalculator />
+            <UnifiedCalculator focused />
           </div>
 
           <nav aria-label="Cuprins pagină" className="mt-10 rounded-2xl border border-border bg-card/60 p-5">
@@ -271,12 +266,14 @@ const CalculatorROI = () => {
         </div>
       </main>
 
-      <Suspense fallback={null}>
-        <Suspense fallback={null}><PageSeoGuide path="/calculator-randament" /></Suspense>
-        <Footer />
-        <GlobalConversionWidgets />
-      </Suspense>
-      <BackToTop />
+      <div ref={footerRef} className="min-h-24">
+        {footerVisible && <Suspense fallback={null}>
+          <PageSeoGuide path="/calculator-randament" />
+          <Footer />
+          <BackToTop />
+        </Suspense>}
+      </div>
+      <Suspense fallback={null}><GlobalConversionWidgets showMobileCTA={false} showExitIntent={false} showVoiceWidget={false} showEngagement={false} /></Suspense>
     </div>
   );
 };

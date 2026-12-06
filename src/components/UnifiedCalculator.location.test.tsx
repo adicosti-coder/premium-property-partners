@@ -9,10 +9,13 @@ vi.mock("@/utils/exportCalculatorReportPdf", () => ({ generateCalculatorReportPd
 vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ language: "ro" }) }));
 const track = vi.fn();
 vi.mock("@/lib/calculatorAnalytics", async (orig) => ({ ...(await orig<object>()), trackCalculatorEvent: (...a: unknown[]) => track(...a) }));
+const criticalTrack = vi.fn();
+vi.mock("@/lib/conversionTracking", async (orig) => ({ ...(await orig<object>()), trackCriticalConversion: (...a: unknown[]) => criticalTrack(...a) }));
 
 import UnifiedCalculator from "./UnifiedCalculator";
+import { submitLead } from "@/lib/leadSubmission";
 
-afterEach(() => { cleanup(); track.mockReset(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); track.mockReset(); criticalTrack.mockReset(); vi.useRealTimers(); });
 
 describe("UnifiedCalculator regional location end-to-end", () => {
   it("uses the selected suggestion in the result and analytics", async () => {
@@ -76,6 +79,7 @@ describe("UnifiedCalculator lead request integration", () => {
 
 describe("UnifiedCalculator WhatsApp and prefill", () => {
   it("opens WhatsApp directly with the simulation figures", () => {
+    vi.mocked(submitLead).mockClear();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<UnifiedCalculator />);
     fireEvent.click(screen.getByRole("button", { name: "Vreau să vând" }));
@@ -86,6 +90,8 @@ describe("UnifiedCalculator WhatsApp and prefill", () => {
     expect(url).toContain("Valoare de vânzare:");
     expect(url).toContain("Venit net regim hotelier:");
     expect(open.mock.calls[0][2]).toBe("noopener,noreferrer");
+    expect(criticalTrack).toHaveBeenCalledExactlyOnceWith("whatsapp_click", { source: "calculator_unificat_manual" });
+    expect(submitLead).not.toHaveBeenCalled();
   });
   it("pre-fills from an outbound link and greets the owner", () => {
     window.history.replaceState(null, "", "/?zona=fructus&camere=3&mp=80&nume=Maria&intentie=chirie");

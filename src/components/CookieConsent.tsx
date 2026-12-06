@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Shield, SlidersHorizontal } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { initMetaPixel, revokeMetaPixel } from "@/lib/conversionTracking";
@@ -69,6 +69,7 @@ export const COOKIE_BANNER_TEXT = {
   ro: {
     title: "Îți respectăm datele personale",
     desc: "Folosim cookie-uri esențiale pentru funcționarea site-ului și, doar cu acordul tău, cookie-uri de analiză și publicitate. Poți accepta tot, păstra doar strictul necesar sau alege în detaliu. Îți poți schimba oricând opțiunea.",
+    compactDesc: "Cu acordul tău, folosim cookie-uri pentru analiză și publicitate. Ne ajută să îmbunătățim site-ul și campaniile.",
     privacy: "Politica de confidențialitate",
     essentialTitle: "Cookie-uri esențiale",
     essentialDesc: "Necesare pentru navigare, securitate și formulare.",
@@ -87,6 +88,7 @@ export const COOKIE_BANNER_TEXT = {
   en: {
     title: "We respect your personal data",
     desc: "We use essential cookies for the site to function and, only with your consent, analytics and advertising cookies. You can accept all, keep only strictly necessary ones, or customize in detail. You can change your choice at any time.",
+    compactDesc: "With your consent, we use cookies for analytics and advertising. This helps us improve the site and our campaigns.",
     privacy: "Privacy policy",
     essentialTitle: "Essential cookies",
     essentialDesc: "Required for navigation, security and forms.",
@@ -106,6 +108,8 @@ export const COOKIE_BANNER_TEXT = {
 
 const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
   const { language } = useLanguage();
+  const { pathname } = useLocation();
+  const compact = pathname === "/calculator-randament";
   const tx = language === "en" ? COOKIE_BANNER_TEXT.en : COOKIE_BANNER_TEXT.ro;
   const [visible, setVisible] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -167,9 +171,9 @@ const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
       aria-describedby="cookie-consent-desc"
       aria-modal="false"
     >
-      <div className="max-w-lg mx-auto sm:mx-0 sm:ml-4 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
-        <div className="px-5 pt-5 pb-3 flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+      <div className="max-w-lg mx-auto sm:mx-0 sm:ml-4 bg-card border border-border rounded-2xl shadow-2xl max-h-[80dvh] overflow-y-auto">
+        <div className={compact ? "px-3 pt-3 pb-1 sm:px-5 sm:pt-5 sm:pb-3 flex items-start gap-3" : "px-5 pt-5 pb-3 flex items-start gap-3"}>
+          <div className={`${compact ? "hidden sm:flex" : "flex"} w-9 h-9 rounded-xl bg-primary/10 items-center justify-center shrink-0 mt-0.5`}>
             <Shield className="w-5 h-5 text-primary" aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">
@@ -177,7 +181,7 @@ const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
               {tx.title}
             </h2>
             <p id="cookie-consent-desc" className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-              {tx.desc}{" "}
+              {compact && !showSettings ? tx.compactDesc : tx.desc}{" "}
               <Link to="/politica-confidentialitate" className="underline underline-offset-2 hover:text-foreground">
                 {tx.privacy}
               </Link>
@@ -242,18 +246,18 @@ const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
         )}
 
         {/* Equal prominence for accept / reject — required by GDPR guidance. */}
-        <div className="px-5 pb-4 pt-2 flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+        <div className={compact ? `px-3 pb-3 pt-2 grid ${showSettings ? "grid-cols-2" : "grid-cols-[1fr_1fr_auto]"} gap-2 sm:px-5 sm:pb-4 sm:flex sm:items-center` : "px-5 pb-4 pt-2 flex flex-col-reverse sm:flex-row sm:items-center gap-2"}>
           {showSettings ? (
             <>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowSettings(false)}
-                className="text-xs h-9 sm:mr-auto"
+                className={compact ? "text-xs min-h-12 sm:mr-auto" : "text-xs h-9 sm:mr-auto"}
               >
                 {tx.back}
               </Button>
-              <Button size="sm" onClick={handleSaveSettings} className="text-xs h-9 px-4">
+              <Button size="sm" onClick={handleSaveSettings} className={compact ? "text-xs min-h-12 px-4 whitespace-normal" : "text-xs h-9 px-4"}>
                 {tx.save}
               </Button>
             </>
@@ -263,21 +267,22 @@ const CookieConsent = forwardRef<HTMLDivElement>((_props, _ref) => {
                 variant="outline"
                 size="sm"
                 onClick={() => setShowSettings(true)}
-                className="text-xs h-9 px-3 gap-1.5 sm:mr-auto"
+                className={compact ? "text-xs min-h-12 min-w-12 px-3 gap-1.5 col-start-3 row-start-1 sm:mr-auto" : "text-xs h-9 px-3 gap-1.5 sm:mr-auto"}
                 aria-label={tx.openPrefsAria}
+                title={tx.prefs}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                {tx.prefs}
+                <span className={compact ? "hidden sm:inline" : undefined}>{tx.prefs}</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => save("declined")}
-                className="text-xs h-9 px-4"
+                className={compact ? "text-xs min-h-12 px-2 col-start-1 row-start-1" : "text-xs h-9 px-4"}
               >
                 {tx.essentialOnly}
               </Button>
-              <Button size="sm" onClick={() => save("all")} className="text-xs h-9 px-4">
+              <Button variant={compact ? "outline" : "default"} size="sm" onClick={() => save("all")} className={compact ? "text-xs min-h-12 px-2 col-start-2 row-start-1" : "text-xs h-9 px-4"}>
                 {tx.acceptAll}
               </Button>
             </>
