@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Pagina reclame: comparație imediată cu chiria tipică, estimare inițială, text aliniat reclamei și fotografie reală.
+- [x] Pagina reclame: exemple pe zonă, alternativă WhatsApp și confirmare automată după salvarea formularului; 141 teste și verificări mobil/desktop, succes/eșec controlate.
 - [x] Creează /proprietari-timisoara: trei câmpuri locale, estimare gratuită și ofertă după nume/telefon, fără modificarea calculatorului actual.
 - [x] Validează cererile pe server; testează salvarea/conversia cu răspuns controlat și pagina pe mobil/desktop; verifică respingerea live a cererilor invalide.
 - [ ] Verifică o cerere reală după publicare: Turnstile refuză localhost, deci salvarea live și livrarea notificărilor nu au fost testate.

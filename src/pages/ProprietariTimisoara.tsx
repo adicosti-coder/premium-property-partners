@@ -1,6 +1,6 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Clock3, ShieldCheck, Star, Loader2, Building2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, ShieldCheck, Star, Loader2, Building2, MessageCircle } from "lucide-react";
 import SEOHead from "@/components/SEOHead";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -11,24 +11,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLanguage } from "@/i18n/LanguageContext";
 import { guestRatingLabel } from "@/lib/businessFacts";
 import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
-import { OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData } from "@/lib/ownerAdsEstimate";
-import cityPhoto from "@/assets/poi/piata-unirii-timisoara.jpg";
+import { OWNER_ADS_DEFAULT, OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData, buildOwnerAdsWhatsappMessage, buildOwnerAdsNotification } from "@/lib/ownerAdsEstimate";
+import apartmentPhoto from "@/assets/sunset-booking/sunset-studio-01.webp.asset.json";
 
 const OwnerAdsSecurity = lazy(() => import("@/components/OwnerAdsSecurity"));
+const OwnerAdsPortfolio = lazy(() => import("@/components/OwnerAdsPortfolio"));
+const WHATSAPP_NUMBER = "40799069256";
 
 const ProprietariTimisoara = () => {
   const { language } = useLanguage();
   const en = language === "en";
   const t = (ro: string, english: string) => en ? english : ro;
   const fmt = (n: number) => Math.round(n).toLocaleString(en ? "en-GB" : "ro-RO");
-  const [zone, setZone] = useState("");
-  const [rooms, setRooms] = useState("2");
-  const [surface, setSurface] = useState("55");
+  const [zone, setZone] = useState<string>(OWNER_ADS_DEFAULT.zone_key);
+  const [rooms, setRooms] = useState(String(OWNER_ADS_DEFAULT.rooms));
+  const [surface, setSurface] = useState(String(OWNER_ADS_DEFAULT.surface_sqm));
   const [contactOpen, setContactOpen] = useState(false);
   const [contact, setContact] = useState({ name: "", phone: "", consent: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [notification, setNotification] = useState<"pending" | "sent" | "unconfirmed">("pending");
+  const [portfolioVisible, setPortfolioVisible] = useState(false);
+  const portfolioRef = useRef<HTMLDivElement>(null);
   const [rent, setRent] = useState("");
   const locked = useRef(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -37,6 +42,19 @@ const ProprietariTimisoara = () => {
   const parsed = ownerAdsPropertySchema.safeParse({ zone_key: zone, rooms: Number(rooms), surface_sqm: Number(surface), location_mode: "local", intent: "hotelier" });
   const estimate = parsed.success ? estimateOwnerAds(parsed.data) : null;
   const result = estimate?.result;
+  const whatsappUrl = parsed.success ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOwnerAdsWhatsappMessage(parsed.data, en))}` : undefined;
+  useEffect(() => {
+    const element = portfolioRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setPortfolioVisible(true); observer.disconnect(); }
+    }, { rootMargin: "200px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const trackWhatsapp = () => {
+    void import("@/lib/conversionTracking").then(({ trackCriticalConversion }) => trackCriticalConversion("whatsapp_click", { source: OWNER_ADS_SOURCE }));
+  };
   const openContact = () => {
     if (!parsed.success) { setErrors({ property: t("Selectează zona și o suprafață între 15 și 500 m².", "Choose a valid area and floor space between 15 and 500 m².") }); return; }
     setErrors({}); setContactOpen(true);
@@ -71,6 +89,15 @@ const ProprietariTimisoara = () => {
       if (!response.ok || !response.leadId) { setErrors({ submit: t("Cererea nu a fost confirmată. Încearcă din nou; datele rămân completate.", "Your request was not confirmed. Please retry; your details are preserved.") }); return; }
       setSaved(true); setContactOpen(false);
       trackCriticalConversion("Lead_Submit", { source: OWNER_ADS_SOURCE, value: 90, currency: "EUR" });
+      // Only dispatch after persistence, with the visitor's payload-bound capability.
+      if (!response.reportToken) { setNotification("unconfirmed"); return; }
+      try {
+        const { supabase } = await import("@/lib/supabaseClient");
+        const { data: dispatch, error } = await supabase.functions.invoke("handle-lead-whatsapp", {
+          body: buildOwnerAdsNotification(parsed.data, checked.data.name, checked.data.phone, response.leadId, response.reportToken),
+        });
+        setNotification(!error && dispatch?.delivery?.visitor?.status === "sent" ? "sent" : "unconfirmed");
+      } catch { setNotification("unconfirmed"); }
     } catch { setErrors({ submit: t("Nu am putut confirma salvarea. Verifică conexiunea și încearcă din nou.", "We could not confirm your request. Check your connection and retry.") }); }
     finally { locked.current = false; setBusy(false); }
   };
@@ -85,12 +112,14 @@ const ProprietariTimisoara = () => {
       </div>
     </header>
     <section className="relative isolate overflow-hidden bg-navy text-on-hero">
-      <img src={cityPhoto} alt={t("Piața Unirii din Timișoara", "Union Square in Timișoara")} width={1200} height={800} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-navy/75" />
+      <img src={apartmentPhoto.url} alt={t("Sunset Da-Ra — apartament real administrat de ApArt Hotel, Timișoara", "Sunset Da-Ra — a real apartment managed by ApArt Hotel, Timișoara")} width={1200} height={800} fetchPriority="high" className="absolute inset-0 -z-20 !h-full w-full object-cover object-bottom" />
+      <div className="absolute inset-0 -z-10 bg-navy/60" />
       <div className="mx-auto max-w-5xl px-5 py-7 md:py-10">
         <p className="mb-2 text-sm text-gold-on-hero">{t("Pentru proprietarii din Timișoara", "For apartment owners in Timișoara")}</p>
-        <h1 className="max-w-3xl font-serif text-3xl leading-tight md:text-4xl">{t("Administrarea apartamentului tău, cu RealTrust", "Your apartment management, with RealTrust")}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed md:text-base">{t("Tu păstrezi apartamentul. Noi ne ocupăm de oaspeți, rezervări și administrare. Află cât ar putea produce în regim hotelier.", "You keep your apartment. We take care of guests, bookings and management. Find out its potential short-term rental income.")}</p>
+        <h1 className="max-w-3xl font-serif text-3xl leading-tight md:text-4xl">{t("Calculează venitul net în 1 minut", "Calculate your net income in 1 minute")}</h1>
+        <p className="mt-3 text-xl font-semibold text-gold-on-hero">{t("6,5–9,4% net/an · randament estimat", "6.5–9.4% net/year · estimated yield")}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed">{t("Tu păstrezi apartamentul. Noi ne ocupăm de oaspeți, rezervări și administrare. Randamentul depinde de valoarea și costurile apartamentului; nu este garantat.", "You keep your apartment. We take care of guests, bookings and management. Yield depends on your apartment's value and costs; it is not guaranteed.")}</p>
+        <p className="mt-4 text-xs">{t("În imagine: Sunset Da-Ra · apartament administrat de ApArt Hotel", "Pictured: Sunset Da-Ra · managed by ApArt Hotel")}</p>
       </div>
     </section>
     <main className="mx-auto max-w-5xl px-5 pt-7">
@@ -109,17 +138,24 @@ const ProprietariTimisoara = () => {
             {errors.property && <p id="ads-property-error" role="alert" className="text-sm text-destructive">{errors.property}</p>}
           </div>
         </section>
-        <section aria-label={t("Venit estimat și ofertă", "Estimated income and offer")} className="border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+        <section aria-label={t("Venit estimat și ofertă", "Estimated income and offer")} className="order-first md:order-none md:border-l md:border-border md:pl-8">
+          <p className="mb-2 text-xs text-primary">{estimate ? `${estimate.zone.label} · ${rooms} ${t("camere", "rooms")} · ${surface} m²` : t("Verifică suprafața apartamentului", "Check your floor space")}</p>
           <p className="text-sm text-muted-foreground">{t("Venit net lunar estimat pentru proprietar", "Estimated monthly net income for the owner")}</p>
           <div aria-live="polite" className="mt-2 min-h-14 font-serif text-3xl font-bold md:text-4xl">{result ? `${fmt(result.netMin)} – ${fmt(result.netMax)} €` : t("Alege zona", "Choose an area")}</div>
+          {result && <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-y border-border py-3">
+            <div><p className="text-sm text-muted-foreground">{t("Chirie clasică tipică în zonă", "Typical long-term rent in this area")}</p><p className="mt-1 text-xs text-muted-foreground">{t("Reper orientativ pentru zona și suprafața selectate", "Indicative benchmark for the selected area and floor space")}</p></div>
+            <strong className="text-xl tabular-nums">{fmt(result.classicRent)} €<span className="text-xs font-normal text-muted-foreground">{t("/lună", "/month")}</span></strong>
+          </div>}
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("Estimare orientativă, nu venit garantat. Ocupare 70%, canale estimate 15%, utilități 120 €/lună și administrare 15–20% din net. Menaj separat; taxele personale și reparațiile nu sunt incluse.", "Indicative estimate, not guaranteed income. 70% occupancy, estimated channel fees 15%, utilities €120/month and management 15–20% of net income. Cleaning separate; personal taxes and repairs excluded.")}</p>
           {!saved && <>
             <Button onClick={openContact} disabled={busy} className="mt-5 h-auto min-h-16 w-full whitespace-normal px-4 py-3 text-left leading-snug"><span>{t("Vreau oferta de administrare pentru apartamentul meu", "I want a management offer for my apartment")}<span className="mt-1 block text-xs">{t("Te sunăm în 24h", "We will call you within 24 hours")}</span></span><ArrowRight aria-hidden /></Button>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs"><span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-primary" aria-hidden />{t(`Probă ${MANAGEMENT_POLICY.trialDays} de zile`, `${MANAGEMENT_POLICY.trialDays}-day trial`)}</span><span className="flex items-center gap-1.5"><Star className="h-4 w-4 text-primary" aria-hidden />{guestRatingLabel(language)}/10 Booking</span></div>
+            {whatsappUrl && <Button asChild variant="outline" className="mt-4 min-h-12 h-auto w-full whitespace-normal py-3"><a href={whatsappUrl} onClick={trackWhatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-5 w-5 shrink-0" aria-hidden />{t("Prefer WhatsApp — discutăm estimarea", "Prefer WhatsApp — discuss the estimate")}</a></Button>}
             <p className="mt-3 text-xs text-muted-foreground">{t("Veniturile pe luni și oferta personalizată, după nume și telefon. Comparația exactă necesită chiria ta actuală; cifra apartamentului se verifică împreună cu tine.", "Monthly estimates and a personalised offer after your name and phone. An exact comparison requires your current rent; your apartment's income is verified together with you.")}</p>
           </>}
         </section>
       </div>
+      <div ref={portfolioRef} className="min-h-32">{portfolioVisible && <Suspense fallback={<p className="py-8 text-sm text-muted-foreground">{t("Se încarcă apartamentele…", "Loading apartments…")}</p>}><OwnerAdsPortfolio zone={zone} english={en} /></Suspense>}</div>
       {contactOpen && !saved && <div ref={formRef} className="mt-8 border-t border-border pt-7">
         <h2 className="font-serif text-2xl">{t("Oferta pentru apartamentul tău", "Your apartment's offer")}</h2>
         <form onSubmit={submit} noValidate className="mt-5 max-w-xl space-y-4">
@@ -133,6 +169,8 @@ const ProprietariTimisoara = () => {
       </div>}
       {saved && estimate && <section className="mt-8 border-t border-border pt-7" aria-labelledby="saved-title">
         <div role="status" className="flex gap-3"><CheckCircle2 className="h-6 w-6 shrink-0 text-success" aria-hidden /><div><h2 id="saved-title" className="text-lg font-semibold">{t("Cererea a fost înregistrată", "Your request has been saved")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("Te sunăm în 24h pentru verificarea apartamentului și oferta de administrare. Cifrele de mai jos rămân estimative, nu reprezintă oferta verificată.", "We will call within 24h to assess your apartment and prepare the management offer. The figures below remain estimates, not a verified offer.")}</p></div></div>
+        <p role="status" className="mt-4 text-sm text-muted-foreground">{notification === "pending" ? t("Pornim confirmarea pe WhatsApp…", "Starting your WhatsApp confirmation…") : notification === "sent" ? t("Confirmarea WhatsApp a fost acceptată pentru trimitere; livrarea este verificată separat.", "Your WhatsApp confirmation was accepted for sending; delivery is checked separately.") : t("Cererea este salvată; trimiterea confirmării WhatsApp nu este încă verificată.", "Your request is saved; WhatsApp confirmation is not verified yet.")}</p>
+        {whatsappUrl && <Button asChild variant="outline" className="mt-3 min-h-12"><a href={whatsappUrl} onClick={trackWhatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden />{t("Continuă conversația pe WhatsApp", "Continue on WhatsApp")}</a></Button>}
         <div className="mt-7 grid gap-8 md:grid-cols-2">
           <div><h3 className="mb-3 font-serif text-xl">{t("Venituri pe luni · estimare sezonieră", "Monthly income · seasonal estimate")}</h3><table className="w-full text-sm"><thead><tr className="border-b border-border text-muted-foreground"><th className="py-2 text-left font-normal">{t("Lună", "Month")}</th><th className="py-2 text-right font-normal">{t("Venit net estimat", "Estimated net income")}</th></tr></thead><tbody>{estimate.months.map(m => <tr key={m.month} className="border-b border-border/50"><td className="py-2">{new Intl.DateTimeFormat(en ? "en" : "ro", { month: "long" }).format(new Date(2026, m.month, 1))}</td><td className="py-2 text-right tabular-nums">{fmt(m.hotel)} €</td></tr>)}</tbody></table></div>
           <div><h3 className="font-serif text-xl">{t("Comparația cu chiria ta actuală", "Comparison with your current rent")}</h3><Label htmlFor="ads-rent" className="mt-4 block text-sm">{t("Chiria actuală (€/lună), opțional", "Current rent (€/month), optional")}</Label><Input id="ads-rent" type="number" inputMode="decimal" min={0} max={10000} value={rent} onChange={e => setRent(e.target.value)} className="mt-2 min-h-12" />{rent !== "" && Number(rent) >= 0 && Number(rent) <= 10000 && <p className="mt-4 text-base">{t("Diferența față de venitul estimat:", "Difference from estimated income:")} <strong>{fmt(estimate.result.netMin - Number(rent))} – {fmt(estimate.result.netMax - Number(rent))} €/lună</strong></p>}<p className="mt-3 text-xs text-muted-foreground">{t("Comparăm estimarea netă cu suma introdusă de tine, nu cu o chirie inventată. Dotările, starea apartamentului și costurile reale se verifică la discuție.", "We compare the net estimate with the amount you enter, not an invented rent. Amenities, condition and actual costs are verified during our conversation.")}</p></div>
