@@ -598,6 +598,10 @@ Deno.serve(async (req) => {
         idempotency_key: idempotencyKey,
         pending_review_only: pendingReviewOnly,
       }),
+    }).then(async (r) => {
+      // A rate-limited/failed worker is not published; the prospect stays a candidate
+      // for the next run — log it so the dropped dispatch is visible.
+      if (!r.ok) console.warn(`[fanout] worker ${r.status} for ${prospect.id}: ${(await r.text()).slice(0, 200)}`);
     }).catch((e) => console.warn(`[fanout] dispatch failed for ${prospect.id}:`, e?.message));
 
     // @ts-ignore EdgeRuntime is provided in Deno deploy
@@ -620,6 +624,8 @@ Deno.serve(async (req) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
         body: JSON.stringify({ triggered_by: triggeredBy, source: 'auto-publish-fan-out' }),
+      }).then(async (r) => {
+        if (!r.ok) console.warn(`[pms-sync] ${r.status}: ${(await r.text()).slice(0, 200)}`);
       }).catch((e) => console.warn('[pms-sync] dispatch failed:', e?.message));
       // @ts-ignore
       if (typeof EdgeRuntime !== 'undefined' && (EdgeRuntime as any).waitUntil) EdgeRuntime.waitUntil(pms);
