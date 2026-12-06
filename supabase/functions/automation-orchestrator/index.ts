@@ -258,6 +258,7 @@ async function runJob(
   let lastStatus: string = "failed";
   let lastData: unknown = null;
   const extraBody = JOB_BODY[job.job_key] ?? {};
+  let rateLimitWaited = false;
 
   while (attempt <= maxRetries) {
     const { data, error } = await invokeFnWithAbort(
@@ -272,6 +273,20 @@ async function runJob(
       break;
     }
     lastErr = error.message;
+    // Platform per-trace rate limit (all orchestrator calls share one trace):
+    // wait the advertised delay once, then defer to the next tick instead of failing.
+    const rl = /rate limit exceeded/i.test(error.message);
+    if (rl) {
+      const m = error.message.match(/retry after (\d+)\s*ms/i);
+      const waitMs = Math.min(40_000, m ? Number(m[1]) + 500 : 30_000);
+      if (!rateLimitWaited) {
+        rateLimitWaited = true;
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      lastStatus = "rate_limited";
+      break;
+    }
     lastStatus = /^timeout/i.test(error.message) ? "timeout" : "failed";
     if (attempt >= maxRetries) break;
     if (lastStatus === "timeout" && !retryOnTimeout) break;
@@ -286,6 +301,18 @@ async function runJob(
 
   const duration = Date.now() - startedAt;
   const ok = lastStatus === "success";
+
+  if (!dryRun && lastStatus === "rate_limited") {
+    // Deferred: close the lease as skipped without counting a failure or advancing
+    // last_run_at, so the next orchestrator tick picks the job up again.
+    if (runId) {
+      await supabase.from("automation_runs").update({
+        finished_at: new Date().toISOString(), duration_ms: duration, status: "skipped",
+        error: `deferred: ${(lastErr ?? "").slice(0, 400)}`, retry_count: attempt,
+      }).eq("id", runId);
+    }
+    return { job_key: job.job_key, ok: false, error: "rate_limited_deferred", duration_ms: duration, status: "skipped", retries: attempt, skipped: true };
+  }
 
   if (!dryRun) {
     await finishRun(
