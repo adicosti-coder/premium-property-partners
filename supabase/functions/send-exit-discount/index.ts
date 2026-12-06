@@ -26,7 +26,9 @@ const handler = async (req: Request): Promise<Response> => {
   if (denied) return denied;
 
   try {
-    const { email, language = "ro" }: ExitDiscountRequest = await req.json();
+    const body: ExitDiscountRequest = await req.json();
+    const email = body.email;
+    const language: "ro" | "en" = body.language === "en" ? "en" : "ro";
     if (typeof email !== "string" || !/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) {
       return new Response(JSON.stringify({ error: "Invalid email" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
