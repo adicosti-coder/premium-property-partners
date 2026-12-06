@@ -14402,6 +14402,10 @@ export type Database = {
         Args: { _found: number; _keyword: string; _platform: string }
         Returns: undefined
       }
+      record_verified_article_view: {
+        Args: { p_article_id: string; p_view_key: string }
+        Returns: boolean
+      }
       record_web_vital: {
         Args: {
           p_device: string

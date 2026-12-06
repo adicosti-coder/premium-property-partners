@@ -4,6 +4,8 @@ import { firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { assertSafePublicUrl, isOwnSiteUrl } from "../_shared/ssrfGuard.ts";
+import { scrapeDoHtml } from "../_shared/bookingPage.ts";
+import { competitorFallbackHtml } from "../_shared/competitorPageFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,8 +14,8 @@ const corsHeaders = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const FIRECRAWL_KEY = Deno.env.get("FIRECRAWL_API_KEY");
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
@@ -98,9 +100,9 @@ async function fetchPage(url: string): Promise<{ html: string; markdown?: string
       console.warn("[competitor] Firecrawl failed, fallback to fetch:", (e as Error).message);
     }
   }
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 RealTrustBot" }, redirect: "manual" });
-  if (r.status >= 300 && r.status < 400) throw new Error("Redirects not allowed");
-  return { html: (await r.text()).slice(0, 2_000_000) };
+  return { html: await competitorFallbackHtml(url, {
+    proxyHtml: (target) => scrapeDoHtml(target, Deno.env.get("SCRAPE_DO_API_KEY")),
+  }) };
 }
 
 async function aiGaps(ours: ExtractedSeo & { url: string }, competitors: Array<ExtractedSeo & { url: string }>): Promise<{ gaps: any[]; summary: string }> {

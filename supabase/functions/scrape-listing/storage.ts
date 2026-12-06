@@ -5,6 +5,7 @@
  */
 import { toWebp } from '../_shared/webpEncode.ts';
 import { safePublicFetch } from '../_shared/ssrfGuard.ts';
+import { readBoundedImage, validatedImageType } from '../_shared/remoteImageValidation.ts';
 
 /** Download an image from URL and upload to Supabase Storage */
 export async function downloadAndUploadImage(
@@ -18,6 +19,7 @@ export async function downloadAndUploadImage(
     try {
       response = await safePublicFetch(imageUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RealTrust/1.0)' },
+        signal: AbortSignal.timeout(20000),
       });
     } catch {
       // Private/internal or unresolvable address: never fetch, never store it.
@@ -25,15 +27,15 @@ export async function downloadAndUploadImage(
       return { storagePath: null, originalUrl: imageUrl };
     }
     if (!response.ok) {
-      console.warn(`Image fetch returned ${response.status} for ${imageUrl}; using original URL as fallback.`);
-      return { storagePath: imageUrl, originalUrl: imageUrl };
+      console.warn(`Image fetch returned ${response.status} (index ${index}).`);
+      return { storagePath: null, originalUrl: imageUrl };
     }
 
-    const uint8 = new Uint8Array(await response.arrayBuffer());
+    const uint8 = await readBoundedImage(response);
+    const type = validatedImageType(uint8);
     // WebP re-encoding of big photos exhausts edge CPU; store large files as-is.
-    const ct = response.headers.get('content-type') || 'image/jpeg';
-    const stored = uint8.byteLength > 1_500_000
-      ? { bytes: uint8, ext: ct.includes('png') ? 'png' : ct.includes('webp') ? 'webp' : 'jpg', contentType: ct }
+    const stored = uint8.byteLength > 1_500_000 || ['gif', 'avif'].includes(type.ext)
+      ? { bytes: uint8, ...type }
       : await toWebp(uint8);
 
     const filePath = `${propertyId}/imported-${index}.${stored.ext}`;
@@ -44,7 +46,7 @@ export async function downloadAndUploadImage(
 
     if (error) {
       console.error(`Upload error for image ${index}:`, error.message);
-      return { storagePath: imageUrl, originalUrl: imageUrl };
+      return { storagePath: null, originalUrl: imageUrl };
     }
 
     const { data: publicUrl } = supabase.storage
@@ -53,8 +55,8 @@ export async function downloadAndUploadImage(
 
     return { storagePath: publicUrl?.publicUrl || null, originalUrl: imageUrl };
   } catch (err) {
-    console.error(`Failed to download/upload image ${index}:`, err);
-    return { storagePath: imageUrl, originalUrl: imageUrl };
+    console.warn(`Image import refused or failed (index ${index}).`);
+    return { storagePath: null, originalUrl: imageUrl };
   }
 }
 

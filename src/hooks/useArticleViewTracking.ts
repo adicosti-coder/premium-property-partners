@@ -1,49 +1,23 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { safeLocalStorage } from "@/utils/browserStorage";
-
-// Generate a unique session ID for view tracking
-const getSessionId = (): string => {
-  const storageKey = "realtrust_session_id";
-  let sessionId = safeLocalStorage.getItem(storageKey);
-  
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    safeLocalStorage.setItem(storageKey, sessionId);
-  }
-  
-  return sessionId;
-};
 
 export const useArticleViewTracking = (articleId: string | undefined) => {
-  const hasTracked = useRef(false);
+  const trackedArticle = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!articleId || hasTracked.current) return;
+    if (!articleId || trackedArticle.current === articleId) return;
+    const marker = `article-view-recorded:${articleId}`;
+    try { if (sessionStorage.getItem(marker)) return; } catch { /* server still deduplicates */ }
 
     const trackView = async () => {
       try {
-        const sessionId = getSessionId();
-        
-        // Get current user if logged in
-        const { data: { user } } = await supabase.auth.getUser();
-        
-        // Try to insert a view record (will fail silently if duplicate due to unique constraint)
-        const { error } = await supabase
-          .from("blog_article_views")
-          .insert({
-            article_id: articleId,
-            session_id: sessionId,
-            user_id: user?.id || null,
-          });
-
-        if (error && !error.message.includes("duplicate")) {
-          console.error("Error tracking article view:", error);
+        const { error } = await supabase.functions.invoke("record-article-view", { body: { article_id: articleId } });
+        if (!error) {
+          trackedArticle.current = articleId;
+          try { sessionStorage.setItem(marker, "1"); } catch { /* optional tab marker */ }
         }
-        
-        hasTracked.current = true;
       } catch (err) {
-        console.error("Failed to track article view:", err);
+        // Optional counting must never interrupt reading or reveal visitor data.
       }
     };
 

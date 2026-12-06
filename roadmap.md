@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Securitate selectată: restrânge cele patru operații interne; verifică permisiunile fără modificarea istoricului.
+- [x] Securitate selectată: validează fotografiile importate și protejează contorul articolelor; testează și publică.
+- [x] Securitate selectată: elimină destinațiile arbitrare din preluarea directă a competitorilor; actualizează numai cele opt findings.
 - [x] Calculator mobil: compactează bannerul, elimină suprapunerile și ieșirile sociale din rezultate; verifică WhatsApp.
 - [x] Calculator: prioritizează conținutul principal și amână graficul; rulează testele și verifică mobil/desktop.
 - [x] Astăzi: verifică și corectează numărarea agențiilor/expiratelor și suprapunerile; testează contoarele și pagina Admin.
