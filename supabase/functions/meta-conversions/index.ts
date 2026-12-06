@@ -204,6 +204,10 @@ Deno.serve(async (req) => {
 
 
   const testEventCode = body.dry_run ? (body.test_event_code || envTestEventCode) : envTestEventCode;
+  // Test mode never sends a real conversion: without a Test Event Code it stops here.
+  if (body.dry_run && !testEventCode) {
+    return json({ ok: false, dry_run: true, reason: "test_event_code_required" });
+  }
 
   // Client IP + UA improve match quality; both come from the request itself.
   const clientIp =

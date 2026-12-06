@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetaTestEventPanel } from "./MetaTestEventPanel";
 import {
   AlertTriangle, CheckCircle2, KeyRound, Loader2, RefreshCw, ShieldCheck, Radio,
 } from "lucide-react";
@@ -152,6 +153,8 @@ export const CapiStatusWidget = () => {
           </p>
         )}
 
+
+        <MetaTestEventPanel />
 
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">Ultimele 5 evenimente</p>
