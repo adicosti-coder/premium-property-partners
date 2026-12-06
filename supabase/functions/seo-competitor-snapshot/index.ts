@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { assertSafePublicUrl, isOwnSiteUrl } from "../_shared/ssrfGuard.ts";
 import { scrapeDoHtml } from "../_shared/bookingPage.ts";
 import { competitorFallbackHtml } from "../_shared/competitorPageFetch.ts";
+import { APPROVED_COMPETITOR_HOSTS, isApprovedCompetitorUrl } from "../_shared/competitorHostPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -171,6 +172,9 @@ serve(async (req) => {
       return json({ error: "our_url (or our_url_path) and competitor_url(s) required" }, 400);
     }
     if (!isOwnSiteUrl(our_url)) return json({ error: "our_url must be on realtrust.ro" }, 400);
+    if (!competitor_urls.every(isApprovedCompetitorUrl)) {
+      return json({ error: `Competitor neaprobat. Permise: ${APPROVED_COMPETITOR_HOSTS.join(", ")}` }, 400);
+    }
     const ourPage = await fetchPage(our_url);
     const oursSeo = { ...extractFromHtml(ourPage.html), url: our_url };
 
@@ -206,6 +210,6 @@ serve(async (req) => {
     return json({ ok: true, our: oursSeo, competitors: compResults, ai_gaps: gaps, ai_summary: summary });
   } catch (e) {
     console.error("[competitor]", e);
-    return json({ ok: false, error: (e as Error).message }, 500);
+    return json({ ok: false, error: "internal_error" }, 500);
   }
 });

@@ -4,6 +4,8 @@
 // and POIs stored in points_of_interest. Every call is logged for Admin → Analize.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
+import { isInternalCall } from "../_shared/cronAuth.ts";
+import { publicMarketResult } from "../_shared/marketScorePublic.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -177,5 +179,8 @@ Deno.serve(async (req) => {
     result,
   }).then(({ error: e }) => e && console.warn("log insert failed", e.message));
 
-  return json(result);
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const internal = (serviceKey && bearer === serviceKey) || await isInternalCall(req);
+  return json(internal ? result : publicMarketResult(result));
 });

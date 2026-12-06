@@ -20,7 +20,7 @@ const Footer = lazy(() => import("@/components/Footer"));
 interface Market {
   zone_label: string;
   scope: "zona" | "oras";
-  comparables: number;
+  comparables?: number;
   median_ppm: number;
   asking_ppm: number;
   diff_pct: number;
@@ -325,7 +325,7 @@ const AnalizaAnunt = ({ prefill }: { prefill?: AnalizaPrefill } = {}) => {
                     <p className="text-sm text-muted-foreground">
                       {eur(market.asking_ppm)}/m² față de mediana de {eur(market.median_ppm)}/m²{" "}
                       {market.scope === "zona" ? `în ${market.zone_label}` : "în Timișoara"} ({market.diff_pct > 0 ? "+" : ""}{market.diff_pct}%),
-                      din {market.comparables} anunțuri comparabile din ultimele 6 luni.
+                      {market.comparables ? `din ${market.comparables} anunțuri comparabile ` : "pe baza anunțurilor "}din ultimele 6 luni.
                     </p>
                     <GoogleMapEmbed query={analysis.zona || market.zone_label} title="Zona anunțului pe Google Maps" className="h-64" />
                   </CardContent>
