@@ -101,7 +101,7 @@ export function ReconciliationCard() {
         supabase
           .from("prospect_listings")
           .select("id")
-          .eq("lifecycle_status", "to_call" as any)
+          .contains("tags", ["andrei-call-queue"])
           .limit(2000),
         supabase
           .from("properties")

@@ -574,7 +574,7 @@ Deno.serve(async (req) => {
           'andrei-call-queue', 'blocked-from-publish',
         ],
         admin_notes: `NU se publică pe site. Lead pentru Andrei: administrare ${cat === 'hotelier' ? 'regim hotelier' : 'totală/parțială'}.`,
-        lifecycle_status: cat === 'hotelier' ? 'updated_reservation' : 'to_call',
+        lifecycle_status: 'new',
       }).eq('id', prospect.id);
       continue;
     }

@@ -252,7 +252,7 @@ Deno.serve(async (req) => {
       await supabase.from("prospect_listings").update({
         tags: ["scrape-prospects", "recrutare-management", cat === "hotelier" ? "regim-hotelier" : "inchiriere-proprietar", "andrei-call-queue", "blocked-from-publish"],
         admin_notes: `NU se publică pe site. Lead Andrei: administrare ${cat === "hotelier" ? "regim hotelier" : "totală/parțială"}.`,
-        lifecycle_status: cat === "hotelier" ? "updated_reservation" : "to_call",
+        lifecycle_status: "new",
       }).eq("id", prospect.id);
       return safeJson({ success: true, published: false, reason: "recruitment_lead", category: cat });
     }
