@@ -68,18 +68,7 @@ const AdminMFAGuard = ({ children }: AdminMFAGuardProps) => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // Optional short-lived cache to avoid pinging the RPC on every remount within 1 minute.
-      try {
-        const raw = sessionStorage.getItem(CACHE_KEY);
-        if (raw) {
-          const { at, valid } = JSON.parse(raw);
-          if (valid && Date.now() - at < CACHE_TTL_MS) {
-            if (!cancelled) setStep("authenticated");
-            return;
-          }
-        }
-      } catch { /* ignore */ }
-
+      // Always ask the server; client storage is never trusted to unlock the gate.
       const valid = await checkServerMfa();
       if (cancelled) return;
       try {

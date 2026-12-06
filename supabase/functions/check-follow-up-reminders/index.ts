@@ -360,7 +360,7 @@ serve(async (req) => {
             body: JSON.stringify(slackMessage),
           });
 
-          console.log(`Slack notification sent for lead: ${escapeHtml(lead.name)}`);
+          console.log(`Slack notification sent for lead id: ${lead.id}`);
           notificationsSent++;
         } catch (slackError) {
           console.error('Error sending Slack notification:', slackError);

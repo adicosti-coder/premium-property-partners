@@ -175,6 +175,8 @@ const InvestmentGuideLeadModal = ({ triggerOrigin = "auto" }: InvestmentGuideLea
             email: parsed.data.email,
             language,
             budget: parsed.data.budget,
+            leadId: (data as { leadId?: string } | null)?.leadId,
+            reportToken: (data as { reportToken?: string } | null)?.reportToken,
           },
         })
         .then(({ error: mailErr }) => {

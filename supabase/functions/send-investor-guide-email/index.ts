@@ -1,6 +1,7 @@
 // Send Investor Guide email — delivers the PDF guide link to leads
 // who submit the InvestmentGuideLeadModal on /blog/ghid-investitii-imobiliare-timisoara-2026
 import { escapeHtml } from "../_shared/htmlEscape.ts";
+import { verifyLeadReportToken } from "../_shared/leadReportToken.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -15,6 +16,8 @@ interface InvestorGuideRequest {
   email: string;
   language?: string;
   budget?: string;
+  leadId?: string;
+  reportToken?: string;
 }
 
 serve(async (req) => {
@@ -40,7 +43,17 @@ serve(async (req) => {
     const normEmail = String(email).trim().toLowerCase().slice(0, 254);
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    // The caller must prove it just created this lead: submit-lead returns an HMAC token bound to the lead id.
+    const leadIdIn = typeof __raw.leadId === "string" ? __raw.leadId : "";
+    const tokenIn = typeof __raw.reportToken === "string" ? __raw.reportToken : "";
+    const tokenOk = /^[0-9a-f-]{36}$/i.test(leadIdIn) && tokenIn.length > 0 && tokenIn.length <= 200
+      && await verifyLeadReportToken(leadIdIn, tokenIn);
+    if (!tokenOk) {
+      return new Response(JSON.stringify({ success: true }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const { data: recent } = await admin.from("leads").select("id")
+      .eq("id", leadIdIn)
       .ilike("email", normEmail.replace(/[\\%_]/g, (c) => "\\" + c)).eq("source", "lead_capture_form")
       .gte("created_at", since).limit(1);
     if (!recent || recent.length === 0) {
