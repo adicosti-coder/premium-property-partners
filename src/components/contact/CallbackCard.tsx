@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Phone, CalendarClock, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import OwnerAdsSecurity from "@/components/OwnerAdsSecurity";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidWhatsAppNumber } from "@/lib/conversionTracking";
@@ -16,12 +17,16 @@ const CallbackCard = () => {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !isValidWhatsAppNumber(phone)) {
       toast.error("Completați numele și un număr de telefon valid.");
       return;
     }
+    if (!captcha) { toast.error("Așteptați verificarea de securitate sau reîncărcați pagina."); return; }
     setLoading(true);
     try {
       const { error } = await supabase.functions.invoke("submit-lead", {
@@ -33,8 +38,10 @@ const CallbackCard = () => {
           property_type: "cerere_rapida",
           property_area: 0,
           source: "apel_2_minute",
+          captcha_token: captcha,
         },
       });
+      setCaptcha(null); setCaptchaKey((k) => k + 1);
       if (error) throw error;
       setDone(true);
       toast.success("Mulțumim! Vă scriem pe WhatsApp în intervalul ales.");
@@ -82,6 +89,7 @@ const CallbackCard = () => {
                   >{s}</button>
                 ))}
               </div>
+              <OwnerAdsSecurity key={captchaKey} onToken={setCaptcha} english={false} />
               <Button type="submit" disabled={loading} className="min-h-12">{loading ? "Se trimite…" : "Programează mesajul"}</Button>
             </>
           )}

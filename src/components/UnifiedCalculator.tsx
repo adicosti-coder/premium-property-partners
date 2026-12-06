@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { submitLead } from "@/lib/leadSubmission";
+import OwnerAdsSecurity from "@/components/OwnerAdsSecurity";
 import { roMobileField } from "@/lib/phoneField";
 import { supabase, supabaseConfig, getSupabasePublishableKey } from "@/lib/supabaseClient";
 import { withCampaignTracking } from "@/lib/campaignAttribution";
@@ -151,6 +152,8 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const [leadSent, setLeadSent] = useState(false);
   const locked = useRef(false);
   const submission = useRef<{ fingerprint: string; id: string } | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [receipt, setReceipt] = useState<{ leadId: string; reportToken?: string } | null>(null);
   const adminReceived = useCalculatorDelivery(receipt);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -381,6 +384,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
       return;
     }
     setErrors({});
+    if (!captcha) { toast.error(ro ? "Așteaptă verificarea de securitate sau reîncarcă pagina." : "Wait for the security check or reload the page."); return; }
     locked.current = true;
     setSubmitting(true);
     const d = parsed.data;
@@ -441,7 +445,9 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
         simulation_data: withCampaignTracking({ ...specs, generated_message: message }) as never,
         viaServer: true,
         submission_id: submission.current.id,
+        captcha_token: captcha,
       });
+      setCaptcha(null); setCaptchaKey((k) => k + 1);
       if (result.ok !== true) console.warn("[UnifiedCalculator] submitLead failed", result);
       if (!result.ok || !result.leadId) {
         toast.error("Nu am putut salva cererea. Încearcă din nou.");
@@ -852,6 +858,7 @@ leadSent ? (
               <Checkbox id="uc-market-alert" checked={marketAlert} onCheckedChange={(c) => setMarketAlert(c === true)} className="mt-0.5 h-5 w-5 bg-background ring-2 ring-primary/70 ring-offset-0" />
               <span>{ro ? `Vreau alerta lunară de piață pentru ${zoneLabel}: evoluția prețului pe mp și a tarifelor de cazare (opțional, mă pot dezabona oricând).` : `Send me the monthly market alert for ${zoneLabel}: price per sqm and accommodation rates (optional, unsubscribe anytime).`}</span>
             </label>
+            <OwnerAdsSecurity key={captchaKey} onToken={setCaptcha} english={!ro} />
             <Button type="submit" className="w-full" size="lg" disabled={submitting}>{submitting ? (ro ? "Se salvează..." : "Saving...") : (ro ? "Salvează și descarcă PDF" : "Save and download PDF")}</Button>
           </form>
         </DialogContent>

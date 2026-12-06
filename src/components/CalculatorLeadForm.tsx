@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { submitLead } from "@/lib/leadSubmission";
+import OwnerAdsSecurity from "@/components/OwnerAdsSecurity";
 import { supabase } from "@/lib/supabaseClient";
 import { roMobileField } from "@/lib/phoneField";
 import { withCampaignTracking } from "@/lib/campaignAttribution";
@@ -46,6 +47,9 @@ export function CalculatorLeadForm({ request, triggerLabel, title, description, 
   const [receipt, setReceipt] = useState<{ leadId: string; reportToken?: string } | null>(null);
   const adminReceived = useCalculatorDelivery(receipt);
 
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (locked.current) return;
@@ -58,6 +62,7 @@ export function CalculatorLeadForm({ request, triggerLabel, title, description, 
       setErrors(next);
       return;
     }
+    if (!captcha) { toast.error("Așteaptă verificarea de securitate sau reîncarcă pagina."); return; }
 
     setErrors({});
     locked.current = true;
@@ -89,7 +94,10 @@ export function CalculatorLeadForm({ request, triggerLabel, title, description, 
         simulation_data: simulationData,
         viaServer: true,
         submission_id: submission.current.id,
+        captcha_token: captcha,
       });
+      // Turnstile tokens are single-use: get a fresh one for any next attempt.
+      setCaptcha(null); setCaptchaKey((k) => k + 1);
       if (!saved.ok || !saved.leadId) {
         toast.error("Nu am putut salva cererea. Verifică datele și încearcă din nou.");
         return;
@@ -156,6 +164,7 @@ export function CalculatorLeadForm({ request, triggerLabel, title, description, 
                 <Input id={`${id}-email`} type="email" autoComplete="email" value={fields.email} onChange={(e) => setFields({ ...fields, email: e.target.value })} aria-invalid={!!errors.email} aria-describedby={errors.email ? `${id}-email-error` : undefined} />
                 {errors.email && <p id={`${id}-email-error`} role="alert" className="text-sm text-destructive">{errors.email}</p>}
               </div>
+              <OwnerAdsSecurity key={captchaKey} onToken={setCaptcha} english={false} />
               <Button type="submit" size="lg" className="min-h-12 w-full" disabled={submitting}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {submitting ? "Se trimite cererea…" : "Trimite cererea"}

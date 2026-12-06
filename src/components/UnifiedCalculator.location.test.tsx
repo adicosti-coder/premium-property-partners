@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
+vi.mock("@/components/OwnerAdsSecurity", async () => {
+  const { useEffect } = await import("react");
+  let n = 0;
+  return { default: ({ onToken }: { onToken: (t: string) => void }) => { useEffect(() => { onToken(`test-token-${++n}`); }, [onToken]); return null; } };
+});
 vi.mock("@/lib/supabaseClient", () => ({ supabase: {}, supabaseConfig: { url: "http://localhost" }, getSupabasePublishableKey: () => "" }));
 vi.mock("@/lib/leadSubmission", () => ({ submitLead: vi.fn() }));
 vi.mock("@/components/social/SocialFollow", () => ({ SocialFollow: () => null }));

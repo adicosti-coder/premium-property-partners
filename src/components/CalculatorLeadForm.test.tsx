@@ -5,6 +5,11 @@ import { buildInvestmentLeadRequest } from "@/lib/calculatorLeads";
 
 const submitLead = vi.fn();
 const invoke = vi.fn();
+vi.mock("@/components/OwnerAdsSecurity", async () => {
+  const { useEffect } = await import("react");
+  let n = 0;
+  return { default: ({ onToken }: { onToken: (t: string) => void }) => { useEffect(() => { onToken(`test-token-${++n}`); }, [onToken]); return null; } };
+});
 vi.mock("@/lib/leadSubmission", () => ({ submitLead: (...args: unknown[]) => submitLead(...args) }));
 vi.mock("@/lib/supabaseClient", () => ({ supabase: { functions: { invoke: (...args: unknown[]) => invoke(...args) } } }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));

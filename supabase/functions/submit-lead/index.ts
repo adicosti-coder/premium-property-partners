@@ -173,10 +173,15 @@ const handler = async (req: Request): Promise<Response> => {
     const message = body.message ? validateString(body.message, 2000) : null;
 
     let captchaVerified = false;
+    // Submissions that trigger outbound WhatsApp/e-mail must pass Turnstile (fail-closed).
+    const sendsOutbound = calculator || source === "apel_2_minute";
+    if (sendsOutbound && !body.captcha_token) {
+      return new Response(JSON.stringify({ error: "CAPTCHA required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     // --- Turnstile CAPTCHA verification (if token provided) ---
     if (body.captcha_token) {
       const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
-      if ((source === "whatsapp_viewing" || source === OWNER_ADS_SOURCE) && !turnstileSecret) {
+      if ((source === "whatsapp_viewing" || source === OWNER_ADS_SOURCE || sendsOutbound) && !turnstileSecret) {
         return new Response(JSON.stringify({ error: "Security verification unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (turnstileSecret) {
