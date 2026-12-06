@@ -61,4 +61,3 @@
 - Language switching updates the existing language query through the router while preserving other parameters, hash and state — prevents reload from undoing the visitor's choice.
 - Homepage entity JSON-LD comes only from `src/lib/orgIdentity.ts` (runtime + prerender); prerender replaces use function replacements — keeps entities identical and `$$` intact.
 - Contract checkout: server picks Stripe env from return host; webhook ignores sandbox payments once live keys exist — no test-paid real contracts.
-- SEO competitor snapshots fetch only hosts in `_shared/competitorHostPolicy.ts`; public `listing-market-score` responses drop inventory distributions (`_shared/marketScorePublic.ts`), internal callers get full results — prevents caller-chosen scraping and leaking private prospect statistics.
