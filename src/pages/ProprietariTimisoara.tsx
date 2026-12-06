@@ -176,6 +176,7 @@ const ProprietariTimisoara = () => {
           <Suspense fallback={null}><OwnerAdsSecurity onToken={setCaptcha} english={en} /></Suspense>
           {errors.consent && <p role="alert" className="text-sm text-destructive">{errors.consent}</p>}{errors.submit && <p role="alert" className="text-sm text-destructive">{errors.submit}</p>}
           <Button type="submit" disabled={busy} className="min-h-12 h-auto whitespace-normal py-3">{busy ? <Loader2 className="animate-spin" aria-hidden /> : <Clock3 aria-hidden />}{busy ? t("Se salvează…", "Saving…") : t("Solicită oferta — te sunăm în 24h", "Request an offer — we call within 24h")}</Button>
+          <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t("Datele tale sunt folosite doar pentru această ofertă și nu le vindem nimănui. Trimiterea nu te obligă la nimic: oferta este gratuită și decizia îți aparține.", "Your details are used only for this offer and never sold. Sending creates no obligation: the offer is free and the decision is yours.")}</p>
           <p className="text-xs text-muted-foreground">{t("Fără abonare la newsletter. Nicio publicare a apartamentului fără acordul tău.", "No newsletter subscription. No listing publication without your consent.")}</p>
         </form>
       </div>}
