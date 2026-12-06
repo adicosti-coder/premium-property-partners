@@ -192,6 +192,7 @@ function build(props: Prop[]): string {
   lines.push("");
   for (const [label, path] of [
     ["Pentru proprietari (administrare regim hotelier)", "/pentru-proprietari"],
+    ["Proprietari Timișoara (venit net estimat)", "/proprietari-timisoara"],
     ["Pentru oaspeți (cazare)", "/cazare"],
     ["Calculator ROI", "/calculator-randament"],
     ["Catalog investiții", "/catalog-investitii"],

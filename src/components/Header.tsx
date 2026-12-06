@@ -271,6 +271,7 @@ const Header = () => {
       label: ro ? "Regim Hotelier / Proprietari" : "Short-Term Rental / Owners",
       icon: <TrendingIcon />,
       links: [
+        { href: "/proprietari-timisoara", label: ro ? "Proprietari Timișoara – Venit net" : "Timișoara Owners – Net Income", isPage: true, icon: <TrendingIcon /> },
         { href: "/pentru-proprietari", label: ro ? "Cum funcționează" : "How it works", isPage: true, icon: <BuildingIcon /> },
         { href: "/preturi", label: ro ? "Prețuri & Comisioane 15–20%" : "Pricing & Fees 15–20%", isPage: true, icon: <TrendingIcon /> },
         { href: "/pentru-proprietari#calculator", label: ro ? "Calculator Venituri" : "Income Calculator", isPage: true, icon: <ScanIcon /> },

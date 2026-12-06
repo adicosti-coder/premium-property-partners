@@ -56,6 +56,7 @@ serve(async (req: Request) => {
       { url: "", priority: "1.0", changefreq: "daily" },
       { url: "/oaspeti", priority: "0.9", changefreq: "daily" },
       { url: "/pentru-proprietari", priority: "0.9", changefreq: "weekly" },
+      { url: "/proprietari-timisoara", priority: "0.8", changefreq: "weekly" },
       { url: "/ansambluri-rezidentiale", priority: "0.9", changefreq: "weekly" },
       { url: "/servicii-imobiliare", priority: "0.9", changefreq: "weekly" },
       { url: "/anunturi", priority: "0.9", changefreq: "daily" },

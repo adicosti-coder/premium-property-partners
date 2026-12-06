@@ -78,6 +78,7 @@ const Footer = () => {
     { href: "/anunturi", label: language === "ro" ? "Anunțuri Apartamente" : "Apartment Listings" },
     { href: "/servicii-imobiliare", label: language === "ro" ? "Servicii Imobiliare Timișoara" : "Real Estate Services Timișoara" },
     { href: "/pentru-proprietari", label: language === "ro" ? "Pentru Proprietari" : "For Owners" },
+    { href: "/proprietari-timisoara", label: language === "ro" ? "Proprietari Timișoara – Venit net" : "Timișoara Owners – Net Income" },
     { href: "/cazare", label: language === "ro" ? "Cazare Regim Hotelier" : "Hotel Accommodation" },
     { href: "/preturi", label: language === "ro" ? "Prețuri & Pachete" : "Pricing & Packages" },
     { href: "/investitii", label: language === "ro" ? "Investiții Premium" : "Premium Investments" },
