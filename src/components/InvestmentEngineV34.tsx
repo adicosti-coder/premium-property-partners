@@ -104,7 +104,7 @@ const InvestmentEngineV34 = ({
       if (isNaN(nightlyRate) || nightlyRate < 5) return null;
       // Hotel regime: nightly rate × 30 days × occupancy%
       chirieEfectiva = nightlyRate * 30 * (occupancyPct / 100);
-      managementFactor = 0.20; // 20% management (mid-range 15–20%)
+      managementFactor = 0.20; // 20% management (mid-range 15–25% + TVA)
       venitBrutAnual = chirieEfectiva * 12;
     } else {
       if (isNaN(chirie) || chirie < 10) return null;
@@ -312,7 +312,7 @@ const InvestmentEngineV34 = ({
     disclaimer: "NOTĂ JURIDICĂ ȘI CLAUZĂ DE NERESPONSABILITATE:",
     disclaimer1: "Prezenta simulare reprezintă o analiză matematică bazată pe indicatori statistici și nu constituie o ofertă fermă sau o garanție de profit din partea RealTrust & ApArt Hotel.",
     disclaimer2: "Calculele privind creditarea sunt estimative. Ratele și dobânzile (IRCC/ROBOR) depind exclusiv de politicile băncilor comerciale și de profilul de risc al clientului.",
-    disclaimer3: "Performanța în regim hotelier este direct influențată de sezonalitate și presupune un management profesional conform standardelor ApArt Hotel.",
+    disclaimer3: "Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele nu includ TVA pe comision. Performanța depinde de sezonalitate.",
     popupTitle: "Analiză Premium",
     popupDesc: "Indicatorii tăi sunt peste media pieței. Vrei să vezi lista secretă cu unitățile care ating aceste cifre?",
     popupCta: "VREAU LISTA",
@@ -373,7 +373,7 @@ const InvestmentEngineV34 = ({
     disclaimer: "LEGAL NOTICE AND DISCLAIMER:",
     disclaimer1: "This simulation represents a mathematical analysis based on statistical indicators and does not constitute a firm offer or profit guarantee from RealTrust & ApArt Hotel.",
     disclaimer2: "Credit calculations are estimates. Rates and interest depend exclusively on commercial bank policies and the client's risk profile.",
-    disclaimer3: "Performance in hotel mode is directly influenced by seasonality and requires professional management per ApArt Hotel standards.",
+    disclaimer3: "Standard 20% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities never reduce the fee base; cleaning separate. Figures exclude VAT on the fee. Performance depends on seasonality.",
     popupTitle: "Premium Analysis",
     popupDesc: "Your indicators are above market average. Want to see the exclusive list of units that reach these numbers?",
     popupCta: "I WANT THE LIST",

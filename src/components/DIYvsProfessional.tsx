@@ -41,7 +41,7 @@ const DIYvsProfessional = () => {
         ],
         footer: "6,5–9,4% net estimat, 0 stres",
       },
-      highlight: "15–20% comision din încasările nete — restul e al tău",
+      highlight: "15–25% + TVA comision din încasările nete — restul e al tău",
     },
     en: {
       title: "DIY vs. With Us",
@@ -76,7 +76,7 @@ const DIYvsProfessional = () => {
         ],
         footer: "6.5–9.4% estimated net, 0 stress",
       },
-      highlight: "15–20% commission on net income — the rest is yours",
+      highlight: "15–25% + VAT commission on net income — the rest is yours",
     },
   };
 

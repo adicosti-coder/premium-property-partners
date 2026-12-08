@@ -156,6 +156,7 @@ const InvestmentQuickCalculator = () => {
 
   return (
     <div className="max-w-[1000px] mx-auto my-8 bg-card rounded-[20px] p-6 md:p-10 shadow-xl border border-border relative">
+      {strategy === "hotel" && <p className="mb-4 text-xs text-muted-foreground">{language === "ro" ? "Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități proprietar estimate 120 €/lună, fără reducerea bazei comisionului; menaj separat. Cifrele nu includ TVA pe comision." : "Standard 20% + VAT of net receipts (actual Booking/Airbnb payout). Estimated owner utilities €120/month never reduce the fee base; cleaning separate. Figures exclude VAT on the fee."}</p>}
       {/* Brand */}
       <div className="text-right font-bold text-foreground text-lg -mb-2">
         REAL<span className="text-amber-500">TRUST</span>

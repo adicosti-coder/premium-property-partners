@@ -35,7 +35,7 @@ export function buildClientOfferEmail(
     prop.location ? escapeHtml(String(prop.location)) : null,
   ].filter(Boolean).join(" · ");
 
-  // Cifrele pe acest apartament: comisionul RealTrust (15-20% din încasări) și
+  // Cifrele pe acest apartament: comisionul RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) și
   // profitul net estimat (circa 9,4% pe an din valoarea apartamentului).
   const price = Number(prop.price) || 0;
   const money = (v: number | null) =>
@@ -44,9 +44,6 @@ export function buildClientOfferEmail(
   const netYearMax = price ? price * 0.094 : null;
   const netMonthMin = netYearMin ? netYearMin / 12 : null;
   const netMonthMax = netYearMax ? netYearMax / 12 : null;
-  const grossMonth = netMonthMax ? netMonthMax / 0.73 : null;
-  const feeMin = grossMonth ? money(grossMonth * 0.15) : null;
-  const feeMax = grossMonth ? money(grossMonth * 0.20) : null;
 
   return {
     subject: `Oferta RealTrust pentru ${prop.name ?? "apartamentul discutat"}${priceTxt ? ` — ${priceTxt}` : ""}`,
@@ -74,8 +71,8 @@ export function buildClientOfferEmail(
     <tr><td style="padding:14px 16px">
       <p style="margin:0 0 8px;font-size:15px;font-weight:bold">Cifrele pentru acest apartament</p>
       <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#374151">
-        <li><strong>Venit brut estimat:</strong> ${money(grossMonth) ?? "tariful pe noapte × ocupare medie de 75%"} pe lună, la o ocupare medie de 75%.</li>
-        <li><strong>Property Management RealTrust:</strong> 15-20% din încasări${feeMin && feeMax ? `, adică ${feeMin}–${feeMax} pe lună` : ""} — anunțuri, prețuri dinamice, comunicarea cu oaspeții, curățenie și mentenanță.</li>
+        <li><strong>Venit brut estimat:</strong> tariful pe noapte × numărul de nopți ocupate; se confirmă pentru apartamentul ales.</li>
+        <li><strong>Property Management RealTrust:</strong> 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Estimările nu includ TVA pe comision.</li>
         <li><strong>Profit net estimat:</strong> ${money(netMonthMin) ? `${money(netMonthMin)}–${money(netMonthMax)} pe lună (${money(netYearMin)}–${money(netYearMax)} pe an), ` : ""}circa 6,5–9,4% pe an din valoarea apartamentului — estimare orientativă, în funcție de gradul real de ocupare și de costurile reale de administrare.</li>
       </ul>
       <p style="margin:8px 0 0;font-size:13px;color:#6b7280">Primiți lunar un raport cu încasările, cheltuielile și profitul net.</p>

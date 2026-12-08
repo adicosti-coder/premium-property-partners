@@ -45,7 +45,7 @@ const COPY = {
     scenario: (n: number, o: number) => `Scenariu: ~${n} €/noapte, ocupare ${o}%`,
     saleToday: "Vânzare azi (sumă încasată)", hotel5: (y: number) => `Regim hotelier, ${y} ani (păstrezi proprietatea)`, rent5: (y: number) => `Chirie clasică, ${y} ani (păstrezi proprietatea)`,
     noSale: "evaluare individuală",
-    disclaimer: "Estimări orientative, nu o garanție de venit sau o evaluare ANEVAR. Proiecția nu presupune creșteri de preț sau indexări. Administrare 15–20% din venitul net (brut minus comisioanele platformelor și utilitățile); menajul e plătit separat de oaspete; impozitele și reparațiile nu sunt incluse.",
+    disclaimer: "Estimări orientative, nu o garanție de venit sau o evaluare ANEVAR. Proiecția nu presupune creșteri de preț sau indexări. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat; cifrele nu includ TVA pe comision, impozitele și reparațiile.",
     brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} din peste ${c} de recenzii verificate`,
   },
   en: {
@@ -60,7 +60,7 @@ const COPY = {
     scenario: (n: number, o: number) => `Scenario: ~€${n}/night, ${o}% occupancy`,
     saleToday: "Sell today (amount received)", hotel5: (y: number) => `Short-term rental, ${y} years (you keep the property)`, rent5: (y: number) => `Long-term rent, ${y} years (you keep the property)`,
     noSale: "individual assessment",
-    disclaimer: "Indicative estimates, not an income guarantee or a certified valuation. The projection assumes no price growth or indexation. Management 15–20% of net income (gross minus platform fees and utilities); cleaning is paid separately by the guest; taxes and repairs are not included.",
+    disclaimer: "Indicative estimates, not an income guarantee or a certified valuation. The projection assumes no price growth or indexation. Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities do not reduce the fee base; cleaning separate; figures exclude VAT on the fee, taxes and repairs.",
     brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} from over ${c} verified reviews`,
   },
 } as const;

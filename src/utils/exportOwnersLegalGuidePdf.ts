@@ -135,10 +135,12 @@ export const exportOwnersLegalGuidePdf = async ({ language = "ro" }: ExportOptio
     [
       { label: isRo ? "Venit brut / lună" : "Gross income / month", a: "1.800 €", b: "550 €" },
       { label: isRo ? "Ocupare de calcul" : "Assumed occupancy", a: "70%", b: "100%" },
-      { label: isRo ? "Property Management RealTrust" : "RealTrust Property Management", a: "20% din net", b: "− 5%" },
-      { label: isRo ? "Venit net / lună" : "Net income / month", a: "1.128 €", b: "500 €" },
-      { label: isRo ? "Venit net / an" : "Net income / year", a: "13.536 €", b: "6.000 €" },
-      { label: isRo ? "Randament net (valoare 145.000 €)" : "Net ROI (145,000 € value)", a: "6,5–9,4%", b: "4,1%" },
+      { label: isRo ? "Încasări nete Booking/Airbnb" : "Net Booking/Airbnb receipts", a: "1.530 €", b: "550 €" },
+      { label: isRo ? "Standard 20% + TVA" : "Standard 20% + VAT", a: "306 €", b: "− 5%" },
+      { label: isRo ? "Utilități proprietar" : "Owner utilities", a: "120 €", b: "—" },
+      { label: isRo ? "Venit lunar înainte de TVA pe comision" : "Monthly income before VAT on fee", a: "1.104 €", b: "500 €" },
+      { label: isRo ? "Venit anual înainte de TVA pe comision" : "Annual income before VAT on fee", a: "13.248 €", b: "6.000 €" },
+      { label: isRo ? "Randament estimat (145.000 €), înainte de TVA" : "Estimated yield (€145,000), before VAT", a: "9,1%", b: "4,1%" },
       { label: isRo ? "Efort lunar proprietar" : "Owner monthly effort", a: isRo ? "0 ore" : "0 hours", b: isRo ? "3–6 ore" : "3–6 hours" },
     ],
     isRo ? "Regim hotelier" : "Short-term",
@@ -146,8 +148,8 @@ export const exportOwnersLegalGuidePdf = async ({ language = "ro" }: ExportOptio
   );
   para(
     isRo
-      ? "Scenariu ilustrativ: brut 1.800 €, canale 270 €, utilități 120 €, comision 20% din net 1.410 € = 282 €. Menaj separat suportat de oaspete. Impozitele personale nu sunt incluse. Cifrele nu sunt o promisiune. Diferența reală depinde de zonă, dotare, sezon și calitatea administrării. Îți facem estimarea pe apartamentul tău în 15 minute."
-      : "These figures are a working scenario, not a promise. The real gap depends on area, furnishing, season and management quality. We estimate yours in a 15-minute call."
+      ? "Exemplu ilustrativ: 1.800 € brut − 270 € canale = 1.530 € încasări nete (ce virează efectiv Booking/Airbnb). Standard 20%: 306 € + TVA; utilități proprietar 120 €; rămân 1.104 € înainte de TVA pe comision și impozite. Premium 25%: 382,50 € + TVA; rămân 1.027,50 € înainte de TVA. Utilitățile nu reduc baza comisionului. Menaj separat; cifrele nu sunt o promisiune."
+      : "Illustrative example: €1,800 gross − €270 channel fees = €1,530 net receipts (actual Booking/Airbnb payout). Standard 20%: €306 + VAT; owner utilities €120; €1,104 remains before VAT on the fee and taxes. Premium 25%: €382.50 + VAT; €1,027.50 remains before VAT. Utilities do not reduce the fee base. Cleaning separate; figures are not a promise."
   );
 
   // ===== 02 TAX =====

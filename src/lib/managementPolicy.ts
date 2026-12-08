@@ -1,7 +1,8 @@
 /** Official commercial rules; operating-cost inputs remain explicit estimates. */
 export const MANAGEMENT_POLICY = {
   commissionMin: 0.15,
-  commissionMax: 0.20,
+  commissionMax: 0.25,
+  commissionDefault: 0.20,
   occupancyDefault: 0.70,
   occupancyMin: 0.65,
   occupancyMax: 0.75,
@@ -25,9 +26,10 @@ export function calculateManagedIncome(input: {
   const gross = positive(input.gross);
   const channelFees = positive(input.channelFees);
   const utilities = positive(input.utilities);
-  const requested = input.commissionRate ?? MANAGEMENT_POLICY.commissionMax;
-  const commissionRate = Math.min(MANAGEMENT_POLICY.commissionMax, Math.max(MANAGEMENT_POLICY.commissionMin, Number.isFinite(requested) ? requested : MANAGEMENT_POLICY.commissionMax));
-  const commissionBase = Math.max(0, gross - channelFees - utilities);
+  const requested = input.commissionRate ?? MANAGEMENT_POLICY.commissionDefault;
+  const commissionRate = Math.min(MANAGEMENT_POLICY.commissionMax, Math.max(MANAGEMENT_POLICY.commissionMin, Number.isFinite(requested) ? requested : MANAGEMENT_POLICY.commissionDefault));
+  // Net receipts are the platform payout. Owner-paid utilities never reduce this base.
+  const commissionBase = Math.max(0, gross - channelFees);
   const managementFee = commissionBase * commissionRate;
   const cleaningFromGross = positive(input.cleaningFromGross ?? 0);
   const ownerIncome = gross - channelFees - utilities - managementFee - cleaningFromGross - positive(input.otherCosts ?? 0);

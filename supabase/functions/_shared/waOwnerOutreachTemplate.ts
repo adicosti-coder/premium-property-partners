@@ -151,7 +151,7 @@ export type OwnerOutreachReplySignals = {
 };
 
 const FEE_RE = /\b(?:cost\w*|comision\w*|pret(?:ul)?\s+servici\w*|pretul\s+serviciilor)\b/;
-// Întrebările despre administrare (15–20% din net) nu primesc răspunsul „0 lei”.
+// Întrebările despre administrare (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) nu primesc răspunsul „0 lei”.
 const MANAGEMENT_RE = /administr|regim\w*\s+hotelier|\bhotelier|apart\s*hotel/;
 const SAFETY_RE = /\b(?:student\w*|stricaci\w*|garanti\w*|sigurant\w*)\b/;
 const CUSTOM_RE = /\b(?:pret\w*|parcar\w*|negociabil\w*|liber\w*|poz[ae]\w*)\b/;

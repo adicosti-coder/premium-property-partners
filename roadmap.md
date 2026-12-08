@@ -37,3 +37,8 @@
 - [x] /proprietari-timisoara: pași intermediari Meta, trimitere clienți calificați din Admin, imagine mobilă ușoară, raport lunar, întrebări frecvente, bară fixă mobil, promisiune Adrian Costi.
 - [ ] Studiu de caz real — așteaptă cifrele și acordul scris al proprietarului.
 - [ ] Foto/video 30s Adrian Costi — așteaptă materialul înregistrat.
+
+- [x] Aliniază formula comună, paginile principale, FAQ, pachetele Premium 25%, rapoartele PDF, schema SEO și articolele blog; 298 teste trecute, verificare mobil/desktop.
+- [x] Menționează + TVA fără a adăuga TVA în cifrele calculatoarelor (confirmat de Adrian).
+
+- [ ] Încheie auditul global: descrieri proprietăți și SEO salvate, mențiuni secundare din semnare și prețuri, traduceri și PDF-uri end-to-end — blocat de creditele disponibile.

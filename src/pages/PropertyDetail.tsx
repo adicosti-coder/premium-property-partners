@@ -1,4 +1,5 @@
 import { filterPropertyImages, PROPERTY_IMAGE_PLACEHOLDER } from "@/utils/propertyImageFilter";
+import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
 import { useEffect, useState, useCallback, useRef, lazy, Suspense, useMemo } from "react";
@@ -1233,7 +1234,8 @@ const PropertyDetail = () => {
                   ═══════════════════════════════════════════════════════ */}
               {dbProperty && dbProperty.capital_necesar && (normalizedListingType === 'investitie' || normalizedListingType === 'cazare') && (
                 (() => {
-                  const price = dbProperty.capital_necesar!;
+                  const price = dbProperty.capital_necesar;
+                  if (!price) return null;
                   const baseRent = dbProperty.estimated_revenue ? parseFloat(dbProperty.estimated_revenue.replace(/[^0-9.]/g, "")) || 550 : 550;
                   const nightlyRate = dbProperty.base_price_per_night || Math.max(Math.round(baseRent / 10), 40);
                   const occupancyPct = 75;
@@ -1242,7 +1244,8 @@ const PropertyDetail = () => {
                   const taxRate = 0.07;
                   const invTotal = price * 1.02;
                   const annualGross = hotelMonthlyGross * 12;
-                  const annualNet = annualGross * (1 - managementFee) * (1 - taxRate);
+                  const managed = calculateManagedIncome({ gross: annualGross, channelFees: annualGross * .15, utilities: 120 * 12, commissionRate: managementFee });
+                  const annualNet = managed.ownerIncome * (1 - taxRate);
                   const yieldNet = (annualNet / invTotal) * 100;
                   const monthlyNet = annualNet / 12;
                   const paybackYears = annualNet > 0 ? invTotal / annualNet : 0;
@@ -1316,12 +1319,20 @@ const PropertyDetail = () => {
                               <td className="px-4 py-2.5 font-bold text-right">€{Math.round(hotelMonthlyGross).toLocaleString('ro-RO')}</td>
                             </tr>
                             <tr className="border-b border-border">
-                              <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Management (20%)' : 'Management Fee (20%)'}</td>
-                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(annualGross * managementFee / 12).toLocaleString('ro-RO')}</td>
+                              <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Canale estimate (15%)' : 'Estimated channels (15%)'}</td>
+                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.channelFees / 12).toLocaleString('ro-RO')}</td>
+                            </tr>
+                            <tr className="border-b border-border">
+                              <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Standard 20% + TVA din încasări nete' : 'Standard 20% + VAT of net receipts'}</td>
+                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.managementFee / 12).toLocaleString('ro-RO')}</td>
+                            </tr>
+                            <tr className="border-b border-border">
+                              <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Utilități proprietar (estimare)' : 'Owner utilities (estimate)'}</td>
+                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.utilities / 12).toLocaleString('ro-RO')}</td>
                             </tr>
                             <tr className="border-b border-border">
                               <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Impozit (7% Forfetar)' : 'Tax (7% Flat Rate)'}</td>
-                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(annualGross * (1 - managementFee) * taxRate / 12).toLocaleString('ro-RO')}</td>
+                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.ownerIncome * taxRate / 12).toLocaleString('ro-RO')}</td>
                             </tr>
                             <tr className="border-b border-border bg-primary/5">
                               <td className="px-4 py-2.5 text-foreground font-bold">{language === 'ro' ? 'Venit Net Anual' : 'Annual Net Income'}</td>
@@ -1448,14 +1459,14 @@ const PropertyDetail = () => {
                     { icon: '💬', label: 'Guest Relations dedicat', desc: '— comunicare non-stop cu oaspeții' },
                     { icon: '📊', label: 'Raportare lunară detaliată', desc: '— transparență totală financiară' },
                     { icon: '🛡️', label: 'Asigurare 3M EUR', desc: '— proprietatea ta, protejată complet' },
-                    { icon: '💵', label: 'Comision transparent 15–20%', desc: '— fără costuri ascunse' },
+                    { icon: '💵', label: 'Comision transparent 15–25% + TVA', desc: '— fără costuri ascunse' },
                     { icon: '✅', label: 'Tu doar încasezi profitul', desc: '— noi ne ocupăm de tot restul' },
                   ] : [
                     { icon: '📸', label: 'Professional photography', desc: 'and optimized listing on all platforms' },
                     { icon: '💬', label: 'Dedicated Guest Relations', desc: '— 24/7 guest communication' },
                     { icon: '📊', label: 'Detailed monthly reports', desc: '— full financial transparency' },
                     { icon: '🛡️', label: '€3M Insurance', desc: '— your property, fully protected' },
-                    { icon: '💵', label: 'Transparent 15–20% commission', desc: '— no hidden fees' },
+                    { icon: '💵', label: 'Transparent 15–25% + VAT commission', desc: '— no hidden fees' },
                     { icon: '✅', label: 'You just collect the profit', desc: '— we handle everything else' },
                   ]).map((item, i) => (
                     <div key={i} className="flex items-start gap-2 text-sm">

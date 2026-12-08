@@ -7,7 +7,7 @@ export const CTA_MARKER = "<!-- realtrust-cta -->";
 export const CTA_BLOCK = `${CTA_MARKER}
 ## Vrei ca apartamentul tău să lucreze pentru tine?
 
-RealTrust și ApArt Hotel administrează apartamente în Timișoara, în regim hotelier sau prin închiriere pe termen lung. Ne ocupăm de fotografii, anunțuri, oaspeți, curățenie și raportare lunară, pentru un comision de 15–20% din venituri.
+RealTrust și ApArt Hotel administrează apartamente în Timișoara, în regim hotelier sau prin închiriere pe termen lung. Ne ocupăm de fotografii, anunțuri, oaspeți, curățenie și raportare lunară, pentru un comision de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
 
 - [Află cum funcționează administrarea](/pentru-proprietari)
 - [Calculează-ți venitul estimat](/investitii)`;

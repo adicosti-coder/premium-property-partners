@@ -42,8 +42,8 @@ const BANNED = /rețea privată|retea privata|preț premium|peste piață|chirie
 // Comisioane reale pe tip de serviciu (singurele procente admise).
 const COMMISSION_BY_BRANCH: Record<string, string[]> = {
   vanzare: ["2-4"],
-  inchiriere: ["50-100", "15-20"], // intermediere din prima chirie sau administrare clasică
-  cazare: ["15-20"],
+  inchiriere: ["50-100", "15-25"], // intermediere din prima chirie sau administrare clasică
+  cazare: ["15-25"],
 };
 const ALL_COMMISSIONS = new Set(Object.values(COMMISSION_BY_BRANCH).flat());
 function pctTokens(s: string): string[] {

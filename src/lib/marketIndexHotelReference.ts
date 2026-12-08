@@ -1,12 +1,12 @@
 /**
  * Valorile hoteliere de referință din `timisoara_market_indices` (alerta lunară de piață).
  * Nu sunt observate pe piață: vin din același motor ca și calculatorul (apartament 2 camere, 55 mp,
- * finisaj standard, fără bife), la ocuparea implicită și comisionul 15–20% din venitul net.
+ * finisaj standard, fără bife), la ocuparea implicită și comisionul 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
  */
 import { computeUnified, UNIFIED_ZONES, type UnifiedZoneValue } from "./unifiedCalculator";
 
 export const HOTEL_INDEX_REFERENCE = { type: "2-camere", surface: 55, finish: "standard" } as const;
-export const HOTEL_INDEX_SOURCE = "Grila calculatorului RealTrust · 2 camere, 55 mp, finisaj standard, ocupare implicită, comision 15–20% din net";
+export const HOTEL_INDEX_SOURCE = "Grila calculatorului RealTrust · 2 camere, 55 mp, finisaj standard, ocupare implicită, comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)";
 
 export interface HotelIndexValues {
   nightly_rate_eur: number;

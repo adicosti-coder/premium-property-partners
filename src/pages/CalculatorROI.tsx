@@ -55,7 +55,7 @@ const CalculatorROI = () => {
     },
     {
       question: "Ce costuri operaționale sunt incluse în calcul?",
-      answer: "Calculatorul instant folosește canale estimate 15%, utilități estimate 120 €/lună și administrare 20% din net (brut minus canale și utilități). Menajul separat este suportat de oaspete; impozitele personale și reparațiile nu sunt incluse. Comisionul contractual este 15–20%.",
+      answer: "Calculatorul instant folosește canale estimate 15%, utilități estimate 120 €/lună și administrare 20% din net (ce virează efectiv Booking/Airbnb). Menajul separat este suportat de oaspete; impozitele personale și reparațiile nu sunt incluse. Comisionul contractual este 15–25% + TVA.",
     },
     {
       question: "Chirie vs hotelier în Timișoara: ce aduce mai mult?",
@@ -89,7 +89,7 @@ const CalculatorROI = () => {
             ...REAL_ESTATE_AGENT_REF,
             areaServed: ["Timișoara", "Dumbrăvița", "Ghiroda", "Moșnița Nouă", "Giroc"],
           },
-          feesAndCommissionsSpecification: "Comision de administrare 15–20% din venit net (brut minus comisioane de canal și utilități)",
+          feesAndCommissionsSpecification: "Comision de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)",
         }, {
           "@context": "https://schema.org",
           "@type": "WebApplication",
@@ -194,7 +194,7 @@ const CalculatorROI = () => {
                 <h2 className="text-2xl font-serif font-semibold text-foreground">Costuri operaționale (mentenanță, utilități)</h2>
               </div>
               <p className="text-muted-foreground">
-                Pentru regim hotelier intră în calcul: curățenie (~15 €/check-out), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare 20% din net. Menajul este suportat de oaspete separat sau din brut. Impozitele personale și reparațiile necesită calcul separat.
+                Pentru regim hotelier intră în calcul: curățenie (~15 €/check-out), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision. Menajul este suportat de oaspete separat sau din brut. Impozitele personale și reparațiile necesită calcul separat.
               </p>
             </div>
 

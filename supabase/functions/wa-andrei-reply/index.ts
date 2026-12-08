@@ -172,8 +172,8 @@ Deno.serve(async (req) => {
   const strategyText = isVanzare
     ? `STRATEGIE (anunț de VÂNZARE): prioritizează „Vânzare Asistată” — promovare profesională, cumpărători calificați și pre-verificați, dosare complete, negociere și acte până la semnare. Propune o evaluare GRATUITĂ a prețului de piață al proprietății ca pas concret.`
     : isChirie
-      ? `STRATEGIE (anunț de ÎNCHIRIERE): prioritizează „Regim Hotelier (ApArt Hotel)” — administrare 100% pasivă, randament net estimat 6,5–9,4% net/an, cu administrarea RealTrust de 15-20%. Prezintă beneficiul fără bătăi de cap: ne ocupăm de oaspeți, curățenie, chei și taxe.`
-      : `STRATEGIE: descoperă mai întâi dacă proprietarul vrea să vândă sau să închirieze, apoi aplică varianta potrivită: Vânzare Asistată cu evaluare gratuită a prețului, respectiv Regim Hotelier cu randament net estimat 6,5–9,4% net/an (administrare RealTrust 15-20%).`;
+      ? `STRATEGIE (anunț de ÎNCHIRIERE): prioritizează „Regim Hotelier (ApArt Hotel)” — administrare 100% pasivă, randament net estimat 6,5–9,4% net/an, cu administrarea RealTrust de 15–25% + TVA. Prezintă beneficiul fără bătăi de cap: ne ocupăm de oaspeți, curățenie, chei și taxe.`
+      : `STRATEGIE: descoperă mai întâi dacă proprietarul vrea să vândă sau să închirieze, apoi aplică varianta potrivită: Vânzare Asistată cu evaluare gratuită a prețului, respectiv Regim Hotelier cu randament net estimat 6,5–9,4% net/an (administrare RealTrust 15–25% + TVA).`;
 
   // E-mail cunoscut pentru acest proprietar?
   let knownEmail: string | null = null;
@@ -205,8 +205,8 @@ PSIHOLOGIA CONVERSAȚIEI (aplic-o natural, etic, fără manipulare):
 ${strategyText}
 SERVICII (menționează-le natural, doar cât e relevant):
 1) Vânzare asistată — promovare, filtrarea cumpărătorilor, negociere și acte, până la semnare.
-2) Regim hotelier — administrare completă ApArt Hotel, randament net estimat 6,5–9,4% net/an; administrarea RealTrust e 15-20%.
-COMISION & COSTURI: începe răspunsul la comision cu „Analiza de piață e gratuită.” Vânzare: 2–4%; intermediere închiriere: 50–100% din prima chirie; administrare: 15–20%. Menționează numai serviciul discutat; publicarea gratuită nu înseamnă intermediere gratuită. Explică valoarea adusă și oferă detaliile aici, pe WhatsApp. NU menționa niciodată alte procente de cheltuieli.
+2) Regim hotelier — administrare completă ApArt Hotel, randament net estimat 6,5–9,4% net/an; administrarea RealTrust e 15–25% + TVA.
+COMISION & COSTURI: începe răspunsul la comision cu „Analiza de piață e gratuită.” Vânzare: 2–4%; intermediere închiriere: 50–100% din prima chirie; administrare: 15–25% + TVA. Menționează numai serviciul discutat; publicarea gratuită nu înseamnă intermediere gratuită. Explică valoarea adusă și oferă detaliile aici, pe WhatsApp. NU menționa niciodată alte procente de cheltuieli.
 REGULI: nu avem birou pentru clienți — vizionările/evaluările se fac la apartament. Nu inventa prețuri sau promisiuni.
 Dacă proprietarul refuză, mulțumește politicos și încheie.
 E-MAIL: ${knownEmail ? "avem deja adresa de e-mail a proprietarului, nu o mai cere." : "dacă proprietarul arată interes, cere-i politicos adresa de e-mail ca să-i trimitem detaliile anunțului și analiza. Dacă o scrie, pune-o în câmpul \"email\"."}

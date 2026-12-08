@@ -517,7 +517,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
     { label: ro ? "Venit brut din rezervări" : "Gross booking revenue", value: s.gross, strong: true },
     { label: ro ? "Comisioane platforme (15%)" : "Platform fees (15%)", value: -s.channelFees },
     { label: ro ? "Utilități estimate" : "Estimated utilities", value: -s.utilities },
-    { label: ro ? "Administrare RealTrust (15–20% din net)" : "RealTrust management (15–20% of net)", range: `−${fmt(s.feeMin)} – ${fmt(s.feeMax)} €` },
+    { label: ro ? "Administrare RealTrust (15–25% + TVA)" : "RealTrust management (15–25% + VAT)", range: `−${fmt(s.feeMin)} – ${fmt(s.feeMax)} €` },
   ];
   const sectionTitle = (n: number, text: string) => (
     <h3 className="mb-3 flex items-center gap-3 text-sm font-semibold text-foreground">
@@ -819,7 +819,7 @@ leadSent ? (
                       <dd className="shrink-0 font-semibold text-primary">{fmt(s.netMin)}–{fmt(s.netMax)} €</dd>
                     </div>
                   </dl>
-                  <p className="mt-1.5 md:mt-2 flex gap-2 text-xs text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />{ro ? `~${s.nightlyRate} €/noapte × ${Math.round(s.occupancy * 100)}% ocupare. Menajul e plătit separat de oaspete; impozitele și reparațiile nu sunt incluse. Randament estimat 6,5–9,4% net/an.` : `~€${s.nightlyRate}/night × ${Math.round(s.occupancy * 100)}% occupancy. Cleaning is paid separately by the guest; taxes and repairs not included. Estimated net yield 6.5–9.4%/yr.`}</p>
+                  <p className="mt-1.5 md:mt-2 flex gap-2 text-xs text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />{ro ? `~${s.nightlyRate} €/noapte × ${Math.round(s.occupancy * 100)}% ocupare. Comision din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar, fără reducerea bazei comisionului. Menaj separat; cifrele nu includ TVA pe comision, impozitele și reparațiile. Randament estimat 6,5–9,4% net/an.` : `~€${s.nightlyRate}/night × ${Math.round(s.occupancy * 100)}% occupancy. Fee on net receipts (actual Booking/Airbnb payout); owner utilities do not reduce this base. Cleaning separate; figures exclude VAT on the fee, taxes and repairs. Estimated net yield 6.5–9.4%/yr.`}</p>
                   {indicativeType && <p className="mt-2 text-xs text-muted-foreground">{ro ? "Referințe orientative pentru întreaga proprietate, nu tarife pe cameră. Capacitatea, sezonalitatea și costurile reale necesită o evaluare individuală." : "Indicative whole-property benchmarks, not per-room rates. Capacity, seasonality and actual costs require an individual assessment."}</p>}
                 </div>
               </>

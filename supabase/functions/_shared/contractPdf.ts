@@ -144,7 +144,8 @@ export async function buildContractPdf(c: ContractPdfInput): Promise<Uint8Array>
 
   text("2. Obiectul contractului", { size: 12, bold: true, color: navy, gap: 4 });
   row("Adresa proprietatii:", c.property_address ?? "-");
-  row("Comision administrare:", `${c.management_fee_percent ?? 20}% din incasari`);
+  row("Comision administrare:", `${c.management_fee_percent ?? 20}% ${c.contract_body?.includes("din încasările nete") ? "+ TVA din incasari nete" : "conform clauzelor semnate"}`);
+  if (c.contract_body?.includes("din încasările nete")) text("Baza: ce vireaza efectiv Booking/Airbnb. Utilitatile sunt costuri ale proprietarului si nu reduc baza comisionului.", { size: 9, gap: 4 });
   row("Sedinta foto:", c.photo_session_included ? "Inclusa (facturata separat)" : "Neinclusa");
   y -= 8;
 

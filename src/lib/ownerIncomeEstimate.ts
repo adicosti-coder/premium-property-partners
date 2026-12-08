@@ -1,7 +1,7 @@
 /**
  * Estimare venit proprietari Timișoara: chirie clasică vs. regim hotelier RealTrust.
  * Coeficienți pe tip, zonă/complex, suprafață, parcare și finisaje.
- * Administrare din net după canale/utilități; ocupare conservatoare 70%.
+ * Administrare + TVA din încasările platformelor; utilități la proprietar; estimări fără TVA, ocupare 70%.
  */
 import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 export const PROPERTY_TYPES = [

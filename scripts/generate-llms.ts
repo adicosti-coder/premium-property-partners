@@ -82,7 +82,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Ce randament net pot obține în Timișoara în regim hotelier?",
-    "Randamentul net estimat este 6,5–9,4% pe an. Ocupare medie anuală asumată 65–75%, calcul conservator 70%. Administrare 15–20% din net: brut minus canale Booking/Airbnb și utilități. Menaj suportat de oaspete separat sau din brut.",
+    "Randamentul net estimat este 6,5–9,4% pe an. Ocupare medie anuală asumată 65–75%, calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut.",
   ],
   [
     "Cum se calculează comisionul de administrare?",
@@ -117,7 +117,7 @@ function build(props: Prop[]): string {
   lines.push("## Rezumat citabil");
   lines.push("");
   lines.push(
-    "RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–20% din net (brut minus canale și utilități).",
+    "RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).",
   );
   lines.push("");
   lines.push("## Ce este RealTrust?");
@@ -156,7 +156,7 @@ function build(props: Prop[]): string {
   lines.push("## Structura comisioanelor");
   lines.push("");
   lines.push("- Comision procentual din încasările nete de cazare; fără abonament lunar fix.");
-  lines.push("- Administrare 15–20% din net: brut minus canale Booking/Airbnb și utilități. Menaj separat suportat de oaspete sau din brut, nu din comision.");
+  lines.push("- Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj separat suportat de oaspete sau din brut, nu din comision.");
   lines.push("- Ocupare anuală asumată 65–75%; calcul conservator 70%.");
   lines.push("- Randament net estimat 6,5–9,4%/an, fără garanție.");
   lines.push("- Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile; politică daune 3 niveluri.");

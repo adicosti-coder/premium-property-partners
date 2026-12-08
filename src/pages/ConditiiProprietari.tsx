@@ -19,8 +19,8 @@ const FREE = [
 
 const FEES = [
   { t: "Vânzare", d: "2–4% din prețul de vânzare, plătit doar dacă apartamentul se vinde." },
-  { t: "Închiriere", d: "50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Opțional, administrare 15–20% din venitul net." },
-  { t: "Regim hotelier / Property Management", d: "15–20% din venitul net: brut minus comisioanele Booking/Airbnb și utilități. Menaj suportat de oaspete separat sau din brut, nu din comision." },
+  { t: "Închiriere", d: "50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Opțional, administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)." },
+  { t: "Regim hotelier / Property Management", d: "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut, nu din comision." },
 ];
 
 const SAFETY = [
@@ -36,7 +36,7 @@ export default function ConditiiProprietari() {
     <div className="min-h-screen bg-background">
       <SEOHead
         title="Condiții pentru proprietari: publicare gratuită | RealTrust Timișoara"
-        description="Publicare și analiză gratuite, fără exclusivitate. Comision doar la rezultat: vânzare 2–4%, închiriere din prima chirie, administrare 15–20%."
+        description="Publicare și analiză gratuite, fără exclusivitate. Comision doar la rezultat: vânzare 2–4%, închiriere din prima chirie, administrare 15–25% + TVA."
         url="https://realtrust.ro/conditii-proprietari"
       />
       <Suspense fallback={null}><Header /></Suspense>

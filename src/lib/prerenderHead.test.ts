@@ -102,12 +102,12 @@ describe("prerendered homepage head", () => {
     expect(runtimeHotel?.aggregateRating).toEqual(aggregateRating);
   });
 
-  it("states the management fee as 15–20% of net income in the ApArt Hotel node", () => {
-    const offers = (LODGING_BUSINESS_SCHEMA.hasOfferCatalog.itemListElement as readonly { itemOffered: { name: string }; priceSpecification: Record<string, string> }[]);
+  it("states the management range as 15–25% with VAT excluded in the ApArt Hotel node", () => {
+    const offers = (LODGING_BUSINESS_SCHEMA.hasOfferCatalog.itemListElement as readonly { itemOffered: { name: string }; priceSpecification: Record<string, string | boolean> }[]);
     const management = offers.find((offer) => offer.itemOffered.name === "Property Management");
     expect(management?.priceSpecification.minPrice).toBe("15");
-    expect(management?.priceSpecification.maxPrice).toBe("20");
-    expect(management?.priceSpecification.unitText).toContain("venitul net");
+    expect(management?.priceSpecification.maxPrice).toBe("25");
+    expect(management?.priceSpecification.valueAddedTaxIncluded).toBe(false);
     expect(management?.priceSpecification).not.toHaveProperty("price");
   });
 });

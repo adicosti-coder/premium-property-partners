@@ -37,7 +37,7 @@ const OwnersTeaser = () => {
         },
         {
           icon: Building2,
-          title: "Comision 15–20%",
+          title: "Comision 15–25% + TVA",
           description: "Aplicat la încasările nete, fără costuri ascunse",
         },
       ],
@@ -70,7 +70,7 @@ const OwnersTeaser = () => {
         },
         {
           icon: Building2,
-          title: "15–20% commission",
+          title: "15–25% + VAT commission",
           description: "Applied to net income, no hidden fees",
         },
       ],

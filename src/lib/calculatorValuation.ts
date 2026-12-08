@@ -205,7 +205,7 @@ export function buildCalculatorWhatsappMessage(s: WhatsappSummary): string {
     "📊 Estimări:",
     s.sale ? `• Valoare de vânzare: ${eur(s.sale.min)} – ${eur(s.sale.max)} (~${s.sale.eurSqm.toLocaleString("ro-RO")} €/mp)` : "• Valoare de vânzare: evaluare individuală",
     `• Chirie clasică: ~${eur(s.classicRent)}/lună`,
-    `• Venit net regim hotelier: ${eur(s.netMin)} – ${eur(s.netMax)}/lună (după administrare ${Math.round(MANAGEMENT_POLICY.commissionMin * 100)}–${Math.round(MANAGEMENT_POLICY.commissionMax * 100)}% din venitul net)`,
+    `• Venit net regim hotelier: ${eur(s.netMin)} – ${eur(s.netMax)}/lună (după administrare ${Math.round(MANAGEMENT_POLICY.commissionMin * 100)}–${Math.round(MANAGEMENT_POLICY.commissionMax * 100)}% + TVA din încasările nete Booking/Airbnb; utilități la proprietar; înainte de TVA pe comision)`,
     `• Scenariu: ~${s.nightlyRate} €/noapte, ocupare ${Math.round(s.occupancy * 100)}%`,
     "",
     "Aș vrea o discuție scurtă ca să rafinăm cifrele.",

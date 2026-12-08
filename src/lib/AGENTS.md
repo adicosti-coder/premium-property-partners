@@ -16,3 +16,5 @@
 - Remaining-page and guest guides feed `lowScorePageSeo.ts` with language-keyed copy; tracked scores use `latestTrackedAudits`, and batches preserve initial scores and stop between requests — keeps languages, means and progress consistent.
 - First-interaction triggers that mount deferred widgets wrap their state updates in `deferPastPaint` (`src/lib/deferPastPaint.ts`); speed alerts exclude `/admin`, `/auth`, `/login` samples via SQL `is_internal_vitals_page` — keeps taps fast (INP) and admin traffic out of public metrics.
 - Owner-ads proof (case study, founder media, caller name) lives only in `ownerAdsProof.ts`; sections render only via its publishable checks (owner consent, real media) — no invented testimonials or figures.
+
+- Management calculators and edge ROI tools use managementPolicy and its numerically parity-tested edge mirror: platform payouts form the commission base, utilities are owner costs, VAT is disclosure-only — keeps browser, assistant and PDFs consistent.

@@ -31,7 +31,7 @@ const EXTRA_FAQ = {
     },
     {
       q: "Cât randament (ROI) pot obține realist în Timișoara?",
-      a: "Referința noastră este 6,5–9,4% net pe an, ca estimare, calculată la o ocupare de aproximativ 75% și după Property Management RealTrust (15-20% din încasări) și costurile reale de operare. Un apartament de 2 camere bine poziționat în Cetate, Iosefin sau lângă Iulius Town se apropie de această cifră; poți verifica scenariul tău în calculatorul de randament.",
+      a: "Referința noastră este 6,5–9,4% net pe an, ca estimare, calculată la o ocupare de aproximativ 75% și după Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) și costurile reale de operare. Un apartament de 2 camere bine poziționat în Cetate, Iosefin sau lângă Iulius Town se apropie de această cifră; poți verifica scenariul tău în calculatorul de randament.",
     },
     {
       q: "Ce este Property Management RealTrust și ce include?",
@@ -39,11 +39,11 @@ const EXTRA_FAQ = {
     },
     {
       q: "Cât este comisionul de administrare?",
-      a: "Property Management RealTrust: comision de administrare 15–20% din venitul net (brut minus canale și utilități), în funcție de tipul apartamentului și de volumul de muncă. Nu există abonament fix — se aplică doar pe venitul net realizat, deci dacă apartamentul nu produce, nu plătești administrare. Restul costurilor reale le discutăm deschis, cu cifre pe apartamentul tău.",
+      a: "Property Management RealTrust: comision de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de tipul apartamentului și de volumul de muncă. Nu există abonament fix — se aplică doar pe venitul net realizat, deci dacă apartamentul nu produce, nu plătești administrare. Restul costurilor reale le discutăm deschis, cu cifre pe apartamentul tău.",
     },
     {
       q: "Care este profitul net pe lună pentru apartamentul meu?",
-      a: "Profitul net se calculează simplu: venit brut (tariful pe noapte × ocupare medie de 75%), minus Property Management RealTrust 15-20% din încasări și costurile reale de operare. Rezultatul se încadrează între 6,5% și 9,4% net pe an din valoarea apartamentului, ca estimare. Îți trimitem calculul exact pentru apartamentul tău, cu preț, venit brut și profit net lunar, fără nicio obligație.",
+      a: "Profitul net se calculează simplu: venit brut (tariful pe noapte × ocupare medie de 75%), minus Property Management RealTrust 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) și costurile reale de operare. Rezultatul se încadrează între 6,5% și 9,4% net pe an din valoarea apartamentului, ca estimare. Îți trimitem calculul exact pentru apartamentul tău, cu preț, venit brut și profit net lunar, fără nicio obligație.",
     },
     {
       q: "Cum se desfășoară o vizită la apartament?",
@@ -69,7 +69,7 @@ const EXTRA_FAQ = {
     },
     {
       q: "What randament can I realistically expect in Timișoara?",
-      a: "Our benchmark is 6.5–9.4% net per year, as an estimate, based on roughly 75% occupancy and after RealTrust Property Management (15-20% of revenue) and real operating costs. A well-located 2-room apartment in Cetate, Iosefin or near Iulius Town approaches that figure; check your own scenario in the yield calculator.",
+      a: "Our benchmark is 6.5–9.4% net per year, as an estimate, based on roughly 75% occupancy and after RealTrust Property Management (15–25% + VAT of net receipts (actual Booking/Airbnb payout)) and real operating costs. A well-located 2-room apartment in Cetate, Iosefin or near Iulius Town approaches that figure; check your own scenario in the yield calculator.",
     },
     {
       q: "What is RealTrust Property Management and what does it include?",
@@ -77,11 +77,11 @@ const EXTRA_FAQ = {
     },
     {
       q: "How much is the management fee?",
-      a: "RealTrust Property Management: 15-20% of revenue, depending on the apartment and the workload (calculated on net income: gross minus booking channels and utilities). There is no fixed subscription — it applies only to realised net revenue, so no revenue means no management fee. Other real costs we discuss openly, with figures for your apartment.",
+      a: "RealTrust Property Management: 15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the apartment and the workload (calculated on net income: actual Booking/Airbnb payout). There is no fixed subscription — it applies only to realised net revenue, so no revenue means no management fee. Other real costs we discuss openly, with figures for your apartment.",
     },
     {
       q: "What is the monthly net profit for my apartment?",
-      a: "Net profit is simple: gross revenue (nightly rate × 75% average occupancy) minus RealTrust Property Management 15-20% of revenue and real operating costs. The result falls between 6.5% and 9.4% net per year of the apartment's value, as an estimate. We send the exact calculation for your apartment — price, gross revenue and monthly net profit — with no obligation.",
+      a: "Net profit is simple: gross revenue (nightly rate × 75% average occupancy) minus RealTrust Property Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout) and real operating costs. The result falls between 6.5% and 9.4% net per year of the apartment's value, as an estimate. We send the exact calculation for your apartment — price, gross revenue and monthly net profit — with no obligation.",
     },
     {
       q: "How does a viewing work?",

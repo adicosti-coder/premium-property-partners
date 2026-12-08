@@ -390,7 +390,7 @@ function AttentionSection({ rows, loading, onOpen, onChanged }: { rows: HubAtten
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        Comisionul de administrare este 15–20% din venitul net; vânzarea și închirierea au comisioanele lor. Confirmă personal orice negociere sau modificare.
+        Comisionul de administrare este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); vânzarea și închirierea au comisioanele lor. Confirmă personal orice negociere sau modificare.
       </p>
       {loading ? (
         <Skeleton className="h-40 w-full" />

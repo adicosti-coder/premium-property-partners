@@ -37,7 +37,7 @@ Lista completă cu specificații, facilități și linkuri de rezervare: [/llms-
 ## Structură comisioane
 
 - Comision procentual din încasările nete de cazare; fără abonament lunar fix.
-- Property Management RealTrust: 15–20% din net (brut minus canale și utilități). Ocupare estimată folosită în calcule: 70%.
+- Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Ocupare estimată folosită în calcule: 70%.
 - Perioadă de probă 90 de zile cu ieșire fără penalizări; politică de daune pe 3 niveluri.
 
 ## Contact

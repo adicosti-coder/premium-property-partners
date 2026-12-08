@@ -114,7 +114,7 @@ const HOMEPAGE_SEO_BODY = `
   <p>Oferim consultanță gratuită pentru <strong>credit ipotecar Timișoara</strong> prin parteneriatele noastre cu brokerii de credite și principalele bănci active local (BCR, BRD, Raiffeisen, ING, Banca Transilvania). Te ajutăm să compari ofertele, să optimizezi avansul și să obții cea mai bună rată DAE pentru achiziția apartamentului tău în Timișoara, Dumbrăvița sau Ghiroda.</p>
 
   <h2>Comision agenție imobiliară Timișoara — transparență totală</h2>
-  <p><strong>Comision agenție imobiliară Timișoara</strong> RealTrust: structură transparentă pentru tranzacții — 2% comision standard la vânzări (negociabil pentru proprietăți premium), o chirie pentru închirieri pe termen lung, fără costuri ascunse. Pentru administrare regim hotelier comisionul este 15–20% din veniturile generate, plătit doar din încasările reale.</p>
+  <p><strong>Comision agenție imobiliară Timișoara</strong> RealTrust: structură transparentă pentru tranzacții — 2% comision standard la vânzări (negociabil pentru proprietăți premium), o chirie pentru închirieri pe termen lung, fără costuri ascunse. Pentru administrare regim hotelier comisionul este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), plătit doar din încasările reale.</p>
 
   <h3>Apartamente regim hotelier Complex Studențesc Timișoara</h3>
   <p>Apartamente regim hotelier în Complex Studențesc Timișoara, la 5 minute pe jos de UVT (Universitatea de Vest din Timișoara), Politehnica Timișoara (UPT) și UMF Medicină „Victor Babeș". Cazare lângă universități, ideală pentru studenți, părinți care vizitează studenții, profesori și participanți la evenimente academice și conferințe medicale.</p>
@@ -150,7 +150,7 @@ const HOMEPAGE_SEO_BODY = `
   <p><strong>Închirieri apartamente studenți Timișoara</strong> în Complexul Studențesc, la 5 minute pe jos de UVT, UPT (Politehnica) și UMF Medicină „Victor Babeș" — garsoniere și apartamente cu 2 camere mobilate, contracte 9–12 luni, utilități incluse, internet de mare viteză și verificare proprietar pentru siguranță.</p>
 
   <h3>Administrare proprietăți Timișoara — prețuri transparente</h3>
-  <p><strong>Administrare proprietăți Timișoara prețuri</strong> transparente: comision 15–20% management + 15–23% comision platforme (Booking, Airbnb). Pachet complet care include marketing pe toate platformele, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară financiară și optimizare yield management. randament net estimat 6,5–9,4% anual.</p>
+  <p><strong>Administrare proprietăți Timișoara prețuri</strong> transparente: comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) + 15–23% comision platforme (Booking, Airbnb). Pachet complet care include marketing pe toate platformele, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară financiară și optimizare yield management. randament net estimat 6,5–9,4% anual.</p>
 
   <h3>Cazare temporară Timișoara Centru și apartamente lângă Iulius Town</h3>
   <p><strong>Cazare temporară Timișoara Centru</strong>, <strong>închirieri apartamente Timișoara termen scurt</strong> și <strong>apartamente de închiriat lângă Iulius Town</strong> — soluții flexibile pentru sejururi de 1 noapte până la 1 lună, ideale pentru turism business, conferințe, vizite medicale și relocare temporară. Proprietăți premium la 5–15 minute de Iulius Mall, Openville, Piața Unirii și Piața Victoriei.</p>
@@ -975,7 +975,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <h2>Venituri: chirie clasică vs. regim hotelier</h2>
       <p>Chiria clasică aduce un venit predictibil; regimul hotelier depinde de tariful pe noapte, ocupare și sezon.</p>
       <h2>Costuri operaționale (mentenanță, utilități)</h2>
-      <p>Calculatorul include canale estimate 15%, utilități estimate 120 €/lună și administrare din venitul net. Menajul este separat.</p>
+      <p>Calculatorul include canale estimate 15%, utilități estimate 120 €/lună și administrare 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele nu includ TVA pe comision.</p>
       <h2>Taxe și impozite — proprietate Timișoara</h2>
       <p>Impozitul local pe clădire, impozitul pe venit, CASS și taxa turistică municipală.</p>
       <h2>Rata de ocupare</h2>
@@ -1009,7 +1009,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
     canonical: `${BASE_URL}/analiza-roi-apartament`,
     seoBody: `
       <h2>Randament investiții imobiliare și analiză profit apartament România</h2>
-      <p>Pagina de analiză a randamentului apartamentului oferă un calculator interactiv pentru investitori care vor să compare chiria clasică, administrarea în regim hotelier și aprecierea capitalului. Modelul folosește ocupare de 70%, administrare 15–20% din net (brut minus canale și utilități) și scenarii de randament pentru apartamente standard, RealTrust standard și complex premium.</p>
+      <p>Pagina de analiză a randamentului apartamentului oferă un calculator interactiv pentru investitori care vor să compare chiria clasică, administrarea în regim hotelier și aprecierea capitalului. Modelul folosește ocupare de 70%, administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar, fără reducerea bazei comisionului și scenarii de randament pentru apartamente standard, RealTrust standard și complex premium.</p>
       <h2>Complexe rezidențiale recomandate pentru randament</h2>
       <p>Analiza conectează direct investitorii cu <a href="${BASE_URL}/ansambluri-rezidentiale" tabindex="-1">secțiunea Complexe</a>, inclusiv City of Mara, Ateneo și Fructus Plaza — zone unde randamentul depinde de poziționare, cerere corporate, lichiditate și calitatea administrării.</p>
       ${ANALYSIS_PRERENDER_BODY}
@@ -1197,7 +1197,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
     seoBody: `
       <h2>Comparație între zonele din Timișoara</h2>
       <p>Analiză pe zone — Centru/Cetate, Iosefin, Fabric, Circumvalațiunii, Calea Aradului, Calea Lipovei, Complex Studențesc, Girocului, Calea Șagului, Dumbrăvița și Giroc — după preț de achiziție, chirie realizabilă, potențial de <strong>regim hotelier</strong>, intensitatea cererii, lichiditate la revânzare și riscuri specifice.</p>
-      <p>Indicii de preț sunt estimări interne RealTrust, nu date oficiale de tranzacționare. Ipotezele de randament folosite sunt ocupare 70%, administrare 15–20% din net (brut minus canale și utilități) și randament net de referință 9,4% pe an.</p>
+      <p>Indicii de preț sunt estimări interne RealTrust, nu date oficiale de tranzacționare. Ipotezele de randament folosite sunt ocupare 70%, administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar, fără reducerea bazei comisionului și randament net de referință 9,4% pe an.</p>
     `,
     jsonLd: {
       '@context': 'https://schema.org',
@@ -1220,7 +1220,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <h2>Factorii care determină valoarea unui apartament</h2>
       <p>Suprafața utilă din cartea funciară, etajul, anul construcției și structura, poziționarea exactă, compartimentarea, parcarea, balconul sau terasa, orientarea, finisajele, eficiența energetică și costurile de întreținere.</p>
       <h3>De la valoare la randament</h3>
-      <p>Comparabilele din același perimetru se corectează cu marja de negociere, iar pentru un apartament de investiție se estimează separat chiria clasică și venitul din <strong>regim hotelier</strong> (ocupare 70%, administrare 15–20% din net (brut minus canale și utilități)), pentru a obține randamentul net raportat la capitalul total investit.</p>
+      <p>Comparabilele din același perimetru se corectează cu marja de negociere, iar pentru un apartament de investiție se estimează separat chiria clasică și venitul din <strong>regim hotelier</strong> (ocupare 70%, administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar, fără reducerea bazei comisionului), pentru a obține randamentul net raportat la capitalul total investit.</p>
     `,
     jsonLd: {
       '@context': 'https://schema.org',
@@ -1278,7 +1278,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <h3>Teme acoperite</h3>
       <ul>
         <li>Regim hotelier vs. chirie clasică</li>
-        <li>Randament imobiliar realist și comisionul de administrare 15–20% din net</li>
+        <li>Randament imobiliar realist și comisionul de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)</li>
         <li>Autorizații și legislație</li>
         <li>Taxe locale în Timișoara</li>
         <li>Contract, preaviz și daune</li>
@@ -1302,7 +1302,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
           name: 'Ce randament pot obține în Timișoara?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Randamentul net estimat este 6,5–9,4% pe an, calculat la o ocupare de 70% și după comisionul de administrare 15–20% din net pentru management, taxe și costuri operaționale.',
+            text: 'Randamentul net estimat este 6,5–9,4% pe an, calculat la o ocupare de 70% și după comisionul de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) pentru management, taxe și costuri operaționale.',
           },
         },
         {
@@ -1364,7 +1364,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <p>Cele mai performante micro-piețe pentru investitori în 2026: <strong>Centru / Cetate</strong> (apreciere capital + venit dual din business travel și turism), <strong>Complex Studențesc</strong> (cerere constantă în timpul anului universitar, randament net estimat 6,5–9,4%), <strong>Calea Aradului</strong> (proximitate Aeroport + Continental Automotive — chiriași business cu venituri mari) și <strong>Dumbrăvița / Ghiroda</strong> (case noi, profil familial, apreciere capital peste media orașului).</p>
 
       <h3>Investiții în regim hotelier — randament net estimat</h3>
-      <p>Modelul nostru de <strong>regim hotelier Timișoara</strong> generează randament net estimat 6,5–9,4% pe portofoliul activ (13 cazări active). Include marketing pe Booking, Airbnb și platforme directe, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară și yield management dinamic. Comision 15–20% management + 15–23% comision platforme. Capital necesar de la 75.000 € pentru o garsonieră în Centru sau Complex Studențesc.</p>
+      <p>Modelul nostru de <strong>regim hotelier Timișoara</strong> generează randament net estimat 6,5–9,4% pe portofoliul activ (13 cazări active). Include marketing pe Booking, Airbnb și platforme directe, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară și yield management dinamic. Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) + 15–23% comision platforme. Capital necesar de la 75.000 € pentru o garsonieră în Centru sau Complex Studențesc.</p>
 
       <h3>Calculator taxe notariale și costuri tranzacție</h3>
       <p>Costurile complete pentru cumpărarea unui apartament în Timișoara includ: <strong>onorariu notarial</strong> (~1% din valoarea tranzacției, conform grilei Camerei Notarilor Timiș), <strong>impozit pe tranzacție</strong> (3% peste 450.000 RON pentru proprietăți deținute sub 3 ani de vânzător; 1% peste 3 ani — suportat de vânzător), <strong>taxe ANCPI</strong> (intabulare ~0,15% + tarife fixe), <strong>comision agenție</strong> (2% RealTrust). Exemplu: pentru un apartament de 100.000 €, costurile suplimentare ale cumpărătorului sunt aproximativ 3.500–4.500 €. Folosește <a href="${BASE_URL}/calculator-randament" tabindex="-1">calculatorul randament imobiliar (ROI)</a> pentru proiecția completă a investiției.</p>
@@ -1462,7 +1462,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <p>Filtrăm rezervările pentru a proteja apartamentul tău: blocare rezervări locale (Timișoara) pentru evitarea petrecerilor, verificare ID la check-in, garanție prin pre-autorizare card 200–500 €, contract de cazare semnat digital, monitorizare nivel decibeli prin senzor smart NoiseAware (nu camere — respectăm intimitatea). Asigurare suplimentară Booking AirCover și Airbnb Host Protection activate implicit.</p>
 
       <h3>Pachete de management — Lite, Standard, Premium</h3>
-      <p>Trei pachete adaptate nevoilor proprietarilor: <strong>Lite</strong> (15% comision, doar marketing și rezervări — proprietarul gestionează curățenia și check-in-urile), <strong>Standard</strong> (20% comision, full-service operațional), <strong>Premium</strong> (20% din venitul net, full-service + reportaj foto trimestrial actualizat + consultanță upgrade-uri și mobilier). Toate pachetele includ acces dashboard, raport lunar și suport telefonic.</p>
+      <p>Pachete administrare: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Premium include Standard, manager dedicat și analiză de randament cu optimizare avansată. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat.</p>
 
       <h3>Contract de mandat — model standard pentru proprietari</h3>
       <p>Contractul de mandat RealTrust pentru administrare are durată minimă 12 luni, exclusivitate pe canalele Booking/Airbnb (proprietarul își păstrează dreptul de utilizare personală cu rezervare prealabilă), comision flat din încasări (fără surprize), obligația noastră de raportare și plată lunară, posibilitate de reziliere amiabilă cu preaviz 30 zile. Modelul este redactat conform Codului Civil român (mandat cu reprezentare) și poate fi consultat înainte de semnare.</p>
@@ -1542,7 +1542,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
           {
             '@type': 'Question',
             name: 'Ce tip de contract se semnează pentru administrarea proprietății?',
-            acceptedAnswer: { '@type': 'Answer', text: 'Contract administrare imobil standard RealTrust pe minim 12 luni, cu comision 15–20% din încasări, raportare lunară transparentă, plată până în data de 15, reziliere amiabilă cu preaviz 30 zile. Conform legislației române.' },
+            acceptedAnswer: { '@type': 'Answer', text: 'Contract administrare imobil standard RealTrust pe minim 12 luni, cu comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), raportare lunară transparentă, plată până în data de 15, reziliere amiabilă cu preaviz 30 zile. Conform legislației române.' },
           },
         ],
       },

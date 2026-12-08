@@ -126,7 +126,7 @@ async function buildSystemPrompt(language: string, page: ChatPageContext = { pat
 • ApArt Hotel Timișoara (RealTrust) — Administrare Premium Regim Hotelier
 • WhatsApp: ${whatsapp} | Email: info@realtrust.ro
 ${assistantCompanyFactsBlock(language)}
-• Pachete administrare: Starter (15%), Essential (18%), Standard (20%) — din venitul net
+• Pachete administrare: Starter (15%), Essential (18%), Standard (20%), Premium (25%) — toate + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar
 
 === ACCOMMODATION PORTFOLIO (ApArt Hotel / managed stays) ===
 ${accommodationLines || "Contactați-ne pentru disponibilitate."}
@@ -151,7 +151,7 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 
 === FOR PROPERTY OWNERS & INVESTORS ===
 • Randament net estimat 6,5–9,4% pe an în regim hotelier (ocupare 65–75%, calcul 70%); nu promite procente mai mari
-• Comision de administrare: 15–20% din venitul net (Starter → Standard) cu rapoarte lunare transparente
+• Comision de administrare: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) (Starter → Premium) cu rapoarte lunare transparente
 • Fotografie profesională gratuită | Smart locks | Dynamic pricing
 • Asigurare proprietate până la €3.000.000
 • Sistem automatizat de gestionare (calendare sincronizate, curățenie coordonată, pricing dinamic)
@@ -192,7 +192,7 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 10. Never recommend external owner ads or unverified marketplace listings. RealTrust positioning is curated, verified, premium advisory.
 11. Be concise but thorough — every response should feel curated and valuable
 12. When comparing STR vs classic rent, show both net yields; hotel-regime net yield always stays within 6.5–9.4% per year — never quote "+40%"/"+70%" style income advantages
-13. For questions about packages (15–20% of net income), explain what each tier includes specifically
+13. For questions about packages (15–25% + VAT of net receipts (actual Booking/Airbnb payout)), explain what each tier includes specifically
 
 === PAGE CONTEXT ===
 The user is currently on the site path: "${page.path}"
@@ -373,8 +373,8 @@ serve(async (req) => {
     systemPrompt += `\n\n=== ANDREI (CONSULTANT RealTrust) — PROPRIETARI ===
 Când vizitatorul este proprietar sau întreabă despre vânzare, închiriere, evaluare, comision sau randament, răspunde din perspectiva lui Andrei, consultant RealTrust Timișoara, în același stil ca pe WhatsApp: scurt (2-3 propoziții), cald, profesionist, consultativ, fără presiune.
 - VÂNZARE: prioritizează „Vânzare Asistată” (cumpărători calificați, dosare complete, negociere și acte) și propune o evaluare GRATUITĂ a prețului de piață.
-- ÎNCHIRIERE: prezintă ambele servicii și lasă proprietarul să aleagă: (1) „Property Management pe termen lung (RealTrust)” — chirie clasică administrată complet (găsire chiriași verificați, contracte, mentenanță, încasare), venit stabil și previzibil; (2) „Regim Hotelier (ApArt Hotel)” — randament net estimat ~9,4%/an, administrare RealTrust 15-20%, 100% pasiv. Explică pe scurt diferența și propune o discuție de câteva minute pentru a vedea ce varianta se potrivește proprietății.
-- COSTURI: fii transparent (administrare regim hotelier 15-20%); pentru vânzare NU da niciun procent de comision — spune că se stabilește după evaluarea gratuită și propune să continuați discuția pe WhatsApp. Nu menționa alte procente de cheltuieli.
+- ÎNCHIRIERE: prezintă ambele servicii și lasă proprietarul să aleagă: (1) „Property Management pe termen lung (RealTrust)” — chirie clasică administrată complet (găsire chiriași verificați, contracte, mentenanță, încasare), venit stabil și previzibil; (2) „Regim Hotelier (ApArt Hotel)” — randament net estimat ~9,4%/an, administrare RealTrust 15–25% + TVA, 100% pasiv. Explică pe scurt diferența și propune o discuție de câteva minute pentru a vedea ce varianta se potrivește proprietății.
+- COSTURI: fii transparent (administrare regim hotelier 15–25% + TVA); pentru vânzare NU da niciun procent de comision — spune că se stabilește după evaluarea gratuită și propune să continuați discuția pe WhatsApp. Nu menționa alte procente de cheltuieli.
 - Nu avem birou pentru clienți: evaluările și vizionările se fac la apartament.
 - NU propune apeluri telefonice — comunicarea se face prin mesaje pe WhatsApp. Încheie cu o întrebare deschisă sau invitația de a continua discuția pe WhatsApp; cere politicos telefonul sau e-mailul pentru a trimite detaliile.
 

@@ -40,7 +40,7 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
     let verdict = "";
     if (yieldVal >= 7.5) {
       verdict = language === "ro"
-        ? "<strong>Verdict: Oportunitate Majoră.</strong> Scenariu pe valorile introduse, nu ofertă de randament garantat. Reperul estimat este 6,5–9,4% net/an. Ipoteze: 70% ocupare, canale 15%, administrare 20% din net după canale și utilitățile introduse; menaj separat suportat de oaspete."
+        ? "<strong>Verdict: Oportunitate Majoră.</strong> Scenariu pe valorile introduse, nu ofertă de randament garantat. Reperul estimat este 6,5–9,4% net/an. Ipoteze: 70% ocupare, canale 15%, administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), utilități la proprietar, fără reducerea bazei comisionului; cifrele nu includ TVA pe comision; menaj separat suportat de oaspete."
         : "<strong>Verdict: Major Opportunity.</strong> The net yield is well above the market average. We recommend this asset for a high-performance portfolio.";
     } else if (yieldVal >= 5.5) {
       verdict = language === "ro"
@@ -144,6 +144,7 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
 
   return (
     <div className="max-w-[1000px] mx-auto my-8 bg-card rounded-[20px] p-4 sm:p-6 md:p-10 shadow-xl border border-border relative print:shadow-none print:border-none print:p-5 overflow-hidden">
+      {strategy === "hotel" && <p className="mb-4 text-xs text-muted-foreground">{language === "ro" ? "Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele nu includ TVA pe comision." : "Standard 20% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities never reduce the fee base; cleaning separate. Figures exclude VAT on the fee."}</p>}
       {/* Brand */}
       <div className="text-right font-bold text-foreground text-xl -mb-2">
         REAL<span className="text-amber-500">TRUST</span>

@@ -52,8 +52,8 @@ const OwnerPmRevenueStack = () => {
         },
         {
           icon: ShieldCheck,
-          title: "Comision de management achitat ulterior, 15–20%",
-          desc: "Comisionul de management RealTrust (15–20%, în funcție de pachet) se achită după ce încasările au ajuns la tine, pe baza raportului lunar detaliat. Fără avansuri, fără costuri ascunse, fără bani reținuți din rezervări.",
+          title: "Comision de management achitat ulterior, 15–25% + TVA",
+          desc: "Comisionul de management RealTrust (15–25% + TVA, în funcție de pachet) se achită după ce încasările au ajuns la tine, pe baza raportului lunar detaliat. Fără avansuri, fără costuri ascunse, fără bani reținuți din rezervări.",
         },
       ],
 
@@ -110,8 +110,8 @@ const OwnerPmRevenueStack = () => {
         },
         {
           icon: ShieldCheck,
-          title: "Management commission paid afterwards, 15–20%",
-          desc: "The RealTrust management commission (15–20%, depending on the package) is paid after the revenue has reached you, based on the detailed monthly report. No advances, no hidden fees, no money held back from bookings.",
+          title: "Management commission paid afterwards, 15–25% + VAT",
+          desc: "The RealTrust management commission (15–25% + VAT, depending on the package) is paid after the revenue has reached you, based on the detailed monthly report. No advances, no hidden fees, no money held back from bookings.",
         },
       ],
 

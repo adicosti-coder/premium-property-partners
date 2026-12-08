@@ -53,7 +53,7 @@ const VARIANTS = [
 // Constante fixe de brand (permise în text; orice altă cifră doar din datele reale)
 const FIXED_FACTS = `Constante oficiale RealTrust (le poți folosi ca atare):
 - Randament regim hotelier: formulat EXCLUSIV ca „6,5–9,4% net estimat” (niciodată doar „9,4%”).
-- Calculul folosește o ocupare de 75% și deducerea administrării/managementului de 15-20% din încasări.
+- Calculul folosește o ocupare de 75% și deducerea administrării/managementului de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
 - RealTrust activează în Timișoara (jud. Timiș). NU menționa București sau alte orașe.
 - Nu folosi limbaj de agenție ("comision", "vânzător motivat", "urgență").`;
 

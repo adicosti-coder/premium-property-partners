@@ -3,7 +3,7 @@ import { getPropertyInvestmentMetrics } from "@/lib/propertyInvestmentMetrics";
 
 /**
  * „Oferta reală" de pe pagina apartamentului: prețul din anunț, comisionul
- * RealTrust de administrare (15-20% din încasări) și profitul net estimat
+ * RealTrust de administrare (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) și profitul net estimat
  * (circa 6,5–9,4% pe an din valoarea apartamentului, ca estimare).
  */
 type Props = {
@@ -13,8 +13,6 @@ type Props = {
 };
 
 const WA_NUMBER = "40799069256";
-const FEE_MIN = 0.15;
-const FEE_MAX = 0.2;
 
 const PropertyOfferBox = ({ name, price, language = "ro" }: Props) => {
   const ro = language !== "en";
@@ -26,7 +24,6 @@ const PropertyOfferBox = ({ name, price, language = "ro" }: Props) => {
     `${Math.round(v).toLocaleString(ro ? "ro-RO" : "en-US")} €`;
 
   const { annualNetMin: netYearMin, annualNetMax: netYearMax, monthlyNetMin: netMonthMin, monthlyNetMax: netMonthMax } = metrics;
-  const grossMonth = netMonthMax / 0.73;
 
   const rows = [
     {
@@ -38,10 +35,10 @@ const PropertyOfferBox = ({ name, price, language = "ro" }: Props) => {
     {
       icon: Percent,
       label: ro ? "Property Management RealTrust" : "RealTrust Property Management",
-      value: `15–20% · ${eur(grossMonth * FEE_MIN)}–${eur(grossMonth * FEE_MAX)}/${ro ? "lună" : "mo"}`,
+      value: ro ? "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)" : "15–25% + VAT of net receipts (actual Booking/Airbnb payout)",
       hint: ro
-        ? "Anunțuri, prețuri dinamice, comunicare cu oaspeții, curățenie, mentenanță"
-        : "Listings, dynamic pricing, guest communication, cleaning, maintenance",
+        ? "Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Suma comisionului se calculează din încasările reale, nu din prețul apartamentului. Estimările nu includ TVA pe comision."
+        : "Owner utilities do not reduce the commission base; cleaning is separate. The fee amount is calculated from actual receipts, not the property price. Estimates exclude VAT on the fee.",
     },
     {
       icon: TrendingUp,

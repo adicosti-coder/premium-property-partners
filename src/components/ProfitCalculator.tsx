@@ -310,7 +310,7 @@ const ProfitCalculator = () => {
               <div className="space-y-4 mb-6">
                 <div className="flex justify-between items-center">
                   <label className="text-foreground font-medium">{t.calculator.managementFee}</label>
-                  <span className="text-primary font-bold text-xl">{managementFee}%</span>
+                  <span className="text-primary font-bold text-xl">{managementFee}% + {language === "ro" ? "TVA" : "VAT"}</span>
                 </div>
                 <Slider
                   value={[managementFee]}
@@ -319,12 +319,12 @@ const ProfitCalculator = () => {
                     handleSliderInteraction();
                   }}
                   min={15}
-                  max={20}
+                  max={25}
                   step={1}
                   className="w-full"
                   aria-label={language === 'ro' ? 'Comision administrare' : 'Management fee'}
                 />
-                <p className="text-sm text-muted-foreground">15–20% din net: brut minus canale și utilități. Utilități: 0 € în această simulare; menajul se scade din brut, nu din comision.</p>
+                <p className="text-sm text-muted-foreground">{language === "ro" ? "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului (0 € în această simulare). Menaj separat; cifrele nu includ TVA pe comision." : "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the fee base (€0 in this simulation). Cleaning separate; figures exclude VAT on the fee."}</p>
               </div>
 
               {/* Platform Fee */}

@@ -129,7 +129,7 @@ Date proprietate:
 - Chirie lunară estimată: ${f.chirie} €
 - Costuri amenajare: ${f.amenajari} €
 
-Aplică regula RealTrust: ocupare 75% pentru regim hotelier, Property Management RealTrust 15-20% din încasări. Nu folosi niciodată cifra 27%.
+Aplică regula RealTrust: ocupare 75% pentru regim hotelier, Property Management RealTrust 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Nu folosi niciodată cifra 27%.
 `.trim();
 
 /** Build 5-year cashflow projection from AI ROI + form data. */

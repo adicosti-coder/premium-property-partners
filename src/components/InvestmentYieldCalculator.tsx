@@ -44,7 +44,7 @@ const InvestmentYieldCalculator = () => {
     [ro ? "Venit brut anual" : "Annual gross", managed.gross * 12, false],
     [ro ? "Comisioane platforme (15%)" : "Channel fees (15%)", managed.channelFees * 12, true],
     [ro ? "Utilități estimate" : "Estimated utilities", managed.utilities * 12, true],
-    [ro ? "Administrare (20% din net)" : "Management (20% of net)", managed.managementFee * 12, true],
+    [ro ? "Standard 20% + TVA din încasări nete" : "Standard 20% + VAT of net receipts", managed.managementFee * 12, true],
     [ro ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)", managed.ownerIncome * 12 * .07, true],
   ] as const;
 
@@ -69,6 +69,7 @@ const InvestmentYieldCalculator = () => {
       `Tarif/Noapte: ${nightlyRate} €`,
       `Grad Ocupare: ${occupancyPct}%`,
       `Venit Brut Lunar: ${Math.round(monthlyGross).toLocaleString()} €`,
+      "Comision Standard: 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; cifrele nu includ TVA pe comision.",
       "───────────────────────────────",
       `Randament Anual (Yield): ${yieldAnual.toFixed(2)}%`,
       `Amortizare: ${aniAmortizare.toFixed(1)} ani`,
@@ -104,7 +105,7 @@ const InvestmentYieldCalculator = () => {
               <Field id="calc-renovare" label={ro ? "Mobilare / renovare" : "Furnishing / renovation"} value={renovare} onChange={setRenovare} min={0} max={60000} step={500} suffix="€" />
               <Field id="calc-nightly" label={ro ? "Tarif mediu pe noapte" : "Average nightly rate"} value={nightlyRate} onChange={setNightlyRate} min={20} max={250} step={1} suffix="€" />
               <Field id="calc-occupancy" label={ro ? "Grad de ocupare" : "Occupancy rate"} value={occupancyPct} onChange={(n) => setOccupancyPct(Math.min(100, Math.max(0, n)))} min={0} max={100} step={1} suffix="%" />
-              <p className="text-xs text-muted-foreground">Ipoteze: canale 15%, utilități estimate 120 €/lună, administrare 20% din net, impozit ilustrativ 7% după administrare. Menaj separat suportat de oaspete. Ajustarea fiscală depinde de situația proprietarului.</p>
+              <p className="text-xs text-muted-foreground">{ro ? "Ipoteze: canale 15%, utilități proprietar 120 €/lună, Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), fără deducerea utilităților din baza comisionului. Cifrele nu includ TVA pe comision; menaj separat, impozit ilustrativ 7%." : "Assumptions: channel fees 15%, owner utilities €120/month, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout). Utilities do not reduce the fee base. Figures exclude VAT on the fee; cleaning separate, illustrative tax 7%."}</p>
             </div>
 
             <aside aria-live="polite" className="border-t border-border bg-muted/40 px-5 py-6 md:px-8 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-t-0">

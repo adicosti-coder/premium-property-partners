@@ -8,7 +8,7 @@ const HomeAudienceCards = () => {
   const ro = language !== "en";
   const cards = [
     { to: "/servicii-imobiliare", Icon: Home, title: ro ? "Vânzări / Cumpărări / Închirieri" : "Sales / Purchases / Rentals", text: ro ? "Intermediere imobiliară în Timișoara, cu contract scris." : "Real estate brokerage in Timișoara, under written contract." },
-    { to: "/pentru-proprietari", Icon: Building2, title: ro ? "Administrare Regim Hotelier" : "Short-Term Rental Management", text: ro ? "Administrăm apartamentul tău, 15–20% din venitul net." : "We manage your apartment for 15–20% of net income." },
+    { to: "/pentru-proprietari", Icon: Building2, title: ro ? "Administrare Regim Hotelier" : "Short-Term Rental Management", text: ro ? "Administrăm apartamentul tău, 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)." : "We manage your apartment for 15–25% + VAT of net receipts (actual Booking/Airbnb payout)." },
   ];
   return (
     <nav aria-label={ro ? "Alege serviciul" : "Choose a service"} className="bg-background">

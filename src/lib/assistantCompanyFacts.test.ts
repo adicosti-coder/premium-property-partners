@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { assistantCompanyFactsBlock } from "../../supabase/functions/_shared/assistantCompanyFacts";
+import { ASSISTANT_MANAGEMENT_FEE, assistantCompanyFactsBlock } from "../../supabase/functions/_shared/assistantCompanyFacts";
 import { SYSTEM_PROMPT_EN, SYSTEM_PROMPT_RO } from "../../supabase/functions/ai-chatbot/prompts";
 
 const OUTDATED = [/4[.,]9\s*\/\s*5/, /98\s*%/, /ocupare[^\n]{0,25}9\d\s*%\+?/i, /occupancy[^\n]{0,25}9\d\s*%/i, /25\+\s*ani/];
@@ -21,9 +21,9 @@ describe("Andrei assistant approved facts", () => {
     expect(en).toContain("Assumed annual occupancy: 65–75%");
   });
 
-  it("keeps the 15–20% management fee on net income", () => {
-    expect(ro).toContain("15–20% din venitul net");
-    expect(en).toContain("15–20% of net income");
+  it("keeps management between 15% and 25%", () => {
+    expect(ASSISTANT_MANAGEMENT_FEE.min).toBe(15);
+    expect(ASSISTANT_MANAGEMENT_FEE.max).toBe(25);
   });
 
   it("names the legal entity, Timișoara and the 0799 069 256 handoff", () => {

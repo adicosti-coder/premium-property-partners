@@ -168,20 +168,20 @@ const stripDiacritics = (t: string) =>
 /**
  * Explicația cifrelor (venit brut, Property Management, profit net) trimisă în
  * mesajele despre administrare și preț. Regulile RealTrust: ocupare medie 75%,
- * Property Management 15-20% din încasări, randament net ~9,4% pe an ca estimare
+ * Property Management 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), randament net ~9,4% pe an ca estimare
  * medie. NU se menționează „cheltuieli ≈27%” și nici comisioanele platformelor.
  */
 export const FINANCE_BLOCK = [
   "Cum se calculeaza venitul dvs.:",
   "• Venituri brute: tariful pe noapte x ocupare medie de 75% pe luna.",
-  "• Property Management RealTrust: 15-20% din incasari, si acopera anunturile, prețurile dinamice, comunicarea cu oaspetii, curatenia si mentenanta.",
+  "• Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), si acopera anunturile, prețurile dinamice, comunicarea cu oaspetii, curatenia si mentenanta.",
   "• Profit net estimat: circa 9,4% pe an din valoarea apartamentului — este o estimare medie, care depinde de gradul real de ocupare si de costurile reale de administrare.",
   "Primiti si un raport lunar cu incasarile, cheltuielile si profitul net, ca sa vedeti exact cifrele.",
 ].join("\n");
 
 /** Comisionul de administrare RealTrust (procent din încasări). */
 export const MGMT_FEE_MIN = 0.15;
-export const MGMT_FEE_MAX = 0.20;
+export const MGMT_FEE_MAX = 0.25;
 /** Randamentul net estimat pe an, ca interval (ocupare reală + costuri reale). */
 export const NET_YIELD_MIN = 0.065;
 export const NET_YIELD_MAX = 0.094;
@@ -206,16 +206,12 @@ export function propertyFinanceLines(p: {
   const netYearMax = price * NET_YIELD_MAX;
   const netMonthMin = netYearMin / 12;
   const netMonthMax = netYearMax / 12;
-  // Venitul brut din care rezultă netul, la comisioane și costuri obișnuite.
-  const grossMonth = netMonthMax / 0.73;
-  const feeMin = grossMonth * MGMT_FEE_MIN;
-  const feeMax = grossMonth * MGMT_FEE_MAX;
 
   return [
     `Cifrele pentru ${p?.name ?? "acest apartament"}:`,
     `• Preț din anunț: ${eur(price)}.`,
-    `• Venit brut estimat: circa ${eur(grossMonth)} pe luna, la o ocupare medie de 75%.`,
-    `• Property Management RealTrust: 15-20% din incasari, adica ${eur(feeMin)}–${eur(feeMax)} pe luna (anunturi, prețuri dinamice, comunicare cu oaspetii, curatenie, mentenanta).`,
+    "• Venit brut: tariful pe noapte × numărul de nopți ocupate; se estimează pentru apartamentul ales.",
+    "• Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Estimările nu includ TVA pe comision.",
     `• Profit net estimat: circa ${eur(netMonthMin)}–${eur(netMonthMax)} pe luna, adica ${eur(netYearMin)}–${eur(netYearMax)} pe an — un randament net de circa 6,5–9,4% pe an.`,
     "Cifrele sunt o estimare medie si depind de gradul real de ocupare si de costurile reale de administrare. Primiti lunar un raport cu incasarile, cheltuielile si profitul net.",
   ];
@@ -420,7 +416,7 @@ export function autoReplyText(
   if (/comision|cat luati|cat retineti|ce procent|procentul|taxa voastra|cat costa administrarea/.test(t)) {
     return {
       kind: "auto_fee",
-      text: "E firesc să vă uitați la cost. Administrarea este 15–20% doar din încasări, fără abonament; important este cât vă rămâne net. Vreți o simulare?",
+      text: "E firesc să vă uitați la cost. Administrarea este 15–25% + TVA doar din încasări, fără abonament; important este cât vă rămâne net. Vreți o simulare?",
     };
   }
 
@@ -680,7 +676,7 @@ export function clientViewingStepReply(
 // ─────────────────────────────────────────────────────────────────────────────
 // Răspunsuri pentru proprietari: obiecții (comision, preț, „fără agenții”) și
 // interes de vizionare/colaborare. Personalizate cu zona, camerele și prețul
-// din anunț. Reguli: doar Property Management 15–20%, vizionarea se face la
+// din anunț. Reguli: doar Property Management 15–25% + TVA, vizionarea se face la
 // apartament (nu avem birou), orașul este Timișoara.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -777,8 +773,8 @@ export function ownerReplyText(raw: string, ctx: ProspectContext = null): { kind
       /comision|cat costa|costuri|taxa|siguranta|incredere|teapa|contract|exclusivitate|obligati|angajament|e sigur|este sigur/.test(t) &&
       !/comision.*(mare|mult|scump)|prea scump|prea mult/.test(t)) {
     const fee = mode === "vanzare" ? "La vânzare comisionul e 2–4%, plătit doar dacă se vinde."
-      : mode === "inchiriere" ? "Intermedierea închirierii este 50–100% din prima chirie; administrarea, dacă o alegeți, este 15–20%."
-      : mode === "hotelier" ? "Administrarea este 15–20% doar din încasări."
+      : mode === "inchiriere" ? "Intermedierea închirierii este 50–100% din prima chirie; administrarea, dacă o alegeți, este 15–25% + TVA."
+      : mode === "hotelier" ? "Administrarea este 15–25% + TVA doar din încasări."
       : "Plătiți doar la rezultat, fără avans.";
     return {
       kind: "owner_terms_link",
@@ -804,7 +800,7 @@ export function ownerReplyText(raw: string, ctx: ProspectContext = null): { kind
           ? "La vânzare achitați doar dacă tranzacția se încheie, fără avans. Vreți întâi estimarea gratuită?"
           : mode === "inchiriere"
             ? "La închiriere achitați doar după găsirea chiriașului și semnarea contractului, fără avans. Vreți întâi estimarea gratuită?"
-            : "Administrarea este 15–20% doar din încasări, fără abonament. Vreți să vedeți cât v-ar rămâne net?"),
+            : "Administrarea este 15–25% + TVA doar din încasări, fără abonament. Vreți să vedeți cât v-ar rămâne net?"),
     };
   }
 

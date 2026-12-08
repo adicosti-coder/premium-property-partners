@@ -4,7 +4,7 @@
  * ca administratorul să trimită dintr-o singură apăsare (WhatsApp sau SMS).
  *
  * Reguli obligatorii de conținut:
- *  - se menționează doar administrarea RealTrust 15–20%, fără „cheltuieli ≈27%";
+ *  - se menționează doar administrarea RealTrust 15–25% + TVA, fără „cheltuieli ≈27%";
  *  - nu promitem „întâlnire la birou" (nu avem birou pentru clienți) — vizionarea se face la apartament;
  *  - orașul este Timișoara.
  */

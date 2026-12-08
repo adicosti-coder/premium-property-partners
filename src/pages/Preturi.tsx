@@ -25,8 +25,8 @@ const packages = {
       icon: Zap,
       name: "Starter",
       tagline: "Început accesibil",
-      commission: "15%",
-      commissionNote: "din venitul net",
+      commission: "15% + TVA",
+      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
       highlight: false,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
@@ -47,8 +47,8 @@ const packages = {
       icon: Shield,
       name: "Esențial",
       tagline: "Start fără stres",
-      commission: "18%",
-      commissionNote: "din venitul net",
+      commission: "18% + TVA",
+      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
       highlight: false,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
@@ -69,8 +69,8 @@ const packages = {
       icon: TrendingUp,
       name: "Standard",
       tagline: "Cel mai popular",
-      commission: "20%",
-      commissionNote: "din venitul net",
+      commission: "20% + TVA",
+      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
       highlight: true,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
@@ -86,6 +86,16 @@ const packages = {
       ],
       cta: "Alege Standard",
     },
+    {
+      id: "premium", icon: Star, name: "Premium", tagline: "Administrare cu atenție dedicată",
+      commission: "25% + TVA", commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)", highlight: false,
+      features: [
+        { text: "Toate serviciile pachetului Standard", included: true },
+        { text: "Manager dedicat proprietate", included: true },
+        { text: "Analiză Randament & optimizare avansată", included: true },
+      ],
+      cta: "Alege Premium",
+    },
   ],
   en: [
     {
@@ -93,8 +103,8 @@ const packages = {
       icon: Zap,
       name: "Starter",
       tagline: "Affordable start",
-      commission: "15%",
-      commissionNote: "of net revenue",
+      commission: "15% + VAT",
+      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
       highlight: false,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
@@ -115,8 +125,8 @@ const packages = {
       icon: Shield,
       name: "Essential",
       tagline: "Stress-free start",
-      commission: "18%",
-      commissionNote: "of net revenue",
+      commission: "18% + VAT",
+      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
       highlight: false,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
@@ -137,8 +147,8 @@ const packages = {
       icon: TrendingUp,
       name: "Standard",
       tagline: "Most popular",
-      commission: "20%",
-      commissionNote: "of net revenue",
+      commission: "20% + VAT",
+      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
       highlight: true,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
@@ -154,18 +164,28 @@ const packages = {
       ],
       cta: "Choose Standard",
     },
+    {
+      id: "premium", icon: Star, name: "Premium", tagline: "Dedicated property care",
+      commission: "25% + VAT", commissionNote: "of net receipts (actual Booking/Airbnb payout)", highlight: false,
+      features: [
+        { text: "All Standard package services", included: true },
+        { text: "Dedicated property manager", included: true },
+        { text: "ROI analysis & advanced optimization", included: true },
+      ],
+      cta: "Choose Premium",
+    },
   ],
 };
 
 const guarantees = {
   ro: [
-    { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–20% din net: brut minus canale și utilități. Menaj separat suportat de oaspete sau din brut." },
+    { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat." },
     { icon: "📊", title: "Transparență totală", desc: "Banii intră direct în contul tău. Acces la rapoarte financiare în timp real." },
     { icon: "📋", title: "Contract flexibil", desc: "Contract standard 12 luni, probă/reziliere 90 de zile, preaviz 30 de zile." },
     { icon: "🏆", title: "Garantăm performanța", desc: "Dacă nu atingem obiectivele agreate, reducem comisionul automat." },
   ],
   en: [
-    { icon: "💰", title: "No hidden costs", desc: "The commission covers everything. No setup, onboarding, or management fees." },
+    { icon: "💰", title: "No hidden costs", desc: "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner-paid utilities do not reduce the commission base. Cleaning is separate." },
     { icon: "📊", title: "Total transparency", desc: "Money goes directly to your account. Access to real-time financial reports." },
     { icon: "📋", title: "Flexible contract", desc: "Standard 12-month contract, 90-day trial/termination option and 30-day notice." },
     { icon: "🏆", title: "We guarantee performance", desc: "If we don't reach agreed goals, we automatically reduce the commission." },
@@ -207,11 +227,11 @@ const Preturi = () => {
   const seo = {
     ro: {
       title: "Prețuri Administrare Apartamente Timișoara | RealTrust",
-      description: "Pachete administrare regim hotelier RealTrust: Starter 15%, Esențial 18%, Standard 20%. Fără costuri ascunse. Comparație completă.",
+      description: "Administrare Timișoara: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA din încasările nete Booking/Airbnb. Utilități la proprietar.",
     },
     en: {
       title: "Apartment Management Pricing Timișoara | RealTrust",
-      description: "Transparent pricing for short-term rental management in Timișoara. Commission from 15% with no hidden fees, flexible contract and free property evaluation!",
+      description: "Timișoara management: Starter 15%, Essential 18%, Standard 20%, Premium 25%, all + VAT on net Booking/Airbnb receipts. Utilities are owner costs.",
     },
   };
 
@@ -221,15 +241,15 @@ const Preturi = () => {
   const pricingFaqItems = [
     {
       question: "Ce costuri implică administrarea unui imobil în Timișoara?",
-      answer: "Costurile de administrare imobil în Timișoara la RealTrust sunt incluse într-un comision unic procentual din venitul net: Starter 15%, Esențial 18%, Standard 20%. Netul este brutul minus comisioanele Booking/Airbnb și utilități. Tariful acoperă listarea, check-in, coordonarea menajului, suportul, prețurile și raportarea. Menajul este suportat de oaspete separat sau din brut, nu din comision. Nu există taxe ascunse de setup, abonament sau retragere.",
+      answer: "Comisionul se aplică din încasările nete (ce virează efectiv Booking/Airbnb): Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este separat, suportat de oaspete sau din brut, nu din comision.",
     },
     {
       question: "Care este tariful de administrare proprietăți în Timișoara?",
-      answer: "Tariful de administrare proprietăți în Timișoara variază între 15% și 20% din venitul net, în funcție de pachet. Exemplu ilustrativ: brut 1.800 €/lună minus canale 270 € și utilități 120 € = bază netă 1.410 €. Comisionul Standard (20%) este 282 €. Ocuparea medie anuală asumată este 65–75%; calculatoarele pornesc de la 70%.",
+      answer: "Tariful este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Exemplu ilustrativ: 1.800 € brut − 270 € canale = 1.530 € încasări nete. Standard 20%: 306 € + TVA; utilități proprietar: 120 €; venit rămas: 1.104 €, înainte de TVA pe comision, impozite și alte costuri. Premium 25%: 382,50 € + TVA; venit rămas: 1.027,50 € înainte de TVA. Ocupare anuală 65–75%, implicit 70% în calculatoare.",
     },
     {
       question: "Care sunt pachetele de administrare regim hotelier disponibile?",
-      answer: "Oferim 3 pachete de administrare regim hotelier: Starter (15% — listare basic), Esențial (18% — fotografii + curățenie), Standard (20% — cel mai popular, prețuri dinamice + 10+ canale). Toate includ raportare lunară transparentă.",
+      answer: "Oferim 4 pachete: Starter 15%, Esențial 18%, Standard 20% și Premium 25%, toate + TVA din încasările nete Booking/Airbnb. Premium include toate serviciile Standard, manager dedicat proprietate și analiză de randament cu optimizare avansată. Utilitățile sunt costuri ale proprietarului; menajul este separat.",
     },
     {
       question: "Administrați apartamente în zone cu cerere ridicată (Continental, Hella, Piața 700)?",
@@ -249,7 +269,7 @@ const Preturi = () => {
     ...REAL_ESTATE_AGENT_SCHEMA,
     "@type": ["RealEstateAgent", "LocalBusiness"],
     "url": `${BASE_URL}/preturi`,
-    "priceRange": "15%-20%",
+    "priceRange": "15%–25% + TVA din încasările nete Booking/Airbnb",
   };
 
   // alias used by servicePriceSchema.provider below
@@ -265,11 +285,10 @@ const Preturi = () => {
     "offers": pkgs.map((p) => ({
       "@type": "Offer",
       "name": p.name,
-      "description": p.tagline,
+      "description": `${p.tagline}. ${p.commission} ${p.commissionNote}. ${lang === "ro" ? "Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului." : "Owner utilities do not reduce the commission base."}`,
       "priceSpecification": {
-        "@type": "PriceSpecification",
-        "price": parseInt(p.commission),
-        "priceCurrency": "EUR",
+        "@type": "UnitPriceSpecification",
+        "unitText": `${p.commission} ${p.commissionNote}`,
         "valueAddedTaxIncluded": false,
         "description": `${p.commission} ${p.commissionNote}`,
       },
@@ -348,7 +367,7 @@ const Preturi = () => {
             <TabsTrigger value="intermediere" className="min-h-12 whitespace-normal text-sm">{lang === "ro" ? "Intermediere Imobiliară Clasică" : "Classic Real Estate Brokerage"}</TabsTrigger>
           </TabsList>
           <TabsContent value="administrare">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             {pkgs.map((pkg) => {
               const Icon = pkg.icon;
               return (
@@ -375,8 +394,9 @@ const Preturi = () => {
 
                   <div className="mb-6">
                     <span className={`text-5xl font-serif font-bold ${pkg.highlight ? "text-gradient-gold" : "text-foreground"}`}>
-                      {pkg.commission}
+                      {pkg.commission.split(" + ")[0]}
                     </span>
+                    <span className="ml-2 text-sm font-semibold text-muted-foreground">+ {lang === "ro" ? "TVA" : "VAT"}</span>
                     <p className="text-sm text-muted-foreground mt-1">{pkg.commissionNote}</p>
                   </div>
 
@@ -410,8 +430,8 @@ const Preturi = () => {
           {/* Note */}
           <p className="text-center text-sm text-muted-foreground mt-8">
             {lang === "ro"
-              ? "* Toate prețurile sunt fără TVA. Comisionul se aplică doar pe veniturile generate — dacă nu se generează venituri, nu se percepe comision."
-              : "* All prices exclude VAT. The commission only applies to generated revenue — if no revenue is generated, no commission is charged."}
+              ? "* Comisioane + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele din estimări nu includ TVA pe comision. Fără încasări, nu se percepe comision."
+              : "* Commissions + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base; cleaning is separate. Estimates exclude VAT on the fee. No receipts, no commission."}
           </p>
           </TabsContent>
           <TabsContent value="intermediere">

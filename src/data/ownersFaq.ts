@@ -9,7 +9,7 @@ export const OWNERS_FAQ_DATA = {
       items: [
         {
           q: "Cum se estimează randamentul net de 6,5–9,4%?",
-          a: "Randamentul estimat este 6,5–9,4% net/an, în funcție de achiziție, amenajare și costuri. Ocupare medie anuală asumată 65–75%; calculele pornesc conservator de la 70%. Comisionul de administrare este 15–20% din net: brut minus canale Booking/Airbnb și utilități. Menajul este suportat de oaspete separat sau din brut. Impozitul se verifică pentru situația proprietarului; rezultatul nu este garantat.",
+          a: "Randamentul estimat este 6,5–9,4% net/an, în funcție de achiziție, amenajare și costuri. Ocupare medie anuală asumată 65–75%; calculele pornesc conservator de la 70%. Comisionul de administrare este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menajul este suportat de oaspete separat sau din brut. Impozitul se verifică pentru situația proprietarului; rezultatul nu este garantat.",
         },
         {
           q: "Ce autorizație de regim hotelier este necesară în Timișoara?",
@@ -45,7 +45,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Cum se calculează comisionul de administrare RealTrust?",
-          a: "Comisionul este 15–20% din venitul net, definit ca venit brut minus comisioanele Booking/Airbnb și utilități. Include operarea și coordonarea menajului, nu costul acestuia. Menajul este suportat de oaspete ca taxă separată sau din brut; nu se scade din comisionul de administrare. Nu există abonament lunar fix.",
+          a: "Comisionul este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), definit ca încasările efectiv virate de Booking/Airbnb. Include operarea și coordonarea menajului, nu costul acestuia. Menajul este suportat de oaspete ca taxă separată sau din brut; nu se scade din comisionul de administrare. Nu există abonament lunar fix.",
         },
         {
           q: "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
@@ -60,7 +60,7 @@ export const OWNERS_FAQ_DATA = {
       items: [
         {
           q: "How do we get to a net yield of around 9.4%?",
-          a: "Estimated net yield is 6.5–9.4% annually, not guaranteed. Annual occupancy assumption 65–75%, conservative calculator default 70%. Management is 15–20% of net: gross minus channel fees and utilities. Cleaning is guest-paid separately or deducted from gross, never from management commission.",
+          a: "Estimated net yield is 6.5–9.4% annually, not guaranteed. Annual occupancy assumption 65–75%, conservative calculator default 70%. Management is 15–25% + VAT of net receipts (actual Booking/Airbnb payout): actual Booking/Airbnb payout. Cleaning is guest-paid separately or deducted from gross, never from management commission.",
         },
         {
           q: "What short-term rental license is required in Timișoara?",

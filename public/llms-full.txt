@@ -4,7 +4,7 @@
 
 ## Rezumat citabil
 
-RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–20% din net (brut minus canale și utilități).
+RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
 
 ## Ce este RealTrust?
 
@@ -36,7 +36,7 @@ RealTrust este o companie imobiliară din Timișoara specializată în investiț
 ## Structura comisioanelor
 
 - Comision procentual din încasările nete de cazare; fără abonament lunar fix.
-- Administrare 15–20% din net: brut minus canale Booking/Airbnb și utilități. Menaj separat suportat de oaspete sau din brut, nu din comision.
+- Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj separat suportat de oaspete sau din brut, nu din comision.
 - Ocupare anuală asumată 65–75%; calcul conservator 70%.
 - Randament net estimat 6,5–9,4%/an, fără garanție.
 - Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile; politică daune 3 niveluri.
@@ -187,7 +187,7 @@ RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu 
 Regimul hotelier este închirierea unei locuințe pe termen scurt (de la o noapte), cu servicii de tip hotel: curățenie, lenjerie, check-in, suport oaspeți 24/7 și facturare. Se declară fiscal ca activitate de cazare și necesită clasificare.
 
 ### Ce randament net pot obține în Timișoara în regim hotelier?
-Randamentul net estimat este 6,5–9,4% pe an. Ocupare medie anuală asumată 65–75%, calcul conservator 70%. Administrare 15–20% din net: brut minus canale Booking/Airbnb și utilități. Menaj suportat de oaspete separat sau din brut.
+Randamentul net estimat este 6,5–9,4% pe an. Ocupare medie anuală asumată 65–75%, calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut.
 
 ### Cum se calculează comisionul de administrare?
 Comisionul se aplică procentual pe încasările nete din cazare și acoperă listarea și optimizarea pe platforme (Booking, Airbnb, rezervare directă), prețuri dinamice, comunicarea cu oaspeții, check-in/check-out, curățenie, lenjerie, mentenanță și raportare lunară. Proprietarul nu plătește abonament fix.

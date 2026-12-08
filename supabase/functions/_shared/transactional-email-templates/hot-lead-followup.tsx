@@ -34,7 +34,7 @@ const HotLeadFollowup = ({ name, title, zone, price, category, url, intro }: Pro
             {isSale
               ? 'Pentru vânzare: evaluare gratuită a prețului de piață, cumpărători calificați și dosar complet până la semnare.'
               : isRent
-                ? 'Pentru închiriere: Regim Hotelier (ApArt Hotel), randament net estimat ~9,4%/an, administrare RealTrust 15-20%, 100% pasiv pentru dvs.'
+                ? 'Pentru închiriere: Regim Hotelier (ApArt Hotel), randament net estimat ~9,4%/an, administrare RealTrust 15–25% + TVA, 100% pasiv pentru dvs.'
                 : 'Vânzare Asistată cu evaluare gratuită sau Regim Hotelier cu randament net estimat ~9,4%/an — alegem împreună varianta potrivită.'}
           </Text>
           <Button style={button} href={WHATSAPP_URL}>Scrieți-ne pe WhatsApp</Button>

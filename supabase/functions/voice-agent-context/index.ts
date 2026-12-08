@@ -29,12 +29,12 @@ function normalizeRoPhone(raw: string): string | null {
 // ── Andrei core playbook (injected on every call) ─────────────────────
 // Hybrid operating model: regim hotelier gestionat de RealTrust + ApArt Hotel.
 // • Randament net estimat aprobat: 6,5–9,4% pe an (ocupare anuală 65–75%, calcul 70%),
-//   după canale, utilități, menaj, impozit și comisionul RealTrust 15–20% din venitul net.
+//   după canale, utilități, menaj, impozit și comisionul RealTrust 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
 // • Andrei nu promite procente peste interval și nu folosește comparații de tip „+70%”.
 const ANDREI_ROI_PLAYBOOK =
   "ROI PLAYBOOK (obligatoriu când proprietarul întreabă de randament): " +
   "Modelul nostru HIBRID (regim hotelier gestionat end-to-end de RealTrust + ApArt Hotel) " +
-  "are un randament NET estimat de 6,5–9,4% pe an, după comisioanele canalelor, utilități, menaj, impozit și Property Management RealTrust (15–20% din venitul net). " +
+  "are un randament NET estimat de 6,5–9,4% pe an, după comisioanele canalelor, utilități, menaj, impozit și Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)). " +
   "Comparativ, chiria clasică în Timișoara aduce 5-7% net. " +
   "Folosește mereu cifre clare: ocupare anuală 65–75% (calcul 70%), ADR mediu pe complex, venit lunar țintă. " +
   "Nu inventa procente. Nu promite randament net peste 9,4% pe an.";
@@ -49,7 +49,7 @@ const ANDREI_OBJECTIONS_TIMISOARA =
   "(c) „Fabric/Iosefin nu e sigur” → corectează politicos: ambele cartiere s-au revitalizat puternic, " +
   "Iosefin = Sinagoga, Fabric = Piața Traian + Millennium, cerere mare din partea Capitalei Culturale. " +
   "(d) „Vreau să administrez singur” → arată costul real al timpului: check-in, curățenie, plângeri, reglementări ANAF; " +
-  "noi preluăm tot pentru Property Management RealTrust, 15-20% din venitul net. " +
+  "noi preluăm tot pentru Property Management RealTrust, 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). " +
   "(e) „De ce 6,5–9,4% și nu 12-15%?” → procentele nete de două cifre sunt marketing; noi publicăm cifre auditate.";
 
 const UNKNOWN_CONTEXT =

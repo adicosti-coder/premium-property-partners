@@ -46,7 +46,7 @@
 - The WhatsApp assistant (`wa-andrei-reply`) books only property evaluations as `pending` rows in `chatbot_appointments`, validated by `_shared/waAssistantBooking.ts`, and hands off by setting `awaiting_human` plus one alert to the owner via the WhatsApp alert webhook — the owner confirms every slot, so the AI never promises a fixed appointment.
 - Lite-model translations and agency classifications pass deterministic checks in `_shared/liteOutputChecks.ts`; suspicious results are not applied and go to `automation_approvals` as `review_ai_output` — cheap models never silently publish wrong text or blacklist owners.
 
-- Management calculators use the shared commercial-policy helper with channel fees and utilities explicit and cleaning separate — prevents gross/net commission drift.
+- Management calculations follow the parity-tested shared policy — prevents commission-base drift.
 - Additional calculator leads share `CalculatorLeadForm`, the `calculator_unificat*` source prefix and direct Meta/CRM delivery, bypassing legacy alerts and Make WhatsApp — prevents duplicate notifications while preserving each new calculation.
 - Calculator submissions use a payload-bound stable submission UUID; channel sends atomically claim per-lead state and only definitive failures permit channel-specific admin retry, while capability-scoped polling and signed Meta/Resend receipts confirm delivery — prevents duplicate saves, cross-channel resends and false receipt promises.
 - Homepage calculator anchors stay outside lazy boundaries; both hash aliases and CTAs force loading and wait for the tool's step-independent readiness marker before scrolling — prevents jumps to placeholders and broken navigation after step 1.

@@ -138,9 +138,9 @@ describe("alerta lunară de piață", () => {
     expect(rowHasIndexValues(idx({ sale_eur_sqm: null, rent_eur_month: null, nightly_rate_eur: null, hotel_net_min_eur_month: null }))).toBe(false);
   });
 
-  it("valorile hoteliere din tabel vin din grila calculatorului: ocupare 70%, comision 15–20% din net", () => {
+  it("valorile hoteliere din tabel vin din grila calculatorului: ocupare 70%, comision 15–25% din încasările platformelor", () => {
     const x = hotelIndexValues("xcity");
-    expect(x).toEqual({ nightly_rate_eur: 76, hotel_occupancy: 0.7, hotel_net_min_eur_month: 1002, hotel_net_max_eur_month: 1065 });
+    expect(x).toEqual({ nightly_rate_eur: 76, hotel_occupancy: 0.7, hotel_net_min_eur_month: 910, hotel_net_max_eur_month: 1047 });
     for (const z of UNIFIED_ZONES) {
       const v = hotelIndexValues(z.value);
       expect(v.hotel_net_min_eur_month).toBeLessThan(v.hotel_net_max_eur_month);

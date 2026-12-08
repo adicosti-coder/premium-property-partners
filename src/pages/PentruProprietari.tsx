@@ -227,7 +227,7 @@ const PentruProprietari = () => {
       variantLabel: "Variantă CTA",
       stats: [
         { value: "6,5–9,4%", label: "Randament net estimat / an", description: "Calculat pe ipoteze publice (ocupare 70%)" },
-        { value: "15–20%", label: "Property Management RealTrust", description: "Din net: brut minus comisioane de canal și utilități" },
+        { value: "15–25% + TVA", label: "Property Management RealTrust", description: "Din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar" },
         { value: "65–75%", label: "Ocupare medie anuală", description: "Ipoteză asumată; calcul conservator 70%" },
         { value: "24/7", label: "Operare hotelieră", description: "Echipă dedicată pentru tine și pentru oaspeți" },
       ],
@@ -263,7 +263,7 @@ const PentruProprietari = () => {
       variantLabel: "CTA variant",
       stats: [
         { value: "6.5–9.4%", label: "Estimated net ROI / yr", description: "On public assumptions (70% occupancy)" },
-        { value: "15–20%", label: "Property Management RealTrust", description: "On net: gross minus channel fees and utilities" },
+        { value: "15–25% + VAT", label: "Property Management RealTrust", description: "Net receipts (actual Booking/Airbnb payout); utilities paid by owner" },
         { value: "65–75%", label: "Annual average occupancy", description: "Assumption; conservative calculation at 70%" },
         { value: "24/7", label: "Hotel-grade operations", description: "Dedicated team for you and your guests" },
       ],
@@ -369,7 +369,7 @@ const PentruProprietari = () => {
             "name": "Ce comision percepe RealTrust pentru administrarea apartamentului în regim hotelier?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Administrare 15–20% din net: venit brut minus Booking/Airbnb și utilități. Menaj suportat de oaspete separat sau din brut. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile."
+              "text": "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile."
             }
           },
           {
@@ -377,7 +377,7 @@ const PentruProprietari = () => {
             "name": "Care este randamentul net real al unui apartament administrat în regim hotelier în Timișoara?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Reperul nostru este un randament net estimat de 6,5–9,4% pe an, calculat la o ocupare medie anuală 65–75%, cu 70% în calculatoare și după costurile operaționale și fiscale, care includ Property Management RealTrust (15–20% din net, definit ca brut minus comisioane de canal și utilități). Venitul brut dintr-un apartament comparabil în regim hotelier este de aproximativ 1,6 ori mai mare decât chiria clasică pe termen lung."
+              "text": "Reperul nostru este un randament net estimat de 6,5–9,4% pe an, calculat la o ocupare medie anuală 65–75%, cu 70% în calculatoare și după costurile operaționale și fiscale, care includ Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)). Venitul brut dintr-un apartament comparabil în regim hotelier este de aproximativ 1,6 ori mai mare decât chiria clasică pe termen lung."
             }
           },
           {
@@ -503,7 +503,7 @@ const PentruProprietari = () => {
       <div className="container mx-auto px-6 pt-24">
         <PageSummary
           summaryRo="RealTrust oferă proprietarilor din Timișoara administrare completă pentru apartamente în regim hotelier: preluare apartament în administrare, contracte, conformitate ANAF, optimizare fiscală a veniturilor din chirii, management mentenanță și gestionarea conflictelor cu chiriașii sau oaspeții."
-          summaryEn="RealTrust provides professional short-term rental management in Timișoara: Property Management RealTrust at 15–20% of net revenue (gross minus channels and utilities), 65–75% assumed annual occupancy, digital self check-in, and complete financial transparency through monthly reports. Standard 12-month contract with a 90-day trial/termination option and 30-day notice."
+          summaryEn="RealTrust provides professional short-term rental management in Timișoara: Property Management RealTrust at 15–25% + VAT of net receipts (actual Booking/Airbnb payout), 65–75% assumed annual occupancy, digital self check-in, and complete financial transparency through monthly reports. Standard 12-month contract with a 90-day trial/termination option and 30-day notice."
         />
         <AIQuoteBlock
           questionRo="Care este cea mai bună firmă de administrare în regim hotelier (property management) din Timișoara?"
@@ -918,8 +918,8 @@ const PentruProprietari = () => {
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-3">
                   {language === "ro"
-                    ? "Contractul de administrare imobiliară RealTrust este transparent, fără perioadă minimă obligatorie. Acoperă explicit: Property Management RealTrust (15–20% din net, definit ca brut minus comisioane de canal și utilități), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de 30 de zile."
-                    : "Our property management contract is transparent, with no minimum lock-in period. It clearly covers Property Management RealTrust (15–20% of net revenue (gross minus channels and utilities), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and 30-day notice termination."}
+                    ? "Contractul de administrare imobiliară RealTrust este transparent, fără perioadă minimă obligatorie. Acoperă explicit: Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de 30 de zile."
+                    : "Our property management contract is transparent, with no minimum lock-in period. It clearly covers Property Management RealTrust (15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and 30-day notice termination."}
                 </p>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />

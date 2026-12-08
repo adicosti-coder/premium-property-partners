@@ -86,7 +86,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Ce costuri are un apartament în regim hotelier?",
     answer:
-      "Costurile recurente sunt: comisioanele platformelor de rezervare, curățenia și lenjeria între oaspeți, consumabilele, utilitățile, taxa hotelieră, impozitul pe venit și comisionul de administrare. Property Management RealTrust este 15–20% din net (brut minus canale și utilități) — iar randamentul îl calculăm pe venitul net, nu pe cel brut.",
+      "Costurile recurente sunt: comisioanele platformelor de rezervare, curățenia și lenjeria între oaspeți, consumabilele, utilitățile, taxa hotelieră, impozitul pe venit și comisionul de administrare. Property Management RealTrust este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) — iar randamentul îl calculăm pe venitul net, nu pe cel brut.",
     source: { href: "/preturi", label: "ce include comisionul de administrare" },
   },
   {
@@ -120,7 +120,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "investitii",
     question: "Cât câștigă un apartament în regim hotelier în Timișoara?",
     answer:
-      "Reperul nostru este un randament net de 9,4% pe an din capitalul total investit, calculat la o ocupare de calcul 70% și după costurile de operare, impozit și Property Management RealTrust (15–20% din net (brut minus canale și utilități)). La un apartament de 120.000 € înseamnă aproximativ 11.280 € net pe an, adică în jur de 940 € pe lună — o estimare, nu un venit garantat: rezultatul depinde de adresă, de standardul amenajării și de sezon.",
+      "Reperul nostru este un randament net de 9,4% pe an din capitalul total investit, calculat la o ocupare de calcul 70% și după costurile de operare, impozit și Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)). La un apartament de 120.000 € înseamnă aproximativ 11.280 € net pe an, adică în jur de 940 € pe lună — o estimare, nu un venit garantat: rezultatul depinde de adresă, de standardul amenajării și de sezon.",
     source: { href: "/calculator-randament", label: "calculator de randament" },
   },
   {

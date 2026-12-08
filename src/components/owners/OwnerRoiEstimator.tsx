@@ -13,7 +13,7 @@ import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolic
 /**
  * OwnerRoiEstimator — estimator interactiv de venit: chirie clasică vs regim hotelier RealTrust.
  * Model: venit brut hotelier = chirie clasică x multiplicator tip proprietate x factor zonă,
- * la ocupare medie ~75%; venitul net scade Property Management RealTrust (15–20%, în funcție de pachet) plus taxe și operare.
+ * la ocupare medie ~75%; venitul net scade Property Management RealTrust (15–25% + TVA, în funcție de pachet) plus taxe și operare.
  * Cifrele sunt orientative — evaluarea exactă se face pe proprietate.
  */
 
@@ -94,7 +94,7 @@ const OwnerRoiEstimator = () => {
         uplift: "mai mult venit net",
         cta: "Solicită o evaluare exactă gratuită",
         ctaSecondary: "Vreau această estimare",
-        assumptions: `Ipoteze: ocupare ${Math.round(OCCUPANCY * 100)}%, canale 15%, utilități estimate 120 €/lună, administrare 20% din net (brut minus canale și utilități). Comision contractual 15–20%. Menaj suportat separat de oaspete; impozitul personal și reparațiile nu sunt incluse. Estimare orientativă.`,
+        assumptions: `Ipoteze: ocupare ${Math.round(OCCUPANCY * 100)}%, canale 15%, utilități estimate 120 €/lună, administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), fără deducerea utilităților din baza comisionului. Comision contractual 15–25% + TVA. Menaj suportat separat de oaspete; impozitul personal și reparațiile nu sunt incluse. Estimare orientativă, înainte de TVA pe comision.`,
       }
     : {
         badge: "ROI calculator",
@@ -112,7 +112,7 @@ const OwnerRoiEstimator = () => {
         uplift: "more net income",
         cta: "Request a free exact valuation",
         ctaSecondary: "I want this estimate",
-        assumptions: `Assumptions: ${Math.round(OCCUPANCY * 100)}% occupancy, 15% channel fees, estimated utilities €120/month, 20% management on net (gross minus channels and utilities). Contract fee 15–20%. Cleaning paid separately by guests; personal taxes and repairs not included. Indicative estimate.`,
+        assumptions: `Assumptions: ${Math.round(OCCUPANCY * 100)}% occupancy, 15% channel fees, estimated utilities €120/month, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities never reduce the fee base. Contract fee 15–25% + VAT. Cleaning paid separately by guests; personal taxes and repairs not included. Indicative estimate, before VAT on the fee.`,
       };
 
   const handlePrefillCta = () => {

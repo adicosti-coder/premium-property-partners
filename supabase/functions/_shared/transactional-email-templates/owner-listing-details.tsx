@@ -29,7 +29,7 @@ const OwnerListingDetails = ({ name, title, zone, price, rooms, size, category, 
           <Text style={text}>
             {isSale
               ? 'Vă propunem Vânzarea Asistată: cumpărători calificați, dosare complete și o evaluare gratuită a prețului de piață.'
-              : 'Vă propunem Regimul Hotelier (ApArt Hotel): administrare 100% pasivă, randament net estimat ~9,4%/an, cu administrarea RealTrust de 15-20%.'}
+              : 'Vă propunem Regimul Hotelier (ApArt Hotel): administrare 100% pasivă, randament net estimat ~9,4%/an, cu administrarea RealTrust de 15–25% + TVA.'}
           </Text>
           {url ? <Button style={button} href={url}>Vezi detaliile anunțului</Button> : null}
           <Text style={footer}>Andrei · RealTrust Timișoara · info@realtrust.ro</Text>

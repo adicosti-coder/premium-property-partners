@@ -53,7 +53,7 @@ Proprietar: ${input.owner_name}${input.owner_tax_id ? ` (CNP/CUI: ${input.owner_
 Administrarea completă în regim hotelier a proprietății situate în ${input.property_address ?? "(adresă de completat)"}: listare pe platformele de rezervări, pricing dinamic, comunicarea cu oaspeții, curățenie, mentenanță și raportare financiară lunară.
 
 3. COMISION
-Prestatorul reține un comision de ${input.management_fee_percent}% din încasările brute realizate din exploatarea proprietății. Restul se virează Proprietarului lunar, împreună cu raportul detaliat.
+Comisionul Prestatorului este ${input.management_fee_percent}% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), după comisioanele reținute de platforme. Pentru rezervările directe, baza este suma efectiv încasată. Utilitățile și cheltuielile apartamentului sunt costuri ale Proprietarului și nu reduc baza comisionului. Menajul se evidențiază separat, nu se scade din comision. Factura și raportul lunar prezintă separat baza comisionului, comisionul, TVA-ul aferent și costurile proprietarului.
 
 4. TAXĂ DE ONBOARDING
 Proprietarul achită o taxă unică de setup de ${onboardingFee} ${input.currency.toUpperCase()}, care acoperă crearea și optimizarea anunțurilor pe platformele de rezervări, configurarea sistemului de acces și integrarea proprietății în platforma de management. Ședința foto profesională este facturată separat.${photoClause}

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { calculateManagedIncome } from "../_shared/managementPolicy.ts";
 
 /** Shared Supabase client for tool functions */
 function getSupabase() {
@@ -272,9 +273,10 @@ export function calculateROI(args: {
   const zoneLower = args.zone?.toLowerCase() || "other";
   const zoneKey = Object.keys(zoneMultipliers).find((k) => zoneLower.includes(k)) || "other";
 
-  const monthly = (baseRevenue[type] || baseRevenue["apartament"]!) * zoneMultipliers[zoneKey].mult;
+  const monthly = (baseRevenue[type] || 1400) * zoneMultipliers[zoneKey].mult;
   const managementFee = 0.20;
-  const netMonthly = Math.round(monthly * (1 - managementFee));
+  const managed = calculateManagedIncome({ gross: monthly, channelFees: monthly * .15, utilities: 120, commissionRate: managementFee });
+  const netMonthly = Math.round(managed.ownerIncome);
   const netYearly = netMonthly * 12;
 
   const purchasePrice = args.purchase_price || null;
@@ -297,6 +299,11 @@ export function calculateROI(args: {
     zone_multiplier: zoneMultipliers[zoneKey].mult,
     gross_monthly_revenue: Math.round(monthly),
     management_fee_percent: managementFee * 100,
+    management_fee: managed.managementFee,
+    management_commission_base: managed.commissionBase,
+    platform_fees: managed.channelFees,
+    owner_utilities: managed.utilities,
+    fee_disclosure: "20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar; cifrele nu includ TVA pe comision",
     net_monthly_income: netMonthly,
     net_yearly_income: netYearly,
     purchase_price: purchasePrice,

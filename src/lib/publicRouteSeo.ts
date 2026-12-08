@@ -19,8 +19,8 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     en: { title: 'Property management Timișoara | RealTrust', description: 'Short-term rental management in Timișoara: bookings, cleaning, maintenance and monthly reports. Estimated annual net yield of 6.5–9.4%.', h1: 'Short-term rental management for apartments and houses in Timișoara' },
   },
   '/conditii-proprietari': {
-    ro: { title: 'Condiții pentru proprietari Timișoara | RealTrust', description: 'Publicare și analiză gratuite, fără exclusivitate. Vânzare: 2–4%; închiriere: 50–100% din prima chirie; administrare: 15–20% din venitul net.', h1: 'Condiții pentru proprietari în Timișoara' },
-    en: { title: 'Property owner terms Timișoara | RealTrust', description: 'Free listing and analysis, no exclusivity. Sales: 2–4%; rentals: 50–100% of the first rent; management: 15–20% of net income.', h1: 'Property owner terms in Timișoara' },
+    ro: { title: 'Condiții pentru proprietari Timișoara | RealTrust', description: 'Publicare și analiză gratuite, fără exclusivitate. Vânzare: 2–4%; închiriere: 50–100% din prima chirie; administrare: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).', h1: 'Condiții pentru proprietari în Timișoara' },
+    en: { title: 'Property owner terms Timișoara | RealTrust', description: 'Free listing and analysis, no exclusivity. Sales: 2–4%; rentals: 50–100% of the first rent; management: 15–25% + VAT of net receipts (actual Booking/Airbnb payout).', h1: 'Property owner terms in Timișoara' },
   },
   '/investitii': {
     ro: { title: 'Investiții imobiliare în Timișoara | Ghid RealTrust', description: 'Investiții imobiliare în Timișoara cu RealTrust. Randament net estimat de 6,5–9,4% pe an, analiză de proprietate și administrare transparentă.', h1: 'Investiții imobiliare în Timișoara' },
@@ -71,8 +71,8 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     en: { title: 'HostScan AI | Property analysis Timișoara RealTrust', description: 'HostScan AI analyses your Timișoara listing or photos and estimates the nightly rate, net monthly income and useful improvements for short-term rental.', h1: 'Analyse your property\'s potential' },
   },
   '/preturi': {
-    ro: { title: 'Prețuri administrare regim hotelier Timișoara | RealTrust', description: 'Prețuri RealTrust pentru administrare în regim hotelier în Timișoara: Starter 15%, Esențial 18%, Standard 20% din venitul net, menaj separat.', h1: 'Prețuri & Servicii de Administrare Proprietăți Timișoara' },
-    en: { title: 'Short-term rental management pricing Timișoara', description: 'RealTrust short-term rental management in Timișoara: Starter 15%, Essential 18%, Standard 20% of net income, after channel fees and utilities.', h1: 'Pricing & Property Management Timișoara' },
+    ro: { title: 'Prețuri administrare regim hotelier Timișoara | RealTrust', description: 'Administrare Timișoara: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA din încasările nete Booking/Airbnb. Utilități la proprietar.', h1: 'Prețuri & Servicii de Administrare Proprietăți Timișoara' },
+    en: { title: 'Short-term rental management pricing Timișoara', description: 'Timișoara management: Starter 15%, Essential 18%, Standard 20%, Premium 25%, all + VAT on net Booking/Airbnb receipts. Utilities are owner costs.', h1: 'Pricing & Property Management Timișoara' },
   },
 
   '/despre-noi': {

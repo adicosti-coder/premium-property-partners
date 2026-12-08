@@ -48,14 +48,16 @@ const OwnerLegalTaxGuide = () => {
         rows: [
           { label: "Venit brut / lună", a: "1.800 €", b: "550 €" },
           { label: "Ocupare de calcul", a: "70%", b: "100%" },
-          { label: "Property Management RealTrust", a: "− 15-20%", b: "− 5%" },
-          { label: "Venit net / lună", a: "1.130 €", b: "500 €" },
-          { label: "Venit net / an", a: "13.560 €", b: "6.000 €" },
-          { label: "Randament net (la 145.000 €)", a: "9,4%", b: "4,1%" },
+          { label: "Încasări nete Booking/Airbnb", a: "1.530 €", b: "550 €" },
+          { label: "Standard 20% + TVA", a: "306 €", b: "− 5%" },
+          { label: "Utilități proprietar", a: "120 €", b: "—" },
+          { label: "Venit lunar înainte de TVA pe comision", a: "1.104 €", b: "500 €" },
+          { label: "Venit anual înainte de TVA pe comision", a: "13.248 €", b: "6.000 €" },
+          { label: "Randament estimat (145.000 €), înainte de TVA", a: "9,1%", b: "4,1%" },
           { label: "Efort lunar proprietar", a: "0 ore", b: "3–6 ore" },
         ],
         yieldNote:
-          "Scenariu de lucru, nu promisiune. Diferența reală depinde de zonă, dotare și sezon — îți facem estimarea pe apartamentul tău.",
+          "Exemplu ilustrativ: 1.800 € brut − 270 € canale = 1.530 € încasări nete (ce virează efectiv Booking/Airbnb). Standard 20%: 306 € + TVA. Utilități proprietar 120 €, fără reducerea bazei comisionului; rămân 1.104 € înainte de TVA pe comision și impozite. Premium 25%: 382,50 € + TVA. Menaj separat; cifrele nu sunt o promisiune.",
         taxTitle: "Cele două variante de impozitare",
         taxItems: [
           {
@@ -113,14 +115,16 @@ const OwnerLegalTaxGuide = () => {
         rows: [
           { label: "Gross income / month", a: "€1,800", b: "€550" },
           { label: "Assumed occupancy", a: "70%", b: "100%" },
-          { label: "RealTrust Property Management", a: "− 15-20%", b: "− 5%" },
-          { label: "Net income / month", a: "€1,130", b: "€500" },
-          { label: "Net income / year", a: "€13,560", b: "€6,000" },
-          { label: "Net ROI (on €145,000)", a: "9.4%", b: "4.1%" },
+          { label: "Net Booking/Airbnb receipts", a: "€1,530", b: "€550" },
+          { label: "Standard 20% + VAT", a: "€306", b: "− 5%" },
+          { label: "Owner utilities", a: "€120", b: "—" },
+          { label: "Monthly income before VAT on fee", a: "€1,104", b: "€500" },
+          { label: "Annual income before VAT on fee", a: "€13,248", b: "€6,000" },
+          { label: "Estimated yield (€145,000), before VAT", a: "9.1%", b: "4.1%" },
           { label: "Owner effort / month", a: "0 hours", b: "3–6 hours" },
         ],
         yieldNote:
-          "A working scenario, not a promise. The real gap depends on area, furnishing and season — we estimate yours.",
+          "Illustrative example: €1,800 gross − €270 channel fees = €1,530 net receipts (actual Booking/Airbnb payout). Standard 20%: €306 + VAT. Owner utilities €120 never reduce the fee base; €1,104 remains before VAT on the fee and taxes. Premium 25%: €382.50 + VAT. Cleaning separate; figures are not a promise.",
         taxTitle: "The two taxation routes",
         taxItems: [
           { title: "Fixed income norm (tourist accommodation)", body: "Tax on an annually set fixed norm rather than actual receipts. Predictable, minimal paperwork, favourable when the flat performs above average." },

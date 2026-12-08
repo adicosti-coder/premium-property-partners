@@ -91,8 +91,8 @@ export const ro = {
     titleHighlight: "Noi construim operațiunea.",
     subtitle: "Nu răspunzi mesajelor la 2 noaptea, nu cauți femeie de serviciu, nu negociezi cu nimeni. Noi ducem operarea în regim hotelier de la cap la coadă. Tu primești raportul lunar și banii în cont.",
     commission: "Comision de administrare",
-    commissionValue: "15–20%",
-    commissionSuffix: "din încasările nete — fără taxe ascunse, fără costuri surpriză",
+    commissionValue: "15–25% + TVA",
+    commissionSuffix: "din încasările nete (ce virează efectiv Booking/Airbnb); utilitățile sunt costuri ale proprietarului",
     items: [
       { title: "6,5–9,4% net, cu ipotezele pe masă", description: "• Ocupare anuală 65–75%; calcul 70%" },
       { title: "Zero muncă operațională pentru tine", description: "• Comunicarea cu oaspeții — la noi\n• Coordonarea echipelor — la noi\n• Tu primești doar raportul" },
@@ -266,7 +266,7 @@ export const ro = {
       // Transparență calcul randament
       {
         question: "Cum se calculează concret randamentul net estimat între 6,5% și 9,4%?",
-        answer: "Pornim de la venitul brut din cazare (tarif pe noapte × nopți ocupate). Din acesta se scad costurile de operare (consumabile, lenjerie) și Property Management RealTrust, 15–20% din net (brut minus canale și utilități). Taxa de curățenie nu te costă: este achitată separat de oaspeți la momentul rezervării. Abia după aceea se scad cheltuielile fixe (utilități, internet, întreținere) — de aceea randamentul rezultat este venit curat (net), nu brut. Intervalul de 6,5%-9,4% pe an depinde de gradul de ocupare, locație și amenajare, iar cifra finală pentru apartamentul tău se stabilește după evaluarea gratuită."
+        answer: "Pornim de la venitul brut din cazare (tarif pe noapte × nopți ocupate). Din acesta se scad costurile de operare (consumabile, lenjerie) și Property Management RealTrust, 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Taxa de curățenie nu te costă: este achitată separat de oaspeți la momentul rezervării. Abia după aceea se scad cheltuielile fixe (utilități, internet, întreținere) — de aceea randamentul rezultat este venit curat (net), nu brut. Intervalul de 6,5%-9,4% pe an depinde de gradul de ocupare, locație și amenajare, iar cifra finală pentru apartamentul tău se stabilește după evaluarea gratuită."
       },
       // Servicii incluse
       { 
@@ -276,7 +276,7 @@ export const ro = {
       // Transparență financiară
       { 
         question: "Cum asigurați transparența veniturilor și a costurilor?", 
-        answer: "Primești un raport lunar detaliat, cu toate intrările și costurile defalcate (15–20% comision administrare + 15-23% comisioane platforme). Modelul nostru pe comision, în locul abonamentelor fixe, ne motivează să creștem ocuparea și venitul tău net." 
+        answer: "Primești un raport lunar detaliat, cu toate intrările și costurile defalcate (15–25% + TVA comision administrare + 15-23% comisioane platforme). Modelul nostru pe comision, în locul abonamentelor fixe, ne motivează să creștem ocuparea și venitul tău net." 
       },
       // Locație & proximitate
       { 
@@ -446,7 +446,7 @@ Mulțumesc!`,
     revenueDescription: "Venit suplimentar față de închirierea clasică",
     listingTime: "72h",
     listingTimeLabel: "De la semnare la prima listare",
-    commission: "15–20%",
+    commission: "15–25% + TVA",
     commissionLabel: "Comision de management",
   },
   

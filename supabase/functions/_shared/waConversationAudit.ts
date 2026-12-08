@@ -4,7 +4,7 @@ import { detectZone } from "./detectZone.ts";
 export type AuditMessage = { id?: string; direction: string; role?: string | null; content?: string | null; error?: string | null; created_at?: string };
 export const WA_AUDIT_RULES = {
   after_refusal: { title: "Răspuns după refuz", label: "Răspuns comercial după refuz", lesson: "După un refuz explicit sau STOP, încheie fără ofertă sau întrebare comercială; nu relua contactarea automată." },
-  fee_conflict: { title: "Comision neclar", label: "Comision 0% sau costuri neclare", lesson: "Separă publicarea gratuită de intermediere: vânzare 2–4%; închiriere 50–100% din prima chirie; administrare 15–20%. Menționează doar serviciul discutat." },
+  fee_conflict: { title: "Comision neclar", label: "Comision 0% sau costuri neclare", lesson: "Separă publicarea gratuită de intermediere: vânzare 2–4%; închiriere 50–100% din prima chirie; administrare 15–25% + TVA. Menționează doar serviciul discutat." },
   invented_claim: { title: "Promisiuni neconfirmate", label: "Cumpărători, termene sau identitate neconfirmate", lesson: "Nu pretinde că ai cumpărători sau investitori pregătiți, că un om a preluat discuția ori că publicarea e garantată în minute; folosește doar fapte verificate." },
   repeated_zone: { title: "Context pierdut", label: "Zona cerută din nou", lesson: "Folosește zona, camerele, tranzacția și prețul explicit din istoric și anunț; nu întreba din nou și nu confunda proprietarul cu un cumpărător." },
   ai_error: { title: "Erori de răspuns AI", label: "Eroare tehnică în conversație", lesson: "Răspunde ultimului mesaj primit, nu unui mesaj vechi. Dacă nu poți continua sigur, predă discuția unui coleg fără să pretinzi că a fost deja preluată." },

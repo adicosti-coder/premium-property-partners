@@ -48,7 +48,7 @@ const OwnerDashboardDemo = () => {
           maintenance: "Intervenții",
         },
         kpis: [
-          { icon: Wallet, label: "Încasare netă (luna trecută)", value: "1.130 €", delta: "+18% vs. luna anterioară" },
+          { icon: Wallet, label: "Încasare netă (luna trecută)", value: "1.104 €", delta: "−6,4% vs. luna anterioară" },
           { icon: BedDouble, label: "Nopți vândute", value: "23 / 30", delta: "Ocupare 77%" },
           { icon: TrendingUp, label: "Tarif mediu / noapte", value: "78 €", delta: "+6 € vs. luna anterioară" },
           { icon: Star, label: "Scor oaspeți", value: "9,7 / 10", delta: "4 recenzii noi" },
@@ -64,13 +64,13 @@ const OwnerDashboardDemo = () => {
         ],
         payoutsTitle: "Istoric încasări",
         payouts: [
-          { month: "Iunie", gross: "1.640 €", net: "1.010 €", status: "Plătit" },
-          { month: "Iulie", gross: "1.910 €", net: "1.205 €", status: "Plătit" },
-          { month: "August", gross: "1.800 €", net: "1.130 €", status: "Plătit" },
+          { month: "Iunie", gross: "1.640 €", net: "995 €", status: "Plătit" },
+          { month: "Iulie", gross: "1.910 €", net: "1.179 €", status: "Plătit" },
+          { month: "August", gross: "1.800 €", net: "1.104 €", status: "Plătit" },
         ],
         payoutsCols: { month: "Luna", gross: "Brut", net: "Net proprietar", status: "Status" },
         payoutsNote:
-          "Plata ajunge în cont până în data de 10 a lunii următoare, împreună cu raportul detaliat în PDF.",
+          "Exemplu: canale 15%, Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități proprietar 120 €/lună, fără reducerea bazei comisionului. Cifrele nu includ TVA pe comision sau impozite. Raport lunar în PDF.",
         maintenanceTitle: "Intervenții și mentenanță",
         maintenance: [
           { task: "Înlocuit baterie duș", date: "12 aug.", cost: "0 € (garanție)", status: "Rezolvat" },
@@ -95,7 +95,7 @@ const OwnerDashboardDemo = () => {
           maintenance: "Maintenance",
         },
         kpis: [
-          { icon: Wallet, label: "Net payout (last month)", value: "€1,130", delta: "+18% vs. previous month" },
+          { icon: Wallet, label: "Net payout (last month)", value: "€1,104", delta: "−6.4% vs. previous month" },
           { icon: BedDouble, label: "Nights sold", value: "23 / 30", delta: "77% occupancy" },
           { icon: TrendingUp, label: "Average nightly rate", value: "€78", delta: "+€6 vs. previous month" },
           { icon: Star, label: "Guest score", value: "9.7 / 10", delta: "4 new reviews" },
@@ -111,13 +111,13 @@ const OwnerDashboardDemo = () => {
         ],
         payoutsTitle: "Payout history",
         payouts: [
-          { month: "June", gross: "€1,640", net: "€1,010", status: "Paid" },
-          { month: "July", gross: "€1,910", net: "€1,205", status: "Paid" },
-          { month: "August", gross: "€1,800", net: "€1,130", status: "Paid" },
+          { month: "June", gross: "€1,640", net: "€995", status: "Paid" },
+          { month: "July", gross: "€1,910", net: "€1,179", status: "Paid" },
+          { month: "August", gross: "€1,800", net: "€1,104", status: "Paid" },
         ],
         payoutsCols: { month: "Month", gross: "Gross", net: "Owner net", status: "Status" },
         payoutsNote:
-          "Money reaches your account by the 10th of the following month, together with the detailed PDF report.",
+          "Example: channels 15%, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities €120/month never reduce the fee base. Figures exclude VAT on the fee and taxes. Monthly PDF report.",
         maintenanceTitle: "Maintenance and interventions",
         maintenance: [
           { task: "Shower mixer replaced", date: "Aug 12", cost: "€0 (warranty)", status: "Resolved" },

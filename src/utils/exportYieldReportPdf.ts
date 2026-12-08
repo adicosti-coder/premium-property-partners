@@ -8,7 +8,7 @@ export interface YieldReportInput {
   occupancy: number;
   /** Cleaning fee per stay (EUR) — paid by the guest */
   cleaningCost: number;
-  /** Management commission in percent of net (gross minus channels and utilities) */
+  /** Management commission in percent of net (actual Booking/Airbnb payout) */
   managementFee: number;
   /** Platform commission in percent of gross revenue */
   platformFee: number;
@@ -73,7 +73,7 @@ const copy = {
     avgMonth: "Medie netă lunară",
     marginLabel: "Marja netă din venitul brut",
     transparencyBody: [
-      "Administrare 15–20% din net: venit brut minus comisioanele Booking/Airbnb și utilități. Impozitele personale și reparațiile nu sunt incluse în simularea instant.",
+      "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb): încasările efectiv virate de Booking/Airbnb. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Cifrele nu includ TVA pe comision; impozitele personale și reparațiile nu sunt incluse.",
       "Taxa de curățenie este achitată separat de oaspeți la momentul rezervării, deci nu se scade din venitul tău.",
       `Utilitățile, întreținerea și comisionul de administrare se scad ulterior — de aceea randamentul-țintă de ${NET_YIELD_RANGE}% este venit curat (net), nu brut.`,
       "Cifrele din acest raport sunt estimări pe ipotezele alese de tine în calculator. Valoarea finală pentru apartamentul tău se stabilește după evaluarea gratuită.",
@@ -107,7 +107,7 @@ const copy = {
     avgMonth: "Average net per month",
     marginLabel: "Net margin of gross revenue",
     transparencyBody: [
-      "Management 15–20% of net: gross minus Booking/Airbnb fees and utilities. Personal taxes and repairs are not included in the instant estimate.",
+      "Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base. Figures exclude VAT on the fee, personal taxes and repairs.",
       "The cleaning fee is paid separately by guests at booking time, so it is not deducted from your income.",
       `Utilities, maintenance and the management commission are subtracted afterwards — which is why the ${NET_YIELD_RANGE}% target yield is net income, not gross.`,
       "Figures are estimates based on the assumptions you selected in the calculator. Your final number is set after the free valuation.",
@@ -206,7 +206,7 @@ export const generateYieldReportPdf = async (input: YieldReportInput): Promise<j
   row(t.nights, `${input.occupiedDays} / 30`);
   row(t.stays, `${input.numberOfStays}`);
   row(t.cleaning, `${input.cleaningCost} EUR`);
-  row(t.mgmtFee, `${input.managementFee}%`);
+  row(t.mgmtFee, `${input.managementFee}% + ${language === "ro" ? "TVA" : "VAT"}`);
   row(t.platFee, `${input.platformFee}%`);
   y += 4;
 

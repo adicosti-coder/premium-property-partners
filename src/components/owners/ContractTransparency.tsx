@@ -29,7 +29,7 @@ const ContractTransparency = () => {
         terms: [
           { icon: CalendarClock, label: "Durată", value: "12 luni, cu reînnoire automată doar cu acordul tău" },
           { icon: XCircle, label: "Ieșire din contract", value: "Probă/reziliere 90 de zile, preaviz 30 de zile" },
-          { icon: Wallet, label: "Comision", value: "15–20% din net: brut minus canale Booking/Airbnb și utilități" },
+          { icon: Wallet, label: "Comision", value: "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)" },
           { icon: ShieldCheck, label: "Fără taxe ascunse", value: "0 € setup, 0 € abonament, 0 € la retragere" },
         ],
         whoPaysTitle: "Cine plătește ce",
@@ -69,7 +69,7 @@ const ContractTransparency = () => {
         terms: [
           { icon: CalendarClock, label: "Term", value: "12 months, renewed only with your agreement" },
           { icon: XCircle, label: "Exit", value: "90-day trial/termination option, 30-day notice" },
-          { icon: Wallet, label: "Commission", value: "15–20% of net: gross minus Booking/Airbnb fees and utilities" },
+          { icon: Wallet, label: "Commission", value: "15–25% + VAT of net receipts (actual Booking/Airbnb payout): actual Booking/Airbnb payout" },
           { icon: ShieldCheck, label: "No hidden fees", value: "€0 setup, €0 subscription, €0 exit fee" },
         ],
         whoPaysTitle: "Who pays what",

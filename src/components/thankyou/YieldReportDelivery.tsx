@@ -157,7 +157,7 @@ const YieldReportDelivery = (props: Props) => {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Estimarea de venit în regim hotelier cu ținta de <strong>6,5–9,4% net estimat</strong> pe an,
-            defalcarea costurilor și <strong>Property Management RealTrust 15-20%</strong> din net (brut minus canale și utilități) și planul de colaborare în 3 pași.
+            defalcarea costurilor și <strong>Property Management RealTrust 15–25% + TVA</strong> din net (ce virează efectiv Booking/Airbnb) și planul de colaborare în 3 pași.
           </p>
         </div>
       </div>

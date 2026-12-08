@@ -1,6 +1,6 @@
 /**
  * Logica comună a calculatorului unificat: toate căile de intrare (manual/ansamblu,
- * link, foto) produc aceleași date, iar rezultatul aplică grila oficială 15–20%.
+ * link, foto) produc aceleași date, iar rezultatul aplică grila oficială 15–25% + TVA.
  */
 import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 import { estimateOwnerIncome, PROPERTY_TYPES, ZONES, type Finish, type PropertyTypeValue, type ZoneValue } from "./ownerIncomeEstimate";
@@ -98,7 +98,7 @@ export interface UnifiedResult {
   nightlyRate: number;
   occupancy: number;
   grossHotel: number;
-  /** Venit net la comision maxim (20%). */
+  /** Venit net la comision maxim (25%), înainte de TVA pe comision. */
   netMin: number;
   /** Venit net la comision minim (15%). */
   netMax: number;

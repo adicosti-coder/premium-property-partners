@@ -897,8 +897,9 @@ export const generatePropertyManagementServiceSchema = () => ({
         "priceSpecification": {
           "@type": "PriceSpecification",
           "minPrice": "15",
-          "maxPrice": "20",
-          "unitText": "% din venitul net (brut minus Booking/Airbnb și utilități)",
+          "maxPrice": "25",
+          "valueAddedTaxIncluded": false,
+          "unitText": "% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar",
         },
       },
     ],

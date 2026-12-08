@@ -222,7 +222,7 @@ export default function ContractManager() {
                 <FormField id="owner_tax_id" label="CNP / CUI" value={form.owner_tax_id} onChange={(v) => setForm({ ...form, owner_tax_id: v })} />
                 <FormField id="owner_address" label="Adresă proprietar" value={form.owner_address} onChange={(v) => setForm({ ...form, owner_address: v })} />
                 <FormField id="property_address" label="Adresă proprietate" value={form.property_address} onChange={(v) => setForm({ ...form, property_address: v })} />
-                <FormField id="fee" label="Comision (%)" value={form.management_fee_percent} onChange={(v) => setForm({ ...form, management_fee_percent: v })} />
+                <FormField id="fee" label="Comision din încasări nete (%) + TVA" value={form.management_fee_percent} onChange={(v) => setForm({ ...form, management_fee_percent: v })} />
                 <FormField id="onboarding" label="Taxă onboarding (RON)" value={form.onboarding_fee_lei} onChange={(v) => setForm({ ...form, onboarding_fee_lei: v })} />
                 <div className="col-span-2 flex items-start gap-3 rounded-md border p-3">
                   <Checkbox

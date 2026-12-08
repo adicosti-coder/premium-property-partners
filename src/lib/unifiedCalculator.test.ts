@@ -44,12 +44,12 @@ describe("computeUnified", () => {
     const input = { type: "2-camere", zone: "central", locationMode: "regional", surface: 55, parking: false, finish: "standard" } as const;
     expect(computeUnified({ ...input, manual: {} })).toEqual(computeUnified(input));
   });
-  it("applies 20% commission for the lower and 15% for the upper net bound", () => {
+  it("applies 25% commission for the lower and 15% for the upper net bound", () => {
     const r = computeUnified({ type: "2-camere", zone: "central", surface: 55, parking: false, finish: "standard", manual: { classicRent: 500, nightlyRate: 70 } });
-    // gross = 70 × 30.4 × 0.70 = 1489.6; base = gross − 15% − 120 = 1146.16
+    // gross = 70 × 30.4 × 0.70 = 1489.6; platform payout = gross − 15% = 1266.16; utilities 120 are owner costs
     expect(r.grossHotel).toBe(1490);
-    expect(r.netMin).toBe(Math.round(1146.16 * 0.8));
-    expect(r.netMax).toBe(Math.round(1146.16 * 0.85));
+    expect(r.netMin).toBe(Math.round(1266.16 * 0.75 - 120));
+    expect(r.netMax).toBe(Math.round(1266.16 * 0.85 - 120));
   });
   it("lower bound never exceeds upper bound for complexes", () => {
     const r = computeUnified({ type: "3-camere", zone: "monarch", surface: 75, parking: true, finish: "premium" });
@@ -133,10 +133,10 @@ describe("calculator scenario (single-page)", () => {
     expect(clampOccupancy(0.9)).toBe(0.75);
     expect(clampOccupancy(0.5)).toBe(0.65);
   });
-  it("management fee stays between 15% and 20% of net base", () => {
+  it("management fee stays between 15% and 25% of the platform payout", () => {
     const s = applyScenario(base, { nightlyRate: 120, occupancy: 0.75 });
     expect(s.feeMin).toBe(Math.round(s.commissionBase * 0.15));
-    expect(s.feeMax).toBe(Math.round(s.commissionBase * 0.2));
+    expect(s.feeMax).toBe(Math.round(s.commissionBase * 0.25));
   });
   it("12-month projection keeps the annual total", () => {
     const s = applyScenario(base);

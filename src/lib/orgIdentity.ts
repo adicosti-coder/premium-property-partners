@@ -380,8 +380,9 @@ export const LODGING_BUSINESS_SCHEMA = {
         "priceSpecification": {
           "@type": "PriceSpecification",
           "minPrice": "15",
-          "maxPrice": "20",
-          "unitText": "% din venitul net (venit brut minus comisioane canale și utilități)",
+          "maxPrice": "25",
+          "valueAddedTaxIncluded": false,
+          "unitText": "% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar",
         },
       },
       {

@@ -97,8 +97,8 @@ const translations = {
     cleaningCostPerStay: 'Cost curățenie / sejur',
     averageStayDuration: 'Ședere medie',
     monthlyFixedCosts: 'Costuri fixe lunare (utilități, consumabile)',
-    managementFee: 'Comision administrare RealTrust (din net)',
-    managementFeeNote: '15–20% din brut minus canale și utilități. Menajul se scade din brut, nu din comision.',
+    managementFee: 'Comision administrare RealTrust + TVA',
+    managementFeeNote: '15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Menaj separat; cifrele nu includ TVA pe comision.',
     scenario: 'SCENARIU',
     conservator: 'Conservator',
     piata: 'Piață',
@@ -150,8 +150,8 @@ const translations = {
     cleaningCostPerStay: 'Cleaning cost / stay',
     averageStayDuration: 'Average stay duration',
     monthlyFixedCosts: 'Monthly fixed costs (utilities, supplies)',
-    managementFee: 'RealTrust management fee (from revenue)',
-    managementFeeNote: 'Applies only to "With RealTrust system"',
+    managementFee: 'RealTrust management fee + VAT',
+    managementFeeNote: '15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce this base. Cleaning is separate; figures exclude VAT on the fee.',
     scenario: 'SCENARIO',
     conservator: 'Conservative',
     piata: 'Market',
@@ -613,7 +613,7 @@ const AdvancedRentalCalculator = () => {
                         suffix="%"
                         helpText={t.managementFeeNote}
                         min={15}
-                        max={20}
+                        max={25}
                       />
                     </div>
                     <Button

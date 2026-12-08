@@ -714,7 +714,7 @@ const Investitii = () => {
               ]}
               assumptions={[
                 "Ocupare anuală asumată 65–75%, cu 70% în calcule.",
-                "Property Management RealTrust: 15–20% din net (brut minus canale și utilități), plus costurile de operare și impozitul aferent.",
+                "Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), plus costurile de operare și impozitul aferent.",
                 "Randament net de referință 6,5–9,4% pe an, raportat la capitalul total investit.",
                 "Venit brut în regim hotelier de aproximativ 1,6× chiria clasică, pentru apartamente comparabile bine poziționate.",
               ]}
