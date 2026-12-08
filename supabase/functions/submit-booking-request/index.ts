@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { beginIdempotent } from "../_shared/idempotency.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
+import { quoteDirectBooking } from "../_shared/directBookingPricing.ts";
 
 const MAX_NIGHTS = 90;
 const MAX_ADVANCE_DAYS = 730;
@@ -90,9 +91,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     const guests = Math.min(Math.max(parseInt(String(body.guests ?? "1"), 10) || 1, 1), 30);
     const propertyRefId = Number.isInteger(body.propertyRefId) ? body.propertyRefId : null;
-    const estimatedTotal =
+    const clientTotal =
       typeof body.estimatedTotal === "number" && isFinite(body.estimatedTotal) && body.estimatedTotal >= 0
-        ? Math.round(body.estimatedTotal)
+        ? body.estimatedTotal
         : null;
 
     let utm: Record<string, unknown> | null = null;
@@ -121,6 +122,57 @@ const handler = async (req: Request): Promise<Response> => {
     }
     if (checkIn.getTime() - todayUtc.getTime() > MAX_ADVANCE_DAYS * 86_400_000) {
       return json({ error: "Data de check-in este prea îndepărtată" }, 400);
+    }
+
+    // --- Server-side price: ONE source = properties.base_price_per_night by slug.
+    // The client total is never stored as-is; it is only compared for logging.
+    let estimatedTotal: number | null = null;
+    if (propertySlug) {
+      const { data: prop } = await supabase
+        .from("properties")
+        .select("base_price_per_night")
+        .eq("slug", propertySlug)
+        .maybeSingle();
+      const rate = Number(prop?.base_price_per_night);
+      let discount: { type: string; value: number } | null = null;
+      if (discountCode) {
+        const { data: dc } = await supabase
+          .from("discount_codes")
+          .select("discount_type, discount_value, valid_from, valid_until, max_uses, current_uses, min_booking_nights")
+          .eq("code", discountCode)
+          .eq("is_active", true)
+          .maybeSingle();
+        const now = Date.now();
+        if (
+          dc &&
+          (!dc.valid_from || Date.parse(dc.valid_from) <= now) &&
+          (!dc.valid_until || Date.parse(dc.valid_until) >= now) &&
+          (dc.max_uses == null || dc.current_uses < dc.max_uses) &&
+          nights >= (dc.min_booking_nights ?? 0)
+        ) {
+          discount = { type: dc.discount_type, value: Number(dc.discount_value) };
+        }
+      }
+      const quote = rate > 0 ? quoteDirectBooking(rate, nights, discount) : null;
+      estimatedTotal = quote ? Math.round(quote.total) : null;
+      if (quote && clientTotal != null && Math.abs(clientTotal - quote.total) > 1) {
+        console.warn("booking total mismatch: client", clientTotal, "server", quote.total);
+      }
+    }
+
+    // --- Occupied nights: refuse a request overlapping a confirmed stay.
+    if (propertyRefId != null) {
+      const { data: overlap } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("property_id", propertyRefId)
+        .neq("status", "cancelled")
+        .lt("check_in", checkOutRaw)
+        .gt("check_out", checkInRaw)
+        .limit(1);
+      if (overlap && overlap.length) {
+        return json({ error: "Unele nopți din această perioadă sunt deja ocupate. Alege alte date." }, 409);
+      }
     }
 
     // --- Turnstile (fail-closed when a secret is configured) ---
@@ -276,6 +328,7 @@ const handler = async (req: Request): Promise<Response> => {
       requestId: saved.id,
       reference: saved.reference,
       nights,
+      estimatedTotal,
       emailSent: guestEmailSent,
     };
     await idem.finish(payload);

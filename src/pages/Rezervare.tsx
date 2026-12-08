@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { quoteDirectBooking, rangeHitsUnavailable } from "@/lib/directBookingPricing";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Turnstile } from "@marsidev/react-turnstile";
@@ -23,16 +25,17 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabaseClient";
 import { properties } from "@/data/properties";
-import { usePropertyLiveData } from "@/hooks/usePropertyLiveData";
-import { buildPynbookingUrl, isPynbookingUrl, nightsBetween, sanitizeLiveRate } from "@/lib/pynbooking";
+import { buildPynbookingUrl, isPynbookingUrl, nightsBetween } from "@/lib/pynbooking";
 import { eurToRon } from "@/utils/currency";
+
+const AvailabilityCalendar = lazy(() => import("@/components/AvailabilityCalendar"));
 
 const WHATSAPP_NUMBER = "40799069256";
 const CANONICAL = "https://realtrust.ro/rezervare";
 
 const SEO_TITLE = "Rezervare directă apartamente Timișoara | RealTrust ApArt Hotel";
 const SEO_DESCRIPTION =
-  "Rezervă direct un apartament în regim hotelier în Timișoara: tarife live, disponibilitate reală și confirmare în sistemul nostru de rezervări. Fără comisioane de platformă.";
+  "Cere rezervarea directă a unui apartament în regim hotelier în Timișoara: calendar de disponibilitate, preț total afișat și confirmare în maximum 24 de ore. Fără comisioane de platformă.";
 
 const bookable = properties.filter((p) => p.isActive !== false);
 
@@ -41,7 +44,6 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export default function Rezervare() {
   const { toast } = useToast();
   const [params] = useSearchParams();
-  const { data: liveData } = usePropertyLiveData();
 
   const [slug, setSlug] = useState<string>(params.get("apartament") || bookable[0]?.slug || "");
   const [checkIn, setCheckIn] = useState(params.get("checkin") || "");
@@ -68,20 +70,35 @@ export default function Rezervare() {
 
   const property = useMemo(() => bookable.find((p) => p.slug === slug) ?? bookable[0], [slug]);
 
-  const rate = useMemo(() => {
-    if (!property) return 0;
-    const live = liveData?.[property.slug]?.price_per_night ?? null;
-    return sanitizeLiveRate(live, property.pricePerNight);
-  }, [property, liveData]);
+  // ONE price source (same as the apartment page and submit-booking-request):
+  // properties.base_price_per_night in Lovable Cloud; catalogue value only as fallback.
+  const { data: cloudRate } = useQuery({
+    queryKey: ["direct-booking-rate", property?.slug],
+    enabled: !!property?.slug,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("properties").select("base_price_per_night").eq("slug", property!.slug).maybeSingle();
+      const v = Number(data?.base_price_per_night);
+      return v > 0 ? v : null;
+    },
+  });
+  const rate = cloudRate || property?.pricePerNight || 0;
 
-  const isLiveRate = useMemo(() => {
-    if (!property) return false;
-    const live = liveData?.[property.slug]?.price_per_night ?? null;
-    return sanitizeLiveRate(live, -1) === rate && rate > 0;
-  }, [property, liveData, rate]);
+  const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
+  useEffect(() => setUnavailable(new Set()), [property?.slug]);
+  const handleUnavailable = useCallback((dates: string[]) => {
+    setUnavailable((prev) => {
+      if (dates.every((d) => prev.has(d))) return prev;
+      const next = new Set(prev);
+      dates.forEach((d) => next.add(d));
+      return next;
+    });
+  }, []);
 
   const nights = nightsBetween(checkIn, checkOut);
-  const total = nights > 0 ? nights * rate : 0;
+  const quote = quoteDirectBooking(rate, nights);
+  const total = quote?.total ?? 0;
+  const rangeBlocked = nights > 0 && rangeHitsUnavailable(checkIn, checkOut, unavailable);
 
   const engineUrl = useMemo(
     () =>
@@ -116,6 +133,10 @@ export default function Rezervare() {
     }
     if (nights < 1) {
       toast({ title: "Verifică datele sejurului", description: "Check-out trebuie să fie după check-in.", variant: "destructive" });
+      return;
+    }
+    if (rangeBlocked) {
+      toast({ title: "Perioadă ocupată", description: "Unele nopți din această perioadă sunt deja ocupate. Alege alte date.", variant: "destructive" });
       return;
     }
     if (!consent) {
@@ -232,8 +253,8 @@ export default function Rezervare() {
               Rezervare apartament în Timișoara
             </h1>
             <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-              Alege apartamentul, introdu datele sejurului și confirmă rezervarea în sistemul nostru
-              de rezervări. Tarifele afișate sunt cele live din motorul de rezervări.
+              Alege apartamentul și datele în calendar, vezi prețul total și trimite cererea.
+              Cerere — confirmăm în maximum 24 de ore.
             </p>
           </header>
 
@@ -243,7 +264,7 @@ export default function Rezervare() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
                   <Check className="h-7 w-7 text-primary" aria-hidden="true" />
                 </div>
-                <CardTitle className="mt-3">Rezervare înregistrată</CardTitle>
+                <CardTitle className="mt-3">Cerere înregistrată</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-center">
                 <p className="text-sm text-muted-foreground">
@@ -256,21 +277,21 @@ export default function Rezervare() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {confirmation.emailSent
-                    ? "Ți-am trimis confirmarea pe e-mail."
-                    : "Echipa a primit deja rezervarea; te contactăm telefonic pentru confirmare."}
+                    ? "Ți-am trimis pe e-mail rezumatul cererii. Confirmăm disponibilitatea în maximum 24 de ore."
+                    : "Echipa a primit deja cererea; te contactăm pentru confirmare în maximum 24 de ore."}
                 </p>
                 {confirmation.pynbookingUrl && (
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-left">
                     <p className="text-sm font-semibold text-foreground">
-                      Finalizează instant în sistemul de rezervări
+                      Alternativ: sistemul extern de rezervări
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Datele sejurului sunt deja pre-completate. Confirmă acolo pentru blocarea imediată
-                      a datelor în calendar.
+                      Cererea ta este deja salvată. Dacă preferi, poți continua și pe Pynbooking, cu datele
+                      sejurului pre-completate.
                     </p>
                     <Button asChild className="mt-3 w-full sm:w-auto">
                       <a href={confirmation.pynbookingUrl} target="_blank" rel="noopener noreferrer">
-                        Confirmă rezervarea acum
+                        Continuă pe Pynbooking
                         <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                       </a>
                     </Button>
@@ -401,13 +422,19 @@ export default function Rezervare() {
                       />
                     )}
 
-                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-foreground">
+                      Cerere — confirmăm în maximum 24 de ore
+                    </p>
+                    {rangeBlocked && (
+                      <p className="text-sm text-destructive" role="alert">Unele nopți din această perioadă sunt deja ocupate. Alege alte date.</p>
+                    )}
+                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || rangeBlocked}>
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> Se trimite…
                         </>
                       ) : (
-                        <>Confirmă rezervarea</>
+                        <>Trimite cererea de rezervare</>
                       )}
                     </Button>
                   </form>
@@ -435,7 +462,6 @@ export default function Rezervare() {
                         <div className="flex items-center justify-between border-t pt-3">
                           <span className="flex items-center gap-1 text-muted-foreground">
                             <Sparkles className="w-4 h-4" aria-hidden="true" /> Tarif
-                            {isLiveRate ? " live" : ""}
                           </span>
                           <span className="font-semibold text-foreground">
                             €{rate}/noapte · {eurToRon(rate).toLocaleString("ro-RO")} lei
@@ -453,8 +479,16 @@ export default function Rezervare() {
                           </span>
                           <span className="font-semibold text-foreground">{guests}</span>
                         </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-muted-foreground">Taxă de curățenie</span>
+                          <span className="text-foreground">{quote?.cleaningFee == null ? "se confirmă la rezervare" : `€${quote.cleaningFee}`}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-muted-foreground">Taxă de sejur</span>
+                          <span className="text-foreground">{quote?.stayTax == null ? "se confirmă la rezervare" : `€${quote.stayTax}`}</span>
+                        </div>
                         <div className="flex items-center justify-between border-t pt-3 text-base">
-                          <span className="font-medium text-foreground">Total estimat</span>
+                          <span className="font-medium text-foreground">{quote?.isFinal ? "Preț final" : "Total cazare"}</span>
                           <span className="font-bold text-primary">
                             {total ? `€${total.toLocaleString("ro-RO")}` : "—"}
                           </span>
@@ -462,7 +496,7 @@ export default function Rezervare() {
                         {isPynbookingUrl(property.bookingUrl) && (
                           <Button asChild variant="outline" size="sm" className="w-full">
                             <a href={engineUrl} target="_blank" rel="noopener noreferrer">
-                              Verifică disponibilitatea live
+                              Continuă pe Pynbooking
                             </a>
                           </Button>
                         )}
@@ -470,6 +504,20 @@ export default function Rezervare() {
                     )}
                   </CardContent>
                 </Card>
+
+                {property && (
+                  <Suspense fallback={null}>
+                    <AvailabilityCalendar
+                      propertyId={property.id}
+                      propertySlug={property.slug}
+                      bookingUrl={property.bookingUrl}
+                      checkIn={checkIn}
+                      checkOut={checkOut}
+                      onSelectRange={(a, b) => { setCheckIn(a); setCheckOut(b); }}
+                      onUnavailableDates={handleUnavailable}
+                    />
+                  </Suspense>
+                )}
 
                 <Card>
                   <CardContent className="pt-6 space-y-2 text-sm text-muted-foreground">

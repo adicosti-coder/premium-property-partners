@@ -61,7 +61,7 @@ const QuickAvailabilitySearch: React.FC<QuickAvailabilitySearchProps> = ({
       nights: 'nopți',
       night: 'noapte',
       bestPrice: 'Cel mai bun preț garantat',
-      instantConfirm: 'Confirmare instantanee',
+      instantConfirm: 'Confirmare în maximum 24 de ore',
     },
     en: {
       title: 'Check Availability',
@@ -76,7 +76,7 @@ const QuickAvailabilitySearch: React.FC<QuickAvailabilitySearchProps> = ({
       nights: 'nights',
       night: 'night',
       bestPrice: 'Best price guaranteed',
-      instantConfirm: 'Instant confirmation',
+      instantConfirm: 'Confirmed within 24 hours at most',
     }
   };
 

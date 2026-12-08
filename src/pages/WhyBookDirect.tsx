@@ -52,7 +52,7 @@ const WhyBookDirect = () => {
     },
     {
       question: "Cum rezerv direct și primesc reducerea?",
-      answer: "Procesul este simplu: selectează datele dorite și proprietatea, completează formularul de rezervare și introdu codul DIRECT5. Vei primi confirmarea instant pe email, iar reducerea se aplică automat.",
+      answer: "Procesul este simplu: selectează datele dorite și proprietatea, completează formularul de rezervare și introdu codul DIRECT5. Confirmăm cererea în maximum 24 de ore, iar reducerea se aplică automat.",
     },
     {
       question: "Pot modifica sau anula rezervarea gratuită?",
@@ -60,7 +60,7 @@ const WhyBookDirect = () => {
     },
     {
       question: "Care sunt metodele de plată acceptate?",
-      answer: "Acceptăm plata cu cardul (Visa, Mastercard), transfer bancar și plata la check-in. Toate plățile online sunt securizate cu criptare SSL.",
+      answer: "Plata se stabilește direct cu echipa noastră la confirmarea cererii, în maximum 24 de ore.",
     },
     {
       question: "Pot cumula codul DIRECT5 cu alte oferte?",
@@ -145,7 +145,7 @@ const WhyBookDirect = () => {
     {
       icon: Shield,
       title: t.whyBookDirect?.benefits?.security?.title || "Siguranță garantată",
-      description: t.whyBookDirect?.benefits?.security?.description || "Plăți securizate, confirmare instantă și suport non-stop pentru orice problemă.",
+      description: t.whyBookDirect?.benefits?.security?.description || "Cerere confirmată în maximum 24 de ore și suport non-stop pentru orice problemă.",
     },
     {
       icon: HeadphonesIcon,
@@ -184,16 +184,6 @@ const WhyBookDirect = () => {
       feature: t.whyBookDirect?.comparison?.exclusiveOffers || "Oferte exclusive", 
       direct: true, 
       platform: false 
-    },
-    { 
-      feature: t.whyBookDirect?.comparison?.instantConfirm || "Confirmare instantă", 
-      direct: true, 
-      platform: true 
-    },
-    { 
-      feature: t.whyBookDirect?.comparison?.securePayment || "Plată securizată", 
-      direct: true, 
-      platform: true 
     },
   ];
 

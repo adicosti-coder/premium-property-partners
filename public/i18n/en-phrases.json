@@ -166,8 +166,6 @@
   "Acceptă animale": "Pets allowed",
   "Acceptă prelucrarea datelor pentru a putea confirma rezervarea.": "Accept data processing to confirm the reservation.",
   "Acceptă prelucrarea datelor pentru a te putea contacta.": "Accept data processing so we can contact you.",
-  "Acceptăm plata cu cardul (Visa, Mastercard) și transferul bancar. Pentru rezervări directe, anularea este gratuită până cu 48 de ore înainte de check-in.": "We accept card payments (Visa, Mastercard) and bank transfer. For direct bookings, cancellation is free up to 48 hours before check-in.",
-  "Acceptăm plata cu cardul (Visa, Mastercard), transfer bancar și plata la check-in. Toate plățile online sunt securizate cu criptare SSL.": "We accept card payments (Visa, Mastercard), bank transfer, and payment at check-in. All online payments are secured with SSL encryption.",
   "Acces bloc nou din ansamblul rezidențial Ring Timișoara": "Access to new building in the Ring Timișoara residential development",
   "Acces direct cu liftul din garaj": "Direct elevator access from the garage",
   "Acces direct la Iulius Mall (200+ magazine, food court, cinema)": "Direct access to Iulius Mall (200+ stores, food court, cinema)",
@@ -3586,7 +3584,6 @@
   "Plăți directe la proprietar + KPI-uri clare": "Direct payments to owner + clear KPIs",
   "Plăți directe în contul tău": "Direct payments into your account",
   "Plăți lunare garantate": "Guaranteed monthly payments",
-  "Plăți securizate, confirmare instantă și suport non-stop pentru orice problemă.": "Secure payments, instant confirmation, and 24/7 support for any issue.",
   "Plățile intră direct la tine · structură transparentă · fără obligații.": "Payments go straight to you · transparent structure · no obligations.",
   "Plățile nu sunt configurate pentru acest build. Finalizează activarea plăților în proiect pentru a accepta plăți reale.": "Payments are not configured for this build. Complete payment activation in the project to accept live payments.",
   "Plățile reale nu sunt încă activate. Finalizează activarea plăților pentru a încasa live.": "Live payments are not yet enabled. Complete payment activation to accept live payments.",
@@ -3798,7 +3795,6 @@
   "Procesul complet de listare a unei proprietăți noi durează 5-7 zile lucrătoare, incluzând ședința foto, configurarea listărilor și verificarea echipamentelor.": "The complete listing process for a new property takes 5-7 business days, including the photo shoot, setting up listings, and inspecting equipment.",
   "Procesul de": "The process of",
   "Procesul de Onboarding": "The Onboarding Process",
-  "Procesul este simplu: selectează datele dorite și proprietatea, completează formularul de rezervare și introdu codul DIRECT5. Vei primi confirmarea instant pe email, iar reducerea se aplică automat.": "The process is simple: select your desired dates and property, fill out the booking form, and enter the DIRECT5 code. You will receive instant confirmation via email, and the discount is applied automatically.",
   "Produs gata de folosit": "Ready-to-use product",
   "Profil actualizat cu succes!": "Profile updated successfully!",
   "Profil chiriași / oaspeți": "Tenant / guest profile",
@@ -6334,5 +6330,12 @@
   "Pentru publicare nu semnați nimic. Contractul apare doar când alegeți un serviciu și îl primiți înainte. Administrare: perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.": "You sign nothing merely to list. An agreement is presented only when you select a service, shared well in advance. Management: a firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Statement by the 10th; Premium: the net is paid out within 3 working days of the statement; other packages: the invoice is paid within 5 working days of receipt.",
   "Decont până pe 10": "Statement by the 10th",
   "90 zile lansare + 12 luni": "90-day launch + 12 months",
-  "Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse. Contract: 90 zile lansare + 12 luni, prelungire automată anuală.": "Direct access to the booking system, clear revenue reports, and fair commissions, directly aligned with the property's success. No hidden fees. Contract: a firm 90-day launch period, followed by 12 months with automatic annual renewal."
+  "Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse. Contract: 90 zile lansare + 12 luni, prelungire automată anuală.": "Direct access to the booking system, clear revenue reports, and fair commissions, directly aligned with the property's success. No hidden fees. Contract: a firm 90-day launch period, followed by 12 months with automatic annual renewal.",
+  "Plata se stabilește la confirmarea cererii, în maximum 24 de ore. Pentru rezervări directe, anularea este gratuită până cu 48 de ore înainte de check-in.": "Payment is arranged when we confirm your request, within 24 hours at most. For direct bookings, cancellation is free up to 48 hours before check-in.",
+  "Plata se stabilește direct cu echipa noastră la confirmarea cererii, în maximum 24 de ore.": "Payment is arranged directly with our team when we confirm your request, within 24 hours at most.",
+  "Cerere confirmată în maximum 24 de ore și suport non-stop pentru orice problemă.": "Requests confirmed within 24 hours at most and 24/7 support for any issue.",
+  "Confirmare în maximum 24 de ore": "Confirmed within 24 hours at most",
+  "Procesul este simplu: selectează datele dorite și proprietatea, completează formularul de rezervare și introdu codul DIRECT5. Confirmăm cererea în maximum 24 de ore, iar reducerea se aplică automat.": "The process is simple: choose your dates and property, fill in the booking form and enter the code DIRECT5. We confirm your request within 24 hours at most, and the discount is applied automatically.",
+  "Cerere — confirmăm în maximum 24 de ore": "Request — we confirm within 24 hours at most",
+  "Acest formular scrie pe numărul nostru de răspuns automat, +40 733 783 540. Pentru discuții directe cu echipa folosește +40 799 069 256.": "This form writes to our automated-reply number, +40 733 783 540. To talk directly with our team, use +40 799 069 256."
 }

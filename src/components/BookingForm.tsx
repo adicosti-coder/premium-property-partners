@@ -17,6 +17,7 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { useFunnelTracking } from "@/hooks/useFunnelTracking";
 import { properties } from "@/data/properties";
 import { buildPynbookingUrl, isPynbookingUrl } from "@/lib/pynbooking";
+import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween } from "@/lib/directBookingPricing";
 
 interface BookingFormProps {
   isOpen: boolean;
@@ -28,6 +29,13 @@ interface BookingFormProps {
   propertyRefId?: number;
   /** Nightly rate used to estimate the stay total. */
   pricePerNight?: number;
+  /** Dates chosen in the availability calendar. */
+  initialCheckIn?: string;
+  initialCheckOut?: string;
+  /** Occupied nights (YYYY-MM-DD) that cannot be requested. */
+  unavailableDates?: ReadonlySet<string>;
+  /** Explicit alternative: the external Pynbooking engine. */
+  alternativeUrl?: string;
 }
 
 const WHATSAPP_NUMBER = "40799069256";
@@ -56,7 +64,7 @@ const countriesEn = [
   "USA", "Canada", "Australia", "Other country"
 ];
 
-const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefId, pricePerNight }: BookingFormProps) => {
+const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefId, pricePerNight, initialCheckIn, initialCheckOut, unavailableDates, alternativeUrl }: BookingFormProps) => {
   const { toast } = useToast();
   const { t, language } = useLanguage();
   const { trackStep } = useFunnelTracking();
@@ -103,6 +111,14 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
     }
   }, [isOpen]);
 
+  // Calendar selection populates the form each time the dialog opens.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialCheckIn) {
+      setFormData((prev) => ({ ...prev, checkIn: initialCheckIn, checkOut: initialCheckOut || "" }));
+    }
+  }, [isOpen, initialCheckIn, initialCheckOut]);
+
   // Reset captcha when dialog closes
   useEffect(() => {
     if (!isOpen) {
@@ -130,6 +146,9 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
     guests: z.string().min(1, language === 'en' ? "Select number of guests" : "Selectează numărul de oaspeți"),
     country: z.string().min(1, language === 'en' ? "Select country of origin" : "Selectează țara de proveniență"),
     message: z.string().max(500).optional(),
+  }).refine((d) => !d.checkIn || !d.checkOut || !unavailableDates || !rangeHitsUnavailable(d.checkIn, d.checkOut, unavailableDates), {
+    path: ["checkOut"],
+    message: language === 'en' ? "Some nights in this period are already booked" : "Unele nopți din această perioadă sunt deja ocupate",
   });
 
   const handleChange = (field: string, value: string) => {
@@ -186,20 +205,15 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
     }
   };
 
-  const nights = (() => {
-    if (!formData.checkIn || !formData.checkOut) return 0;
-    const diff = new Date(formData.checkOut).getTime() - new Date(formData.checkIn).getTime();
-    return diff > 0 ? Math.round(diff / 86400000) : 0;
-  })();
-
-  const estimatedTotal = (() => {
-    if (!pricePerNight || nights <= 0) return undefined;
-    const gross = pricePerNight * nights;
-    if (!discountInfo?.valid) return gross;
-    return discountInfo.discount_type === "percentage"
-      ? Math.max(0, Math.round(gross * (1 - discountInfo.discount_value / 100)))
-      : Math.max(0, Math.round(gross - discountInfo.discount_value));
-  })();
+  const nights = nightsBetween(formData.checkIn, formData.checkOut);
+  const quote = quoteDirectBooking(
+    pricePerNight,
+    nights,
+    discountInfo?.valid ? { type: discountInfo.discount_type, value: discountInfo.discount_value } : null,
+  );
+  const estimatedTotal = quote?.total;
+  const rangeBlocked = !!unavailableDates && nights > 0 && rangeHitsUnavailable(formData.checkIn, formData.checkOut, unavailableDates);
+  const isBusyDay = (d: string) => !!unavailableDates?.has(d);
 
   const propertyLabel = propertyName || (language === 'en' ? "Any available property" : "Orice proprietate disponibilă");
 
@@ -353,8 +367,8 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
               </p>
               <p className="text-sm text-muted-foreground">
                 {language === 'en'
-                  ? 'We saved your request and will confirm availability by email or phone.'
-                  : 'Am salvat cererea și confirmăm disponibilitatea pe e-mail sau telefon.'}
+                  ? 'We saved your request and will confirm availability by email or phone within 24 hours at most.'
+                  : 'Am salvat cererea și confirmăm disponibilitatea pe e-mail sau telefon, în maximum 24 de ore.'}
               </p>
             </div>
             <p className="text-sm">
@@ -373,7 +387,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             {engineUrl(submitted.reference) && (
               <Button asChild className="w-full">
                 <a href={engineUrl(submitted.reference)!} target="_blank" rel="noopener noreferrer">
-                  {language === 'en' ? 'Confirm now in the booking system' : 'Confirmă acum în sistemul de rezervări'}
+                  {language === 'en' ? 'Continue on Pynbooking' : 'Continuă pe Pynbooking'}
                 </a>
               </Button>
             )}
@@ -465,7 +479,13 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
                 type="date"
                 min={today}
                 value={formData.checkIn}
-                onChange={(e) => handleChange("checkIn", e.target.value)}
+                onChange={(e) => {
+                  if (isBusyDay(e.target.value)) {
+                    setErrors((prev) => ({ ...prev, checkIn: language === 'en' ? "This night is already booked" : "Această noapte este deja ocupată" }));
+                    return;
+                  }
+                  handleChange("checkIn", e.target.value);
+                }}
                 className={errors.checkIn ? "border-destructive" : ""}
               />
               {errors.checkIn && <p className="text-xs text-destructive">{errors.checkIn}</p>}
@@ -487,6 +507,27 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
               {errors.checkOut && <p className="text-xs text-destructive">{errors.checkOut}</p>}
             </div>
           </div>
+          {rangeBlocked && !errors.checkOut && (
+            <p className="text-xs text-destructive" role="alert">
+              {language === 'en' ? "Some nights in this period are already booked. Please choose other dates." : "Unele nopți din această perioadă sunt deja ocupate. Alege alte date."}
+            </p>
+          )}
+
+          {quote && (
+            <div className="rounded-xl border bg-muted/30 p-4 text-sm space-y-1.5" data-testid="booking-price-summary">
+              <div className="flex justify-between"><span className="text-muted-foreground">{quote.nights} × €{quote.nightlyRate} {language === 'en' ? (quote.nights === 1 ? 'night' : 'nights') : (quote.nights === 1 ? 'noapte' : 'nopți')}</span><span>€{quote.accommodation}</span></div>
+              {quote.discount > 0 && (
+                <div className="flex justify-between text-primary"><span>{language === 'en' ? 'Discount' : 'Reducere'}</span><span>−€{quote.discount}</span></div>
+              )}
+              <div className="flex justify-between"><span className="text-muted-foreground">{language === 'en' ? 'Cleaning fee' : 'Taxă de curățenie'}</span><span>{quote.cleaningFee == null ? (language === 'en' ? 'confirmed with the booking' : 'se confirmă la rezervare') : `€${quote.cleaningFee}`}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{language === 'en' ? 'Stay tax' : 'Taxă de sejur'}</span><span>{quote.stayTax == null ? (language === 'en' ? 'confirmed with the booking' : 'se confirmă la rezervare') : `€${quote.stayTax}`}</span></div>
+              <div className="flex justify-between border-t pt-2 font-semibold text-foreground"><span>{quote.isFinal ? (language === 'en' ? 'Final price' : 'Preț final') : (language === 'en' ? 'Total accommodation' : 'Total cazare')}</span><span>€{quote.total}</span></div>
+            </div>
+          )}
+
+          <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-foreground">
+            {language === 'en' ? 'Request — we confirm within 24 hours at most' : 'Cerere — confirmăm în maximum 24 de ore'}
+          </p>
 
           {/* Guests & Country */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -632,6 +673,15 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             )}
           </div>
 
+          {alternativeUrl && (
+            <p className="text-center text-xs text-muted-foreground">
+              {language === 'en' ? 'Prefer the external booking engine? ' : 'Preferi sistemul extern de rezervări? '}
+              <a href={alternativeUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                {language === 'en' ? 'Continue on Pynbooking' : 'Continuă pe Pynbooking'}
+              </a>
+            </p>
+          )}
+
           {/* Submit */}
           <div className="flex gap-3 pt-4">
             <Button
@@ -644,7 +694,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !captchaToken || !turnstileSiteKey}
+              disabled={isSubmitting || !captchaToken || !turnstileSiteKey || rangeBlocked}
               className="flex-1 bg-primary hover:bg-primary/90"
             >
               {isSubmitting ? (

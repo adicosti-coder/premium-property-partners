@@ -73,6 +73,7 @@ import { getDisplayLocation, resolvePropertyCoordinates, getPropertyPois } from 
 import ContextualLinks from "@/components/seo/ContextualLinks";
 import { buildPropertyLinks } from "@/lib/internalLinking";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { useQuery } from "@tanstack/react-query";
 
 // Extindem interfața pentru a include noile câmpuri de investiție
 interface DbPropertyData {
@@ -205,18 +206,27 @@ const PropertyDetail = () => {
   // always regim hotelier ("cazare") even when there is no DB row yet.
   const normalizedListingType = ((dbProperty?.listing_type || (staticProperty ? "cazare" : "")).trim().toLowerCase());
 
-  const openDirectBooking = useCallback(() => {
-    if (directBookingUrl) {
-      window.open(directBookingUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-
-    setBookingOpen(true);
+  // Direct booking always opens our own request form first; Pynbooking is
+  // only an explicit alternative ("Continuă pe Pynbooking").
+  const [stayDates, setStayDates] = useState<{ checkIn: string; checkOut: string }>({ checkIn: "", checkOut: "" });
+  const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
+  const openDirectBooking = useCallback(() => setBookingOpen(true), []);
+  const openPynbooking = useCallback(() => {
+    if (directBookingUrl) window.open(directBookingUrl, "_blank", "noopener,noreferrer");
   }, [directBookingUrl]);
+  const handleCalendarRange = useCallback((checkIn: string, checkOut: string) => {
+    setStayDates({ checkIn, checkOut });
+    if (checkIn && checkOut) setBookingOpen(true);
+  }, []);
+  const handleUnavailable = useCallback((dates: string[]) => {
+    setUnavailableDates((prev) => {
+      if (dates.every((d) => prev.has(d))) return prev;
+      const next = new Set(prev);
+      dates.forEach((d) => next.add(d));
+      return next;
+    });
+  }, []);
 
-  // Always reachable request form — saves the request in the database and
-  // triggers the confirmation email, even when an external engine exists.
-  const openBookingRequest = useCallback(() => setBookingOpen(true), []);
 
   // Track property views
   usePropertyViewTracking(dbProperty?.id);
@@ -346,8 +356,23 @@ const PropertyDetail = () => {
   const isPlausibleLivePrice =
     isNightlyRateListing &&
     typeof livePricePerNight === "number" && livePricePerNight >= 25 && livePricePerNight <= 250;
+  // ONE public price source: properties.base_price_per_night (also used by
+  // submit-booking-request to recompute the total). Live/static values are
+  // only a fallback while the row loads or when no row exists.
+  const { data: cloudNightlyRate } = useQuery({
+    queryKey: ["direct-booking-rate", slug],
+    enabled: isNightlyRateListing && !!slug,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("properties").select("base_price_per_night").eq("slug", slug!).maybeSingle();
+      const v = Number(data?.base_price_per_night);
+      return v > 0 ? v : null;
+    },
+  });
   const fallbackNightly = isNightlyRateListing ? (property?.pricePerNight || 0) : 0;
-  const effectivePrice = isPlausibleLivePrice ? livePricePerNight! : fallbackNightly;
+  const effectivePrice = isNightlyRateListing
+    ? (dbProperty?.base_price_per_night || cloudNightlyRate || (isPlausibleLivePrice ? livePricePerNight! : fallbackNightly))
+    : 0;
   const effectivePriceRon = effectivePrice ? eurToRon(effectivePrice) : 0;
   const hasLiveRating =
     typeof liveData?.rating === "number" &&
@@ -887,9 +912,11 @@ const PropertyDetail = () => {
                 <Button variant="hero" className="w-full sm:w-auto" onClick={openDirectBooking}>
                   {language === 'ro' ? 'Rezervă direct' : 'Book direct'}
                 </Button>
-                <Button variant="outline" className="w-full sm:w-auto" onClick={openBookingRequest}>
-                  {language === 'ro' ? 'Solicită rezervare' : 'Request booking'}
-                </Button>
+                {directBookingUrl && (
+                  <Button variant="outline" className="w-full sm:w-auto" onClick={openPynbooking}>
+                    {language === 'ro' ? 'Continuă pe Pynbooking' : 'Continue on Pynbooking'}
+                  </Button>
+                )}
                 <Button asChild variant="ghost" className="w-full sm:w-auto">
                   <a href="#disponibilitate">
                     {language === 'ro' ? 'Verifică disponibilitatea' : 'Check availability'}
@@ -1176,8 +1203,16 @@ const PropertyDetail = () => {
                   </h2>
                   <Suspense fallback={null}>
                   <PriceCompareWidget basePrice={effectivePrice} />
-                  <StayCalculator property={property as any} onBook={openDirectBooking} />
-                  <AvailabilityCalendar propertyId={property.id} propertySlug={property.slug} bookingUrl={property.bookingUrl} />
+                  <StayCalculator property={{ ...(property as any), pricePerNight: effectivePrice || property.pricePerNight }} onBook={openDirectBooking} />
+                  <AvailabilityCalendar
+                    propertyId={property.id}
+                    propertySlug={property.slug}
+                    bookingUrl={property.bookingUrl}
+                    checkIn={stayDates.checkIn}
+                    checkOut={stayDates.checkOut}
+                    onSelectRange={handleCalendarRange}
+                    onUnavailableDates={handleUnavailable}
+                  />
                   </Suspense>
                   <div className="bg-card border rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <p className="text-sm text-muted-foreground">
@@ -1189,9 +1224,11 @@ const PropertyDetail = () => {
                       <Button variant="hero" className="w-full sm:w-auto" onClick={openDirectBooking}>
                         {language === 'ro' ? 'Rezervă direct' : 'Book direct'}
                       </Button>
-                      <Button variant="outline" className="w-full sm:w-auto" onClick={openBookingRequest}>
-                        {language === 'ro' ? 'Solicită rezervare' : 'Request booking'}
-                      </Button>
+                      {directBookingUrl && (
+                        <Button variant="outline" className="w-full sm:w-auto" onClick={openPynbooking}>
+                          {language === 'ro' ? 'Continuă pe Pynbooking' : 'Continue on Pynbooking'}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1516,9 +1553,6 @@ const PropertyDetail = () => {
                   >
                     {language === 'ro' ? 'Verifică disponibilitatea' : 'Check availability'}
                   </Button>
-                  <Button variant="outline" className="w-full" onClick={openBookingRequest}>
-                    {language === 'ro' ? 'Solicită rezervare' : 'Request booking'}
-                  </Button>
                   {property.bookingUrl && (
                     <a
                       href={property.bookingUrl}
@@ -1526,7 +1560,7 @@ const PropertyDetail = () => {
                       rel="noopener noreferrer"
                       className="block text-center text-sm text-muted-foreground hover:text-primary transition-colors"
                     >
-                      {language === 'ro' ? 'Vezi și pe Pynbooking →' : 'Also on Pynbooking →'}
+                      {language === 'ro' ? 'Continuă pe Pynbooking →' : 'Continue on Pynbooking →'}
                     </a>
                   )}
 
@@ -1725,7 +1759,11 @@ const PropertyDetail = () => {
         propertyName={property.name}
         propertySlug={property.slug}
         propertyRefId={typeof property.id === "number" ? property.id : undefined}
-        pricePerNight={dbProperty?.base_price_per_night ?? (staticProperty ? effectivePrice : undefined)}
+        pricePerNight={effectivePrice || undefined}
+        initialCheckIn={stayDates.checkIn}
+        initialCheckOut={stayDates.checkOut}
+        unavailableDates={unavailableDates}
+        alternativeUrl={directBookingUrl || undefined}
       />
       <GlobalConversionWidgets showExitIntent={false} />
       </Suspense>

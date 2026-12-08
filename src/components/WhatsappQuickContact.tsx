@@ -34,6 +34,8 @@ const COPY = {
     intro: "Bună ziua! Vă scriu de pe realtrust.ro.",
     options:
       "Mă interesează: 1) imobiliare (vânzare/achiziție/închiriere), 2) administrare regim hotelier, 3) rezervare cazare.",
+    numberNote:
+      "Acest formular scrie pe numărul nostru de răspuns automat, +40 733 783 540. Pentru discuții directe cu echipa folosește +40 799 069 256.",
     txTitle: "Sau discută direct despre un apartament",
     txPick: "Alege apartamentul",
     txSend: "Deschide discuția despre apartament",
@@ -58,6 +60,8 @@ const COPY = {
     intro: "Hello! I'm writing from realtrust.ro.",
     options:
       "I'm interested in: 1) real estate (buy/sell/rent), 2) hotel-regime management, 3) accommodation booking.",
+    numberNote:
+      "This form writes to our automated-reply number, +40 733 783 540. To talk directly with our team, use +40 799 069 256.",
     txTitle: "Or talk directly about an apartment",
     txPick: "Choose the apartment",
     txSend: "Open the chat about this apartment",
@@ -169,7 +173,8 @@ const WhatsappQuickContact = () => {
             {c.label}
           </p>
           <h2 className="text-2xl font-serif font-semibold text-foreground mb-2">{c.title}</h2>
-          <p className="text-sm text-muted-foreground mb-6">{c.subtitle}</p>
+          <p className="text-sm text-muted-foreground mb-2">{c.subtitle}</p>
+          <p className="text-xs text-muted-foreground mb-6">{c.numberNote}</p>
 
           <div className="space-y-4">
             <div>

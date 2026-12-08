@@ -18,11 +18,14 @@ import { REMOVED_ZONE_REDIRECTS } from "@/data/removedZonePaths";
 import { captureCampaignAttribution } from "@/lib/campaignAttribution";
 import { isChunkLoadError, reserveChunkReload } from "@/lib/chunkRecovery";
 import RouteLoading from "@/components/RouteLoading";
+import { TOP_ROUTE_IMPORTERS, installTopRoutePrefetch } from "@/lib/routePrefetch";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 
 const CookieConsent = lazy(() => import("@/components/CookieConsent"));
 const GlobalChatAssistant = lazy(() => import("@/components/GlobalChatAssistant"));
+// The single floating WhatsApp button (+40 799 069 256), mounted globally; FloatingActionMenu is intentionally not mounted.
+const SmartWhatsApp = lazy(() => import("@/components/SmartWhatsApp"));
 const SocialCampaign = lazy(() => import("@/pages/SocialCampaign"));
 const AnalizaShortLink = lazy(() => import("@/pages/AnalizaShortLink"));
 const EstimateShortLink = lazy(() => import("@/pages/EstimateShortLink"));
@@ -73,9 +76,9 @@ const Admin = lazyWithRetry(() => import("./pages/Admin"));
 const PropertyDetail = lazyWithRetry(() => import("./pages/PropertyDetail"));
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"));
 const Favorites = lazyWithRetry(() => import("./pages/Favorites"));
-const PentruOaspeti = lazyWithRetry(() => import("./pages/PentruOaspeti"));
+const PentruOaspeti = lazyWithRetry(TOP_ROUTE_IMPORTERS["/cazare"]);
 const Guests = lazyWithRetry(() => import("./pages/Guests"));
-const Imobiliare = lazyWithRetry(() => import("./pages/Imobiliare"));
+const Imobiliare = lazyWithRetry(TOP_ROUTE_IMPORTERS["/imobiliare"]);
 const Anunturi = lazyWithRetry(() => import("./pages/Anunturi"));
 const Blog = lazyWithRetry(() => import("./pages/Blog"));
 const BlogCategory = lazyWithRetry(() => import("./pages/BlogCategory"));
@@ -86,7 +89,7 @@ const WhyBookDirect = lazyWithRetry(() => import("./pages/WhyBookDirect"));
 const OwnerAuth = lazyWithRetry(() => import("./pages/OwnerAuth"));
 const OwnerDashboard = lazyWithRetry(() => import("./pages/OwnerDashboard"));
 const AboutUs = lazyWithRetry(() => import("./pages/AboutUs"));
-const PentruProprietari = lazyWithRetry(() => import("./pages/PentruProprietari"));
+const PentruProprietari = lazyWithRetry(TOP_ROUTE_IMPORTERS["/pentru-proprietari"]);
 const Profile = lazyWithRetry(() => import("./pages/Profile"));
 const Settings = lazyWithRetry(() => import("./pages/Settings"));
 const CommunityArticles = lazyWithRetry(() => import("./pages/CommunityArticles"));
@@ -115,7 +118,7 @@ const NeighborhoodDetail = lazyWithRetry(() => import("./pages/NeighborhoodDetai
 const ZoneInvestitiiTimisoara = lazyWithRetry(() => import("./pages/ZoneInvestitiiTimisoara"));
 const GhidEvaluareApartament = lazyWithRetry(() => import("./pages/GhidEvaluareApartament"));
 const AutorAdrianCosti = lazyWithRetry(() => import("./pages/AutorAdrianCosti"));
-const CalculatorROI = lazyWithRetry(() => import("./pages/CalculatorROI"));
+const CalculatorROI = lazyWithRetry(TOP_ROUTE_IMPORTERS["/calculator-randament"]);
 const ProprietariTimisoara = lazyWithRetry(() => import("./pages/ProprietariTimisoara"));
 const AnalizaROIApartament = lazyWithRetry(() => import("./pages/AnalizaROIApartament"));
 const CityOfMaraTimisoara = lazyWithRetry(() => import("./pages/CityOfMaraTimisoara"));
@@ -147,7 +150,7 @@ const RouteBoundary = ({ children }: { children: React.ReactNode }) => {
   return <ErrorBoundary resetKey={`${location.pathname}${location.search}`}>{children}</ErrorBoundary>;
 };
 
-const ContactPage = lazyWithRetry(() => import("./pages/ContactPage"));
+const ContactPage = lazyWithRetry(TOP_ROUTE_IMPORTERS["/contact"]);
 const ColaborareAgenti = lazyWithRetry(() => import("./pages/ColaborareAgenti"));
 const IntrebariFrecvente = lazyWithRetry(() => import("./pages/IntrebariFrecvente"));
 const Rezervare = lazyWithRetry(() => import("./pages/Rezervare"));
@@ -203,7 +206,13 @@ const ScrollToTop = () => {
 // Deferred shell — wraps children with lazy providers + widgets.
 // Loads ONLY on first user interaction or a long fallback so Lighthouse never
 // pulls these chunks into the critical chain.
+/** Per-route Suspense: a loading page shows its own skeleton, never a blank app. */
+const RouteSuspense = ({ children }: { children: React.ReactNode }) => (
+  <Suspense fallback={<RouteLoading />}>{children}</Suspense>
+);
+
 const DeferredShell = ({ children }: { children: React.ReactNode }) => {
+  useEffect(() => installTopRoutePrefetch(), []);
   const [consentReady, setConsentReady] = useState(false);
   useEffect(() => {
     let triggered = false;
@@ -231,6 +240,7 @@ const DeferredShell = ({ children }: { children: React.ReactNode }) => {
         <Suspense fallback={null}>
           <CookieConsent />
           <GlobalChatAssistant />
+          <SmartWhatsApp />
         </Suspense>
       )}
       <Toaster />
@@ -257,125 +267,125 @@ const App = () => (
                 <Suspense fallback={<RouteLoading />}>
                   <Routes>
                     <Route path="/" element={<Index />} />
-                    <Route path="/auth" element={<Auth />} />
-                    <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-                    <Route path="/admin" element={<Admin />} />
-                    <Route path="/admin/:adminTab" element={<Admin />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
-                    <Route path="/favorite" element={<Favorites />} />
-                    <Route path="/oaspeti" element={<Guests />} />
+                    <Route path="/auth" element={<RouteSuspense><Auth /></RouteSuspense>} />
+                    <Route path="/.lovable/oauth/consent" element={<RouteSuspense><OAuthConsent /></RouteSuspense>} />
+                    <Route path="/admin" element={<RouteSuspense><Admin /></RouteSuspense>} />
+                    <Route path="/admin/:adminTab" element={<RouteSuspense><Admin /></RouteSuspense>} />
+                    <Route path="/reset-password" element={<RouteSuspense><ResetPassword /></RouteSuspense>} />
+                    <Route path="/favorite" element={<RouteSuspense><Favorites /></RouteSuspense>} />
+                    <Route path="/oaspeti" element={<RouteSuspense><Guests /></RouteSuspense>} />
                     {/* Canonical: /cazare (short brand structure). */}
-                    <Route path="/cazare" element={<PentruOaspeti />} />
+                    <Route path="/cazare" element={<RouteSuspense><PentruOaspeti /></RouteSuspense>} />
                     <Route path="/pentru-oaspeti" element={<RedirectWithQuery to="/cazare" />} />
-                    <Route path="/imobiliare" element={<Imobiliare />} />
-                    <Route path="/anunturi" element={<Anunturi />} />
-                    <Route path="/anunturi-proprietari" element={<AnunturiProprietari />} />
+                    <Route path="/imobiliare" element={<RouteSuspense><Imobiliare /></RouteSuspense>} />
+                    <Route path="/anunturi" element={<RouteSuspense><Anunturi /></RouteSuspense>} />
+                    <Route path="/anunturi-proprietari" element={<RouteSuspense><AnunturiProprietari /></RouteSuspense>} />
                     <Route path="/apartamente" element={<RedirectWithQuery to="/anunturi" />} />
 
-                    <Route path="/blog" element={<Blog />} />
-                    <Route path="/blog/categorie/:slug" element={<BlogCategory />} />
-                    <Route path="/blog/locatie/:location" element={<BlogLocation />} />
-                    <Route path="/blog/:slug" element={<BlogArticlePage />} />
-                    <Route path="/proprietate/:slug" element={<PropertyDetail />} />
+                    <Route path="/blog" element={<RouteSuspense><Blog /></RouteSuspense>} />
+                    <Route path="/blog/categorie/:slug" element={<RouteSuspense><BlogCategory /></RouteSuspense>} />
+                    <Route path="/blog/locatie/:location" element={<RouteSuspense><BlogLocation /></RouteSuspense>} />
+                    <Route path="/blog/:slug" element={<RouteSuspense><BlogArticlePage /></RouteSuspense>} />
+                    <Route path="/proprietate/:slug" element={<RouteSuspense><PropertyDetail /></RouteSuspense>} />
                     {Object.entries(LEGACY_PROPERTY_REDIRECTS).map(([from, to]) => (
                       <Route key={from} path={from} element={<LegacyPropertyRedirect to={to} />} />
                     ))}
-                    <Route path="/investitii" element={<Investitii />} />
-                    <Route path="/rezerva-direct" element={<WhyBookDirect />} />
-                    <Route path="/autentificare-proprietar" element={<OwnerAuth />} />
-                    <Route path="/portal-proprietar" element={<OwnerDashboard />} />
-                    <Route path="/despre-noi" element={<AboutUs />} />
-                    <Route path="/intrebari-frecvente" element={<IntrebariFrecvente />} />
+                    <Route path="/investitii" element={<RouteSuspense><Investitii /></RouteSuspense>} />
+                    <Route path="/rezerva-direct" element={<RouteSuspense><WhyBookDirect /></RouteSuspense>} />
+                    <Route path="/autentificare-proprietar" element={<RouteSuspense><OwnerAuth /></RouteSuspense>} />
+                    <Route path="/portal-proprietar" element={<RouteSuspense><OwnerDashboard /></RouteSuspense>} />
+                    <Route path="/despre-noi" element={<RouteSuspense><AboutUs /></RouteSuspense>} />
+                    <Route path="/intrebari-frecvente" element={<RouteSuspense><IntrebariFrecvente /></RouteSuspense>} />
                     <Route path="/faq" element={<RedirectWithQuery to="/intrebari-frecvente" />} />
-                    <Route path="/pentru-proprietari" element={<PentruProprietari />} />
+                    <Route path="/pentru-proprietari" element={<RouteSuspense><PentruProprietari /></RouteSuspense>} />
                     {/* Short alias people type / share manually — keeps one canonical URL. */}
                     <Route path="/proprietari" element={<RedirectWithQuery to="/pentru-proprietari" />} />
 
-                    <Route path="/profil" element={<Profile />} />
-                    <Route path="/setari" element={<Settings />} />
-                    <Route path="/comunitate" element={<CommunityArticles />} />
-                    <Route path="/comunitate/articol/:id" element={<CommunityArticleDetail />} />
-                    <Route path="/comunitate/trimite" element={<SubmitArticle />} />
-                    <Route path="/comunitate/editeaza/:id" element={<EditArticle />} />
-                    <Route path="/comunitate/profil/:userId" element={<PublicProfile />} />
-                    <Route path="/recomanda-proprietar" element={<ReferralProgram />} />
-                    <Route path="/recomanda" element={<ReferralProgram />} />
-                    <Route path="/s/:slug" element={<SocialCampaign />} />
-                    <Route path="/aa/:tip/:zona" element={<AnalizaShortLink />} />
-                    <Route path="/e/:code" element={<EstimateShortLink />} />
+                    <Route path="/profil" element={<RouteSuspense><Profile /></RouteSuspense>} />
+                    <Route path="/setari" element={<RouteSuspense><Settings /></RouteSuspense>} />
+                    <Route path="/comunitate" element={<RouteSuspense><CommunityArticles /></RouteSuspense>} />
+                    <Route path="/comunitate/articol/:id" element={<RouteSuspense><CommunityArticleDetail /></RouteSuspense>} />
+                    <Route path="/comunitate/trimite" element={<RouteSuspense><SubmitArticle /></RouteSuspense>} />
+                    <Route path="/comunitate/editeaza/:id" element={<RouteSuspense><EditArticle /></RouteSuspense>} />
+                    <Route path="/comunitate/profil/:userId" element={<RouteSuspense><PublicProfile /></RouteSuspense>} />
+                    <Route path="/recomanda-proprietar" element={<RouteSuspense><ReferralProgram /></RouteSuspense>} />
+                    <Route path="/recomanda" element={<RouteSuspense><ReferralProgram /></RouteSuspense>} />
+                    <Route path="/s/:slug" element={<RouteSuspense><SocialCampaign /></RouteSuspense>} />
+                    <Route path="/aa/:tip/:zona" element={<RouteSuspense><AnalizaShortLink /></RouteSuspense>} />
+                    <Route path="/e/:code" element={<RouteSuspense><EstimateShortLink /></RouteSuspense>} />
 
                     {/* Canonical: /ansambluri-rezidentiale (hub). Detail pages keep /complexe/:slug. */}
-                    <Route path="/ansambluri-rezidentiale" element={<Complexe />} />
+                    <Route path="/ansambluri-rezidentiale" element={<RouteSuspense><Complexe /></RouteSuspense>} />
                     <Route path="/complexe" element={<RedirectWithQuery to="/ansambluri-rezidentiale" />} />
                     {Object.entries(REMOVED_ZONE_REDIRECTS).map(([from, to]) => (
                       <Route key={from} path={from} element={<RedirectWithQuery to={to} />} />
                     ))}
                     <Route path="/complex/:slug" element={<ComplexRedirect />} />
-                    <Route path="/complexe/city-of-mara" element={<CityOfMaraTimisoara />} />
-                    <Route path="/complexe/:slug" element={<ComplexLanding />} />
-                    <Route path="/cartier/:slug" element={<NeighborhoodCluster />} />
-                    <Route path="/preturi" element={<Preturi />} />
-                    <Route path="/zona/:zone" element={<ZoneLanding />} />
+                    <Route path="/complexe/city-of-mara" element={<RouteSuspense><CityOfMaraTimisoara /></RouteSuspense>} />
+                    <Route path="/complexe/:slug" element={<RouteSuspense><ComplexLanding /></RouteSuspense>} />
+                    <Route path="/cartier/:slug" element={<RouteSuspense><NeighborhoodCluster /></RouteSuspense>} />
+                    <Route path="/preturi" element={<RouteSuspense><Preturi /></RouteSuspense>} />
+                    <Route path="/zona/:zone" element={<RouteSuspense><ZoneLanding /></RouteSuspense>} />
                     {/* Canonical: /hostscan-ai */}
-                    <Route path="/hostscan-ai" element={<AnalizaProprietate />} />
+                    <Route path="/hostscan-ai" element={<RouteSuspense><AnalizaProprietate /></RouteSuspense>} />
                     <Route path="/analiza-proprietate" element={<RedirectWithQuery to="/hostscan-ai" />} />
-                    <Route path="/guide/:bookingId" element={<GuestGuide />} />
-                    <Route path="/catalog-investitii" element={<CatalogInvestitii />} />
+                    <Route path="/guide/:bookingId" element={<RouteSuspense><GuestGuide /></RouteSuspense>} />
+                    <Route path="/catalog-investitii" element={<RouteSuspense><CatalogInvestitii /></RouteSuspense>} />
                     {/* Canonical: /cartiere (hub). Zone pages keep /imobiliare-timisoara/:zona. */}
-                    <Route path="/cartiere" element={<ImobiliareTimisoara />} />
+                    <Route path="/cartiere" element={<RouteSuspense><ImobiliareTimisoara /></RouteSuspense>} />
                     <Route path="/imobiliare-timisoara" element={<RedirectWithQuery to="/cartiere" />} />
-                    <Route path="/imobiliare-timisoara/:zona" element={<NeighborhoodDetail />} />
-                    <Route path="/zone-investitii-timisoara" element={<ZoneInvestitiiTimisoara />} />
-                    <Route path="/ghid-evaluare-apartament-timisoara" element={<GhidEvaluareApartament />} />
-                    <Route path="/autor/adrian-costi" element={<AutorAdrianCosti />} />
+                    <Route path="/imobiliare-timisoara/:zona" element={<RouteSuspense><NeighborhoodDetail /></RouteSuspense>} />
+                    <Route path="/zone-investitii-timisoara" element={<RouteSuspense><ZoneInvestitiiTimisoara /></RouteSuspense>} />
+                    <Route path="/ghid-evaluare-apartament-timisoara" element={<RouteSuspense><GhidEvaluareApartament /></RouteSuspense>} />
+                    <Route path="/autor/adrian-costi" element={<RouteSuspense><AutorAdrianCosti /></RouteSuspense>} />
 
-                    <Route path="/calculator-randament" element={<CalculatorROI />} />
-                    <Route path="/proprietari-timisoara" element={<ProprietariTimisoara />} />
+                    <Route path="/calculator-randament" element={<RouteSuspense><CalculatorROI /></RouteSuspense>} />
+                    <Route path="/proprietari-timisoara" element={<RouteSuspense><ProprietariTimisoara /></RouteSuspense>} />
                     <Route path="/calculator-roi" element={<RedirectWithQuery to="/calculator-randament" />} />
-                    <Route path="/admin/cereri-randament" element={<CereriRandament />} />
-                    <Route path="/admin/andrei" element={<AndreiDashboard />} />
-                    <Route path="/analiza-roi-apartament" element={<AnalizaROIApartament />} />
-                    <Route path="/piata-imobiliara-timisoara" element={<PiataImobiliara />} />
-                    <Route path="/evaluare-gratuita" element={<EvaluareGratuita />} />
+                    <Route path="/admin/cereri-randament" element={<RouteSuspense><CereriRandament /></RouteSuspense>} />
+                    <Route path="/admin/andrei" element={<RouteSuspense><AndreiDashboard /></RouteSuspense>} />
+                    <Route path="/analiza-roi-apartament" element={<RouteSuspense><AnalizaROIApartament /></RouteSuspense>} />
+                    <Route path="/piata-imobiliara-timisoara" element={<RouteSuspense><PiataImobiliara /></RouteSuspense>} />
+                    <Route path="/evaluare-gratuita" element={<RouteSuspense><EvaluareGratuita /></RouteSuspense>} />
                     <Route path="/evaluare" element={<EvaluationRedirect />} />
-                    <Route path="/analiza-anunt" element={<AnalizaAnunt />} />
-                    <Route path="/analiza-gratuita" element={<AnalizaGratuita />} />
-                    <Route path="/conditii-proprietari" element={<ConditiiProprietari />} />
-                    <Route path="/harta-preturi" element={<HartaPreturi />} />
-                    <Route path="/alerte-oportunitati" element={<AlerteOportunitati />} />
-                    <Route path="/investitori" element={<Investitori />} />
-                    <Route path="/multumire" element={<ThankYou />} />
-                    <Route path="/contract/:token" element={<SemnareContract />} />
-                    <Route path="/status-lead" element={<StatusLead />} />
-                    <Route path="/status-lead/:token" element={<StatusLead />} />
-                    <Route path="/analiza/:token" element={<AnalizaPartajata />} />
-                    <Route path="/programare-confirmata" element={<ProgramareConfirmata />} />
+                    <Route path="/analiza-anunt" element={<RouteSuspense><AnalizaAnunt /></RouteSuspense>} />
+                    <Route path="/analiza-gratuita" element={<RouteSuspense><AnalizaGratuita /></RouteSuspense>} />
+                    <Route path="/conditii-proprietari" element={<RouteSuspense><ConditiiProprietari /></RouteSuspense>} />
+                    <Route path="/harta-preturi" element={<RouteSuspense><HartaPreturi /></RouteSuspense>} />
+                    <Route path="/alerte-oportunitati" element={<RouteSuspense><AlerteOportunitati /></RouteSuspense>} />
+                    <Route path="/investitori" element={<RouteSuspense><Investitori /></RouteSuspense>} />
+                    <Route path="/multumire" element={<RouteSuspense><ThankYou /></RouteSuspense>} />
+                    <Route path="/contract/:token" element={<RouteSuspense><SemnareContract /></RouteSuspense>} />
+                    <Route path="/status-lead" element={<RouteSuspense><StatusLead /></RouteSuspense>} />
+                    <Route path="/status-lead/:token" element={<RouteSuspense><StatusLead /></RouteSuspense>} />
+                    <Route path="/analiza/:token" element={<RouteSuspense><AnalizaPartajata /></RouteSuspense>} />
+                    <Route path="/programare-confirmata" element={<RouteSuspense><ProgramareConfirmata /></RouteSuspense>} />
                     <Route path="/mulțumire" element={<RedirectWithQuery to="/multumire" />} />
-                    <Route path="/termeni-si-conditii" element={<LegalPage type="terms" />} />
-                    <Route path="/politica-confidentialitate" element={<LegalPage type="privacy" />} />
-                    <Route path="/unsubscribe" element={<Unsubscribe />} />
-                    <Route path="/scraper-leads" element={<ScraperLeads />} />
-                    <Route path="/admin/scraper-preview" element={<ScraperPreview />} />
-                    <Route path="/admin/prospect-listings" element={<ProspectListings />} />
-                    <Route path="/admin/anunturi-gasite" element={<AnunturiGasite />} />
-                    <Route path="/admin/anunt-proprietar/:id" element={<AnuntProprietar />} />
-                    <Route path="/admin/call-dashboard" element={<CallDashboard />} />
-                    <Route path="/admin/lead-dashboard" element={<AdminLeadDashboard />} />
-                    <Route path="/admin/stare-baza" element={<DbHealth />} />
-                    <Route path="/admin/viteza-site" element={<WebVitalsAdmin />} />
-                    <Route path="/admin/properties/fast-review" element={<FastReview />} />
+                    <Route path="/termeni-si-conditii" element={<RouteSuspense><LegalPage type="terms" /></RouteSuspense>} />
+                    <Route path="/politica-confidentialitate" element={<RouteSuspense><LegalPage type="privacy" /></RouteSuspense>} />
+                    <Route path="/unsubscribe" element={<RouteSuspense><Unsubscribe /></RouteSuspense>} />
+                    <Route path="/scraper-leads" element={<RouteSuspense><ScraperLeads /></RouteSuspense>} />
+                    <Route path="/admin/scraper-preview" element={<RouteSuspense><ScraperPreview /></RouteSuspense>} />
+                    <Route path="/admin/prospect-listings" element={<RouteSuspense><ProspectListings /></RouteSuspense>} />
+                    <Route path="/admin/anunturi-gasite" element={<RouteSuspense><AnunturiGasite /></RouteSuspense>} />
+                    <Route path="/admin/anunt-proprietar/:id" element={<RouteSuspense><AnuntProprietar /></RouteSuspense>} />
+                    <Route path="/admin/call-dashboard" element={<RouteSuspense><CallDashboard /></RouteSuspense>} />
+                    <Route path="/admin/lead-dashboard" element={<RouteSuspense><AdminLeadDashboard /></RouteSuspense>} />
+                    <Route path="/admin/stare-baza" element={<RouteSuspense><DbHealth /></RouteSuspense>} />
+                    <Route path="/admin/viteza-site" element={<RouteSuspense><WebVitalsAdmin /></RouteSuspense>} />
+                    <Route path="/admin/properties/fast-review" element={<RouteSuspense><FastReview /></RouteSuspense>} />
                     <Route path="/prospect-listings" element={<RedirectWithQuery to="/admin/prospect-listings" />} />
-                    <Route path="/contact" element={<ContactPage />} />
-                    <Route path="/colaborare-agenti" element={<ColaborareAgenti />} />
-                    <Route path="/rezervare" element={<Rezervare />} />
-                    <Route path="/adauga-anunt" element={<AdaugaAnunt />} />
-                    <Route path="/procesul-nostru" element={<ProcesulNostru />} />
+                    <Route path="/contact" element={<RouteSuspense><ContactPage /></RouteSuspense>} />
+                    <Route path="/colaborare-agenti" element={<RouteSuspense><ColaborareAgenti /></RouteSuspense>} />
+                    <Route path="/rezervare" element={<RouteSuspense><Rezervare /></RouteSuspense>} />
+                    <Route path="/adauga-anunt" element={<RouteSuspense><AdaugaAnunt /></RouteSuspense>} />
+                    <Route path="/procesul-nostru" element={<RouteSuspense><ProcesulNostru /></RouteSuspense>} />
                     {/* Canonical: /servicii-imobiliare */}
-                    <Route path="/servicii-imobiliare" element={<ServiciiImobiliareTimisoara />} />
+                    <Route path="/servicii-imobiliare" element={<RouteSuspense><ServiciiImobiliareTimisoara /></RouteSuspense>} />
                     <Route path="/servicii-imobiliare-timisoara" element={<RedirectWithQuery to="/servicii-imobiliare" />} />
-                    <Route path="/multumim" element={<Multumim />} />
-                    <Route path="/succes-calcul" element={<SuccesCalcul />} />
-                    <Route path="/comparatie/:shareCode" element={<SharedComparison />} />
+                    <Route path="/multumim" element={<RouteSuspense><Multumim /></RouteSuspense>} />
+                    <Route path="/succes-calcul" element={<RouteSuspense><SuccesCalcul /></RouteSuspense>} />
+                    <Route path="/comparatie/:shareCode" element={<RouteSuspense><SharedComparison /></RouteSuspense>} />
                     <Route path="/contact-locatie" element={<RedirectWithQuery to="/contact" />} />
                     {/* Legacy / mistyped URLs shared manually — avoid 404 dead ends. */}
                     <Route path="/favorites" element={<RedirectWithQuery to="/favorite" />} />
@@ -393,7 +403,7 @@ const App = () => (
                     <Route path="/real-estate-en.html" element={<RedirectWithQuery to="/imobiliare" />} />
                     <Route path="/real-estate.html" element={<RedirectWithQuery to="/imobiliare" />} />
                     <Route path="/sitemap.xml" element={<LegacyRedirect to={`https://mvzssjyzbwccioqvhjpo.supabase.co/functions/v1/generate-sitemap`} />} />
-                    <Route path="*" element={<NotFound />} />
+                    <Route path="*" element={<RouteSuspense><NotFound /></RouteSuspense>} />
                   </Routes>
                 </Suspense>
                 </RouteBoundary>

@@ -167,7 +167,7 @@ const PentruOaspeti = () => {
         },
         {
           question: "Care este politica de anulare și ce metode de plată acceptați?",
-          answer: "Acceptăm plata cu cardul (Visa, Mastercard) și transferul bancar. Pentru rezervări directe, anularea este gratuită până cu 48 de ore înainte de check-in."
+          answer: "Plata se stabilește la confirmarea cererii, în maximum 24 de ore. Pentru rezervări directe, anularea este gratuită până cu 48 de ore înainte de check-in."
         },
         {
           question: "Pot aduce animale de companie?",
@@ -291,7 +291,7 @@ const PentruOaspeti = () => {
         },
         {
           question: "What is the cancellation policy and how can I pay?",
-          answer: "We accept card payments (Visa, Mastercard) and bank transfer. Flexible cancellation for direct bookings — free cancellation up to 48h before check-in."
+          answer: "Payment is arranged when we confirm your request, within 24 hours at most. For direct bookings, cancellation is free up to 48 hours before check-in."
         },
         {
           question: "Can I bring pets?",

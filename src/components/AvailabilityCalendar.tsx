@@ -21,9 +21,15 @@ interface AvailabilityCalendarProps {
   propertySlug?: string;
   bookingUrl?: string;
   className?: string;
+  /** Selected stay (YYYY-MM-DD); when onSelectRange is set the days become clickable. */
+  checkIn?: string;
+  checkOut?: string;
+  onSelectRange?: (checkIn: string, checkOut: string) => void;
+  /** Reports every occupied night the calendar has seen, so the form can block them. */
+  onUnavailableDates?: (dates: string[]) => void;
 }
 
-const AvailabilityCalendar = ({ propertyId, propertySlug, bookingUrl, className }: AvailabilityCalendarProps) => {
+const AvailabilityCalendar = ({ propertyId, propertySlug, bookingUrl, className, checkIn: selIn, checkOut: selOut, onSelectRange, onUnavailableDates }: AvailabilityCalendarProps) => {
   const { language } = useLanguage();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -161,6 +167,36 @@ const AvailabilityCalendar = ({ propertyId, propertySlug, bookingUrl, className 
     return days;
   }, [currentDate, bookings, liveUnavailableDates, bookingUrl]);
 
+  useEffect(() => {
+    if (!onUnavailableDates || isLoading) return;
+    const busy = calendarDays.filter((d) => d.isCurrentMonth && d.isBooked).map((d) => formatDate(d.date));
+    onUnavailableDates(busy);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendarDays, isLoading]);
+
+  const [pendingIn, setPendingIn] = useState<string | null>(null);
+  const handleDayClick = (dateStr: string) => {
+    if (!onSelectRange) return;
+    if (!pendingIn || dateStr <= pendingIn) {
+      setPendingIn(dateStr);
+      onSelectRange(dateStr, "");
+      return;
+    }
+    // Check-out day may be occupied (next guest arrives); nights in between may not.
+    const busy = new Set(calendarDays.filter((d) => d.isBooked).map((d) => formatDate(d.date)));
+    let cursor = new Date(`${pendingIn}T00:00:00`);
+    while (formatDate(cursor) < dateStr) {
+      if (busy.has(formatDate(cursor))) {
+        setPendingIn(dateStr);
+        onSelectRange(dateStr, "");
+        return;
+      }
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    }
+    onSelectRange(pendingIn, dateStr);
+    setPendingIn(null);
+  };
+
   const monthNames = language === 'ro' 
     ? ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie']
     : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -215,11 +251,21 @@ const AvailabilityCalendar = ({ propertyId, propertySlug, bookingUrl, className 
         {calendarDays.map((day, index) => {
           const isPast = day.date < today;
           const isToday = day.date.toDateString() === today.toDateString();
+          const dateStr = formatDate(day.date);
+          const isSelected = !!selIn && (dateStr === selIn || (!!selOut && dateStr > selIn && dateStr <= selOut));
+          const selectable = !!onSelectRange && day.isCurrentMonth && !isPast && (!day.isBooked || (!!pendingIn && dateStr > pendingIn));
           
           return (
-            <div
+            <button
+              type="button"
               key={index}
+              disabled={!selectable}
+              onClick={() => handleDayClick(dateStr)}
+              aria-pressed={isSelected}
+              aria-label={`${dateStr}${day.isBooked ? (language === 'ro' ? ' – ocupat' : ' – booked') : ''}`}
               className={cn(
+                "disabled:cursor-default",
+                isSelected && "!bg-primary !text-primary-foreground",
                 "aspect-square flex items-center justify-center text-sm rounded-lg transition-colors relative",
                 !day.isCurrentMonth && "text-muted-foreground/30",
                 day.isCurrentMonth && !day.isBooked && !isPast && "bg-[hsl(var(--success-soft))] text-[hsl(var(--success))] hover:bg-[hsl(var(--success-soft))]/80",
@@ -231,10 +277,18 @@ const AvailabilityCalendar = ({ propertyId, propertySlug, bookingUrl, className 
               )}
             >
               {day.date.getDate()}
-            </div>
+            </button>
           );
         })}
       </div>
+
+      {onSelectRange && (
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          {language === 'ro'
+            ? (pendingIn ? 'Alege data de check-out' : 'Alege data de check-in, apoi check-out')
+            : (pendingIn ? 'Choose your check-out date' : 'Choose check-in, then check-out')}
+        </p>
+      )}
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-6 mt-6 text-xs">

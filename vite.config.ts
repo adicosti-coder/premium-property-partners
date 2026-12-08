@@ -85,8 +85,19 @@ export default defineConfig(({ mode }) => {
       dedupe: ["react", "react-dom", "react/jsx-runtime", "mapbox-gl"],
     },
     build: {
-      // Fully disable modulepreload — prevents browser from eagerly fetching lazy chunks
-      modulePreload: false,
+      // Selective modulepreload: the HTML preloads only the React core, and a
+      // dynamic import preloads its dependencies in parallel ONLY for the top
+      // public routes (no waterfall → no white screen); every other lazy chunk
+      // keeps the old behaviour so the LCP bundle stays small.
+      modulePreload: {
+        polyfill: false,
+        resolveDependencies: (filename, deps, { hostType }) => {
+          if (hostType === "html") return deps.filter((d) => d.includes("vendor-react"));
+          return /(PentruOaspeti|Imobiliare|PentruProprietari|CalculatorROI|ContactPage)-[\w-]+\.js$/.test(filename)
+            ? deps
+            : [];
+        },
+      },
       rollupOptions: {
         output: {
           manualChunks: (id) => {

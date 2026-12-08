@@ -215,11 +215,7 @@ const QuickBookingForm = () => {
           <div className="flex flex-wrap justify-center gap-4 pt-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <CheckCircle className="w-3 h-3 text-green-500" />
-              {t.quickBooking?.instantConfirm || "Confirmare instantă"}
-            </span>
-            <span className="flex items-center gap-1">
-              <CheckCircle className="w-3 h-3 text-green-500" />
-              {t.quickBooking?.securePayment || "Plată securizată"}
+              {t.quickBooking?.instantConfirm || "Confirmare în maximum 24 de ore"}
             </span>
             <span className="flex items-center gap-1">
               <CheckCircle className="w-3 h-3 text-green-500" />
