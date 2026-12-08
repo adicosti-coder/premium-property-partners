@@ -58,8 +58,8 @@ export const drawCoverPage = (ctx: PdfContext, saleProps: PropertyRow[], rentalP
   doc.setTextColor(...COLORS.gray);
   doc.text(
     isRo
-      ? "Proprietăți cu Randament Net Estimat în Capitala Culturală Europeană"
-      : "Properties with Estimated Net Returns in the European Cultural Capital",
+      ? "Proprietăți cu Randament Net Estimat în fosta Capitală Culturală Europeană 2023"
+      : "Properties with Estimated Net Returns in the former European Capital of Culture 2023",
     pageWidth / 2, 130, { align: "center" }
   );
 

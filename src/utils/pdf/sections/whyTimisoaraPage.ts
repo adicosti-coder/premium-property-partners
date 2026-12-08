@@ -11,22 +11,22 @@ export const drawWhyTimisoaraPage = (ctx: PdfContext) => {
 
   drawParagraph(ctx,
     isRo
-      ? "Timișoara, Capitala Culturală Europeană, oferă un mix unic de creștere economică, turism în expansiune și prețuri imobiliare încă accesibile comparativ cu alte capitale europene."
-      : "Timișoara, European Capital of Culture, offers a unique mix of economic growth, expanding tourism and still affordable real estate prices compared to other European capitals."
+      ? "Timișoara, fostă Capitală Culturală Europeană 2023, oferă un mix unic de creștere economică, turism în expansiune și prețuri imobiliare încă accesibile comparativ cu alte capitale europene."
+      : "Timișoara, former European Capital of Culture 2023, offers a unique mix of economic growth, expanding tourism and still affordable real estate prices compared to other European capitals."
   );
 
   ctx.yPosition += 3;
 
   const reasons = isRo
     ? [
-        { icon: "📈", title: "Creștere Turistică +40%", desc: "Datorită titlului de Capitală Culturală Europeană" },
+        { icon: "📈", title: "Fostă Capitală Culturală Europeană 2023", desc: "Vizibilitate culturală și turistică consolidată" },
         { icon: "💻", title: "Al Doilea Hub IT", desc: "Cerere constantă pentru închirieri pe termen scurt" },
         { icon: "💰", title: "Randament net 6,5–9,4%", desc: "Vs 3-4% chirie clasică — diferență masivă de profit" },
         { icon: "🏷️", title: "Prețuri Accesibile", desc: "Cu 30-50% sub București sau Cluj-Napoca" },
         { icon: "🚀", title: "Infrastructură Modernă", desc: "Aeroport extins, tramvaie noi, regenerare urbană" },
       ]
     : [
-        { icon: "📈", title: "+40% Tourism Growth", desc: "Due to European Capital of Culture title" },
+        { icon: "📈", title: "Former European Capital of Culture 2023", desc: "Lasting cultural and tourism visibility" },
         { icon: "💻", title: "2nd IT Hub in Romania", desc: "Constant demand for short-term rentals" },
         { icon: "💰", title: "6.5–9.4% Net Yields", desc: "Vs 3-4% classic rental — massive profit difference" },
         { icon: "🏷️", title: "Affordable Prices", desc: "30-50% below Bucharest or Cluj-Napoca" },

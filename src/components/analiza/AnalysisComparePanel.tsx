@@ -1,3 +1,4 @@
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftRight, BedDouble, FileDown, Home, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ const EUR_RON = 5;
 
 interface Props {
   analysis: ListingAnalysis;
-  /** ocupare folosită pentru scenariul hotelier (default 75%) */
+  /** ocupare folosită pentru scenariul hotelier (default 70%) */
   occupancy?: number;
   /** link public al analizei, inclus în PDF-ul comparativ */
   shareUrl?: string | null;
@@ -26,7 +27,7 @@ const fmt = (n: number | null | undefined, suffix = "") =>
     ? `${Math.round(n).toLocaleString("ro-RO")}${suffix}`
     : "—";
 
-const AnalysisComparePanel = ({ analysis, occupancy = 75, shareUrl = null }: Props) => {
+const AnalysisComparePanel = ({ analysis, occupancy = Math.round(MANAGEMENT_POLICY.occupancyDefault * 100), shareUrl = null }: Props) => {
   const hotelGross = useMemo(() => {
     if (analysis.venit_lunar_brut) return analysis.venit_lunar_brut;
     return Math.round((analysis.tarif_noapte || 0) * DAYS_PER_MONTH * (occupancy / 100));

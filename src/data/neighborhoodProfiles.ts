@@ -17,7 +17,7 @@
  *    an internal estimate ("estimare internă RealTrust"), including the price
  *    index which comes from src/data/neighborhoods.ts.
  *  - Published RealTrust assumptions that may be repeated: 9,4% randament net
- *    de referință, ocupare 75%, 17 apartamente
+ *    de referință, ocupare 70%, 17 apartamente
  *    administrate.
  *  - Structure and wording must differ between zones — no template paragraphs.
  */
@@ -106,7 +106,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Zona este atractivă pentru investiție prin combinația dintre preț de intrare moderat și cerere constantă. Un apartament de 2 camere aici are, în practica noastră, cel mai scurt interval între listare și primul chiriaș sau prima rezervare, tocmai pentru că adresează mai multe categorii simultan.",
-      "Pentru regim hotelier, argumentul este proximitatea de Iulius Town, de zona universitară și de arterele de acces — util pentru șederi de 1–3 nopți. Calculele pornesc de la ipotezele publice de ocupare 75%; pragul de referință de 9,4% net este realist pentru unități mici, complet mobilate, cu check-in independent.",
+      "Pentru regim hotelier, argumentul este proximitatea de Iulius Town, de zona universitară și de arterele de acces — util pentru șederi de 1–3 nopți. Calculele pornesc de la ipotezele publice de ocupare 70%; pragul de referință de 9,4% net este realist pentru unități mici, complet mobilate, cu check-in independent.",
     ],
     risks: [
       "Fond locativ vechi: costuri neprevăzute la instalații și fațadă.",
@@ -178,7 +178,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Investițional, zona este apreciată pentru stabilitatea cererii, nu pentru randamente spectaculoase. Fluxul de studenți asigură ocupare în perioada universitară, iar birourile și aeroportul acoperă parțial lunile de vacanță — motivul pentru care sezonalitatea este mai puțin brutală decât în zonele exclusiv turistice.",
-      "În simulările pe care le facem pentru proprietari folosim aceleași ipoteze publice (ocupare 75%) și un prag de referință de 9,4% net. Pe Calea Aradului, unitățile care ating acest prag sunt de regulă studiourile și apartamentele de 2 camere aflate la mai puțin de 10 minute pe jos de un campus sau de Iulius Town.",
+      "În simulările pe care le facem pentru proprietari folosim aceleași ipoteze publice (ocupare 70%) și un prag de referință de 9,4% net. Pe Calea Aradului, unitățile care ating acest prag sunt de regulă studiourile și apartamentele de 2 camere aflate la mai puțin de 10 minute pe jos de un campus sau de Iulius Town.",
     ],
     risks: [
       "Ofertă nouă abundentă: risc de suprasaturare pe anumite tronsoane.",
@@ -250,7 +250,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Aici logica investițională este inversă celei din centru: nu tarif mare pe noapte, ci preț de achiziție mic și chiriaș stabil pe termen lung. Un apartament de 2 camere cumpărat sub media orașului și închiriat unui angajat din zonă produce un flux previzibil, cu cheltuieli de operare reduse.",
-      "Pentru regim hotelier, zona funcționează selectiv — doar acolo unde există un angajator mare în apropiere care generează vizite de lucru. Pragul nostru de referință de 9,4% net (la ocupare 75%) este mai greu de atins aici prin cazare pe termen scurt decât prin chirie clasică bine negociată.",
+      "Pentru regim hotelier, zona funcționează selectiv — doar acolo unde există un angajator mare în apropiere care generează vizite de lucru. Pragul nostru de referință de 9,4% net (la ocupare 70%) este mai greu de atins aici prin cazare pe termen scurt decât prin chirie clasică bine negociată.",
     ],
     risks: [
       "Dependență de câțiva angajatori mari din vecinătate.",
@@ -322,7 +322,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Zona este potrivită pentru o strategie conservatoare: preț de intrare mic, chirie stabilă, cheltuieli de operare reduse. Randamentul brut raportat la prețul de achiziție poate fi competitiv, chiar dacă chiria nominală este mai mică decât în centru.",
-      "Pentru regim hotelier, recomandarea noastră este prudență: fără un generator de cerere în apropiere, ocuparea de referință de 75% este greu de susținut, iar pragul de 9,4% net devine improbabil. Preferăm să spunem asta direct, în loc să prezentăm o simulare optimistă.",
+      "Pentru regim hotelier, recomandarea noastră este prudență: fără un generator de cerere în apropiere, ocuparea de referință de 70% este greu de susținut, iar pragul de 9,4% net devine improbabil. Preferăm să spunem asta direct, în loc să prezentăm o simulare optimistă.",
     ],
     risks: [
       "Lichiditate mai lentă la revânzare decât în zonele centrale.",
@@ -395,7 +395,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Modelul dominant este chiria pe camere în perioada universitară, cu venit brut ridicat raportat la prețul de achiziție. Riscul principal nu este ocuparea, ci uzura și costul de repunere în stare la fiecare doi-trei ani.",
-      "Pentru regim hotelier, zona funcționează ca strategie mixtă: cazare pe termen scurt în lunile de vară, când studenții plecă, și închiriere clasică în timpul anului universitar. În simulările noastre, ipotezele publice rămân aceleași (ocupare 75%), dar aici distribuția ocupării pe luni este mult mai neuniformă decât media orașului — un detaliu care schimbă fluxul de numerar, nu neapărat randamentul anual.",
+      "Pentru regim hotelier, zona funcționează ca strategie mixtă: cazare pe termen scurt în lunile de vară, când studenții plecă, și închiriere clasică în timpul anului universitar. În simulările noastre, ipotezele publice rămân aceleași (ocupare 70%), dar aici distribuția ocupării pe luni este mult mai neuniformă decât media orașului — un detaliu care schimbă fluxul de numerar, nu neapărat randamentul anual.",
     ],
     risks: [
       "Golul de vară pentru unitățile dependente exclusiv de studenți.",
@@ -468,7 +468,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Argumentul investițional principal este prețul de achiziție: la același buget cumperi o suprafață mai mare decât în zonele centrale, ceea ce ajută la închirierea către familii. Chiria nominală este însă mai mică, deci randamentul depinde strict de prețul de intrare negociat.",
-      "Pentru regim hotelier, zona nu este printre prioritățile noastre — cererea de cazare pe termen scurt este ocazională, legată mai ales de vizite la spital sau de tranzit. Într-un astfel de context, ocuparea de referință de 75% nu este o ipoteză prudentă, iar preferăm să o spunem explicit înainte de o simulare de randament.",
+      "Pentru regim hotelier, zona nu este printre prioritățile noastre — cererea de cazare pe termen scurt este ocazională, legată mai ales de vizite la spital sau de tranzit. Într-un astfel de context, ocuparea de referință de 70% nu este o ipoteză prudentă, iar preferăm să o spunem explicit înainte de o simulare de randament.",
     ],
     risks: [
       "Ofertă nouă abundentă care poate ține chiriile plate.",
@@ -541,7 +541,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Elisabetin este una dintre puținele zone din Timișoara unde diferențierea prin amenajare are efect direct pe tarif: un apartament restaurat cu grijă, la pas de centru, se poziționează într-un segment cu mai puțină concurență decât studiourile din ansamblurile noi.",
-      "În schimb, bugetul de intrare trebuie să includă renovarea, nu doar prețul de achiziție. Verificăm dacă tariful realizabil susține pragul nostru de referință de 9,4% net în ipotezele publice (ocupare 75%) după ce adăugăm costul lucrărilor la prețul de cumpărare — altfel randamentul afișat inițial devine nerealist.",
+      "În schimb, bugetul de intrare trebuie să includă renovarea, nu doar prețul de achiziție. Verificăm dacă tariful realizabil susține pragul nostru de referință de 9,4% net în ipotezele publice (ocupare 70%) după ce adăugăm costul lucrărilor la prețul de cumpărare — altfel randamentul afișat inițial devine nerealist.",
     ],
     risks: [
       "Surprize tehnice la imobile vechi: costuri suplimentare după achiziție.",
@@ -614,7 +614,7 @@ export const neighborhoodProfiles: NeighborhoodProfile[] = [
     ],
     investment: [
       "Modelul dominant este închirierea pe termen lung către personal medical: venit brut moderat, dar extrem de previzibil, cu vacanță minimă și costuri mici de remarketing. Randamentul depinde strict de prețul de intrare negociat — la prețurile actuale ale zonei, raportul este favorabil.",
-      "Pentru regim hotelier, zona este o nișă, nu o piață de masă: cererea vine de la aparținătorii pacienților și de trataimentele ambulatorii, nu de la turiști. În simulările noastre, ocuparea de referință de 75% este o ipoteză prudentă doar pentru unități poziționate foarte aproape de spital și tarifate corect.",
+      "Pentru regim hotelier, zona este o nișă, nu o piață de masă: cererea vine de la aparținătorii pacienților și de trataimentele ambulatorii, nu de la turiști. În simulările noastre, ocuparea de referință de 70% este o ipoteză prudentă doar pentru unități poziționate foarte aproape de spital și tarifate corect.",
     ],
     risks: [
       "Dependența de un singur generator de cerere (spitalul).",

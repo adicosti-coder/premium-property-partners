@@ -73,7 +73,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
             `Activi pe piața imobiliară din Timișoara din ${REAL_ESTATE_SINCE}, cu focus pe maximizarea gradului de ocupare și protejarea activului pe termen lung.`,
           highlights: [
             `În imobiliare în Timișoara din ${REAL_ESTATE_SINCE}`,
-            "Ocupare medie 75%",
+            "Ocupare medie 70%",
             "Randament net țintă 9,4%",
             `Rating consolidat ${GUEST_SCORE_RO}/10`,
           ],
@@ -132,7 +132,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
             `Active in the Timișoara real estate market since ${REAL_ESTATE_SINCE}, focused on maximizing occupancy and protecting your asset in the long run.`,
           highlights: [
             `In Timișoara real estate since ${REAL_ESTATE_SINCE}`,
-            "75% average occupancy",
+            "70% average occupancy",
             "9.4% target net yield",
             `Consolidated ${GUEST_SCORE_EN}/10 rating`,
           ],

@@ -29,7 +29,7 @@ const LeadMagnetBanner = ({ variant = "inline", className }: LeadMagnetBannerPro
     ro: {
       badge: "Ghid Gratuit 2026",
       title: "Maximul de randament în Timișoara",
-      subtitle: "Cât mai poți câștiga din imobiliare în anul Capitalei Culturale și după? Află cum transformăm apartamentele obișnuite în investiții cu randament net estimat de 6,5–9,4% pe an.",
+      subtitle: "Cât mai poți câștiga din imobiliare în Timișoara, fosta Capitală Culturală Europeană 2023? Află cum transformăm apartamentele obișnuite în investiții cu randament net estimat de 6,5–9,4% pe an.",
       highlight: "6,5–9,4%",
       highlightContext: "randament net estimat pe an în regim hotelier",
       cta: "Vreau Ghidul Gratuit",
@@ -45,7 +45,7 @@ const LeadMagnetBanner = ({ variant = "inline", className }: LeadMagnetBannerPro
     en: {
       badge: "Free Guide 2026",
       title: "Maximum Yield in Timișoara",
-      subtitle: "How much can you still earn from real estate in the year of the European Capital of Culture and beyond? Find out how we turn ordinary apartments into investments with an estimated 6.5–9.4% net yield per year.",
+      subtitle: "How much can you still earn from real estate in Timișoara, the former European Capital of Culture 2023? Find out how we turn ordinary apartments into investments with an estimated 6.5–9.4% net yield per year.",
       highlight: "6.5–9.4%",
       highlightContext: "estimated net yield per year in hotel regime",
       cta: "Get the Free Guide",
@@ -158,7 +158,7 @@ const LeadMagnetBanner = ({ variant = "inline", className }: LeadMagnetBannerPro
                           Timișoara 2026
                         </p>
                         <p className="text-[10px] opacity-80 leading-tight">
-                          Capitala Culturală Europeană
+                          Fostă Capitală Culturală Europeană 2023
                         </p>
                       </div>
                       

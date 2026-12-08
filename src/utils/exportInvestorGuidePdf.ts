@@ -142,8 +142,8 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
   doc.setFont("helvetica", "normal");
   doc.setTextColor(180, 180, 180);
   const subtitle = isRo 
-    ? "Maximul de Randament în Capitala Culturală Europeană" 
-    : "Maximum Returns in the European Capital of Culture";
+    ? "Maximul de Randament în fosta Capitală Culturală Europeană 2023" 
+    : "Maximum Returns in the former European Capital of Culture 2023";
   doc.text(subtitle, pageWidth / 2, 125, { align: "center" });
   
   // Key stats boxes
@@ -243,16 +243,16 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
   
   drawSectionHeader("01", isRo ? "ANALIZA PIEȚEI 2026" : "MARKET ANALYSIS 2026");
   
-  drawSubsection(isRo ? "Timișoara - Capitala Culturală Europeană" : "Timișoara - European Capital of Culture");
+  drawSubsection(isRo ? "Timișoara - fostă Capitală Culturală Europeană 2023" : "Timișoara - former European Capital of Culture 2023");
   drawParagraph(isRo 
-    ? "Anul 2026 marchează un moment istoric pentru Timișoara. Titlul de Capitală Culturală Europeană aduce o creștere estimată de 40% în turismul cultural și de business, transformând orașul într-o destinație premium pentru investiții imobiliare."
-    : "2026 marks a historic moment for Timișoara. The European Capital of Culture title brings an estimated 40% growth in cultural and business tourism, transforming the city into a premium destination for real estate investments."
+    ? "Timișoara a fost Capitală Culturală Europeană în 2023, iar vizibilitatea câștigată atunci susține în continuare turismul cultural și de business, alături de cererea pentru investiții imobiliare."
+    : "Timișoara was European Capital of Culture in 2023, and the visibility gained then continues to support cultural and business tourism, alongside demand for real estate investment."
   );
   
   drawHighlightBox(
-    isRo ? "CREȘTERE TURISTICĂ ESTIMATĂ" : "ESTIMATED TOURISM GROWTH",
-    "+40%",
-    isRo ? "față de 2024" : "vs 2024"
+    isRo ? "FOSTĂ CAPITALĂ CULTURALĂ EUROPEANĂ" : "FORMER EUROPEAN CAPITAL OF CULTURE",
+    "2023",
+    isRo ? "titlul deținut de Timișoara" : "title held by Timișoara"
   );
   
   drawSubsection(isRo ? "Factori de Creștere" : "Growth Factors");

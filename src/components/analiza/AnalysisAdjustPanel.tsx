@@ -1,3 +1,4 @@
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ const AnalysisAdjustPanel = ({ analysis, onRecalculated }: Props) => {
   const initial = useMemo<AdjustParams>(
     () => ({
       tarifNoapte: Math.round(analysis.tarif_noapte || 300),
-      ocupare: 75,
+      ocupare: Math.round(MANAGEMENT_POLICY.occupancyDefault * 100),
       zona: analysis.zona || ZONES[0],
       tipProprietate: (analysis.tip_proprietate || "apartament").toLowerCase(),
       pretListare: Math.round(analysis.pret_listare || 0),

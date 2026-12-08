@@ -204,8 +204,8 @@ const CatalogInvestitii = () => {
   const t = {
     title: isRo ? "Catalog investiții Timișoara 2026 | RealTrust" : "Timișoara Investment Catalog 2026 | RealTrust",
     subtitle: isRo
-      ? "Proprietăți premium cu randament net estimat de 6,5–9,4% în Capitala Culturală a Europei"
-      : "Premium properties with an estimated 6.5–9.4% net yield in the European Capital of Culture",
+      ? "Proprietăți premium cu randament net estimat de 6,5–9,4% în fosta Capitală Culturală Europeană 2023"
+      : "Premium properties with an estimated 6.5–9.4% net yield in the former European Capital of Culture 2023",
     unlockTitle: isRo ? "Deblochează Catalogul Complet" : "Unlock the Full Catalog",
     unlockDesc: isRo
       ? "Introdu emailul tău pentru acces instant la toate proprietățile, analizele financiare și oportunitățile de investiție."
@@ -320,14 +320,14 @@ const CatalogInvestitii = () => {
 
   const reasons = isRo
     ? [
-        { icon: TrendingUp, text: "Creștere turistică +40% — Capitala Culturală Europeană", gradient: "from-amber-500/20 to-yellow-500/10" },
+        { icon: TrendingUp, text: "Fostă Capitală Culturală Europeană 2023", gradient: "from-amber-500/20 to-yellow-500/10" },
         { icon: Building, text: "Al 2-lea hub IT din România — cerere constantă", gradient: "from-blue-500/20 to-indigo-500/10" },
         { icon: BarChart3, text: "Randament net estimat 6,5–9,4% hotelier vs 3-4% chirie clasică", gradient: "from-emerald-500/20 to-green-500/10" },
         { icon: Euro, text: "Prețuri cu 30-50% sub București sau Cluj", gradient: "from-amber-500/20 to-orange-500/10" },
         { icon: Plane, text: "Infrastructură modernizată: aeroport, tramvaie, regenerare urbană", gradient: "from-purple-500/20 to-violet-500/10" },
       ]
     : [
-        { icon: TrendingUp, text: "+40% tourism growth — European Capital of Culture", gradient: "from-amber-500/20 to-yellow-500/10" },
+        { icon: TrendingUp, text: "Former European Capital of Culture 2023", gradient: "from-amber-500/20 to-yellow-500/10" },
         { icon: Building, text: "Romania's 2nd IT hub — constant demand", gradient: "from-blue-500/20 to-indigo-500/10" },
         { icon: BarChart3, text: "Estimated 6.5–9.4% net hotel-style yield vs 3-4% classic rental", gradient: "from-emerald-500/20 to-green-500/10" },
         { icon: Euro, text: "Prices 30-50% below Bucharest or Cluj", gradient: "from-amber-500/20 to-orange-500/10" },

@@ -72,7 +72,7 @@ export const en: Translations = {
     items: [
       {
         title: "Net returns calculated transparently",
-        description: "• 6.5–9.4% net on public assumptions\n• 75% occupancy",
+        description: "• 6.5–9.4% net on public assumptions\n• 70% occupancy",
       },
       {
         title: "Operations handled by our team",
@@ -95,7 +95,7 @@ export const en: Translations = {
     commissionValue: "15–25% + VAT",
     commissionSuffix: "of net receipts (actual Booking/Airbnb payout); utilities are owner costs",
     items: [
-      { title: "6.5–9.4% net return on transparent assumptions", description: "• 75% occupancy" },
+      { title: "6.5–9.4% net return on transparent assumptions", description: "• 70% occupancy" },
       { title: "No operational tasks on your side", description: "• Guest communication — on us\n• Team coordination — on us\n• You only receive the report" },
       { title: "Clear financial reporting", description: "• Dashboard available anytime\n• RevPAR, ADR, occupancy\n• Detailed monthly P&L" },
       { title: "End-to-end hotel-grade operations", description: "• Dedicated team\n• Hotel-grade cleaning\n• Maintenance handled" },
@@ -267,7 +267,7 @@ export const en: Translations = {
       // Yield transparency
       {
         question: "How exactly is the estimated 6.5–9.4% net return calculated?",
-        answer: "We start from gross accommodation revenue (nightly rate × occupied nights, at 75% occupancy). From it we subtract operating costs (consumables, linen) and RealTrust Property Management, 15–25% + VAT of net receipts (actual Booking/Airbnb payout). The cleaning fee costs you nothing: guests pay it separately at booking time. Only after that do we subtract fixed costs (utilities, internet, maintenance) — which is why the result is net income, not gross. The 6.5–9.4% yearly range depends on occupancy, location and fit-out; your final figure is set after the free valuation."
+        answer: "We start from gross accommodation revenue (nightly rate × occupied nights, at 70% occupancy). From it we subtract operating costs (consumables, linen) and RealTrust Property Management, 15–25% + VAT of net receipts (actual Booking/Airbnb payout). The cleaning fee costs you nothing: guests pay it separately at booking time. Only after that do we subtract fixed costs (utilities, internet, maintenance) — which is why the result is net income, not gross. The 6.5–9.4% yearly range depends on occupancy, location and fit-out; your final figure is set after the free valuation."
       },
       // Services included
       { 

@@ -20,7 +20,7 @@ const AboutTeaser = () => {
       stats: [
         { icon: Building, value: "16", label: "Proprietăți administrate" },
         { icon: Star, value: `${GUEST_SCORE_RO}/10`, label: "Scor consolidat oaspeți" },
-        { icon: Clock, value: "75%", label: "Ocupare medie anuală" },
+        { icon: Clock, value: "70%", label: "Ocupare medie anuală" },
         { icon: MapPin, value: "9,4%", label: "Randament net țintă" },
       ],
     },
@@ -33,7 +33,7 @@ const AboutTeaser = () => {
       stats: [
         { icon: Building, value: "16", label: "Properties managed" },
         { icon: Star, value: `${GUEST_SCORE_EN}/10`, label: "Consolidated guest score" },
-        { icon: Clock, value: "75%", label: "Average annual occupancy" },
+        { icon: Clock, value: "70%", label: "Average annual occupancy" },
         { icon: MapPin, value: "9.4%", label: "Target net yield" },
       ],
     },

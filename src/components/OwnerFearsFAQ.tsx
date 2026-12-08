@@ -29,7 +29,7 @@ const COPY = {
       {
         question: "Ce se întâmplă dacă apartamentul stă gol o lună?",
         answer:
-          "Nu îți cerem abonament fix: încasăm comision doar din venitul realizat. Dacă apartamentul nu produce, nu plătești administrare — de aceea interesul nostru este ocuparea, nu semnătura ta. Media portofoliului nostru este 75% ocupare, iar în lunile slabe compensăm cu tarife dinamice și rezervări corporate.",
+          "Nu îți cerem abonament fix: încasăm comision doar din venitul realizat. Dacă apartamentul nu produce, nu plătești administrare — de aceea interesul nostru este ocuparea, nu semnătura ta. Media portofoliului nostru este 70% ocupare, iar în lunile slabe compensăm cu tarife dinamice și rezervări corporate.",
       },
       {
         question: "Risc să nu îmi primesc banii, ca la chiriașii pe termen lung?",
@@ -68,7 +68,7 @@ const COPY = {
       {
         question: "What if the apartment stays empty for a month?",
         answer:
-          "There is no fixed subscription: we only take a commission on realised revenue. If the apartment earns nothing, you pay no management fee — which is why our incentive is occupancy, not your signature. Our portfolio averages 75% occupancy, and we offset weak months with dynamic pricing and corporate bookings.",
+          "There is no fixed subscription: we only take a commission on realised revenue. If the apartment earns nothing, you pay no management fee — which is why our incentive is occupancy, not your signature. Our portfolio averages 70% occupancy, and we offset weak months with dynamic pricing and corporate bookings.",
       },
       {
         question: "Could I end up not being paid, like with long-term tenants?",
