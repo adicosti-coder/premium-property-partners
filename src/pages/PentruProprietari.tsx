@@ -324,7 +324,7 @@ const PentruProprietari = () => {
         "serviceType": "PropertyManagement",
         "name": "Administrare Apartamente Regim Hotelier Timișoara",
         "provider": { "@type": "LocalBusiness", "name": "RealTrust" },
-        "description": "Preluăm apartamentul tău în administrare completă pentru regim hotelier. Venit lunar garantat, self check-in, curățenie, oaspeți gestionați integral.",
+        "description": "Preluăm apartamentul tău în administrare completă pentru regim hotelier. Venit lunar estimat, nu garantat, self check-in, curățenie, oaspeți gestionați integral.",
         "areaServed": "Timișoara, România",
         "offers": {
           "@type": "Offer",

@@ -210,7 +210,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '📦 Ofertă bloc / complex',
         icon: CalendarCheck,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 🎉\n\nPentru complexuri noi, oferim pachet special:\n\n🏢 Pachet Dezvoltator:\n• Preluăm minim 10 unități\n• Comision de administrare redus cu 15%\n• Design & staging inclus\n• Mobilare la preț de furnizor (acces la rețeaua noastră)\n• Marketing dedicat pe Booking, Airbnb + direct\n\n📈 Avantaje pentru cumpărători:\n• Randament garantat din ziua 1\n• Zero bătăi de cap — administrare completă\n• Raportare lunară transparentă\n\nCând ne-am putea vedea pentru o prezentare detaliată? 🤝`;
+          return `Bună ziua! 🎉\n\nPentru complexuri noi, oferim pachet special:\n\n🏢 Pachet Dezvoltator:\n• Preluăm minim 10 unități\n• Comision de administrare redus cu 15%\n• Design & staging inclus\n• Mobilare la preț de furnizor (acces la rețeaua noastră)\n• Marketing dedicat pe Booking, Airbnb + direct\n\n📈 Avantaje pentru cumpărători:\n• Randament estimat 6,5–9,4%, nu garantat\n• Zero bătăi de cap — administrare completă\n• Raportare lunară transparentă\n\nCând ne-am putea vedea pentru o prezentare detaliată? 🤝`;
         },
       },
     ],

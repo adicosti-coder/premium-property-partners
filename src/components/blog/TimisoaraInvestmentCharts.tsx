@@ -26,9 +26,9 @@ const GOLD = "hsl(38 92% 50%)";
 const SLATE = "hsl(215 20% 50%)";
 
 const roiData = [
-  { cartier: "Iosefin", regimHotelier: 10.2, chirieClasica: 4.5 },
-  { cartier: "Complex Studențesc", regimHotelier: 9.8, chirieClasica: 4.8 },
-  { cartier: "Iulius Town", regimHotelier: 9.5, chirieClasica: 4.3 },
+  { cartier: "Iosefin", regimHotelier: 9.4, chirieClasica: 4.5 },
+  { cartier: "Complex Studențesc", regimHotelier: 9.4, chirieClasica: 4.8 },
+  { cartier: "Iulius Town", regimHotelier: 9.4, chirieClasica: 4.3 },
   { cartier: "Centru", regimHotelier: 8.1, chirieClasica: 3.9 },
   { cartier: "Fabric", regimHotelier: 9.4, chirieClasica: 4.6 },
   { cartier: "Dumbrăvița", regimHotelier: 8.7, chirieClasica: 4.2 },

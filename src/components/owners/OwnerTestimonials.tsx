@@ -18,10 +18,10 @@ const OwnerTestimonials = () => {
       items: [
         {
           quote:
-            "Am uitat că am apartament. Primesc raportul lunar, banii intră în cont, iar randamentul a depășit 9.6% în primul an. Liniște absolută.",
+            "Am uitat că am apartament. Primesc raportul lunar, banii intră în cont, iar randamentul net a fost 9,4% în primul an. Liniște absolută.",
           name: "Mihai D.",
           role: "Proprietar 2 apartamente · Timișoara",
-          roi: "9.6% randament net",
+          roi: "9,4% randament net",
         },
         {
           quote:
@@ -35,7 +35,7 @@ const OwnerTestimonials = () => {
             "Am comparat 3 firme de management. RealTrust a fost singura care mi-a arătat un calcul transparent, fără costuri ascunse. randament promis = randament livrat.",
           name: "Cristian B.",
           role: "Investitor · 4 apartamente Dumbrăvița",
-          roi: "9.8% randament net",
+          roi: "9,4% randament net",
         },
       ],
     },
@@ -47,24 +47,24 @@ const OwnerTestimonials = () => {
       items: [
         {
           quote:
-            "I forgot I own an apartment. I get the monthly report, money lands in my account, and yield went above 9.6% in year one. Absolute peace of mind.",
+            "I forgot I own an apartment. I get the monthly report, money lands in my account, and the net yield was 9.4% in year one. Absolute peace of mind.",
           name: "Mihai D.",
           role: "Owner of 2 apartments · Timișoara",
-          roi: "9.6% net randament",
+          roi: "9.4% net yield",
         },
         {
           quote:
             "I live in Germany, the apartment is in Timișoara. RealTrust handles everything — guests, cleaning, maintenance. I just check the payouts.",
           name: "Andreea P.",
           role: "Owner · Cetate (Historic Center)",
-          roi: "9.2% net randament",
+          roi: "9.2% net yield",
         },
         {
           quote:
             "I compared 3 management firms. RealTrust was the only one with a transparent calculation, no hidden fees. Promised ROI = delivered ROI.",
           name: "Cristian B.",
           role: "Investor · 4 apartments Dumbrăvița",
-          roi: "9.8% net randament",
+          roi: "9.4% net yield",
         },
       ],
     },
