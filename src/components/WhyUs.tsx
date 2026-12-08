@@ -1,5 +1,6 @@
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
+import { MANAGEMENT_POLICY, contractTermsText } from "@/lib/managementPolicy";
 import { Button } from "@/components/ui/button";
 import {
   KeyRound,
@@ -57,7 +58,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
           icon: Eye,
           title: "Transparență totală & fără risc",
           description:
-            "Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse, fără lock-in abuziv.",
+            `Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse. Contract: ${contractTermsText.ro.short}.`,
           highlights: [
             "Dashboard & raportare lunară",
             "Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)",
@@ -81,7 +82,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
         },
       ] as BenefitCard[],
       trustPills: [
-        "Fără lock-in",
+        `${MANAGEMENT_POLICY.launchDays} zile lansare + ${MANAGEMENT_POLICY.contractMonths} luni`,
         "Raportare lunară",
         "Suport 24/7",
         "Oaspeți verificați",
@@ -116,7 +117,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
           icon: Eye,
           title: "Total transparency & zero risk",
           description:
-            "Direct access to the booking system, clear revenue reports, and fair commissions aligned with your property's success. No hidden fees, no abusive lock-ins.",
+            `Direct access to the booking system, clear revenue reports, and fair commissions aligned with your property's success. No hidden fees. Contract: ${contractTermsText.en.short}.`,
           highlights: [
             "Dashboard & monthly reporting",
             "15–25% + VAT commission on net income",
@@ -140,7 +141,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
         },
       ] as BenefitCard[],
       trustPills: [
-        "No lock-in",
+        `${MANAGEMENT_POLICY.launchDays}-day launch + ${MANAGEMENT_POLICY.contractMonths} months`,
         "Monthly reporting",
         "24/7 support",
         "Verified guests",

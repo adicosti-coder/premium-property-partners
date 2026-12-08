@@ -172,7 +172,6 @@
   "Acces direct cu liftul din garaj": "Direct elevator access from the garage",
   "Acces direct la Iulius Mall (200+ magazine, food court, cinema)": "Direct access to Iulius Mall (200+ stores, food court, cinema)",
   "Acces direct la Splaiul Tudor Vladimirescu și malul Begăi": "Direct access to Splaiul Tudor Vladimirescu and the Bega riverbank",
-  "Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse, fără lock-in abuziv.": "Direct access to the booking system, clear revenue reports, and fair commissions, directly aligned with the property's success. No hidden fees, no abusive lock-in.",
   "Acces facil la transport public și principalele artere rutiere": "Easy access to public transport and major thoroughfares",
   "Acces la transport, parcare și servicii de zi cu zi": "Access to transport, parking, and daily services",
   "Acces non-stop cu cod digital, fără să depinzi de programul recepției.": "24/7 access with digital code, without depending on reception hours.",
@@ -2597,7 +2596,6 @@
   "Fără fumat în interior": "No smoking indoors",
   "Fără hotelizare, fără KPI-uri": "No hotelization, no KPIs",
   "Fără imagine": "No image",
-  "Fără lock-in": "No lock-in",
   "Fără nume": "No name",
   "Fără obligații": "No obligation",
   "Fără parter": "No ground floor",
@@ -5753,7 +5751,7 @@
   "Începe analiza AI": "Start AI analysis",
   "Începe conversația vocală": "Start voice conversation",
   "Începe să Investești Astăzi": "Start Investing Today",
-  "Începi când vrei, fără angajamente pe termen lung": "Start whenever you want, no long-term commitments",
+  "Începi când vrei, fără angajamente pe termen lung": "Start whenever you want: a firm 90-day launch period, followed by 12 months with automatic annual renewal.",
   "Început accesibil": "Affordable entry",
   "Închide": "Close",
   "Închide apelul": "End call",
@@ -6335,5 +6333,6 @@
   "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Setup-ul (smart lock, fotografii, listare pe canale) este inclus în comision. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.": "Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. Setup (smart lock, photos, channel listing) is included in the commission. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
   "Pentru publicare nu semnați nimic. Contractul apare doar când alegeți un serviciu și îl primiți înainte. Administrare: perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.": "You sign nothing merely to list. An agreement is presented only when you select a service, shared well in advance. Management: a firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Statement by the 10th; Premium: the net is paid out within 3 working days of the statement; other packages: the invoice is paid within 5 working days of receipt.",
   "Decont până pe 10": "Statement by the 10th",
-  "90 zile lansare + 12 luni": "90-day launch + 12 months"
+  "90 zile lansare + 12 luni": "90-day launch + 12 months",
+  "Acces direct la sistemul de rezervări, rapoarte clare de venituri și comisioane corecte, direct aliniate cu succesul proprietății. Fără taxe ascunse. Contract: 90 zile lansare + 12 luni, prelungire automată anuală.": "Direct access to the booking system, clear revenue reports, and fair commissions, directly aligned with the property's success. No hidden fees. Contract: a firm 90-day launch period, followed by 12 months with automatic annual renewal."
 }
