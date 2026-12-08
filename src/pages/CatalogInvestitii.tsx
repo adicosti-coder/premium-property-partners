@@ -136,11 +136,9 @@ const CatalogInvestitii = () => {
   const isRo = language === "ro";
 
   useEffect(() => {
-    const token = searchParams.get("token");
+    // URL parameters only prefill the email; unlocking requires a successful subscription.
     const emailParam = searchParams.get("email");
-    if (token === "invest2026" || emailParam) {
-      setIsUnlocked(true);
-    }
+    if (emailParam) setEmail(emailParam.slice(0, 254));
   }, [searchParams]);
 
   useEffect(() => {
@@ -174,9 +172,10 @@ const CatalogInvestitii = () => {
     setIsSubmitting(true);
     try {
       // Subscribe via Supabase edge function (MailerLite removed for CSP compliance)
-      await supabase.functions.invoke("subscribe-newsletter", {
+      const { error } = await supabase.functions.invoke("subscribe-newsletter", {
         body: { email, source: "catalog_page", language, user_type: "buyer" },
-      }).catch(() => {});
+      });
+      if (error) throw error;
       setIsUnlocked(true);
       toast.success(isRo ? "Catalogul a fost deblocat!" : "Catalog unlocked!");
     } catch {

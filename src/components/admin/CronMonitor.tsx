@@ -176,7 +176,9 @@ export default function CronMonitor() {
     const headers = ["id", "job_name", "status", "started_at", "finished_at", "duration_ms", "error_message", "details"];
     const escape = (v: any) => {
       if (v === null || v === undefined) return "";
-      const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+      let s = typeof v === "object" ? JSON.stringify(v) : String(v);
+      // Neutralize spreadsheet formulas (=, +, -, @, tab, CR) in exported cells.
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
       return `"${s.replace(/"/g, '""')}"`;
     };
     const csv = [

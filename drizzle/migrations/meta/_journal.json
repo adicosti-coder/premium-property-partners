@@ -1310,6 +1310,13 @@
       "when": 1796766307660,
       "tag": "0186_require_mfa_mark_prospect_agency",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1796767526043,
+      "tag": "0187_restrict_log_cron_run",
+      "breakpoints": true
     }
   ]
 }

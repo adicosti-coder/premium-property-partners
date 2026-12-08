@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.log_cron_run(text, text, integer, jsonb, text) FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.log_cron_run(text, text, integer, jsonb, text) TO service_role;
