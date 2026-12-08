@@ -1,5 +1,9 @@
 import { useCountAnimation } from "@/hooks/useCountAnimation";
 import { GUEST_REPUTATION, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+
+const ACTIVE_STAYS = MANAGEMENT_POLICY.activeStaysFallback;
+const OCCUPANCY_PERCENT = Math.round(MANAGEMENT_POLICY.occupancyDefault * 100);
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Users, Calendar, TrendingUp, Star, Building2 } from "lucide-react";
 
@@ -9,10 +13,10 @@ const translations = {
     title: "Cifrele Care",
     titleHighlight: "Vorbesc de la Sine",
     stats: [
-      { value: 50, suffix: "+", label: "Proprietăți Gestionate", icon: Building2 },
+      { value: ACTIVE_STAYS, suffix: "", label: "Proprietăți Gestionate", icon: Building2 },
       { value: 10000, suffix: "+", label: "Oaspeți Mulțumiți", icon: Users },
       { value: REAL_ESTATE_SINCE, suffix: "", label: "În imobiliare din", icon: Calendar, plain: true },
-      { value: 85, suffix: "%", label: "Rată Ocupare/An", icon: TrendingUp },
+      { value: OCCUPANCY_PERCENT, suffix: "%", label: "Rată Ocupare/An", icon: TrendingUp },
       { value: GUEST_REPUTATION.ratingValue, suffix: "/10", label: "Scor Booking.com", icon: Star, decimals: 1 },
     ],
   },
@@ -21,10 +25,10 @@ const translations = {
     title: "Numbers That",
     titleHighlight: "Speak for Themselves",
     stats: [
-      { value: 50, suffix: "+", label: "Managed Properties", icon: Building2 },
+      { value: ACTIVE_STAYS, suffix: "", label: "Managed Properties", icon: Building2 },
       { value: 10000, suffix: "+", label: "Happy Guests", icon: Users },
       { value: REAL_ESTATE_SINCE, suffix: "", label: "In real estate since", icon: Calendar, plain: true },
-      { value: 85, suffix: "%", label: "Occupancy Rate/Year", icon: TrendingUp },
+      { value: OCCUPANCY_PERCENT, suffix: "%", label: "Occupancy Rate/Year", icon: TrendingUp },
       { value: GUEST_REPUTATION.ratingValue, suffix: "/10", label: "Booking.com Score", icon: Star, decimals: 1 },
     ],
   },

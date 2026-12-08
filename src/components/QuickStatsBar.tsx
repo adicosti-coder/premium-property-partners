@@ -1,5 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { REAL_ESTATE_SINCE } from "@/lib/businessFacts";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+
+const OCCUPANCY_PERCENT = Math.round(MANAGEMENT_POLICY.occupancyDefault * 100);
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Building, Users, Calendar, TrendingUp, Star, Euro, UserCheck, Clock, MapPin, Award, User as UserIcon, Shield, Eye, LogOut, LayoutDashboard, Settings, ChevronDown, UserCircle, Heart } from "lucide-react";
@@ -42,7 +45,7 @@ const QuickStatsBar = () => {
     properties: 0,
     bookings: 0,
     leads: 0,
-    occupancy: 85,
+    occupancy: OCCUPANCY_PERCENT,
     avgRating: 4.8,
     monthlyRevenue: 0,
     totalGuests: 0,
@@ -149,7 +152,7 @@ const QuickStatsBar = () => {
         properties: Math.max(propertiesRes.count || 0, 11), // Minimum 11 apartments shown
         bookings: bookingsRes.count || 0,
         leads: leadsRes.count || 0,
-        occupancy: 85,
+        occupancy: OCCUPANCY_PERCENT,
         avgRating: 4.8,
         monthlyRevenue: Math.max(0, monthlyRevenue),
         totalGuests: guestsRes.count || 0,

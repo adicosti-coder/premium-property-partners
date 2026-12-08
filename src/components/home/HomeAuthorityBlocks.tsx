@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { MapPin, Users, Building2, ListChecks, LineChart, FileText } from "lucide-react";
 import EntityDefinitionBlock from "@/components/EntityDefinitionBlock";
-import { GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { GUEST_SCORE_EN, GUEST_SCORE_RO, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
 
 
 /**
@@ -18,7 +18,7 @@ const HomeAuthorityBlocks = () => {
 
   const reasons = isEn
     ? [
-        { icon: MapPin, title: "Uninterrupted local experience", text: "Through SC Imo Business Centrum SRL, we have been active without interruption on the Timișoara real estate market since 2001. We know the active partner developments first-hand — City of Mara, Monarch, NordOne, XCity and the Torontalului area — so prices and demand are assessed on local data." },
+        { icon: MapPin, title: "Uninterrupted local experience", text: `Through SC Imo Business Centrum SRL, we have been active without interruption on the Timișoara real estate market since ${REAL_ESTATE_SINCE}. We know the active partner developments first-hand — City of Mara, Monarch, NordOne, XCity and the Torontalului area — so prices and demand are assessed on local data.` },
         { icon: Building2, title: "360° approach", text: "One partner for the whole life of your property: real estate brokerage, advice for safe investments, long-term property management and short-stay (hotel-regime) management under the ApArt Hotel brand." },
         { icon: LineChart, title: "Dynamic pricing, adjusted daily", text: "Pricing algorithms adjusted every day to events and demand in Timișoara, plus automatic synchronisation across booking channels — your nightly rate stays up to date with no manual work." },
         { icon: Users, title: "Dedicated team", text: "One consultant per client, plus operations staff for check-in, cleaning and maintenance, for the 17 apartments and houses currently managed under the ApArt Hotel brand." },
@@ -26,7 +26,7 @@ const HomeAuthorityBlocks = () => {
         { icon: FileText, title: "Reported results", text: `Consolidated guest reputation score of ${GUEST_SCORE_EN}/10 on Booking; portfolio properties attract an estimated net yield between 6.5% and 9.4% per year, depending on occupancy, location and furnishing.` },
       ]
     : [
-        { icon: MapPin, title: "Experiență locală neîntreruptă", text: "Prin SC Imo Business Centrum SRL, suntem prezenți neîntrerupt pe piața imobiliară din Timișoara din 2001. Cunoaștem direct ansamblurile partenere active — City of Mara, Monarch, NordOne, XCity și zona Torontalului — deci prețurile și cererea sunt evaluate pe date locale." },
+        { icon: MapPin, title: "Experiență locală neîntreruptă", text: `Prin SC Imo Business Centrum SRL, suntem prezenți neîntrerupt pe piața imobiliară din Timișoara din ${REAL_ESTATE_SINCE}. Cunoaștem direct ansamblurile partenere active — City of Mara, Monarch, NordOne, XCity și zona Torontalului — deci prețurile și cererea sunt evaluate pe date locale.` },
         { icon: Building2, title: "Abordare 360°", text: "Un singur partener pentru toată viața proprietății: intermediere imobiliară, consultanță pentru investiții sigure, property management pe termen lung și regim hotelier sub brandul ApArt Hotel." },
         { icon: LineChart, title: "Tarifare dinamică, ajustată zilnic", text: "Algoritmi de tarifare dinamică adaptați zilnic la evenimentele și cererea din Timișoara + sincronizare automată pe canale — tariful pe noapte rămâne actual, fără intervenție manuală." },
         { icon: Users, title: "Echipă dedicată", text: "Un consultant alocat fiecărui client, plus personal de operațiuni pentru check-in, curățenie și mentenanță, pentru cele 17 apartamente și case administrate în prezent sub brandul ApArt Hotel." },

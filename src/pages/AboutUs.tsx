@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -159,7 +159,7 @@ const AboutUs = () => {
       stats: {
         title: "În Cifre",
         items: [
-          { value: "16", label: "Cazări active administrate" },
+          { value: String(MANAGEMENT_POLICY.activeStaysFallback), label: "Cazări active administrate" },
           { value: "65–75%", label: "Ocupare anuală asumată" },
           { value: `${GUEST_SCORE_RO}/10`, label: "Rating consolidat oaspeți" },
           { value: "6,5–9,4%", label: "Randament net estimat / an" }
@@ -301,7 +301,7 @@ const AboutUs = () => {
       stats: {
         title: "In Numbers",
         items: [
-          { value: "16", label: "Active accommodation properties" },
+          { value: String(MANAGEMENT_POLICY.activeStaysFallback), label: "Active accommodation properties" },
           { value: "65–75%", label: "Assumed annual occupancy" },
           { value: `${GUEST_SCORE_EN}/10`, label: "Consolidated guest rating" },
           { value: "6.5–9.4%", label: "Estimated net yield / yr" }

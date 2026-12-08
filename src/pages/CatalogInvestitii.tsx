@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabaseClient";
 import { exportInvestmentCatalogPdf } from "@/utils/exportInvestmentCatalogPdf";
 import SEOHead from "@/components/SEOHead";
 import { FINANCIAL_SERVICE_SCHEMA } from "@/lib/orgIdentity";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+
+const OCCUPANCY_PERCENT_LABEL = `${Math.round(MANAGEMENT_POLICY.occupancyDefault * 100)}%`;
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEOFooterText from "@/components/SEOFooterText";
@@ -389,7 +392,7 @@ const CatalogInvestitii = () => {
                 {[
                   { value: loading ? "—" : String(properties.length), label: isRo ? "Proprietăți" : "Properties" },
                   { value: "6,5–9,4%", label: isRo ? "Randament net estimat / an" : "Estimated net ROI / yr" },
-                  { value: "85%", label: isRo ? "Ocupare" : "Occupancy" },
+                  { value: OCCUPANCY_PERCENT_LABEL, label: isRo ? "Ocupare" : "Occupancy" },
                 ].map((stat, i) => (
                   <motion.div
                     key={i}
