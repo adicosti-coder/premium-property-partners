@@ -12,6 +12,17 @@ import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 
+const LISTING_HOSTS = ["olx.ro", "storia.ro", "imobiliare.ro", "publi24.ro", "lajumate.ro", "homezz.ro", "anuntul.ro", "romimo.ro", "booking.com", "airbnb.com", "airbnb.ro", "facebook.com", "apartamentelavanzare.ro", "timisoreni.ro", "imoradar24.ro", "compariimobiliare.ro"];
+function isAllowedListingSource(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    if (u.username || u.password || (u.port && u.port !== "443" && u.port !== "80")) return false;
+    const h = u.hostname.toLowerCase();
+    return LISTING_HOSTS.some((d) => h === d || h.endsWith("." + d));
+  } catch { return false; }
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-webhook-secret",
@@ -245,6 +256,11 @@ Deno.serve(async (req) => {
     }
     if (!prospect.source_url) {
       return new Response(JSON.stringify({ success: false, error: "No source_url on prospect" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!isAllowedListingSource(prospect.source_url)) {
+      return new Response(JSON.stringify({ success: false, error: "source_url host not allowed" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

@@ -36,6 +36,7 @@ Deno.serve(async (req) => {
         .select("id, name, description_ro, long_description_ro, location, slug")
         .eq("id", slug)
         .eq("is_active", true)
+        .not("needs_review", "is", true)
         .maybeSingle();
       property = data;
     } else {
@@ -45,6 +46,7 @@ Deno.serve(async (req) => {
         .select("id, name, description_ro, long_description_ro, location, slug")
         .eq("slug", slug)
         .eq("is_active", true)
+        .not("needs_review", "is", true)
         .maybeSingle();
       property = data;
 
@@ -55,6 +57,7 @@ Deno.serve(async (req) => {
           .select("id, name, description_ro, long_description_ro, location, slug")
           .ilike("name", `%${slug.replace(/-/g, " ")}%`)
           .eq("is_active", true)
+        .not("needs_review", "is", true)
           .limit(1)
           .maybeSingle();
         property = nameMatch;
