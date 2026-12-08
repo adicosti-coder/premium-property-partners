@@ -6,13 +6,13 @@ const YieldTransparencyNote = ({ className = "" }: { className?: string }) => {
   const { language } = useLanguage();
   const ro = language !== "en";
   const rows = ro ? [
-    { title: "Venit brut", body: "Tariful mediu pe noapte înmulțit cu nopțile ocupate din luna simulată." },
-    { title: "Costuri incluse", body: "Se scad comisionul platformei introdus, comisionul de administrare din baza netă și curățenia introdusă pentru fiecare sejur." },
+    { title: "Venit brut", body: "Tariful mediu pe noapte × nopțile ocupate, fără taxa de curățenie și lenjerie, suportată separat de oaspete." },
+    { title: "Costuri incluse", body: "Se scad comisionul platformei și administrarea + TVA din încasările nete din cazare (după comisioanele Booking/Airbnb, fără taxa de curățenie). Menajul nu se scade din venitul proprietarului; cifrele nu includ TVA pe comision." },
     { title: "Costuri neincluse", body: "Utilitățile sunt 0 € în această simulare; impozitele, consumabilele, reparațiile și alte costuri nu sunt scăzute." },
     { title: "Randament", body: "Nu este introdusă valoarea proprietății sau capitalul investit, deci nu se calculează un procent de randament." },
   ] : [
-    { title: "Gross revenue", body: "Average nightly rate multiplied by occupied nights in the simulated month." },
-    { title: "Included costs", body: "The entered platform fee, management fee on the net base and entered cleaning cost per stay are deducted." },
+    { title: "Gross revenue", body: "Nightly rate × occupied nights, excluding cleaning and linen fees paid separately by guests." },
+    { title: "Included costs", body: "Platform fees and management + VAT on net accommodation receipts (after Booking/Airbnb fees, excluding cleaning charges). Guest cleaning is not deducted from owner income; figures exclude VAT on the fee." },
     { title: "Excluded costs", body: "Utilities are €0 in this simulation; taxes, consumables, repairs and other costs are not deducted." },
     { title: "Yield", body: "No property value or invested capital is supplied, so no yield percentage is calculated." },
   ];

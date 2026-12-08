@@ -369,7 +369,7 @@ const PentruProprietari = () => {
             "name": "Ce comision percepe RealTrust pentru administrarea apartamentului în regim hotelier?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile."
+              "text": "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile."
             }
           },
           {

@@ -173,8 +173,8 @@ const stripDiacritics = (t: string) =>
  */
 export const FINANCE_BLOCK = [
   "Cum se calculeaza venitul dvs.:",
-  "• Venituri brute: tariful pe noapte x ocupare medie de 75% pe luna.",
-  "• Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), si acopera anunturile, prețurile dinamice, comunicarea cu oaspetii, curatenia si mentenanta.",
+  "• Venituri brute din cazare: tariful pe noapte × nopți ocupate, fără taxa de curățenie și lenjerie, suportată separat de oaspete.",
+  "• Property Management RealTrust: 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile nu reduc baza comisionului. Include operarea și coordonarea menajului, nu costul acestuia.",
   "• Profit net estimat: circa 9,4% pe an din valoarea apartamentului — este o estimare medie, care depinde de gradul real de ocupare si de costurile reale de administrare.",
   "Primiti si un raport lunar cu incasarile, cheltuielile si profitul net, ca sa vedeti exact cifrele.",
 ].join("\n");
@@ -210,8 +210,8 @@ export function propertyFinanceLines(p: {
   return [
     `Cifrele pentru ${p?.name ?? "acest apartament"}:`,
     `• Preț din anunț: ${eur(price)}.`,
-    "• Venit brut: tariful pe noapte × numărul de nopți ocupate; se estimează pentru apartamentul ales.",
-    "• Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Estimările nu includ TVA pe comision.",
+    "• Venit brut din cazare: tariful pe noapte × numărul de nopți ocupate, fără taxa de curățenie și lenjerie; se estimează pentru apartamentul ales.",
+    "• Property Management RealTrust: 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj suportat de oaspete separat. Estimările nu includ TVA pe comision.",
     `• Profit net estimat: circa ${eur(netMonthMin)}–${eur(netMonthMax)} pe luna, adica ${eur(netYearMin)}–${eur(netYearMax)} pe an — un randament net de circa 6,5–9,4% pe an.`,
     "Cifrele sunt o estimare medie si depind de gradul real de ocupare si de costurile reale de administrare. Primiti lunar un raport cu incasarile, cheltuielile si profitul net.",
   ];

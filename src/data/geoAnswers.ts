@@ -43,7 +43,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cât costă administrarea unui apartament în regim hotelier în Timișoara?",
     answer:
-      "Administrarea în regim hotelier la RealTrust costă între 15% și 20% din încasările realizate, în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%. Comisionul se aplică doar pe venitul efectiv încasat, fără taxă de setup și contract standard 12 luni, probă/reziliere 90 zile și preaviz 30 zile; în afara comisionului rămân în sarcina proprietarului utilitățile, consumabilele și reparațiile majore.",
+      "Administrarea în regim hotelier la RealTrust costă 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%, Premium 25%. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Fără taxă de setup; contract standard 12 luni, probă/reziliere 90 zile și preaviz 30 zile. Consumabilele și reparațiile majore rămân în sarcina proprietarului; cifrele calculatoarelor nu includ TVA pe comision.",
     source: {
       href: "/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara",
       label: "Cât costă administrarea unui apartament în regim hotelier în Timișoara",

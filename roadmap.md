@@ -41,4 +41,5 @@
 - [x] Aliniază formula comună, paginile principale, FAQ, pachetele Premium 25%, rapoartele PDF, schema SEO și articolele blog; 298 teste trecute, verificare mobil/desktop.
 - [x] Menționează + TVA fără a adăuga TVA în cifrele calculatoarelor (confirmat de Adrian).
 
-- [ ] Încheie auditul global: descrieri proprietăți și SEO salvate, mențiuni secundare din semnare și prețuri, traduceri și PDF-uri end-to-end — blocat de creditele disponibile.
+- [ ] Încheie auditul global: descrieri proprietăți și SEO salvate, mențiuni secundare din semnare și prețuri, traduceri și PDF-uri end-to-end.
+- [ ] Aliniază calculatoarele de profit și avansat: brut doar cazare, menaj la oaspete fără deducere implicită; bază comision fără taxa de curățenie, explicații și teste numerice.

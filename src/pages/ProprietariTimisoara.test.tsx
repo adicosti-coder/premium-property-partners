@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ submitLead: vi.fn(), conversion: vi.fn(), invo
 vi.mock("@/lib/supabaseClient", () => ({ supabase: { functions: { invoke: mocks.invoke } } }));
 vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
 vi.mock("@/lib/leadSubmission", () => ({ submitLead: mocks.submitLead }));
-vi.mock("@/lib/conversionTracking", () => ({ formatPhoneInput: (v: string) => `+40${v.slice(1)}`, trackCriticalConversion: mocks.conversion }));
+vi.mock("@/lib/conversionTracking", () => ({ formatPhoneInput: (v: string) => `+40${v.slice(1)}`, trackCriticalConversion: mocks.conversion, trackConversion: vi.fn() }));
 vi.mock("@/lib/campaignAttribution", () => ({ withCampaignTracking: (v: unknown) => v }));
 vi.mock("@/i18n/LanguageContext", () => ({ useLanguage: () => ({ language: "ro" }) }));
 vi.mock("@/components/SEOHead", () => ({ default: () => null }));

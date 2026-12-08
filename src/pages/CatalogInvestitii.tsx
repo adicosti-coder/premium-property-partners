@@ -299,7 +299,7 @@ const CatalogInvestitii = () => {
         {
           question: "What is RealTrust's commission structure?",
           answer:
-            "Sale/purchase transactions: standard 2% commission (negotiable). Hotel-style management: 20% of gross revenue, with no hidden costs — fully transparent in the monthly report.",
+            "Sale/purchase transactions: standard 2% commission (negotiable). Short-term rental management: 15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base. No hidden costs — fully transparent in the monthly report.",
         },
         {
           question: "How does a mortgage work for a real estate investment?",

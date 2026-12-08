@@ -241,7 +241,7 @@ const Preturi = () => {
   const pricingFaqItems = [
     {
       question: "Ce costuri implică administrarea unui imobil în Timișoara?",
-      answer: "Comisionul se aplică din încasările nete (ce virează efectiv Booking/Airbnb): Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este separat, suportat de oaspete sau din brut, nu din comision.",
+      answer: "Comisionul se aplică din încasările nete (ce virează efectiv Booking/Airbnb): Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului.",
     },
     {
       question: "Care este tariful de administrare proprietăți în Timișoara?",

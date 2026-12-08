@@ -17,7 +17,7 @@ import { trackConversion } from "@/lib/conversionTracking";
 
 /**
  * OwnerPricingPackages — prețuri și comisioane explicite pentru proprietari.
- * Fără taxe ascunse: comision unic din venitul net, 0 € setup, servicii opționale la preț fix.
+ * Comision + TVA din încasările efectiv virate de platforme; utilitățile nu reduc baza.
  * Componentă pur prezentațională, bilingvă RO/EN.
  */
 
@@ -36,7 +36,7 @@ const OwnerPricingPackages = () => {
         recommended: "Cel mai popular",
         commissionNote: "+ TVA din încasările nete Booking/Airbnb",
         commissionClarification:
-          "Încasări nete = ce virează efectiv Booking/Airbnb. Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat, nu din comision.",
+          "Încasări nete din cazare = ce virează efectiv Booking/Airbnb după comisioanele platformelor, fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj suportat de oaspete separat.",
         includesLabel: "Include",
         packages: [
           {

@@ -15,6 +15,7 @@ export const MANAGEMENT_POLICY = {
 } as const;
 
 export function calculateManagedIncome(input: {
+  /** Accommodation revenue only: nightly rate × occupied nights, excluding guest cleaning/linen fees. */
   gross: number;
   channelFees: number;
   utilities: number;
@@ -28,7 +29,7 @@ export function calculateManagedIncome(input: {
   const utilities = positive(input.utilities);
   const requested = input.commissionRate ?? MANAGEMENT_POLICY.commissionDefault;
   const commissionRate = Math.min(MANAGEMENT_POLICY.commissionMax, Math.max(MANAGEMENT_POLICY.commissionMin, Number.isFinite(requested) ? requested : MANAGEMENT_POLICY.commissionDefault));
-  // Net receipts are the platform payout. Owner-paid utilities never reduce this base.
+  // Net accommodation receipts exclude guest cleaning fees; owner utilities never reduce this base.
   const commissionBase = Math.max(0, gross - channelFees);
   const managementFee = commissionBase * commissionRate;
   const cleaningFromGross = positive(input.cleaningFromGross ?? 0);

@@ -15,7 +15,7 @@ const OCCUPANCY = 70;
 const AVG_STAY = 3;
 const CLEANING_FEE = 15;
 const MANAGEMENT_FEE = 20;
-/** Platform commissions + effective tax + consumables ≈ 27% total deduction. */
+/** Channel fees only; owner utilities and management remain separate. */
 const PLATFORM_FEE = 15;
 
 interface Props {
@@ -51,6 +51,7 @@ const buildReportInput = ({ name, rooms, zone }: Props): YieldReportInput => {
     numberOfStays,
     grossRevenue,
     cleaningCosts,
+    guestCleaningCharges: CLEANING_FEE * numberOfStays,
     managementCost,
     platformCost,
     utilities,

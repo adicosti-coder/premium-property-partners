@@ -71,8 +71,8 @@ export function buildClientOfferEmail(
     <tr><td style="padding:14px 16px">
       <p style="margin:0 0 8px;font-size:15px;font-weight:bold">Cifrele pentru acest apartament</p>
       <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#374151">
-        <li><strong>Venit brut estimat:</strong> tariful pe noapte × numărul de nopți ocupate; se confirmă pentru apartamentul ales.</li>
-        <li><strong>Property Management RealTrust:</strong> 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Estimările nu includ TVA pe comision.</li>
+        <li><strong>Venit brut din cazare estimat:</strong> tariful pe noapte × numărul de nopți ocupate, fără taxa de curățenie și lenjerie; se confirmă pentru apartamentul ales.</li>
+        <li><strong>Property Management RealTrust:</strong> 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj suportat de oaspete separat. Estimările nu includ TVA pe comision.</li>
         <li><strong>Profit net estimat:</strong> ${money(netMonthMin) ? `${money(netMonthMin)}–${money(netMonthMax)} pe lună (${money(netYearMin)}–${money(netYearMax)} pe an), ` : ""}circa 6,5–9,4% pe an din valoarea apartamentului — estimare orientativă, în funcție de gradul real de ocupare și de costurile reale de administrare.</li>
       </ul>
       <p style="margin:8px 0 0;font-size:13px;color:#6b7280">Primiți lunar un raport cu încasările, cheltuielile și profitul net.</p>

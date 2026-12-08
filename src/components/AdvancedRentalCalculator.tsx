@@ -42,7 +42,7 @@ import { ro, enUS } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import SimulationCompareModal from './SimulationCompareModal';
 import { cn } from '@/lib/utils';
-import { calculateManagedIncome } from '@/lib/managementPolicy';
+import { calculateAdvancedSimulation } from '@/lib/rentalSimulation';
 
 type Scenario = 'conservator' | 'piata' | 'optimist';
 
@@ -94,11 +94,11 @@ const translations = {
     occupancyUpliftHelp: 'pp = puncte procentuale (ex: 58% → 70%)',
     platformCommission: 'Comision platforme (Booking/Airbnb)',
     paymentProcessingFee: 'Taxe & procesare plăți',
-    cleaningCostPerStay: 'Cost curățenie / sejur',
+    cleaningCostPerStay: 'Taxă curățenie / sejur (la oaspete)',
     averageStayDuration: 'Ședere medie',
     monthlyFixedCosts: 'Costuri fixe lunare (utilități, consumabile)',
     managementFee: 'Comision administrare RealTrust + TVA',
-    managementFeeNote: '15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Menaj separat; cifrele nu includ TVA pe comision.',
+    managementFeeNote: '15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Brutul = tarif/noapte × nopți ocupate. Menaj suportat de oaspete separat, fără deducere din venitul proprietarului. Utilitățile nu reduc baza; cifrele nu includ TVA pe comision.',
     scenario: 'SCENARIU',
     conservator: 'Conservator',
     piata: 'Piață',
@@ -147,11 +147,11 @@ const translations = {
     occupancyUpliftHelp: 'pp = percentage points (ex: 58% → 70%)',
     platformCommission: 'Platform commission (Booking/Airbnb)',
     paymentProcessingFee: 'Taxes & payment processing',
-    cleaningCostPerStay: 'Cleaning cost / stay',
+    cleaningCostPerStay: 'Cleaning fee / stay (guest-paid)',
     averageStayDuration: 'Average stay duration',
     monthlyFixedCosts: 'Monthly fixed costs (utilities, supplies)',
     managementFee: 'RealTrust management fee + VAT',
-    managementFeeNote: '15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce this base. Cleaning is separate; figures exclude VAT on the fee.',
+    managementFeeNote: '15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges. Gross = nightly rate × occupied nights. Cleaning is guest-paid separately, not deducted from owner income. Utilities do not reduce the base; figures exclude VAT on the fee.',
     scenario: 'SCENARIO',
     conservator: 'Conservative',
     piata: 'Market',
@@ -295,70 +295,7 @@ const AdvancedRentalCalculator = () => {
     }
   };
 
-  const calculations = useMemo(() => {
-    const {
-      classicRent,
-      daysPerMonth,
-      nightlyRate,
-      occupancyWithoutSystem,
-      rateUpliftWithSystem,
-      occupancyUpliftWithSystem,
-      platformCommission,
-      paymentProcessingFee,
-      cleaningCostPerStay,
-      averageStayDuration,
-      monthlyFixedCosts,
-      managementFee,
-    } = inputs;
-
-    // Without system calculations
-    const occupiedDaysWithoutSystem = Math.round((occupancyWithoutSystem / 100) * daysPerMonth);
-    const staysWithoutSystem = occupiedDaysWithoutSystem / averageStayDuration;
-    const grossRevenueWithoutSystem = occupiedDaysWithoutSystem * nightlyRate;
-    const platformCostWithoutSystem = grossRevenueWithoutSystem * (platformCommission / 100);
-    const paymentCostWithoutSystem = grossRevenueWithoutSystem * (paymentProcessingFee / 100);
-    const cleaningCostWithoutSystem = staysWithoutSystem * cleaningCostPerStay;
-    const netWithoutSystem = Math.round(
-      grossRevenueWithoutSystem - 
-      platformCostWithoutSystem - 
-      paymentCostWithoutSystem - 
-      cleaningCostWithoutSystem - 
-      monthlyFixedCosts
-    );
-
-    // With RealTrust system calculations
-    const upliftedRate = nightlyRate * (1 + rateUpliftWithSystem / 100);
-    const upliftedOccupancy = Math.min(occupancyWithoutSystem + occupancyUpliftWithSystem, 95);
-    const occupiedDaysWithSystem = Math.round((upliftedOccupancy / 100) * daysPerMonth);
-    const staysWithSystem = occupiedDaysWithSystem / averageStayDuration;
-    const grossRevenueWithSystem = occupiedDaysWithSystem * upliftedRate;
-    const platformCostWithSystem = grossRevenueWithSystem * (platformCommission / 100);
-    const paymentCostWithSystem = grossRevenueWithSystem * (paymentProcessingFee / 100);
-    const cleaningCostWithSystem = staysWithSystem * cleaningCostPerStay;
-    const managementCost = calculateManagedIncome({ gross: grossRevenueWithSystem, channelFees: platformCostWithSystem, utilities: monthlyFixedCosts, commissionRate: managementFee / 100, cleaningFromGross: cleaningCostWithSystem }).managementFee;
-    const netWithSystem = Math.round(
-      grossRevenueWithSystem - 
-      platformCostWithSystem - 
-      paymentCostWithSystem - 
-      cleaningCostWithSystem - 
-      monthlyFixedCosts -
-      managementCost
-    );
-
-    // Comparisons
-    const diffVsClassic = netWithSystem - classicRent;
-    const yearlyDiff = diffVsClassic * 12;
-    const percentVsClassic = classicRent > 0 ? Math.round((diffVsClassic / classicRent) * 100 * 10) / 10 : 0;
-
-    return {
-      classicRent,
-      netWithoutSystem,
-      netWithSystem,
-      diffVsClassic,
-      yearlyDiff,
-      percentVsClassic,
-    };
-  }, [inputs]);
+  const calculations = useMemo(() => calculateAdvancedSimulation(inputs), [inputs]);
 
   const handleWhatsAppClick = async () => {
     // Save lead with properly serialized JSON
@@ -392,6 +329,7 @@ const AdvancedRentalCalculator = () => {
       `💰 Chirie clasică: ${calculations.classicRent}€\n` +
       `📈 Cu RealTrust & ApArt Hotel: ${calculations.netWithSystem}€/lună\n` +
       `✨ Diferență: +${calculations.diffVsClassic}€/lună (+${calculations.percentVsClassic}%)\n\n` +
+      `Administrare ${inputs.managementFee}% + TVA din încasările nete din cazare, după comisioanele Booking/Airbnb și fără taxa de curățenie. Menaj suportat de oaspete separat; utilități la proprietar. Cifrele nu includ TVA pe comision.\n\n` +
       `Vreau o evaluare personalizată pentru proprietatea mea.`
     );
     

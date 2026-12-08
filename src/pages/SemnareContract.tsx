@@ -185,7 +185,7 @@ export default function SemnareContract() {
             <Field label="CNP / CUI" value={contract.owner_tax_id} />
             <Field label="Adresă proprietar" value={contract.owner_address} />
             <Field label="Adresă proprietate" value={contract.property_address} />
-            <Field label="Comision administrare" value={`${contract.management_fee_percent}%`} />
+            <Field label="Comision administrare" value={`${contract.management_fee_percent}% ${contract.contract_body?.includes("din încasările nete") ? "+ TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar" : "conform clauzelor contractului"}`} />
           </CardContent>
         </Card>
 

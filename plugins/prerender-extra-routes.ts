@@ -556,17 +556,18 @@ export function buildRemainingStaticRoutes(): ExtraRoute[] {
     page(
       '/preturi',
       'Prețuri administrare apartamente Timișoara | RealTrust',
-      'Pachete administrare regim hotelier RealTrust: Starter 15%, Esențial 18%, Standard 20%. Fără costuri ascunse. Comparație completă.',
+      'Pachete administrare RealTrust: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA din încasările nete Booking/Airbnb.',
       'Prețuri administrare apartamente în regim hotelier, Timișoara',
       `
       <p>${ENTITY_SHORT}</p>
       <h2>Pachete de administrare</h2>
       <ul>
-        <li><strong>Starter — 15%</strong> din venitul încasat</li>
-        <li><strong>Esențial — 18%</strong> din venitul încasat</li>
-        <li><strong>Standard — 20%</strong> din venitul încasat</li>
+        <li><strong>Starter — 15% + TVA</strong> din încasările nete Booking/Airbnb</li>
+        <li><strong>Esențial — 18% + TVA</strong> din încasările nete Booking/Airbnb</li>
+        <li><strong>Standard — 20% + TVA</strong> din încasările nete Booking/Airbnb</li>
+        <li><strong>Premium — 25% + TVA</strong> din încasările nete Booking/Airbnb</li>
       </ul>
-      <p>Comisionul se aplică la venitul efectiv încasat, fără costuri ascunse. Ipotezele folosite în proiecțiile noastre: randament net țintă 9,4%, ocupare medie 70% și administrare 15–20% din net (brut minus canale și utilități).</p>
+      <p>Comisionul de administrare este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Ipotezele proiecțiilor: randament net țintă 9,4% și ocupare medie 70%. TVA pe comision nu este inclus în cifrele calculatoarelor.</p>
       <p>Vezi <a href="${BASE_URL}/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara">cât costă administrarea unui apartament în regim hotelier</a>, <a href="${BASE_URL}/pentru-proprietari">serviciul complet pentru proprietari</a> și <a href="${BASE_URL}/calculator-randament">calculatorul de randament</a>.</p>
       `,
       'WebPage',
@@ -591,7 +592,7 @@ export function buildRemainingStaticRoutes(): ExtraRoute[] {
       'Catalog investiții imobiliare Timișoara',
       `
       <p>${ENTITY_SHORT}</p>
-      <p>Fiecare oportunitate din catalog include zona, tipul de apartament, capitalul necesar și randamentul estimat. Proiecțiile pornesc de la ipotezele publicate: 9,4% randament net țintă, 70% ocupare medie și administrare 15–20% din net (brut minus canale și utilități).</p>
+      <p>Fiecare oportunitate din catalog include zona, tipul de apartament, capitalul necesar și randamentul estimat. Proiecțiile pornesc de la ipotezele publicate: 9,4% randament net țintă, 70% ocupare medie și administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision.</p>
       <p>Vezi <a href="${BASE_URL}/investitii">pagina de investiții</a>, <a href="${BASE_URL}/zone-investitii-timisoara">zonele recomandate pentru investiții</a> și <a href="${BASE_URL}/calculator-randament">calculatorul de randament</a>.</p>
       `,
       'CollectionPage',

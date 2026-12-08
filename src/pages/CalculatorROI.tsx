@@ -55,7 +55,7 @@ const CalculatorROI = () => {
     },
     {
       question: "Ce costuri operaționale sunt incluse în calcul?",
-      answer: "Calculatorul instant folosește canale estimate 15%, utilități estimate 120 €/lună și administrare 20% din net (ce virează efectiv Booking/Airbnb). Menajul separat este suportat de oaspete; impozitele personale și reparațiile nu sunt incluse. Comisionul contractual este 15–25% + TVA.",
+      answer: "Calculatorul instant folosește canale estimate 15%, utilități proprietar estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile nu reduc baza comisionului. Menajul separat este suportat de oaspete; TVA pe comision, impozitele personale și reparațiile nu sunt incluse. Comisionul contractual este 15–25% + TVA.",
     },
     {
       question: "Chirie vs hotelier în Timișoara: ce aduce mai mult?",
@@ -194,7 +194,7 @@ const CalculatorROI = () => {
                 <h2 className="text-2xl font-serif font-semibold text-foreground">Costuri operaționale (mentenanță, utilități)</h2>
               </div>
               <p className="text-muted-foreground">
-                Pentru regim hotelier intră în calcul: curățenie (~15 €/check-out), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision. Menajul este suportat de oaspete separat sau din brut. Impozitele personale și reparațiile necesită calcul separat.
+                Pentru regim hotelier intră în calcul: curățenie (~15 €/check-out), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision. Menajul este suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Impozitele personale și reparațiile necesită calcul separat.
               </p>
             </div>
 
@@ -224,7 +224,7 @@ const CalculatorROI = () => {
                 <h2 className="text-2xl font-serif font-semibold text-foreground">Cash flow și amortizare</h2>
               </div>
               <p className="text-muted-foreground mb-3">
-                <strong>Cash flow lunar</strong> = venit brut − management − utilități − mentenanță − rată credit (dacă există) − taxe. Calculatorul de mai sus îți arată cash flow-ul lunar estimat pentru zona și tipul apartamentului tău.
+                <strong>Cash flow lunar</strong> = încasări nete (ce virează efectiv Booking/Airbnb) − management − utilități proprietar − mentenanță − rată credit (dacă există) − taxe. Managementul se calculează înainte de scăderea utilităților; cifrele calculatorului nu includ TVA pe comision.
               </p>
               <p className="text-muted-foreground">
                 <strong>Amortizarea investiției:</strong> la un randament net între 6,5% și 9,4%, recuperarea capitalului se face în aproximativ 10-15 ani. Adăugând aprecierea proprietății (5-8% pe an în Timișoara), randamentul total ajunge la 11-17% pe an.

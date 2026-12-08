@@ -16,7 +16,8 @@ import { useSimulations } from "@/hooks/useSimulations";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { calculateProfitSimulation } from "@/lib/rentalSimulation";
 
 const ProfitCalculator = () => {
   const { t, language } = useLanguage();
@@ -45,33 +46,16 @@ const ProfitCalculator = () => {
   const { offset: parallaxOffset2 } = useParallax({ speed: 0.1, direction: 'down' });
 
   const calculations = useMemo(() => {
-    const daysPerMonth = 30;
-    const occupiedDays = Math.round((occupancy / 100) * daysPerMonth);
-    const numberOfStays = Math.round(occupiedDays / avgStayDuration);
-    
-    const grossRevenue = adr * occupiedDays;
-    
-    const totalCleaningCosts = cleaningCost * numberOfStays;
-    const totalPlatformFee = (platformFee / 100) * grossRevenue;
-    const totalManagementFee = calculateManagedIncome({ gross: grossRevenue, channelFees: totalPlatformFee, utilities: 0, commissionRate: managementFee / 100, cleaningFromGross: totalCleaningCosts }).managementFee;
-    const totalCosts = totalCleaningCosts + totalManagementFee + totalPlatformFee;
-    
-    const netProfit = grossRevenue - totalCosts;
-    
-    const yearlyGross = grossRevenue * 12;
-    const yearlyNet = netProfit * 12;
-    
+    const result = calculateProfitSimulation({ adr, occupancy, cleaningCost, managementFee, platformFee, avgStayDuration });
     return {
-      grossRevenue: Math.round(grossRevenue),
-      totalCosts: Math.round(totalCosts),
-      netProfit: Math.round(netProfit),
-      occupiedDays,
-      numberOfStays,
-      yearlyGross: Math.round(yearlyGross),
-      yearlyNet: Math.round(yearlyNet),
-      cleaningCosts: Math.round(totalCleaningCosts),
-      managementCost: Math.round(totalManagementFee),
-      platformCost: Math.round(totalPlatformFee),
+      ...result,
+      grossRevenue: Math.round(result.grossRevenue),
+      totalCosts: Math.round(result.totalCosts),
+      netProfit: Math.round(result.netProfit),
+      yearlyGross: Math.round(result.yearlyGross),
+      yearlyNet: Math.round(result.yearlyNet),
+      managementCost: Math.round(result.managementCost),
+      platformCost: Math.round(result.platformCost),
     };
   }, [adr, occupancy, cleaningCost, managementFee, platformFee, avgStayDuration]);
 
@@ -304,6 +288,7 @@ const ProfitCalculator = () => {
                   className="w-full"
                   aria-label={language === 'ro' ? 'Cost curățenie' : 'Cleaning cost'}
                 />
+                <p className="text-sm text-muted-foreground">{language === "ro" ? `Taxă separată suportată de oaspete: ~${Math.round(calculations.guestCleaningCharges)} €/lună. Nu intră în brutul din cazare, în baza comisionului sau în costurile proprietarului.` : `Separate guest-paid fee: ~€${Math.round(calculations.guestCleaningCharges)}/month. Excluded from accommodation gross, the commission base and owner costs.`}</p>
               </div>
 
               {/* Management Fee */}
@@ -324,7 +309,7 @@ const ProfitCalculator = () => {
                   className="w-full"
                   aria-label={language === 'ro' ? 'Comision administrare' : 'Management fee'}
                 />
-                <p className="text-sm text-muted-foreground">{language === "ro" ? "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului (0 € în această simulare). Menaj separat; cifrele nu includ TVA pe comision." : "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the fee base (€0 in this simulation). Cleaning separate; figures exclude VAT on the fee."}</p>
+                <p className="text-sm text-muted-foreground">{language === "ro" ? "15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului (0 € în această simulare). Menaj suportat de oaspete separat; cifrele nu includ TVA pe comision." : "15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges. Owner utilities do not reduce the fee base (€0 in this simulation). Cleaning is guest-paid separately; figures exclude VAT on the fee."}</p>
               </div>
 
               {/* Platform Fee */}
@@ -667,6 +652,7 @@ const ProfitCalculator = () => {
           numberOfStays: calculations.numberOfStays,
           grossRevenue: calculations.grossRevenue,
           cleaningCosts: calculations.cleaningCosts,
+          guestCleaningCharges: calculations.guestCleaningCharges,
           managementCost: calculations.managementCost,
           platformCost: calculations.platformCost,
           totalCosts: calculations.totalCosts,

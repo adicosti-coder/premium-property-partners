@@ -289,8 +289,8 @@ const ComplexLanding = () => {
               </h1>
               <p className="text-lg text-muted-foreground mb-8">
                 {isRo
-                  ? `Randament net estimat ${complex.roi}, pe ipoteze publice: ocupare anuală asumată 65–75%, calcul conservator 70%. Venit lunar orientativ ${complex.avgIncome}, de recalculat pentru proprietatea aleasă. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); menaj separat suportat de oaspete sau din brut.`
-                  : `Estimated net yield ${complex.roi}, with assumed annual occupancy 65–75% and conservative calculation at 70%. Indicative monthly income ${complex.avgIncome}, to be recalculated for the selected property. Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout); cleaning paid by guests separately or from gross.`}
+                  ? `Randament net estimat ${complex.roi}, pe ipoteze publice: ocupare anuală asumată 65–75%, calcul conservator 70%. Venit lunar orientativ ${complex.avgIncome}, de recalculat pentru proprietatea aleasă. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); menaj suportat de oaspete separat, fără includere în încasările din cazare sau baza comisionului.`
+                  : `Estimated net yield ${complex.roi}, with assumed annual occupancy 65–75% and conservative calculation at 70%. Indicative monthly income ${complex.avgIncome}, to be recalculated for the selected property. Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout); cleaning paid by guests separately, outside accommodation revenue and the commission base.`}
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
                 <Link to="/pentru-proprietari">

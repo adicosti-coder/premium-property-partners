@@ -11,6 +11,24 @@ describe("official management policy", () => {
   it("supports the official 15% lower commission", () => {
     expect(calculateManagedIncome({ gross: 1800, channelFees: 270, utilities: 120, commissionRate: .15 }).managementFee).toBe(229.5);
   });
+  it("keeps the annual 16800 euro example consistent before VAT and taxes", () => {
+    expect(calculateManagedIncome({ gross: 16800, channelFees: 2520, utilities: 2400 })).toMatchObject({ commissionBase: 14280, managementFee: 2856, ownerIncome: 9024 });
+  });
+  it("balances the illustrative monthly report with 18% channels and owner costs", () => {
+    const r = calculateManagedIncome({ gross: 2230, channelFees: 401.4, utilities: 380 });
+    expect(r.commissionBase).toBeCloseTo(1828.6);
+    expect(r.managementFee).toBeCloseTo(365.72);
+    expect(r.ownerIncome).toBeCloseTo(1082.88);
+  });
+  it("balances the 130 euro owner-utility contract report without reducing the fee", () => {
+    expect(calculateManagedIncome({ gross: 1800, channelFees: 270, utilities: 130 })).toMatchObject({ commissionBase: 1530, managementFee: 306, ownerIncome: 1094 });
+  });
+  it("recalculates the existing annual Essential example including all listed owner costs", () => {
+    const r = calculateManagedIncome({ gross: 13731, channelFees: 2060, utilities: 1440, commissionRate: .18, otherCosts: 1625 + 480 + 720 });
+    expect(r.commissionBase).toBe(11671);
+    expect(r.managementFee).toBeCloseTo(2100.78);
+    expect(r.ownerIncome).toBeCloseTo(5305.22);
+  });
   it("allows Premium 25% on the platform payout", () => {
     expect(calculateManagedIncome({ gross: 1800, channelFees: 270, utilities: 120, commissionRate: .25 }).managementFee).toBe(382.5);
   });

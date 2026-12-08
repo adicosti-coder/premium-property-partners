@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 
 /**
  * Client tools for ElevenLabs voice agent.
@@ -331,6 +332,14 @@ const submit_review = async (params: { rating: number; feedback?: string; proper
 
 // ── ROI Calculator Tool ──────────────────────────────────
 
+export function calculateVoiceRoiEstimate(nightlyRate: number) {
+  const occupiedNights = Math.round(30 * MANAGEMENT_POLICY.occupancyDefault);
+  const grossMonthly = occupiedNights * nightlyRate;
+  const managed = calculateManagedIncome({ gross: grossMonthly, channelFees: grossMonthly * .15, utilities: 120 });
+  const estimatedTax = Math.max(0, managed.ownerIncome) * .07;
+  return { occupiedNights, grossMonthly, managed, estimatedTax, netYearly: Math.round((managed.ownerIncome - estimatedTax) * 12) };
+}
+
 const calculate_roi = async (params: {
   property_type: string;
   area_sqm: number;
@@ -351,15 +360,9 @@ const calculate_roi = async (params: {
       else nightlyRate = 80;
     }
 
-    const occupancyRate = 0.75; // 75% standard
-    const daysPerMonth = 30;
-    const occupiedNights = Math.round(daysPerMonth * occupancyRate);
-    const grossMonthly = occupiedNights * nightlyRate;
+    const occupancyRate = MANAGEMENT_POLICY.occupancyDefault;
+    const { occupiedNights, grossMonthly, managed, estimatedTax, netYearly } = calculateVoiceRoiEstimate(nightlyRate);
     const grossYearly = grossMonthly * 12;
-    
-    // Deductions: 20% management + 7% tax = 27%
-    const deductionRate = 0.27;
-    const netYearly = Math.round(grossYearly * (1 - deductionRate));
     const netMonthly = Math.round(netYearly / 12);
 
     let roiText = "";
@@ -374,7 +377,11 @@ const calculate_roi = async (params: {
       `Grad ocupare: ${(occupancyRate * 100).toFixed(0)}%`,
       `Venit brut lunar: ~${grossMonthly} € (${occupiedNights} nopți ocupate)`,
       `Venit brut anual: ~${grossYearly.toLocaleString()} €`,
-      `Deduceri (management 20% + taxă 7%): -${Math.round(grossYearly * deductionRate).toLocaleString()} €`,
+      `Canale estimate 15%: −${Math.round(managed.channelFees * 12).toLocaleString()} €/an; încasări nete (ce virează efectiv Booking/Airbnb): ${Math.round(managed.commissionBase * 12).toLocaleString()} €/an`,
+      `Administrare Standard 20% + TVA din încasările nete: −${Math.round(managed.managementFee * 12).toLocaleString()} €/an`,
+      `Utilități proprietar: −1.440 €/an; nu reduc baza comisionului`,
+      `Impozit ilustrativ 7% după costuri: −${Math.round(estimatedTax * 12).toLocaleString()} €/an; de verificat cu contabilul`,
+      "Menaj separat; cifrele nu includ TVA pe comision, reparații sau alte costuri personale.",
       `Venit NET lunar: ~${netMonthly} €`,
       `Venit NET anual: ~${netYearly.toLocaleString()} €`,
       roiText,

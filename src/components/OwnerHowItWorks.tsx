@@ -2,9 +2,10 @@ import { useMemo, useState } from "react";
 import { ClipboardCheck, Cog, TrendingUp, ArrowRight, BarChart3, CheckCircle2, TrendingDown, Info, Sparkles } from "lucide-react";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-type MetricKey = "occupancy" | "adr" | "gross" | "fees" | "cleaning" | "net";
+type MetricKey = "occupancy" | "adr" | "gross" | "fees" | "cleaning" | "management" | "net";
 
 type ApartmentType = "garsoniera" | "2-camere" | "3-camere";
 type CityKey =
@@ -36,7 +37,7 @@ const CITY_PROFILE: Record<
   lugoj: { occEst: 68, occAct: 73, adrMul: 0.78, labelRo: "Lugoj", labelEn: "Lugoj" },
 };
 
-const BASE = { adr: 92, revenue: 2230, cleaning: 380, net: 1450 };
+const BASE = { adr: 92, revenue: 2230, cleaning: 120, net: 1450 };
 
 type Currency = "EUR" | "RON";
 const RON_RATE = 4.97; // EUR -> RON, calibrat pe BNR ~Q4 2025
@@ -128,14 +129,15 @@ const OwnerHowItWorks = () => {
         period: "octombrie 2025",
         subtitle: "Așa arată comparația estimare inițială vs. realizat pe care o primești în fiecare lună:",
         estimateLabel: "Estimare inițială",
-        actualLabel: "Realizat (verificat)",
+        actualLabel: "Scenariu comparat",
         deltaLabel: "Diferență",
         metrics: {
           occupancy: "Ocupare",
           adr: "ADR (tarif mediu/noapte)",
           gross: "Venit brut",
           fees: "Comisioane Booking/Airbnb",
-          cleaning: "Curățenie & utilități",
+          cleaning: "Utilități proprietar (menaj la oaspete)",
+          management: "Standard 20% + TVA din încasări nete",
           net: "Venit net proprietar",
         },
         metricsHelp: {
@@ -143,8 +145,9 @@ const OwnerHowItWorks = () => {
           adr: "Average Daily Rate — tariful mediu încasat pe noapte rezervată, fără taxa de curățenie.",
           gross: "Suma totală încasată de la oaspeți într-o lună, înainte de comisioane și costuri.",
           fees: "Comisionul reținut de platforme (Booking ~15%, Airbnb ~3–14%) calculat la venitul brut.",
-          cleaning: "Costurile lunare de curățenie între oaspeți + utilitățile aferente apartamentului.",
-          net: "Suma virată proprietarului = Venit brut − Comisioane platforme − Curățenie & utilități − Management.",
+          cleaning: "Utilități estimate la proprietar; menajul este suportat separat de oaspete și nu reduce venitul din cazare sau baza comisionului.",
+          management: "20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), înainte de costurile proprietarului. TVA nu este inclus în cifre.",
+          net: "Venit disponibil = încasări nete (ce virează efectiv Booking/Airbnb) − management − costuri proprietar. Utilitățile nu reduc baza comisionului; cifrele nu includ TVA pe comision.",
         },
         summaryEyebrow: "Rezumat automat",
         summaryTitle: "Ce ne spun cifrele luna asta",
@@ -161,7 +164,7 @@ const OwnerHowItWorks = () => {
           "Comisioane reale Booking, Airbnb, Direct",
           "Costuri curățenie & utilități pe regim",
         ],
-        footnote: "Cifrele provin din portofoliul nostru operat în Timișoara. Estimarea ta inițială este calibrată pe apartamente comparabile, apoi raportul lunar îți arată exact unde am livrat peste sau sub prognoză.",
+        footnote: "Simulare ilustrativă de raport, nu încasări reale verificate. Comisionul se calculează pe sumele virate de platforme; utilitățile sunt costuri ale proprietarului. Cifrele nu includ TVA pe comision și impozitele personale.",
       },
     },
     en: {
@@ -212,7 +215,8 @@ const OwnerHowItWorks = () => {
           adr: "ADR (avg. nightly rate)",
           gross: "Gross revenue",
           fees: "Booking/Airbnb fees",
-          cleaning: "Cleaning & utilities",
+          cleaning: "Owner utilities (guest-paid cleaning)",
+          management: "Standard 20% + VAT on net receipts",
           net: "Net owner income",
         },
         metricsHelp: {
@@ -220,8 +224,9 @@ const OwnerHowItWorks = () => {
           adr: "Average Daily Rate — average price per booked night, excluding the cleaning fee.",
           gross: "Total amount collected from guests in a month, before fees and costs.",
           fees: "Commission kept by platforms (Booking ~15%, Airbnb ~3–14%) on gross revenue.",
-          cleaning: "Monthly cleaning costs between guests + utilities for the apartment.",
-          net: "Amount paid to the owner = Gross − Platform fees − Cleaning & utilities − Management.",
+          cleaning: "Estimated owner utilities; cleaning is guest-paid separately and does not reduce accommodation revenue or the fee base.",
+          management: "20% + VAT on net receipts (actual Booking/Airbnb payout), before owner costs. Figures exclude VAT.",
+          net: "Available income = net receipts (actual Booking/Airbnb payout) − management − owner costs. Utilities do not reduce the fee base; figures exclude VAT on the fee.",
         },
         summaryEyebrow: "Auto-generated summary",
         summaryTitle: "What the numbers tell us this month",
@@ -238,7 +243,7 @@ const OwnerHowItWorks = () => {
           "Real Booking, Airbnb and Direct fees",
           "Cleaning & utility costs per regime",
         ],
-        footnote: "Figures come from our portfolio operated in Timișoara. Your initial estimate is calibrated on comparable apartments, then the monthly report shows you exactly where we delivered above or below forecast.",
+        footnote: "Illustrative report simulation, not verified actual receipts. Commission uses platform payouts; utilities are owner costs. Figures exclude VAT on the fee and personal taxes.",
       },
     },
   };
@@ -262,8 +267,10 @@ const OwnerHowItWorks = () => {
     const cleaningEst = BASE.cleaning * tm.cleaning;
     const cleaningAct = cleaningEst * 1.04;
 
-    const netEst = BASE.net * tm.net * cp.adrMul * (occEst / 78);
-    const netAct = BASE.net * tm.net * cp.adrMul * (occAct / 78) * 1.07;
+    const managedEst = calculateManagedIncome({ gross: grossEst, channelFees: grossEst * .18, utilities: cleaningEst });
+    const managedAct = calculateManagedIncome({ gross: grossAct, channelFees: grossAct * .16, utilities: cleaningAct });
+    const netEst = managedEst.ownerIncome;
+    const netAct = managedAct.ownerIncome;
 
     const lang = language;
     const rows: Array<{
@@ -315,6 +322,14 @@ const OwnerHowItWorks = () => {
         positive: false,
       },
       {
+        key: "management",
+        metric: t.report.metrics.management,
+        estimate: fmtMoney(-managedEst.managementFee, lang, currency),
+        actual: fmtMoney(-managedAct.managementFee, lang, currency),
+        delta: fmtMoneyDelta(-(managedAct.managementFee - managedEst.managementFee), lang, currency),
+        positive: managedAct.managementFee <= managedEst.managementFee,
+      },
+      {
         key: "net",
         metric: t.report.metrics.net,
         estimate: fmtMoney(netEst, lang, currency),
@@ -339,19 +354,19 @@ const OwnerHowItWorks = () => {
     const adrPctDelta = Math.round((adrDelta / adrEst) * 100);
     const annualNet = netAct * 12;
 
-    const insightsByKey: Record<Exclude<MetricKey, "gross">, string> = lang === "en"
+    const insightsByKey: Record<Exclude<MetricKey, "gross" | "management">, string> = lang === "en"
       ? {
           occupancy: `Occupancy reached ${fmtPct(occAct)} vs. ${fmtPct(occEst)} estimated — ${occDelta >= 0 ? "above" : "below"} forecast by ${Math.abs(occDelta)} percentage points thanks to dynamic pricing and multi-channel distribution.`,
           adr: `Average nightly rate (ADR) climbed to ${fmtMoney(adrAct, lang, currency, "adr")} (+${adrPctDelta}% vs. estimate), driven by weekend and seasonal recalibration.`,
           fees: `Booking & Airbnb fees came in at 16% instead of the 18% modelled — direct bookings reduced platform commissions by roughly 2 percentage points.`,
-          cleaning: `Cleaning & utilities ran ${fmtMoneyDelta(-(cleaningAct - cleaningEst), lang, currency)} above plan, an expected variance for a higher-occupancy month.`,
+          cleaning: `Owner utilities ran ${fmtMoneyDelta(-(cleaningAct - cleaningEst), lang, currency)} above plan. Guest-paid cleaning is separate and does not reduce the management fee base.`,
           net: `Net owner income totalled ${fmtMoney(netAct, lang, currency)} (${netPctDelta >= 0 ? "+" : ""}${netPctDelta}% vs. estimate) — annualised that's about ${fmtMoney(annualNet, lang, currency)} in your account.`,
         }
       : {
           occupancy: `Ocuparea a ajuns la ${fmtPct(occAct)} față de ${fmtPct(occEst)} estimat — ${occDelta >= 0 ? "peste" : "sub"} prognoză cu ${Math.abs(occDelta)} puncte procentuale, datorită pricing-ului dinamic și distribuției pe mai multe canale.`,
           adr: `Tariful mediu pe noapte (ADR) a urcat la ${fmtMoney(adrAct, lang, currency, "adr")} (+${adrPctDelta}% față de estimare), recalibrat pe tarife de weekend și sezon.`,
           fees: `Comisioanele Booking & Airbnb au fost de 16% în loc de 18% modelat — rezervările directe au redus comisioanele platformelor cu aproximativ 2 puncte procentuale.`,
-          cleaning: `Curățenia și utilitățile au depășit estimarea cu ${fmtMoneyDelta(-(cleaningAct - cleaningEst), lang, currency)}, o variație normală pentru o lună cu ocupare ridicată.`,
+          cleaning: `Utilitățile proprietarului au depășit estimarea cu ${fmtMoneyDelta(-(cleaningAct - cleaningEst), lang, currency)}. Menajul suportat de oaspete este separat și nu reduce baza comisionului.`,
           net: `Venitul net al proprietarului a fost ${fmtMoney(netAct, lang, currency)} (${netPctDelta >= 0 ? "+" : ""}${netPctDelta}% față de estimare) — anualizat înseamnă circa ${fmtMoney(annualNet, lang, currency)} în contul tău.`,
         };
 

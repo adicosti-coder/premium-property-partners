@@ -38,7 +38,7 @@ const FinancialTransparency = () => {
         {
           icon: Receipt,
           title: "Facturare Ulterioară",
-          description: "La finalul lunii, îți trimitem factura pentru comisionul de administrare de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)le nete",
+          description: "La finalul lunii, îți trimitem factura pentru comisionul de administrare de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului.",
           highlight: "Plătești după ce încasezi"
         },
         {
@@ -104,7 +104,7 @@ const FinancialTransparency = () => {
         {
           icon: Receipt,
           title: "Subsequent Invoicing",
-          description: "At the end of the month, we send you the invoice for the 15–25% + VAT management commission of net income",
+          description: "At the end of the month, we invoice the 15–25% + VAT management fee on net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base.",
           highlight: "Pay after you collect"
         },
         {

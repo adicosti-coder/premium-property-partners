@@ -20,7 +20,7 @@ const FREE = [
 const FEES = [
   { t: "Vânzare", d: "2–4% din prețul de vânzare, plătit doar dacă apartamentul se vinde." },
   { t: "Închiriere", d: "50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Opțional, administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)." },
-  { t: "Regim hotelier / Property Management", d: "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat sau din brut, nu din comision." },
+  { t: "Regim hotelier / Property Management", d: "15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului, nu din comision." },
 ];
 
 const SAFETY = [
