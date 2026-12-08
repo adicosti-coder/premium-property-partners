@@ -61,6 +61,4 @@
 - Language switching updates the existing language query through the router while preserving other parameters, hash and state — prevents reload from undoing the visitor's choice.
 - Homepage entity JSON-LD comes only from `src/lib/orgIdentity.ts` (runtime + prerender); prerender replaces use function replacements — keeps entities identical and `$$` intact.
 - Contract checkout: server picks Stripe env from return host; webhook ignores sandbox payments once live keys exist — no test-paid real contracts.
-- Direct guest bookings price from `properties.base_price_per_night` only, via `src/lib/directBookingPricing.ts` (edge mirror `_shared/directBookingPricing.ts`, parity-tested); `submit-booking-request` recomputes the total and cleaning/stay-tax stay `null` until the owner approves values — one price on page, form and server, no invented fees.
-- The only floating WhatsApp button is `SmartWhatsApp` (+40 799 069 256), mounted once in `App`; the 40733783540 automation number is used only by the homepage quick-contact form — prevents duplicate corner buttons and mixed numbers.
-- Routes render inside per-route `RouteSuspense` with the full-page `RouteLoading` skeleton; top routes share importers in `src/lib/routePrefetch.ts` for hover prefetch and selective modulepreload — prevents white screens without growing the LCP bundle.
+- Direct booking price, the single WhatsApp button and per-route loading: see `src/lib/AGENTS.md`.
