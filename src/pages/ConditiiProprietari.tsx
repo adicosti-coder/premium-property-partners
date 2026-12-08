@@ -70,6 +70,7 @@ export default function ConditiiProprietari() {
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Button asChild size="lg" className="min-h-12"><Link to="/analiza-gratuita">Cere analiza gratuită</Link></Button>
             <Button asChild size="lg" variant="outline" className="min-h-12"><Link to="/pentru-proprietari">Despre administrare</Link></Button>
+            <Button asChild size="lg" variant="outline" className="min-h-12"><Link to={language === "en" ? "/pentru-proprietari?lang=en#termeni-pe-scurt" : "/pentru-proprietari#termeni-pe-scurt"}>{language === "en" ? "Terms at a glance" : "Termeni pe scurt"}</Link></Button>
           </div>
         </div>
       </main>
