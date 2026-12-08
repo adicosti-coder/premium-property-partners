@@ -123,13 +123,11 @@ serve(async (req) => {
         valid: true,
         code: codeData.code,
         codeId: codeData.id,
-        description: codeData.description,
         discountType: codeData.discount_type,
         discountValue: codeData.discount_value,
         discountAmount: Math.round(discountAmount * 100) / 100,
         finalAmount: Math.round((totalAmount - discountAmount) * 100) / 100,
         minNights: codeData.min_booking_nights,
-        usesRemaining: codeData.max_uses ? codeData.max_uses - codeData.current_uses : null,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

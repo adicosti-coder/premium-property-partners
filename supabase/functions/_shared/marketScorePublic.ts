@@ -4,8 +4,14 @@ const INTERNAL_ONLY = ["histogram", "trend", "p25_ppm", "p75_ppm", "comparables"
 
 const step = (v: unknown, s: number) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v / s) * s : v);
 
+// Below this many collected listings, figures derived from private medians are withheld entirely.
+export const PUBLIC_MIN_POOL = 20;
+const DERIVED = ["target_low", "target_high", "negotiation_eur", "classic_rent_month", "classic_yield_pct"] as const;
+
 export function publicMarketResult<T extends Record<string, unknown>>(result: T): Partial<T> {
   const copy: Record<string, unknown> = { ...result };
+  const pool = typeof result.comparables === "number" ? result.comparables : null;
+  if (pool !== null && pool < PUBLIC_MIN_POOL) for (const k of DERIVED) if (k in copy) copy[k] = null;
   for (const k of INTERNAL_ONLY) delete copy[k];
   if ("target_low" in copy) copy.target_low = step(copy.target_low, 5000);
   if ("target_high" in copy) copy.target_high = step(copy.target_high, 5000);

@@ -164,6 +164,7 @@ Respond with ONLY the JSON object. No explanation.`;
           "id, name, slug, location, listing_type, base_price_per_night, weekend_price_per_night, bedrooms, capacity, features, image_path, tag, description_ro, description_en, booking_rating, booking_review_count, amenities, property_images(image_path, is_primary, display_order, is_published)"
         )
         .eq("is_active", true)
+        .or("needs_review.is.null,needs_review.eq.false")
         .eq("listing_type", listingType)
         .eq("property_images.is_published", true);
 
