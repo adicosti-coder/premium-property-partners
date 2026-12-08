@@ -27,6 +27,7 @@ import { REAL_ESTATE_AGENT_SCHEMA, REAL_ESTATE_AGENT_REF } from "@/lib/orgIdenti
 import { setCtaVariant as recordCtaVariant } from "@/lib/campaignAttribution";
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { OWNERS_FAQ_DATA } from "@/data/ownersFaq";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 
 const FloatingReferralButton = lazy(() => import("@/components/FloatingReferralButton"));
 
@@ -401,7 +402,9 @@ const PentruProprietari = () => {
             "name": "Cum arată contractul de administrare imobiliară RealTrust?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Contractul de administrare este transparent, fără perioadă minimă obligatorie, cu clauze clare privind comisionul, raportarea lunară, responsabilitățile operaționale, drepturile proprietarului și posibilitatea de reziliere cu preaviz de 30 de zile."
+              "text": language === "ro"
+                ? `Contractul de administrare este transparent: contract ${MANAGEMENT_POLICY.contractMonths} luni, probă ${MANAGEMENT_POLICY.trialDays} zile, preaviz ${MANAGEMENT_POLICY.noticeDays} zile, cu clauze clare privind comisionul, raportarea lunară, responsabilitățile operaționale și drepturile proprietarului.`
+                : `The management contract is transparent: a ${MANAGEMENT_POLICY.contractMonths}-month contract, ${MANAGEMENT_POLICY.trialDays}-day trial and ${MANAGEMENT_POLICY.noticeDays}-day notice, with clear clauses on commission, monthly reporting, operational responsibilities and owner rights.`
             }
           },
           {
@@ -918,8 +921,8 @@ const PentruProprietari = () => {
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-3">
                   {language === "ro"
-                    ? "Contractul de administrare imobiliară RealTrust este transparent, fără perioadă minimă obligatorie. Acoperă explicit: Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de 30 de zile."
-                    : "Our property management contract is transparent, with no minimum lock-in period. It clearly covers Property Management RealTrust (15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and 30-day notice termination."}
+                    ? `Contractul de administrare imobiliară RealTrust este transparent: contract ${MANAGEMENT_POLICY.contractMonths} luni, probă ${MANAGEMENT_POLICY.trialDays} zile, preaviz ${MANAGEMENT_POLICY.noticeDays} zile. Acoperă explicit: Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de ${MANAGEMENT_POLICY.noticeDays} de zile.`
+                    : `Our property management contract is transparent: a ${MANAGEMENT_POLICY.contractMonths}-month contract, ${MANAGEMENT_POLICY.trialDays}-day trial and ${MANAGEMENT_POLICY.noticeDays}-day notice. It clearly covers Property Management RealTrust (15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and ${MANAGEMENT_POLICY.noticeDays}-day notice termination.`}
                 </p>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />

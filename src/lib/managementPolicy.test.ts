@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
+import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "./businessFacts";
 
 describe("official management policy", () => {
+  it("responds to owner enquiries within a maximum of 24 working hours", () => {
+    expect(OWNER_RESPONSE_MAX_WORKING_HOURS).toBe(24);
+  });
+  it("keeps management commission within the confirmed 15–25% range", () => {
+    expect(MANAGEMENT_POLICY.commissionMin).toBe(0.15);
+    expect(MANAGEMENT_POLICY.commissionMax).toBe(0.25);
+  });
   it("charges Standard 20% on the 1530 euro platform payout, before owner utilities", () => {
     const result = calculateManagedIncome({ gross: 1800, channelFees: 270, utilities: 120 });
     expect(result.commissionBase).toBe(1530);

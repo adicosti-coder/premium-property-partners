@@ -15,6 +15,7 @@ import {
 import { submitLead } from "@/lib/leadSubmission";
 import FormTrustBadges from "@/components/forms/FormTrustBadges";
 import { formMessages } from "@/lib/formMessages";
+import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "@/lib/businessFacts";
 
 const QuickContactForm = () => {
   const { language } = useLanguage();
@@ -33,8 +34,8 @@ const QuickContactForm = () => {
   const t = {
     title: isRo ? "Trimite-ne un mesaj rapid" : "Send us a quick message",
     subtitle: isRo
-      ? "Echipa RealTrust te contactează în maxim 1 oră lucrătoare."
-      : "The RealTrust team will reach out within 1 business hour.",
+      ? `Echipa RealTrust te contactează în maximum ${OWNER_RESPONSE_MAX_WORKING_HOURS} de ore lucrătoare.`
+      : `The RealTrust team will reach out within a maximum of ${OWNER_RESPONSE_MAX_WORKING_HOURS} working hours.`,
     name: isRo ? "Nume" : "Name",
     phone: isRo ? "Telefon / WhatsApp *" : "Phone / WhatsApp *",
     email: isRo ? "Email (opțional)" : "Email (optional)",

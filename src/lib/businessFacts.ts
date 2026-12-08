@@ -15,6 +15,9 @@ export const APART_HOTEL_BRAND_SINCE = 2017;
 /** Founding year of the legal entity SC Imo Business Centrum SRL (Schema.org foundingDate). */
 export const LEGAL_ENTITY_FOUNDED = 2001;
 
+/** Maximum response time for owner enquiries, distinct from 24/7 contact availability. */
+export const OWNER_RESPONSE_MAX_WORKING_HOURS = 24;
+
 type Lang = "ro" | "en";
 const pick = (lang: string | undefined, ro: string, en: string) => (lang === "en" ? en : ro);
 

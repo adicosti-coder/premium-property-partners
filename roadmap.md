@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Lotul 2: texte indicate despre contract, răspuns și comision aliniate RO/EN; 152 teste, build OK, răspuns RO verificat în pagini; verificarea JSON-LD în pagină nu a confirmat textul, verificarea EN rămasă nefinalizată; fără publicare.
 - [x] Securitate 8 dec.: acces la cereri doar după verificarea în doi pași, redirecționări de preț validate și oferte legate de telefonul conversației; 38 teste, testarea celor 7 acțiuni fără trimitere reală, regresie SQL, acces real verificat și funcții publicate.
 - [ ] Securitate 8 dec.: e-mail doar către adrese confirmate — așteaptă aprobarea schimbării fluxului public.
 - [ ] Securitate 8 dec.: analiza publică fără statistici interne recuperabile — așteaptă aprobarea schimbării rezultatelor.

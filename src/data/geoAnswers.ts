@@ -8,7 +8,8 @@
  *  1. it answers the question in the FIRST sentence (extractable as a snippet);
  *  2. it contains no invented figures — only the published RealTrust
  *     assumptions (70% occupancy, 9.4% net
- *     reference yield, management packages 16% / 18% / 20%, 17 managed
+ *     reference yield, management packages Starter 15% / Esențial 18% /
+ *     Standard 20% / Premium 25% + VAT, 17 managed
  *     units) or facts stated elsewhere on the site;
  *  3. it points to the page that owns the topic, so the answer is linked back
  *     to its primary source instead of being duplicated.

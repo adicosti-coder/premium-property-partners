@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { trackConversion } from "@/lib/conversionTracking";
 import { trackPdfFunnel } from "@/lib/pdfFunnelTracking";
+import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "@/lib/businessFacts";
 
 const Multumim = () => {
   const { language } = useLanguage();
@@ -28,8 +29,8 @@ const Multumim = () => {
   const t = {
     title: isRo ? "Am primit mesajul tău!" : "We received your message!",
     subtitle: isRo
-      ? "Un consultant RealTrust te va contacta în maxim 1 oră lucrătoare."
-      : "A RealTrust consultant will reach out within 1 business hour.",
+      ? `Un consultant RealTrust te va contacta în maximum ${OWNER_RESPONSE_MAX_WORKING_HOURS} de ore lucrătoare.`
+      : `A RealTrust consultant will reach out within a maximum of ${OWNER_RESPONSE_MAX_WORKING_HOURS} working hours.`,
     pageTitle: isRo ? "Mulțumim — RealTrust Timișoara" : "Thank You — RealTrust Timișoara",
     pageDesc: isRo
       ? "Mesajul tău a fost trimis către echipa RealTrust. Te contactăm în curând."
@@ -46,8 +47,8 @@ const Multumim = () => {
       ? "Cere evaluare gratuită la locație"
       : "Request free on-site valuation",
     ctaWhatsAppHint: isRo
-      ? "Răspuns în maxim 1 oră lucrătoare · Fără obligații"
-      : "Reply within 1 business hour · No obligation",
+      ? `Răspuns în maximum ${OWNER_RESPONSE_MAX_WORKING_HOURS} de ore lucrătoare · Fără obligații`
+      : `Reply within a maximum of ${OWNER_RESPONSE_MAX_WORKING_HOURS} working hours · No obligation`,
     testimonialQuote: isRo
       ? "Am completat formularul, în 40 de minute mă suna echipa RealTrust. A doua zi erau la mine în apartament cu un plan complet. Acum încasez 2.100 EUR/lună fără să mai mișc un deget."
       : "I filled out the form, and within 40 minutes the RealTrust team called me. The next day they were at my apartment with a complete plan. Now I earn €2,100/month without lifting a finger.",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { trackConversion } from "@/lib/conversionTracking";
 import { trackPdfFunnel } from "@/lib/pdfFunnelTracking";
+import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "@/lib/businessFacts";
 
 /**
  * /succes-calcul — confirmation page after fiscal PDF download.
@@ -58,8 +59,8 @@ const SuccesCalcul = () => {
       ? "Cere evaluare gratuită la locație"
       : "Request free on-site valuation",
     ctaWhatsAppHint: isRo
-      ? "Răspuns în maxim 1 oră lucrătoare · Fără obligații"
-      : "Reply within 1 business hour · No obligation",
+      ? `Răspuns în maximum ${OWNER_RESPONSE_MAX_WORKING_HOURS} de ore lucrătoare · Fără obligații`
+      : `Reply within a maximum of ${OWNER_RESPONSE_MAX_WORKING_HOURS} working hours · No obligation`,
     testimonialQuote: isRo
       ? "Am descărcat calculul, apoi am cerut evaluarea la locație. În 3 săptămâni apartamentul meu din Iulius Town genera deja 2.400 EUR/lună în regim hotelier prin RealTrust. Decizia SRL a meritat fiecare leu."
       : "I downloaded the calculation, then requested the on-site valuation. Within 3 weeks my Iulius Town apartment was already generating €2,400/month under short-term rentals via RealTrust. The SRL decision was worth every penny.",

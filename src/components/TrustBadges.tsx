@@ -1,5 +1,6 @@
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { 
   FileCheck, 
   Calendar, 
@@ -14,16 +15,16 @@ const TrustBadges = () => {
   const badges = language === 'ro' ? [
     {
       icon: FileCheck,
-      title: "Contract Flexibil",
-      subtitle: "Fără perioadă minimă",
-      description: "Începi când vrei, fără angajamente pe termen lung",
+      title: `Contract ${MANAGEMENT_POLICY.contractMonths} luni`,
+      subtitle: `Probă ${MANAGEMENT_POLICY.trialDays} zile`,
+      description: `Contract de ${MANAGEMENT_POLICY.contractMonths} luni, cu o perioadă de probă de ${MANAGEMENT_POLICY.trialDays} de zile`,
       color: "from-emerald-500 to-green-600"
     },
     {
       icon: Calendar,
-      title: "Reziliere în 30 Zile",
-      subtitle: "Libertate totală",
-      description: "Rămâi cu noi pentru că ești mulțumit, nu obligat",
+      title: "Reziliere cu preaviz",
+      subtitle: `Preaviz ${MANAGEMENT_POLICY.noticeDays} zile`,
+      description: `Rezilierea se notifică cu ${MANAGEMENT_POLICY.noticeDays} de zile înainte; preavizul este distinct de perioada de probă`,
       color: "from-blue-500 to-indigo-600"
     },
     {
@@ -36,16 +37,16 @@ const TrustBadges = () => {
   ] : [
     {
       icon: FileCheck,
-      title: "Flexible Contract",
-      subtitle: "No minimum period",
-      description: "Start when you want, no long-term commitments",
+      title: `${MANAGEMENT_POLICY.contractMonths}-month contract`,
+      subtitle: `${MANAGEMENT_POLICY.trialDays}-day trial`,
+      description: `A ${MANAGEMENT_POLICY.contractMonths}-month contract with a ${MANAGEMENT_POLICY.trialDays}-day trial period`,
       color: "from-emerald-500 to-green-600"
     },
     {
       icon: Calendar,
-      title: "30-Day Termination",
-      subtitle: "Total freedom",
-      description: "Stay with us because you're satisfied, not obligated",
+      title: "Termination with notice",
+      subtitle: `${MANAGEMENT_POLICY.noticeDays}-day notice`,
+      description: `Termination requires ${MANAGEMENT_POLICY.noticeDays} days' notice; notice is separate from the trial period`,
       color: "from-blue-500 to-indigo-600"
     },
     {

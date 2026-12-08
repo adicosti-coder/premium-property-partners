@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 
 /**
  * Stable per-tab session id used to dedupe events server-side later.
@@ -648,7 +649,7 @@ const BlogPillarHub = () => {
                   <Home className="w-4 h-4 text-primary" /> Servicii pentru proprietari
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Administrare full-service, comision 2%, randament 9.4% net.
+                  {`Administrare full-service, comision ${Math.round(MANAGEMENT_POLICY.commissionMin * 100)}–${Math.round(MANAGEMENT_POLICY.commissionMax * 100)}% + TVA, randament 9.4% net.`}
                 </p>
               </Link>
               <Link
