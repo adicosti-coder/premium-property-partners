@@ -6,9 +6,20 @@ export const MANAGEMENT_POLICY = {
   occupancyDefault: 0.70,
   occupancyMin: 0.65,
   occupancyMax: 0.75,
+  /** Firm launch period at the start of every mandate. It is NOT a trial period. */
+  launchDays: 90,
+  /** Contract term that follows the launch period, renewed automatically every year. */
   contractMonths: 12,
-  trialDays: 90,
+  /** Written notice for any exit and for non-renewal. */
   noticeDays: 30,
+  /** Any early-exit fee (during or after launch) is capped at this many average monthly commissions. */
+  exitFeeCapMonths: 2,
+  /** Monthly statement issued by this day of the following month (all packages). */
+  statementDay: 10,
+  /** Premium: net payout within these working days of the statement. */
+  premiumPayoutWorkingDays: 3,
+  /** Other packages: owner pays the invoice within these working days of receipt. */
+  invoicePaymentWorkingDays: 5,
   yieldMin: 0.065,
   yieldMax: 0.094,
   activeStaysFallback: 17,
@@ -36,3 +47,18 @@ export function calculateManagedIncome(input: {
   const ownerIncome = gross - channelFees - utilities - managementFee - cleaningFromGross - positive(input.otherCosts ?? 0);
   return { gross, channelFees, utilities, commissionBase, commissionRate, managementFee, cleaningFromGross, ownerIncome };
 }
+/** Contract wording aligned with the signed mandate contracts (Variants A/B/C, chapter IV). */
+export const contractTermsText = {
+  ro: {
+    duration: `Perioada de lansare ${MANAGEMENT_POLICY.launchDays} de zile, fermă, urmată de ${MANAGEMENT_POLICY.contractMonths} luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă.`,
+    short: `${MANAGEMENT_POLICY.launchDays} zile lansare + ${MANAGEMENT_POLICY.contractMonths} luni, prelungire automată anuală`,
+    exit: `Preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile. În lansare: comisioanele rămase până la ${MANAGEMENT_POLICY.launchDays} de zile, proporțional, plafonate la ${MANAGEMENT_POLICY.exitFeeCapMonths} comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la ${MANAGEMENT_POLICY.exitFeeCapMonths} comisioane lunare medii. Neprelungirea notificată cu cel puțin ${MANAGEMENT_POLICY.noticeDays} de zile înainte nu atrage nicio taxă.`,
+    payment: `Decont până pe ${MANAGEMENT_POLICY.statementDay}. Premium: netul se virează în ${MANAGEMENT_POLICY.premiumPayoutWorkingDays} zile lucrătoare de la decont. Celelalte pachete: factura se achită în ${MANAGEMENT_POLICY.invoicePaymentWorkingDays} zile lucrătoare de la primire.`,
+  },
+  en: {
+    duration: `A firm ${MANAGEMENT_POLICY.launchDays}-day launch period, followed by ${MANAGEMENT_POLICY.contractMonths} months, with automatic annual renewal. The launch period is not a trial period.`,
+    short: `${MANAGEMENT_POLICY.launchDays}-day launch + ${MANAGEMENT_POLICY.contractMonths} months, automatic annual renewal`,
+    exit: `${MANAGEMENT_POLICY.noticeDays} days' written notice. During launch: the remaining commissions up to day ${MANAGEMENT_POLICY.launchDays}, pro rata, capped at ${MANAGEMENT_POLICY.exitFeeCapMonths} average monthly commissions. After launch: an early-exit fee capped at ${MANAGEMENT_POLICY.exitFeeCapMonths} average monthly commissions. Non-renewal notified at least ${MANAGEMENT_POLICY.noticeDays} days in advance carries no fee.`,
+    payment: `Statement by the ${MANAGEMENT_POLICY.statementDay}th. Premium: the net is paid out within ${MANAGEMENT_POLICY.premiumPayoutWorkingDays} working days of the statement. Other packages: the invoice is paid within ${MANAGEMENT_POLICY.invoicePaymentWorkingDays} working days of receipt.`,
+  },
+} as const;

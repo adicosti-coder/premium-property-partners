@@ -17,14 +17,14 @@ import { trackConversion } from "@/lib/conversionTracking";
 
 /**
  * OwnerExitDamagePolicy — răspunde celor două frici nerezolvate vizual:
- * 1) "cum ies din contract dacă nu-mi place?" (perioadă de probă + clauză de exit)
+ * 1) "cum ies din contract dacă nu-mi place?" (perioadă de lansare + clauză de exit)
  * 2) "cine plătește dacă un oaspete îmi distruge apartamentul?" (politica de daune)
  * Pur prezentațional, bilingv RO/EN, fără backend.
  */
 const WHATSAPP_URL =
   "https://wa.me/40799069256?text=" +
   encodeURIComponent(
-    "Bună! Vreau detalii despre perioada de probă, clauza de ieșire și politica de daune.",
+    "Bună! Vreau detalii despre perioada de lansare, clauza de ieșire și politica de daune.",
   );
 
 const OwnerExitDamagePolicy = () => {
@@ -33,30 +33,30 @@ const OwnerExitDamagePolicy = () => {
 
   const t = isRo
     ? {
-        badge: "Zero risc la decizie",
-        title: "Poți ieși oricând. Iar dacă apar daune, nu le plătești tu.",
+        badge: "Condiții clare, în scris",
+        title: "Știi exact cum ieși. Iar dacă apar daune, nu le plătești tu.",
         subtitle:
           "Cele două întrebări pe care ni le pune fiecare proprietar înainte de semnare. Răspunsul complet, scris, înainte să discutăm cifre.",
-        exitTitle: "Perioadă de probă și ieșire din contract",
-        exitBadge: "Fără penalizări",
+        exitTitle: "Perioada de lansare și ieșirea din contract",
+        exitBadge: "Taxe plafonate",
         exitItems: [
           {
             icon: BadgeCheck,
-            label: "Perioadă de probă 90 de zile",
+            label: "Perioada de lansare 90 de zile, fermă",
             value:
-              "În primele 3 luni poți renunța cu preaviz de 30 zile, fără nicio penalizare și fără justificare.",
+              "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii.",
           },
           {
             icon: CalendarClock,
-            label: "După probă: preaviz 30 de zile",
+            label: "Preaviz scris 30 de zile",
             value:
-              "Anunți în scris (email sau WhatsApp) și contractul se închide la finalul celor 30 de zile.",
+              "După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Anunți în scris (email sau WhatsApp).",
           },
           {
             icon: Ban,
-            label: "Fără taxe de ieșire",
+            label: "Neprelungire fără taxă",
             value:
-              "0 € penalizare, 0 € taxă administrativă, 0 € reținere din ultima încasare.",
+              "Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
           },
           {
             icon: DoorOpen,
@@ -106,29 +106,29 @@ const OwnerExitDamagePolicy = () => {
         ctaSecondary: "Vezi termenii contractului",
       }
     : {
-        badge: "Zero-risk decision",
-        title: "You can exit anytime. And if damage happens, you don't pay for it.",
+        badge: "Clear terms, in writing",
+        title: "You know exactly how to exit. And if damage happens, you don't pay for it.",
         subtitle:
           "The two questions every owner asks before signing. Full written answer, before we even talk numbers.",
-        exitTitle: "Trial period and contract exit",
-        exitBadge: "No penalties",
+        exitTitle: "Launch period and contract exit",
+        exitBadge: "Capped fees",
         exitItems: [
           {
             icon: BadgeCheck,
-            label: "90-day trial period",
+            label: "Firm 90-day launch period",
             value:
-              "In the first 3 months you can walk away with 30 days' notice — no penalty, no explanation needed.",
+              "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions.",
           },
           {
             icon: CalendarClock,
-            label: "After trial: 30 days' notice",
+            label: "30 days' written notice",
             value:
-              "Send written notice (email or WhatsApp) and the contract ends after those 30 days.",
+              "After launch: an early-exit fee capped at 2 average monthly commissions. Send written notice (email or WhatsApp).",
           },
           {
             icon: Ban,
-            label: "No exit fees",
-            value: "€0 penalty, €0 admin fee, €0 withheld from your final payout.",
+            label: "No fee for non-renewal",
+            value: "Non-renewal notified at least 30 days in advance carries no fee.",
           },
           {
             icon: DoorOpen,

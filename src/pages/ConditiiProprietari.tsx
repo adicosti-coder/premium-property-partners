@@ -64,7 +64,7 @@ export default function ConditiiProprietari() {
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" />Contract</CardTitle></CardHeader>
             <CardContent className="text-muted-foreground">
-              Pentru publicare nu semnați nimic. Contractul apare doar când alegeți un serviciu și îl primiți înainte. Administrare: contract standard 12 luni, cu probă/reziliere de 90 de zile și preaviz de 30 de zile.
+              Pentru publicare nu semnați nimic. Contractul apare doar când alegeți un serviciu și îl primiți înainte. Administrare: perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.
             </CardContent>
           </Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">

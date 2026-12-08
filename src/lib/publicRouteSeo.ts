@@ -3,8 +3,8 @@ import ownerSharePhoto from '../assets/sunset-owners-share.jpg.asset.json';
 type Metadata = { title: string; description: string; h1: string; image?: string; noindex?: boolean };
 export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
   '/proprietari-timisoara': {
-    ro: { title: 'Administrare apartamente Timișoara | Venit net RealTrust', description: 'Calculează venitul net în 1 minut pentru apartamentul tău din Timișoara. Randament estimat 6,5–9,4% net/an, ofertă de administrare și probă 90 de zile.', h1: 'Calculează venitul net în 1 minut', image: `https://realtrust.ro${ownerSharePhoto.url}`, noindex: true },
-    en: { title: 'Apartment management Timișoara | Net income RealTrust', description: 'Calculate your Timișoara apartment’s net income in 1 minute. Estimated 6.5–9.4% net annual yield, a management offer and a 90-day trial.', h1: 'Calculate your net income in 1 minute', image: `https://realtrust.ro${ownerSharePhoto.url}`, noindex: true },
+    ro: { title: 'Administrare apartamente Timișoara | Venit net RealTrust', description: 'Calculează venitul net în 1 minut pentru apartamentul tău din Timișoara. Randament estimat 6,5–9,4% net/an, ofertă de administrare și lansare 90 de zile + 12 luni.', h1: 'Calculează venitul net în 1 minut', image: `https://realtrust.ro${ownerSharePhoto.url}`, noindex: true },
+    en: { title: 'Apartment management Timișoara | Net income RealTrust', description: 'Calculate your Timișoara apartment’s net income in 1 minute. Estimated 6.5–9.4% net annual yield, a management offer and a 90-day launch + 12 months.', h1: 'Calculate your net income in 1 minute', image: `https://realtrust.ro${ownerSharePhoto.url}`, noindex: true },
   },
   '/': {
     ro: { title: 'RealTrust Timișoara | Imobiliare, Investiții, Administrare', description: 'RealTrust Timișoara: vânzări, închirieri, investiții și administrare în regim hotelier. Calculează randamentul net și descoperă soluții pentru proprietari.', h1: 'RealTrust Timișoara — Imobiliare, Investiții și Property Management' },

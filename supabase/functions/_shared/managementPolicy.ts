@@ -6,9 +6,20 @@ export const MANAGEMENT_POLICY = {
   occupancyDefault: 0.70,
   occupancyMin: 0.65,
   occupancyMax: 0.75,
+  /** Firm launch period at the start of every mandate. It is NOT a trial period. */
+  launchDays: 90,
+  /** Contract term that follows the launch period, renewed automatically every year. */
   contractMonths: 12,
-  trialDays: 90,
+  /** Written notice for any exit and for non-renewal. */
   noticeDays: 30,
+  /** Any early-exit fee (during or after launch) is capped at this many average monthly commissions. */
+  exitFeeCapMonths: 2,
+  /** Monthly statement issued by this day of the following month (all packages). */
+  statementDay: 10,
+  /** Premium: net payout within these working days of the statement. */
+  premiumPayoutWorkingDays: 3,
+  /** Other packages: owner pays the invoice within these working days of receipt. */
+  invoicePaymentWorkingDays: 5,
   yieldMin: 0.065,
   yieldMax: 0.094,
   activeStaysFallback: 17,

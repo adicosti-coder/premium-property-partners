@@ -63,7 +63,7 @@ const ServiceChainAF = () => {
           icon: BarChart3,
           title: "Raportare & Plăți",
           description: "Dashboard în timp real, transfer lunar, transparență totală",
-          details: ["Raport detaliat lunar", "Plată în 5 zile", "Acces portal owner"],
+          details: ["Raport detaliat lunar", "Decont până pe 10", "Acces portal owner"],
         },
       ],
     },

@@ -238,7 +238,7 @@ export const exportOwnersLegalGuidePdf = async ({ language = "ro" }: ExportOptio
   header("05", isRo ? "URMĂTORII PAȘI" : "NEXT STEPS");
   bullet(isRo ? "Trimite adresa și 5 poze — primești estimarea de venit în 24 de ore." : "Send the address and 5 photos — get the income estimate within 24 hours.");
   bullet(isRo ? "Call de 15 minute: verificăm zona, dotarea și varianta fiscală potrivită." : "15-minute call: we check the area, furnishing and the right tax route.");
-  bullet(isRo ? "Contract 12 luni, ieșire cu preaviz 30 de zile, fără penalizări." : "12-month contract, 30-day notice exit, no penalties.");
+  bullet(isRo ? "90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile; taxe de ieșire plafonate la 2 comisioane lunare medii." : "90-day firm launch + 12 months, automatic annual renewal, 30 days' written notice; exit fees capped at 2 average monthly commissions.");
 
   // Footer disclaimer on last page
   space(24);

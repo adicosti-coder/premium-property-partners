@@ -87,7 +87,7 @@ const OwnerPricingPackages = () => {
         zeroItems: [
           "0 € taxă de setup sau înscriere",
           "0 € abonament lunar fix",
-          "0 € penalizări la ieșirea din contract (preaviz 30 zile)",
+          "0 € taxă la neprelungirea notificată cu cel puțin 30 de zile înainte",
           "0 € comision pe lunile fără rezervări",
         ],
         extrasTitle: "Servicii opționale, la preț fix",
@@ -107,7 +107,7 @@ const OwnerPricingPackages = () => {
         ctaPrimary: "Cere oferta pentru apartamentul meu",
         ctaSecondary: "Estimează venitul net",
         note:
-          "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; menaj separat. Estimările nu includ TVA pe comision. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile.",
+          "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; menaj separat. Estimările nu includ TVA pe comision. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.",
         howTitle: "Cum funcționează",
         howSubtitle: "De la evaluare la primul venit pasiv, în 3 pași simpli.",
         steps: [
@@ -189,7 +189,7 @@ const OwnerPricingPackages = () => {
         zeroItems: [
           "€0 setup or onboarding fee",
           "€0 fixed monthly subscription",
-          "€0 exit penalties (30 days' notice)",
+          "€0 fee for non-renewal notified at least 30 days in advance",
           "€0 fee for months without bookings",
         ],
         extrasTitle: "Optional services, fixed price",

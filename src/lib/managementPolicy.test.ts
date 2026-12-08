@@ -60,7 +60,9 @@ describe("official management policy", () => {
     expect(MANAGEMENT_POLICY.occupancyMax).toBe(.75);
   });
   it("uses a 12-month contract", () => expect(MANAGEMENT_POLICY.contractMonths).toBe(12));
-  it("allows a 90-day trial", () => expect(MANAGEMENT_POLICY.trialDays).toBe(90));
+  it("starts with a firm 90-day launch period, not a trial", () => { expect(MANAGEMENT_POLICY.launchDays).toBe(90); expect("trialDays" in MANAGEMENT_POLICY).toBe(false); });
+  it("caps exit fees at 2 average monthly commissions", () => expect(MANAGEMENT_POLICY.exitFeeCapMonths).toBe(2));
+  it("pays Premium in 3 working days and other invoices in 5", () => { expect(MANAGEMENT_POLICY.premiumPayoutWorkingDays).toBe(3); expect(MANAGEMENT_POLICY.invoicePaymentWorkingDays).toBe(5); expect(MANAGEMENT_POLICY.statementDay).toBe(10); });
   it("uses 30-day notice", () => expect(MANAGEMENT_POLICY.noticeDays).toBe(30));
   it("uses estimated annual net yields of 6.5–9.4%", () => {
     expect(MANAGEMENT_POLICY.yieldMin).toBe(.065);

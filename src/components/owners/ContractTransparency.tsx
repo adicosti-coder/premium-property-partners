@@ -24,13 +24,13 @@ const ContractTransparency = () => {
         badge: "Transparență contractuală",
         title: "Ce semnezi și ce primești în fiecare lună",
         subtitle:
-          "Fără clauze ascunse și fără blocaje pe termen lung. Îți arătăm termenii înainte să discutăm despre apartamentul tău.",
+          "Fără clauze ascunse, cu taxe de ieșire plafonate. Îți arătăm termenii înainte să discutăm despre apartamentul tău.",
         termsTitle: "Termenii cheie ai contractului",
         terms: [
-          { icon: CalendarClock, label: "Durată", value: "12 luni, cu reînnoire automată doar cu acordul tău" },
-          { icon: XCircle, label: "Ieșire din contract", value: "Probă/reziliere 90 de zile, preaviz 30 de zile" },
+          { icon: CalendarClock, label: "Durată", value: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă." },
+          { icon: XCircle, label: "Ieșire din contract", value: "Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă." },
           { icon: Wallet, label: "Comision", value: "15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie" },
-          { icon: ShieldCheck, label: "Fără taxe ascunse", value: "0 € setup, 0 € abonament, 0 € la retragere" },
+          { icon: ShieldCheck, label: "Fără taxe ascunse", value: "0 € setup, 0 € abonament" },
         ],
         whoPaysTitle: "Cine plătește ce",
         weCover: [
@@ -65,13 +65,13 @@ const ContractTransparency = () => {
         badge: "Contract transparency",
         title: "What you sign and what you receive every month",
         subtitle:
-          "No hidden clauses, no long lock-in. We show you the terms before we even discuss your apartment.",
+          "No hidden clauses, with capped exit fees. We show you the terms before we even discuss your apartment.",
         termsTitle: "Key contract terms",
         terms: [
-          { icon: CalendarClock, label: "Term", value: "12 months, renewed only with your agreement" },
-          { icon: XCircle, label: "Exit", value: "90-day trial/termination option, 30-day notice" },
+          { icon: CalendarClock, label: "Term", value: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period." },
+          { icon: XCircle, label: "Exit", value: "30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee." },
           { icon: Wallet, label: "Commission", value: "15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen charges" },
-          { icon: ShieldCheck, label: "No hidden fees", value: "€0 setup, €0 subscription, €0 exit fee" },
+          { icon: ShieldCheck, label: "No hidden fees", value: "€0 setup, €0 subscription" },
         ],
         whoPaysTitle: "Who pays what",
         weCover: [

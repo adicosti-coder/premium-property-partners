@@ -15,16 +15,16 @@ const TrustBadges = () => {
   const badges = language === 'ro' ? [
     {
       icon: FileCheck,
-      title: `Contract ${MANAGEMENT_POLICY.contractMonths} luni`,
-      subtitle: `Probă ${MANAGEMENT_POLICY.trialDays} zile`,
-      description: `Contract de ${MANAGEMENT_POLICY.contractMonths} luni, cu o perioadă de probă de ${MANAGEMENT_POLICY.trialDays} de zile`,
+      title: `Lansare ${MANAGEMENT_POLICY.launchDays} zile + ${MANAGEMENT_POLICY.contractMonths} luni`,
+      subtitle: `Prelungire automată anuală`,
+      description: `Perioada de lansare ${MANAGEMENT_POLICY.launchDays} de zile, fermă, urmată de ${MANAGEMENT_POLICY.contractMonths} luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă.`,
       color: "from-emerald-500 to-green-600"
     },
     {
       icon: Calendar,
       title: "Reziliere cu preaviz",
       subtitle: `Preaviz ${MANAGEMENT_POLICY.noticeDays} zile`,
-      description: `Rezilierea se notifică cu ${MANAGEMENT_POLICY.noticeDays} de zile înainte; preavizul este distinct de perioada de probă`,
+      description: `Preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile; neprelungirea notificată cu cel puțin ${MANAGEMENT_POLICY.noticeDays} de zile înainte nu atrage nicio taxă`,
       color: "from-blue-500 to-indigo-600"
     },
     {
@@ -37,16 +37,16 @@ const TrustBadges = () => {
   ] : [
     {
       icon: FileCheck,
-      title: `${MANAGEMENT_POLICY.contractMonths}-month contract`,
-      subtitle: `${MANAGEMENT_POLICY.trialDays}-day trial`,
-      description: `A ${MANAGEMENT_POLICY.contractMonths}-month contract with a ${MANAGEMENT_POLICY.trialDays}-day trial period`,
+      title: `${MANAGEMENT_POLICY.launchDays}-day launch + ${MANAGEMENT_POLICY.contractMonths} months`,
+      subtitle: `Automatic annual renewal`,
+      description: `A firm ${MANAGEMENT_POLICY.launchDays}-day launch period, followed by ${MANAGEMENT_POLICY.contractMonths} months, with automatic annual renewal. The launch period is not a trial period.`,
       color: "from-emerald-500 to-green-600"
     },
     {
       icon: Calendar,
       title: "Termination with notice",
       subtitle: `${MANAGEMENT_POLICY.noticeDays}-day notice`,
-      description: `Termination requires ${MANAGEMENT_POLICY.noticeDays} days' notice; notice is separate from the trial period`,
+      description: `${MANAGEMENT_POLICY.noticeDays} days' written notice; non-renewal notified at least ${MANAGEMENT_POLICY.noticeDays} days in advance carries no fee`,
       color: "from-blue-500 to-indigo-600"
     },
     {

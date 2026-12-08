@@ -181,13 +181,13 @@ const guarantees = {
   ro: [
     { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat." },
     { icon: "📊", title: "Transparență totală", desc: "Banii intră direct în contul tău. Acces la rapoarte financiare în timp real." },
-    { icon: "📋", title: "Contract flexibil", desc: "Contract standard 12 luni, probă/reziliere 90 de zile, preaviz 30 de zile." },
+    { icon: "📋", title: "Contract clar", desc: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile." },
     { icon: "🏆", title: "Garantăm performanța", desc: "Dacă nu atingem obiectivele agreate, reducem comisionul automat." },
   ],
   en: [
     { icon: "💰", title: "No hidden costs", desc: "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner-paid utilities do not reduce the commission base. Cleaning is separate." },
     { icon: "📊", title: "Total transparency", desc: "Money goes directly to your account. Access to real-time financial reports." },
-    { icon: "📋", title: "Flexible contract", desc: "Standard 12-month contract, 90-day trial/termination option and 30-day notice." },
+    { icon: "📋", title: "Clear contract", desc: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice." },
     { icon: "🏆", title: "We guarantee performance", desc: "If we don't reach agreed goals, we automatically reduce the commission." },
   ],
 };
@@ -257,7 +257,7 @@ const Preturi = () => {
     },
     {
       question: "Sunt prețurile pachetelor negociabile sau există costuri de setup?",
-      answer: "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Setup-ul (smart lock, fotografii, listare pe canale) este inclus în comision. Contract standard 12 luni, probă/reziliere 90 zile cu preaviz 30 zile.",
+      answer: "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Setup-ul (smart lock, fotografii, listare pe canale) este inclus în comision. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
     },
   ];
 

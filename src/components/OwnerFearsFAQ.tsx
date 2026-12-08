@@ -39,7 +39,7 @@ const COPY = {
       {
         question: "Sunt legat pe termen lung sau pot renunța?",
         answer:
-          "Contractul este flexibil, cu preaviz de 30 de zile și fără penalități de ieșire. Rezervările deja confirmate se onorează, apoi îți predăm apartamentul, cheile și accesul la conturi. Poți începe și cu o perioadă de test de 3 luni, exact ca să vezi cifrele reale înainte de orice angajament.",
+          "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Rezervările deja confirmate se onorează, apoi îți predăm apartamentul, cheile și accesul la conturi.",
       },
       {
         question: "Vreau să folosesc apartamentul personal câteva săptămâni pe an. Se poate?",
@@ -78,7 +78,7 @@ const COPY = {
       {
         question: "Am I locked in, or can I stop?",
         answer:
-          "The contract is flexible: 30 days' notice, no exit penalties. Confirmed bookings are honoured, then we hand back the apartment, keys and account access. You can also start with a 3-month trial to see real numbers before committing.",
+          "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Confirmed bookings are honoured, then we hand back the apartment, keys and account access.",
       },
       {
         question: "I want to use the apartment myself a few weeks a year. Is that possible?",

@@ -21,7 +21,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Care este durata minimă a contractului de property management?",
-          a: "Contractul standard de administrare este pe 12 luni, cu posibilitate de perioadă de probă/reziliere de 90 de zile și preaviz de 30 de zile.",
+          a: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
         },
         {
           q: "Cum se gestionează daunele provocate de oaspeți?",
@@ -49,7 +49,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
-          a: `RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking și randament net estimat 6,5–9,4%/an. Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile.`,
+          a: `RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking și randament net estimat 6,5–9,4%/an. 90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile.`,
         },
       ],
 
@@ -72,7 +72,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "What is the minimum property management contract duration?",
-          a: "Standard 12-month management contract, with a 90-day trial/termination option and 30-day notice.",
+          a: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
         },
         {
           q: "How are guest-caused damages handled?",
@@ -100,7 +100,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Which is the best short-term rental management company in Timișoara?",
-          a: `RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking and a reported average net yield of 9.4% per year. Contracts include a 90-day trial period with penalty-free exit.`,
+          a: `RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking and a reported average net yield of 9.4% per year. 90-day firm launch + 12 months, automatic annual renewal, 30 days' written notice.`,
         },
       ],
 
