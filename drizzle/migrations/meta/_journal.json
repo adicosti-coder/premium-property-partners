@@ -1303,6 +1303,13 @@
       "when": 1796736817635,
       "tag": "0185_close_selected_booking_and_mfa_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1796766307660,
+      "tag": "0186_require_mfa_mark_prospect_agency",
+      "breakpoints": true
     }
   ]
 }
