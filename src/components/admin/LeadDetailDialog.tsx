@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatLeadMessage } from "@/lib/formatLeadMessage";
 import { format } from "date-fns";
+import { LeadWhatsappHistory } from "./LeadWhatsappHistory";
 import { ro } from "date-fns/locale";
 
 interface SimulationData {
@@ -242,6 +243,8 @@ const LeadDetailDialog = ({ lead, open, onOpenChange }: Props) => {
               </div>
             </div>
           )}
+
+          <LeadWhatsappHistory phone={lead.whatsapp_number} />
         </div>
       </DialogContent>
     </Dialog>
