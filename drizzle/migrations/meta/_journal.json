@@ -1296,6 +1296,13 @@
       "when": 1796715059442,
       "tag": "0184_require_admin_mfa_for_lead_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1796736817635,
+      "tag": "0185_close_selected_booking_and_mfa_gaps",
+      "breakpoints": true
     }
   ]
 }

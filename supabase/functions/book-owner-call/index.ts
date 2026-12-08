@@ -79,19 +79,9 @@ serve(async (req) => {
       { auth: { persistSession: false } },
     );
 
-    // Simple duplicate guard: same phone, same day, same slot.
-    const { data: existing } = await supabase
-      .from("chatbot_appointments")
-      .select("id")
-      .eq("appointment_type", APPOINTMENT_TYPE)
-      .eq("contact_phone", phone)
-      .eq("preferred_time_slot", slot)
-      .gte("preferred_date", `${date}T00:00:00Z`)
-      .lte("preferred_date", `${date}T23:59:59Z`)
-      .maybeSingle();
-
-    let appointmentId = existing?.id as string | undefined;
-    const createdNow = !appointmentId;
+    // No lookup by caller-supplied phone/slot: an anonymous caller must not probe or suppress others' bookings.
+    let appointmentId: string | undefined;
+    const createdNow = true;
 
     if (!appointmentId) {
       const notesWithAttribution = [

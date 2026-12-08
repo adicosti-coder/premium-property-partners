@@ -291,7 +291,6 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Booking notification request received");
 
     const data = validateBookingRequest(rawData);
-    console.log("Validated booking for:", escapeHtml(data.guestName));
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
