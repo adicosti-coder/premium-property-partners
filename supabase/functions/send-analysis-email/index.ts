@@ -1,11 +1,14 @@
 // Sends the AI analysis summary by email (Resend) right after an analysis is finished.
 // Public endpoint: fixed template, validated recipient, rate limited (anti-relay).
+// Double opt-in: the first request only sends a fixed confirmation message
+// (no visitor-supplied text); the report goes out only after the recipient
+// opens the confirmation link, so nobody can push reports into another inbox.
 // Requires the email ticket issued only to whoever ran the analysis — the share
 // link alone cannot send the report or consume its single delivery.
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
-import { verifyTicket } from "../_shared/signedTicket.ts";
+import { issueTicket, verifyTicket } from "../_shared/signedTicket.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +39,10 @@ const num = (v: unknown, suffix = "") =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const reqUrl = new URL(req.url);
+  const confirmTicket = req.method === "GET" ? reqUrl.searchParams.get("confirm") : null;
+  if (req.method !== "POST" && !confirmTicket) return json({ error: "method_not_allowed" }, 405);
+  if (confirmTicket) return await handleConfirm(confirmTicket);
 
   const ip =
     req.headers.get("cf-connecting-ip") ||
@@ -67,12 +73,71 @@ Deno.serve(async (req) => {
   if (!(await verifyTicket("analysis-email", payload.ticket, token))) {
     return json({ error: "ticket_required", message: "Trimiterea pe e-mail este disponibilă imediat după analiză. Reia analiza." }, 403);
   }
+  return await requestConfirmation(token, email.toLowerCase());
+});
 
+const CONFIRM_TTL_MS = 24 * 60 * 60 * 1000;
+
+function adminClient() {
   const SB_URL = Deno.env.get("SUPABASE_URL");
   const SB_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!SB_URL || !SB_SERVICE_KEY) return json({ error: "not_configured" }, 500);
+  if (!SB_URL || !SB_SERVICE_KEY) return null;
+  return createClient(SB_URL, SB_SERVICE_KEY, { auth: { persistSession: false } });
+}
 
-  const admin = createClient(SB_URL, SB_SERVICE_KEY, { auth: { persistSession: false } });
+async function requestConfirmation(token: string, email: string): Promise<Response> {
+  const admin = adminClient();
+  if (!admin) return json({ error: "not_configured" }, 500);
+  const { data: rows } = await admin
+    .from("property_analyses")
+    .select("share_token, email_sent_at")
+    .eq("share_token", token)
+    .gt("expires_at", new Date().toISOString())
+    .limit(1);
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return json({ error: "not_found", message: "Analiza nu mai este disponibilă." }, 404);
+  if (row.email_sent_at) return json({ error: "already_sent", message: "Analiza a fost deja trimisă pe e-mail." }, 409);
+
+  const t = await issueTicket("analysis-email-confirm", CONFIRM_TTL_MS, `${token}|${email}`);
+  if (!t) return json({ error: "not_configured" }, 500);
+  const link = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-analysis-email?confirm=${encodeURIComponent(t.ticket)}`;
+  // Fixed content only: no name, zone or other request-supplied text.
+  const html = `<!doctype html><html lang="ro"><body style="font-family:Arial,Helvetica,sans-serif;color:#1b2431;background:#f4f5f7;margin:0">
+  <div style="max-width:560px;margin:0 auto;padding:24px"><div style="background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:24px">
+  <h1 style="font-size:19px;margin:0 0 12px">Confirmă adresa de e-mail</h1>
+  <p style="margin:0 0 16px">Cineva a cerut pe realtrust.ro trimiterea unei analize de proprietate la această adresă. Apasă butonul pentru a primi raportul.</p>
+  <p style="margin:0 0 16px"><a href="${link}" style="display:inline-block;background:#D4AF37;color:#0f2340;font-weight:bold;text-decoration:none;padding:13px 22px;border-radius:10px">Confirmă și primește raportul</a></p>
+  <p style="margin:0;font-size:12px;color:#68727f">Dacă nu ai cerut tu, ignoră acest mesaj; nu vei mai primi nimic. Linkul expiră în 24 de ore.</p>
+  </div></div></body></html>`;
+  const result = await sendTeamEmail(
+    { to: email, subject: "Confirmă primirea analizei | RealTrust", html, source: "analysis_report_confirm" },
+    admin,
+  );
+  if (!result.sent) return json({ error: "send_failed", message: "Nu am putut trimite e-mailul. Raportul rămâne disponibil pe link." }, 502);
+  return json({ ok: true, pending_confirmation: true });
+}
+
+function redirect(status: string): Response {
+  return new Response(null, { status: 302, headers: { Location: `${SITE}/?raport_email=${status}` } });
+}
+
+async function handleConfirm(ticket: string): Promise<Response> {
+  if (!(await verifyTicket("analysis-email-confirm", ticket))) return redirect("expirat");
+  let subject = "";
+  try {
+    const b = ticket.split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+    subject = String(JSON.parse(atob(b + "===".slice((b.length + 3) % 4))).s ?? "");
+  } catch { return redirect("expirat"); }
+  const [token, email] = subject.split("|");
+  if (!/^[a-f0-9]{16,64}$/i.test(token ?? "") || !EMAIL_RE.test(email ?? "")) return redirect("expirat");
+  const res = await deliverReport(token, email, "");
+  return redirect(res.ok ? "trimis" : res.status === 409 ? "trimis" : "eroare");
+}
+
+async function deliverReport(token: string, email: string, name: string): Promise<Response> {
+
+  const admin = adminClient();
+  if (!admin) return json({ error: "not_configured" }, 500);
 
   const { data: rows, error } = await admin
     .from("property_analyses")
@@ -167,4 +232,4 @@ Deno.serve(async (req) => {
   }
 
   return json({ ok: true, share_url: shareUrl });
-});
+}

@@ -48,7 +48,7 @@ const AnalysisEmailCard = ({ shareToken, emailTicket, defaultName = "" }: Props)
         return;
       }
       setSent(true);
-      toast.success("Raportul a fost trimis pe e-mail.");
+      toast.success("Ți-am trimis un e-mail de confirmare.");
     } catch {
       toast.error("Conexiune întreruptă. Încearcă din nou.");
     } finally {
@@ -61,8 +61,8 @@ const AnalysisEmailCard = ({ shareToken, emailTicket, defaultName = "" }: Props)
       <div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-4">
         <MailCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
         <p className="text-sm text-foreground">
-          Am trimis raportul pe <strong>{email.trim()}</strong>. Verifică și folderul Spam dacă nu apare în
-          câteva minute.
+          Ți-am trimis un e-mail de confirmare pe <strong>{email.trim()}</strong>. Apasă butonul din el și
+          primești raportul imediat. Verifică și folderul Spam.
         </p>
       </div>
     );
