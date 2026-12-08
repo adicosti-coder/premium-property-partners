@@ -1,6 +1,7 @@
 // Shared URL allowlist / SSRF guard for image-fetching edge functions.
 
-const SUPABASE_HOST = (Deno.env.get("SUPABASE_URL") || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+const runtime = globalThis as typeof globalThis & { Deno?: { env: { get: (key: string) => string | undefined } } };
+const SUPABASE_HOST = (runtime.Deno?.env.get("SUPABASE_URL") || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
 const DEFAULT_ALLOWED_SUFFIXES = [
   SUPABASE_HOST,

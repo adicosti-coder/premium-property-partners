@@ -16,7 +16,7 @@ import { relayToMake } from "../_shared/makeRelay.ts";
 import { ACK_MESSAGE, buildIntakeMessage, loadProspectContext } from "../_shared/waAutoReply.ts";
 import { preferredIntroTemplate } from "../_shared/waPreferredTemplate.ts";
 import { isInternalWaNumber } from "../_shared/waInternalNumbers.ts";
-import { phoneVariants } from "../_shared/waPhone.ts";
+import { phoneVariants, conversationOfferRecipient } from "../_shared/waPhone.ts";
 
 /**
  * Apartamentul discutat cu clientul, dacă nu e trimis explicit `property_id`:
@@ -410,16 +410,18 @@ Deno.serve(async (req) => {
   const OFFER_STEP_ACTIONS = ["offer_intro", "offer_confirm", "offer_meeting", "offer_direct_chat", "meeting_confirmed"];
   if (OFFER_STEP_ACTIONS.includes(action)) {
 
-    const phone = normalizeRoMobile(body.phone || "") || (body.phone || "").trim();
-    if (!phone) return json({ error: "phone_invalid" }, 400);
+    const requestedPhone = normalizeRoMobile(body.phone || "");
+    if (!requestedPhone) return json({ error: "phone_invalid" }, 400);
 
     const { data: conv } = await (body.conversation_id
       ? supabase.from("wa_conversations")
-          .select("id, assigned_agent_id").eq("id", body.conversation_id).maybeSingle()
+          .select("id, assigned_agent_id, phone_normalized").eq("id", body.conversation_id).maybeSingle()
       : supabase.from("wa_conversations")
-          .select("id, assigned_agent_id").eq("phone_normalized", phone)
+          .select("id, assigned_agent_id, phone_normalized").in("phone_normalized", phoneVariants(requestedPhone))
           .order("updated_at", { ascending: false }).limit(1).maybeSingle());
     if (!conv?.id) return json({ error: "conversation_not_found" }, 404);
+    const phone = conversationOfferRecipient(conv.phone_normalized, requestedPhone);
+    if (!phone) return json({ error: "conversation_recipient_mismatch" }, 403);
     // Anti-spam: refuz/DNC/retras + max 1 mesaj automat / 24h.
     const stepGuard = await checkAutoSend(supabase, { phone, conversationId: conv.id as string, kind: action });
     if (!stepGuard.allowed) return json({ ok: false, skipped: true, error: "auto_send_blocked", reason: stepGuard.reason }, 409);
@@ -583,16 +585,18 @@ Deno.serve(async (req) => {
   // `offer_followup` trimite automat mesajul cu oferta și pașii următori,
   // `negotiation` marchează intrarea în negociere (opțional cu mesaj text).
   if (action === "offer_followup" || action === "negotiation") {
-    const phone = normalizeRoMobile(body.phone || "") || (body.phone || "").trim();
-    if (!phone) return json({ error: "phone_invalid" }, 400);
+    const requestedPhone = normalizeRoMobile(body.phone || "");
+    if (!requestedPhone) return json({ error: "phone_invalid" }, 400);
 
     const { data: conv } = await (body.conversation_id
       ? supabase.from("wa_conversations")
-          .select("id, assigned_agent_id").eq("id", body.conversation_id).maybeSingle()
+          .select("id, assigned_agent_id, phone_normalized").eq("id", body.conversation_id).maybeSingle()
       : supabase.from("wa_conversations")
-          .select("id, assigned_agent_id").eq("phone_normalized", phone)
+          .select("id, assigned_agent_id, phone_normalized").in("phone_normalized", phoneVariants(requestedPhone))
           .order("updated_at", { ascending: false }).limit(1).maybeSingle());
     if (!conv?.id) return json({ error: "conversation_not_found" }, 404);
+    const phone = conversationOfferRecipient(conv.phone_normalized, requestedPhone);
+    if (!phone) return json({ error: "conversation_recipient_mismatch" }, 403);
     const offerGuard = await checkAutoSend(supabase, { phone, conversationId: conv.id as string, kind: action });
     if (!offerGuard.allowed) return json({ ok: false, skipped: true, error: "auto_send_blocked", reason: offerGuard.reason }, 409);
     const convAgentId = (conv.assigned_agent_id as string) ?? null;

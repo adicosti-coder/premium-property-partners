@@ -1,0 +1,1 @@
+ALTER POLICY "Admins can read leads" ON public.leads TO authenticated USING ((SELECT public.has_valid_admin_mfa()));

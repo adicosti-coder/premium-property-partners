@@ -3,7 +3,7 @@
 // Actualizează și prospect_listings când linkul este deja salvat, ca rapoartele să rămână corecte.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { isUrlAllowed } from "../_shared/urlGuard.ts";
+import { isUrlAllowed, fetchWithSizeCap } from "../_shared/urlGuard.ts";
 import { extractPrice, extractRent } from "../_shared/priceExtract.ts";
 
 const corsHeaders = {
@@ -55,15 +55,15 @@ Deno.serve(async (req) => {
       continue;
     }
     try {
-      const res = await fetch(url, {
+      const res = await fetchWithSizeCap(url, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; RealTrustPriceCheck/1.0)" },
         signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
-      });
-      if (!res.ok) {
+      }, 15 * 1024 * 1024, {});
+      if (!res.ok || !res.bytes) {
         prices[url] = { price: null, rent: null, ok: false };
         continue;
       }
-      const html = await res.text();
+      const html = new TextDecoder().decode(res.bytes);
       const price = extractPrice(html);
       const rent = price == null ? extractRent(html) : null;
       prices[url] = { price, rent, ok: true };

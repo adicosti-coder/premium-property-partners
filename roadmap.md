@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Securitate 8 dec.: acces la cereri doar după verificarea în doi pași, redirecționări de preț validate și oferte legate de telefonul conversației; 38 teste, testarea celor 7 acțiuni fără trimitere reală, regresie SQL, acces real verificat și funcții publicate.
+- [ ] Securitate 8 dec.: e-mail doar către adrese confirmate — așteaptă aprobarea schimbării fluxului public.
+- [ ] Securitate 8 dec.: analiza publică fără statistici interne recuperabile — așteaptă aprobarea schimbării rezultatelor.
 - [x] Optimizează titlul, descrierea și Open Graph pentru /proprietari-timisoara; 76 teste, verificare document prerandat și pagină, fără schimbarea formularului/calculatorului.
 - [x] Verifică reclamele Meta: o cerere atribuită la 7,43 lei, două reclame active; recomandări fără modificări de buget/campanie.
 - [x] Formulare „fără riscuri” înlocuită în cele 2 reclame active cu „90 de zile perioadă de probă, cu preaviz de 30 de zile” (7 dec.).

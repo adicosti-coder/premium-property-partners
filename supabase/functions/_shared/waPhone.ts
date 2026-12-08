@@ -25,6 +25,12 @@ export function canonicalWaPhone(raw: string | null | undefined): string | null 
   return d ? `+${d}` : null;
 }
 
+/** Only the stored conversation recipient may receive its offer messages. */
+export function conversationOfferRecipient(stored: string | null | undefined, requested: string | null | undefined): string | null {
+  const phone = toOutreachPhone(stored);
+  return phone && phone === toOutreachPhone(requested) ? `+${phone}` : null;
+}
+
 /**
  * Formatul trimite către Make.com: cifre internaționale COMPLETE, fără „+”
  * (ex. "40799069256"). Prefixul "40" se adaugă automat pentru "07…" / "7…".
