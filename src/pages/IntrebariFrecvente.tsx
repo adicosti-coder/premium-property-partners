@@ -35,7 +35,7 @@ const EXTRA_FAQ = {
     },
     {
       q: "Ce este Property Management RealTrust și ce include?",
-      a: "Property Management RealTrust înseamnă că ne ocupăm noi de tot: listare multi-channel (Booking, Airbnb, Expedia), pricing dinamic, comunicare cu oaspeții 24/7, check-in automatizat cu smart lock, curățenie și lenjerie, mentenanță, declarații lunare pentru taxa hotelieră și raport financiar detaliat. Tu primești venitul net și raportul, nu telefoanele.",
+      a: "Property Management RealTrust înseamnă că ne ocupăm noi de tot: listare multi-channel (Booking, Airbnb, Expedia), pricing dinamic, răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7, check-in automatizat cu smart lock, curățenie și lenjerie, mentenanță, declarații lunare pentru taxa hotelieră și raport financiar detaliat. Tu primești venitul net și raportul, nu telefoanele.",
     },
     {
       q: "Cât este comisionul de administrare?",
@@ -73,7 +73,7 @@ const EXTRA_FAQ = {
     },
     {
       q: "What is RealTrust Property Management and what does it include?",
-      a: "We handle everything: multi-channel listing (Booking, Airbnb, Expedia), dynamic pricing, 24/7 guest communication, smart-lock self check-in, cleaning and linen, maintenance, monthly hotel-tax filings and a detailed financial report. You get the net income and the report, not the phone calls.",
+      a: "We handle everything: multi-channel listing (Booking, Airbnb, Expedia), dynamic pricing, Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support, smart-lock self check-in, cleaning and linen, maintenance, monthly hotel-tax filings and a detailed financial report. You get the net income and the report, not the phone calls.",
     },
     {
       q: "How much is the management fee?",

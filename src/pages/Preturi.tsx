@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
+import { ownerPackageSummary, guestServiceText } from "@/lib/ownerPackagePolicy";
 import { BROKERAGE_FEES, parsePricingTab } from "@/lib/brokerageFees";
 import { CheckCircle2, X, MessageCircle, ArrowRight, TrendingUp, Shield, Star, Zap, HelpCircle } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -27,12 +28,12 @@ const packages = {
       name: "Starter",
       tagline: "Început accesibil",
       commission: "15% + TVA",
-      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
+      commissionNote: "din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie",
       highlight: false,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
         { text: "Check-in standard", included: true },
-        { text: "Suport clienți în orele de lucru", included: true },
+        { text: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7", included: true },
         { text: "Raport financiar lunar", included: true },
         { text: "Fotografii profesionale (50% proprietar, 50% RealTrust)", included: true },
         { text: "Coordonare curățenie între sejururi", included: false },
@@ -49,14 +50,14 @@ const packages = {
       name: "Esențial",
       tagline: "Start fără stres",
       commission: "18% + TVA",
-      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
+      commissionNote: "din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie",
       highlight: false,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
         { text: "Fotografii profesionale de bază (50% proprietar, 50% RealTrust)", included: true },
         { text: "Check-in standard", included: true },
         { text: "Coordonare curățenie între sejururi", included: true },
-        { text: "Suport clienți în orele de lucru", included: true },
+        { text: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7", included: true },
         { text: "Raport financiar lunar", included: true },
         { text: "Prețuri dinamice automate", included: false },
         { text: "Self check-in 24/7 cu smart lock", included: false },
@@ -71,14 +72,14 @@ const packages = {
       name: "Standard",
       tagline: "Cel mai popular",
       commission: "20% + TVA",
-      commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)",
+      commissionNote: "din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie",
       highlight: true,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
         { text: "Fotografii profesionale HD (50% proprietar, 50% RealTrust)", included: true },
         { text: "Self check-in 24/7 cu smart lock", included: true },
         { text: "Coordonare curățenie profesională între sejururi", included: true },
-        { text: "Suport clienți 24/7", included: true },
+        { text: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7", included: true },
         { text: "Rapoarte financiare în timp real", included: true },
         { text: "Prețuri dinamice automate", included: true },
         { text: "Listare pe 10+ canale premium", included: true },
@@ -89,7 +90,7 @@ const packages = {
     },
     {
       id: "premium", icon: Star, name: "Premium", tagline: "Administrare cu atenție dedicată",
-      commission: "25% + TVA", commissionNote: "din încasările nete (ce virează efectiv Booking/Airbnb)", highlight: false,
+      commission: "25% + TVA", commissionNote: "din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie", highlight: false,
       features: [
         { text: "Toate serviciile pachetului Standard", included: true },
         { text: "Manager dedicat proprietate", included: true },
@@ -105,12 +106,12 @@ const packages = {
       name: "Starter",
       tagline: "Affordable start",
       commission: "15% + VAT",
-      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
+      commissionNote: "of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees",
       highlight: false,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
         { text: "Standard check-in", included: true },
-        { text: "Business hours support", included: true },
+        { text: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", included: true },
         { text: "Monthly financial report", included: true },
         { text: "Professional photography (50% owner, 50% RealTrust)", included: true },
         { text: "Cleaning coordination between stays", included: false },
@@ -127,14 +128,14 @@ const packages = {
       name: "Essential",
       tagline: "Stress-free start",
       commission: "18% + VAT",
-      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
+      commissionNote: "of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees",
       highlight: false,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
         { text: "Basic professional photography (50% owner, 50% RealTrust)", included: true },
         { text: "Standard check-in", included: true },
         { text: "Cleaning coordination between stays", included: true },
-        { text: "Business hours support", included: true },
+        { text: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", included: true },
         { text: "Monthly financial report", included: true },
         { text: "Automatic dynamic pricing", included: false },
         { text: "24/7 self check-in with smart lock", included: false },
@@ -149,14 +150,14 @@ const packages = {
       name: "Standard",
       tagline: "Most popular",
       commission: "20% + VAT",
-      commissionNote: "of net receipts (actual Booking/Airbnb payout)",
+      commissionNote: "of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees",
       highlight: true,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
         { text: "HD professional photography (50% owner, 50% RealTrust)", included: true },
         { text: "24/7 self check-in with smart lock", included: true },
         { text: "Professional cleaning coordination between stays", included: true },
-        { text: "24/7 guest support", included: true },
+        { text: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", included: true },
         { text: "Real-time financial reports", included: true },
         { text: "Automatic dynamic pricing", included: true },
         { text: "Listing on 10+ premium channels", included: true },
@@ -167,7 +168,7 @@ const packages = {
     },
     {
       id: "premium", icon: Star, name: "Premium", tagline: "Dedicated property care",
-      commission: "25% + VAT", commissionNote: "of net receipts (actual Booking/Airbnb payout)", highlight: false,
+      commission: "25% + VAT", commissionNote: "of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees", highlight: false,
       features: [
         { text: "All Standard package services", included: true },
         { text: "Dedicated property manager", included: true },
@@ -180,15 +181,15 @@ const packages = {
 
 const guarantees = {
   ro: [
-    { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat." },
-    { icon: "📊", title: "Transparență totală", desc: "Banii intră direct în contul tău. Acces la rapoarte financiare în timp real." },
-    { icon: "📋", title: "Contract clar", desc: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile." },
+    { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat." },
+    { icon: "📊", title: "Transparență totală", desc: "Încasare la proprietar la Starter, Esențial și Standard; cont colector la Premium. Rapoarte în timp real la Standard și Premium." },
+    { icon: "📋", title: "Contract clar", desc: "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile." },
     { icon: "🏆", title: "Garantăm performanța", desc: "Dacă nu atingem obiectivele agreate, reducem comisionul automat." },
   ],
   en: [
-    { icon: "💰", title: "No hidden costs", desc: "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner-paid utilities do not reduce the commission base. Cleaning is separate." },
-    { icon: "📊", title: "Total transparency", desc: "Money goes directly to your account. Access to real-time financial reports." },
-    { icon: "📋", title: "Clear contract", desc: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice." },
+    { icon: "💰", title: "No hidden costs", desc: "15–25% + VAT of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees. Owner-paid utilities do not reduce the commission base. Cleaning is separate." },
+    { icon: "📊", title: "Total transparency", desc: "Owner collects with Starter, Essential and Standard; collector account with Premium. Real-time reports with Standard and Premium." },
+    { icon: "📋", title: "Clear contract", desc: "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice." },
     { icon: "🏆", title: "We guarantee performance", desc: "If we don't reach agreed goals, we automatically reduce the commission." },
   ],
 };
@@ -198,7 +199,7 @@ const Preturi = () => {
   const { ref: heroRef, isVisible: heroVisible } = useScrollAnimation({ threshold: 0.1 });
 
   const lang = (language as keyof typeof packages) in packages ? (language as keyof typeof packages) : "ro";
-  const pkgs = packages[lang];
+  const pkgs = packages[lang].map((pkg) => ({ ...pkg, features: [...pkg.features, { text: ownerPackageSummary[lang][pkg.id as keyof typeof ownerPackageSummary.ro], included: true }, { text: guestServiceText[lang], included: true }] }));
   const guar = guarantees[lang];
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -243,11 +244,11 @@ const Preturi = () => {
     ro: [
     {
       question: "Ce costuri implică administrarea unui imobil în Timișoara?",
-      answer: "Comisionul se aplică din încasările nete (ce virează efectiv Booking/Airbnb): Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului.",
+      answer: "Comisionul se aplică din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului.",
     },
     {
       question: "Care este tariful de administrare proprietăți în Timișoara?",
-      answer: "Tariful este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Exemplu ilustrativ: 1.800 € brut − 270 € canale = 1.530 € încasări nete. Standard 20%: 306 € + TVA; utilități proprietar: 120 €; venit rămas: 1.104 €, înainte de TVA pe comision, impozite și alte costuri. Premium 25%: 382,50 € + TVA; venit rămas: 1.027,50 € înainte de TVA. Ocupare anuală 65–75%, implicit 70% în calculatoare.",
+      answer: "Tariful este 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie. Exemplu ilustrativ: 1.800 € brut − 270 € canale = 1.530 € încasări nete. Standard 20%: 306 € + TVA; utilități proprietar: 120 €; venit rămas: 1.104 €, înainte de TVA pe comision, impozite și alte costuri. Premium 25%: 382,50 € + TVA; venit rămas: 1.027,50 € înainte de TVA. Ocupare anuală 65–75%, implicit 70% în calculatoare.",
     },
     {
       question: "Care sunt pachetele de administrare regim hotelier disponibile?",
@@ -259,7 +260,7 @@ const Preturi = () => {
     },
     {
       question: "Sunt prețurile pachetelor negociabile sau există costuri de setup?",
-      answer: `Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Ce include setup-ul în comision depinde de pachet, cu o regulă comună: la toate pachetele (Starter 15%, Esențial 18%, Standard 20%, Premium 25%), fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust — nu sunt niciodată incluse integral în comision și nici suportate integral de proprietar. Starter 15% acoperă listarea pe Airbnb & Booking.com, check-in standard și raport financiar lunar, fără smart lock și fără listarea pe 10+ canale; Esențial 18% adaugă coordonarea curățeniei între sejururi; Standard 20% și Premium 25% includ în comision self check-in 24/7 cu smart lock și listarea pe 10+ canale premium. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Fotografii profesionale: ${professionalPhotoPricingText("ro")}`,
+      answer: `Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Ce include setup-ul în comision depinde de pachet, cu o regulă comună: la toate pachetele (Starter 15%, Esențial 18%, Standard 20%, Premium 25%), fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust — nu sunt niciodată incluse integral în comision și nici suportate integral de proprietar. Starter 15% acoperă listarea pe Airbnb & Booking.com, check-in standard și raport financiar lunar, fără smart lock și fără listarea pe 10+ canale; Esențial 18% adaugă coordonarea curățeniei între sejururi; Standard 20% și Premium 25% includ în comision self check-in 24/7 cu smart lock și listarea pe 10+ canale premium. Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Fotografii profesionale: ${professionalPhotoPricingText("ro")} Starter 15%: ${ownerPackageSummary.ro.starter} Esențial 18%: ${ownerPackageSummary.ro.essential} Standard 20%: ${ownerPackageSummary.ro.standard} Premium 25%: ${ownerPackageSummary.ro.premium} ${guestServiceText.ro}.`,
     },
     ],
     en: [
@@ -269,7 +270,7 @@ const Preturi = () => {
       },
       {
         question: "What is the property management fee in Timișoara?",
-        answer: "The fee is 15–25% + VAT of net receipts (actual Booking/Airbnb payout). Illustrative example: €1,800 gross − €270 channels = €1,530 net receipts. Standard 20%: €306 + VAT; owner utilities: €120; remaining income: €1,104, before VAT on the commission, taxes and other costs. Premium 25%: €382.50 + VAT; remaining income: €1,027.50 before VAT. Annual occupancy 65–75%, default 70% in the calculators.",
+        answer: "The fee is 15–25% + VAT of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees. Illustrative example: €1,800 gross − €270 channels = €1,530 net receipts. Standard 20%: €306 + VAT; owner utilities: €120; remaining income: €1,104, before VAT on the commission, taxes and other costs. Premium 25%: €382.50 + VAT; remaining income: €1,027.50 before VAT. Annual occupancy 65–75%, default 70% in the calculators.",
       },
       {
         question: "What short-term rental management packages are available?",
@@ -281,7 +282,7 @@ const Preturi = () => {
       },
       {
         question: "Are package prices negotiable or are there setup costs?",
-        answer: `Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. What the setup includes in the commission depends on the package, with one common rule: for all packages (Starter 15%, Essential 18%, Standard 20%, Premium 25%), professional photos are paid 50% by the owner and 50% by RealTrust — they are never fully included in the commission and never fully at the owner's cost. Starter 15% covers listing on Airbnb & Booking.com, standard check-in and a monthly financial report, without a smart lock or listing on 10+ channels; Essential 18% adds cleaning coordination between stays; Standard 20% and Premium 25% include 24/7 self check-in with a smart lock and listing on 10+ premium channels in the commission. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Professional photography: ${professionalPhotoPricingText("en")}`,
+        answer: `Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. What the setup includes in the commission depends on the package, with one common rule: for all packages (Starter 15%, Essential 18%, Standard 20%, Premium 25%), professional photos are paid 50% by the owner and 50% by RealTrust — they are never fully included in the commission and never fully at the owner's cost. Starter 15% covers listing on Airbnb & Booking.com, standard check-in and a monthly financial report, without a smart lock or listing on 10+ channels; Essential 18% adds cleaning coordination between stays; Standard 20% and Premium 25% include 24/7 self check-in with a smart lock and listing on 10+ premium channels in the commission. 12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Professional photography: ${professionalPhotoPricingText("en")} Starter 15%: ${ownerPackageSummary.en.starter} Essential 18%: ${ownerPackageSummary.en.essential} Standard 20%: ${ownerPackageSummary.en.standard} Premium 25%: ${ownerPackageSummary.en.premium} ${guestServiceText.en}.`,
       },
     ],
   }[lang];
@@ -363,8 +364,8 @@ const Preturi = () => {
             </p>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               {lang === "ro"
-                ? "Alege pachetul potrivit proprietății tale. Solicită o ofertă preț administrare apartament personalizată — comisionul include tot, fără taxe ascunse. Servicii disponibile și în engleză pentru investitori internaționali (property management Timișoara)."
-                : "Choose the right package for your property. Request a custom pricing offer — the commission includes everything, no hidden fees. Services available in English for international investors."}
+                ? "Alege pachetul potrivit proprietății tale. Solicită o ofertă preț administrare apartament personalizată — serviciile incluse depind de pachet, iar fotografiile se plătesc separat 50/50, fără taxe ascunse. Servicii disponibile și în engleză pentru investitori internaționali (property management Timișoara)."
+                : "Choose the right package for your property. Request a custom pricing offer — included services depend on the package and photography is paid separately 50/50, no hidden fees. Services available in English for international investors."}
             </p>
 
             {/* Table of Contents */}
@@ -456,8 +457,8 @@ const Preturi = () => {
           {/* Note */}
           <p className="text-center text-sm text-muted-foreground mt-8">
             {lang === "ro"
-              ? "* Comisioane + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele din estimări nu includ TVA pe comision. Fără încasări, nu se percepe comision."
-              : "* Commissions + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base; cleaning is separate. Estimates exclude VAT on the fee. No receipts, no commission."}
+              ? "* Comisioane + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat. Cifrele din estimări nu includ TVA pe comision. Fără încasări, nu se percepe comision."
+              : "* Commissions + VAT of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees. Owner utilities do not reduce the commission base; cleaning is separate. Estimates exclude VAT on the fee. No receipts, no commission."}
           </p>
           </TabsContent>
           <TabsContent value="intermediere">

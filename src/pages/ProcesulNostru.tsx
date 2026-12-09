@@ -75,7 +75,7 @@ const ProcesulNostru = () => {
         {
           icon: Settings,
           title: "Management activ",
-          desc: "Smart lock, calendar sincronizat, pricing dinamic AI, suport oaspeți 24/7 și mentenanță gestionată integral de echipa noastră.",
+          desc: "Smart lock, calendar sincronizat, pricing dinamic AI, răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7 și mentenanță gestionată integral de echipa noastră.",
           result: "Operare hotelieră fără implicarea ta",
           duration: "Zilele 5-7",
         },
@@ -135,7 +135,7 @@ const ProcesulNostru = () => {
         {
           icon: Settings,
           title: "Active management",
-          desc: "Smart lock, synced calendar, AI dynamic pricing, 24/7 guest support and full maintenance handled by our team.",
+          desc: "Smart lock, synced calendar, AI dynamic pricing, Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support and full maintenance handled by our team.",
           result: "Hotel-grade operations without your involvement",
           duration: "Days 5-7",
         },

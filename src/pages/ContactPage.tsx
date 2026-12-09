@@ -27,12 +27,12 @@ const ContactPage = () => {
 
   const faqItems = isRo
     ? [
-        { q: "Care este programul RealTrust Timișoara?", a: `Telefon, WhatsApp și e-mail: ${contactHoursLabel("ro").toLowerCase()}. Suport oaspeți disponibil 24/7 prin WhatsApp.` },
+        { q: "Care este programul RealTrust Timișoara?", a: `Telefon, WhatsApp și e-mail: ${contactHoursLabel("ro").toLowerCase()}. Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7.` },
         { q: "Unde au loc întâlnirile și vizionările?", a: "Nu primim clienți într-un sediu comercial: consultanța se face online sau telefonic, iar vizionările se programează direct la proprietate — în Centru/Cetate, Iosefin, Fabric, Dumbrăvița sau pe culoarul Aradului." },
         { q: "Cum solicit o evaluare sau o consultanță?", a: "Sunteți la distanță de un apel sau un mesaj: sunați la +40 799 069 256, scrieți pe WhatsApp sau trimiteți formularul de pe această pagină și revenim cu o evaluare online a proprietății." },
       ]
     : [
-        { q: "What are RealTrust's working hours in Timișoara?", a: `Phone, WhatsApp and e-mail: ${contactHoursLabel("en").toLowerCase()}. Guest support is available 24/7 via WhatsApp.` },
+        { q: "What are RealTrust's working hours in Timișoara?", a: `Phone, WhatsApp and e-mail: ${contactHoursLabel("en").toLowerCase()}. Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support.` },
         { q: "Where do meetings and viewings take place?", a: "We don't host clients at a commercial office: consulting is done online or by phone, and viewings are scheduled directly at the property — in Centru/Cetate, Iosefin, Fabric, Dumbrăvița or the Arad corridor." },
         { q: "How do I request a valuation or a consultation?", a: "You're one call or message away: call +40 799 069 256, message us on WhatsApp or submit the form on this page and we'll come back with an online valuation of your property." },
       ];
@@ -85,7 +85,7 @@ const ContactPage = () => {
         },
         {
           "@type": "ContactPoint",
-          "contactType": isRo ? "Suport oaspeți ApArt Hotel (24/7)" : "reservations",
+          "contactType": isRo ? "Suport urgențe ApArt Hotel (24/7)" : "reservations",
           "telephone": "+40799069256",
           "email": "info@realtrust.ro",
           "availableLanguage": ["ro", "en"],

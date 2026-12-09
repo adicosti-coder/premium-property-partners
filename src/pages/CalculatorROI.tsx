@@ -119,7 +119,7 @@ const CalculatorROI = () => {
             </p>
             <ul className="mt-4 flex flex-wrap justify-center gap-2 text-xs md:text-sm" aria-label="Avantaje">
               <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">6,5–9,4% net estimat</li>
-              <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">90 zile lansare + 12 luni</li>
+              <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">12 luni total: 90 de zile lansare, apoi 9 luni</li>
               <li className="rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-foreground">{GUEST_SCORE_RO}/10 recenzii oaspeți</li>
             </ul>
           </div>

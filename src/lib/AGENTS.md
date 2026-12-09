@@ -23,3 +23,5 @@
 - Routes use per-route `RouteSuspense` + full-page `RouteLoading`; top-route importers live in `routePrefetch.ts` (hover prefetch, selective modulepreload) — no white screens, small LCP bundle.
 
 - Public professional-photo prices and bilingual tier descriptions come from `professionalPhotoPricing.ts`, shared by pricing, owner optional services, short terms and FAQ — prevents room-tier prices drifting between pages.
+
+- Owner package capabilities and bilingual operational summaries use `ownerPackagePolicy.ts`; regular guest SLA is distinct from emergency support — prevents Starter/Essential inheriting upgraded benefits and all-hours reply promises.

@@ -27,7 +27,7 @@ const ContractTransparency = () => {
           "Fără clauze ascunse, cu taxe de ieșire plafonate. Îți arătăm termenii înainte să discutăm despre apartamentul tău.",
         termsTitle: "Termenii cheie ai contractului",
         terms: [
-          { icon: CalendarClock, label: "Durată", value: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă." },
+          { icon: CalendarClock, label: "Durată", value: "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă." },
           { icon: XCircle, label: "Ieșire din contract", value: "Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă." },
           { icon: Wallet, label: "Comision", value: "15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie" },
           { icon: ShieldCheck, label: "Fără taxe ascunse", value: "0 € setup, 0 € abonament" },
@@ -35,7 +35,7 @@ const ContractTransparency = () => {
         whoPaysTitle: "Cine plătește ce",
         weCover: [
           "Listare și optimizare pe Booking, Airbnb și 10+ canale",
-          "Check-in / check-out, comunicarea cu oaspeții 24/7",
+          "Check-in / check-out, răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7",
           "Coordonarea curățeniei și lenjeriei; menaj suportat de oaspete separat, în afara încasărilor din cazare și bazei comisionului",
           "Prețuri dinamice, fotografii și raportare lunară",
         ],
@@ -68,7 +68,7 @@ const ContractTransparency = () => {
           "No hidden clauses, with capped exit fees. We show you the terms before we even discuss your apartment.",
         termsTitle: "Key contract terms",
         terms: [
-          { icon: CalendarClock, label: "Term", value: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period." },
+          { icon: CalendarClock, label: "Term", value: "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period." },
           { icon: XCircle, label: "Exit", value: "30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee." },
           { icon: Wallet, label: "Commission", value: "15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen charges" },
           { icon: ShieldCheck, label: "No hidden fees", value: "€0 setup, €0 subscription" },
@@ -76,7 +76,7 @@ const ContractTransparency = () => {
         whoPaysTitle: "Who pays what",
         weCover: [
           "Listing and optimisation on Booking, Airbnb and 10+ channels",
-          "Check-in / check-out and 24/7 guest communication",
+          "Check-in / check-out and Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support",
           "Cleaning coordination; guest-paid separately, outside accommodation revenue and the fee base",
           "Dynamic pricing, photography and monthly reporting",
         ],

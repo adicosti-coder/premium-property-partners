@@ -15,9 +15,9 @@ const TrustBadges = () => {
   const badges = language === 'ro' ? [
     {
       icon: FileCheck,
-      title: `Lansare ${MANAGEMENT_POLICY.launchDays} zile + ${MANAGEMENT_POLICY.contractMonths} luni`,
+      title: `${MANAGEMENT_POLICY.contractMonths} luni total: ${MANAGEMENT_POLICY.launchDays} zile lansare, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni`,
       subtitle: `Prelungire automată anuală`,
-      description: `Perioada de lansare ${MANAGEMENT_POLICY.launchDays} de zile, fermă, urmată de ${MANAGEMENT_POLICY.contractMonths} luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă.`,
+      description: `Contract de ${MANAGEMENT_POLICY.contractMonths} luni în total: ${MANAGEMENT_POLICY.launchDays} zile lansare inițială, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni; prelungire automată pentru perioade de ${MANAGEMENT_POLICY.renewalMonths} luni. Perioada de lansare nu este o perioadă de probă.`,
       color: "from-emerald-500 to-green-600"
     },
     {
@@ -37,9 +37,9 @@ const TrustBadges = () => {
   ] : [
     {
       icon: FileCheck,
-      title: `${MANAGEMENT_POLICY.launchDays}-day launch + ${MANAGEMENT_POLICY.contractMonths} months`,
+      title: `${MANAGEMENT_POLICY.contractMonths} months total: ${MANAGEMENT_POLICY.launchDays}-day launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months`,
       subtitle: `Automatic annual renewal`,
-      description: `A firm ${MANAGEMENT_POLICY.launchDays}-day launch period, followed by ${MANAGEMENT_POLICY.contractMonths} months, with automatic annual renewal. The launch period is not a trial period.`,
+      description: `${MANAGEMENT_POLICY.contractMonths}-month contract in total: the first ${MANAGEMENT_POLICY.launchDays} days initial launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months, with automatic renewal for ${MANAGEMENT_POLICY.renewalMonths}-month periods. The launch period is not a trial period.`,
       color: "from-emerald-500 to-green-600"
     },
     {

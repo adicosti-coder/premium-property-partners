@@ -42,9 +42,9 @@ const OwnerExitDamagePolicy = () => {
         exitItems: [
           {
             icon: BadgeCheck,
-            label: "Perioada de lansare 90 de zile, fermă",
+            label: "Perioada inițială de lansare 90 de zile",
             value:
-              "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii.",
+              "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii.",
           },
           {
             icon: CalendarClock,
@@ -115,9 +115,9 @@ const OwnerExitDamagePolicy = () => {
         exitItems: [
           {
             icon: BadgeCheck,
-            label: "Firm 90-day launch period",
+            label: "Initial 90-day launch period",
             value:
-              "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions.",
+              "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions.",
           },
           {
             icon: CalendarClock,

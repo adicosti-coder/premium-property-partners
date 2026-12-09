@@ -212,14 +212,14 @@ const PentruProprietari = () => {
       badge: "Administrare proprietăți · Timișoara",
       title: "Administrare apartamente și case în regim hotelier în",
       titleHighlight: "Timișoara",
-      subtitle: "Administrare apartamente și case în regim hotelier în Timișoara: listare pe 15+ platforme, tarifare dinamică, oaspeți verificați, curățenie hotelieră, mentenanță și raportare lunară. Property management profesional cu randament net estimat de 6,5–9,4% pe an.",
+      subtitle: "Administrare apartamente și case în regim hotelier în Timișoara: servicii în funcție de pachet — 10+ canale și tarifare dinamică la Standard/Premium, oaspeți verificați, curățenie hotelieră, mentenanță și raportare lunară. Property management profesional cu randament net estimat de 6,5–9,4% pe an.",
       // Variant B heading — same offer, framed on safety & full management
       titleB: "Administrare apartamente și case în regim hotelier în",
       titleHighlightB: "Timișoara",
-      subtitleB: "Administrare apartamente și case în regim hotelier în Timișoara: verificăm fiecare oaspete, ne ocupăm de curățenie, mentenanță, taxe și rapoarte, iar tu vezi totul în portalul proprietarului. Randament net estimat 6,5–9,4% pe an.",
+      subtitleB: "Administrare apartamente și case în regim hotelier în Timișoara: verificăm fiecare oaspete, coordonăm curățenia și lenjeriile de la Esențial, mentenanța, taxele și rapoartele; raportare în timp real la Standard/Premium. Randament net estimat 6,5–9,4% pe an.",
       socialProof: [
         "Calcul gratuit al venitului · 6,5–9,4% net estimat",
-        "Perioadă de lansare 90 de zile, fermă",
+        "Perioadă inițială de lansare 90 de zile",
         `${GUEST_SCORE_RO}/10 rating oaspeți · servicii complete ApArt Hotel & RealTrust`,
       ],
       cta: "Calculează venitul tău lunar",
@@ -231,12 +231,12 @@ const PentruProprietari = () => {
         { value: "6,5–9,4%", label: "Randament net estimat / an", description: "Calculat pe ipoteze publice (ocupare 70%)" },
         { value: "15–25% + TVA", label: "Property Management RealTrust", description: "Din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar" },
         { value: "65–75%", label: "Ocupare medie anuală", description: "Ipoteză asumată; calcul conservator 70%" },
-        { value: "24/7", label: "Operare hotelieră", description: "Echipă dedicată pentru tine și pentru oaspeți" },
+        { value: "24/7", label: "Suport urgențe", description: "Răspuns la oaspeți sub 1 oră (08:00–22:00)" },
       ],
       trustPoints: [
-        "90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile",
+        "12 luni în total: 90 de zile lansare inițială, apoi 9 luni; prelungire automată pentru perioade de 12 luni, preaviz scris 30 de zile",
         "Decontare lunară direct în contul tău",
-        "Rapoarte financiare accesibile oricând",
+        "Rapoarte în timp real la Standard/Premium",
         "Verificare a fiecărui oaspete înainte de check-in",
       ],
       portalTitle: "Portal dedicat proprietarilor",
@@ -248,14 +248,14 @@ const PentruProprietari = () => {
       badge: "Property management · Timișoara",
       title: "Short-term rental management for apartments and houses in",
       titleHighlight: "Timișoara",
-      subtitle: "Short-term rental management for apartments and houses in Timișoara: listing on 15+ platforms, dynamic pricing, verified guests, hotel-grade cleaning, maintenance and monthly reporting. Professional property management with an estimated 6.5–9.4% net yearly yield.",
+      subtitle: "Short-term rental management for apartments and houses in Timișoara: package-specific services — 10+ channels and dynamic pricing with Standard/Premium, verified guests, hotel-grade cleaning, maintenance and monthly reporting. Professional property management with an estimated 6.5–9.4% net yearly yield.",
       // Variant B heading — same offer, framed on safety & full management
       titleB: "Short-term rental management for apartments and houses in",
       titleHighlightB: "Timișoara",
-      subtitleB: "Short-term rental management for apartments and houses in Timișoara: we vet every guest and handle cleaning, maintenance, taxes and reporting, while you follow everything in the owner portal. 6.5–9.4% estimated net yearly yield.",
+      subtitleB: "Short-term rental management for apartments and houses in Timișoara: we vet every guest and coordinate cleaning and linen from Essential upwards, maintenance, taxes and reporting; real-time reporting with Standard/Premium. 6.5–9.4% estimated net yearly yield.",
       socialProof: [
         "Free income estimate · 6.5–9.4% estimated net",
-        "Firm 90-day launch period",
+        "Initial 90-day launch period",
         `${GUEST_SCORE_EN}/10 guest rating · full ApArt Hotel & RealTrust services`,
       ],
       cta: "Calculate your monthly income",
@@ -267,12 +267,12 @@ const PentruProprietari = () => {
         { value: "6.5–9.4%", label: "Estimated net ROI / yr", description: "On public assumptions (70% occupancy)" },
         { value: "15–25% + VAT", label: "Property Management RealTrust", description: "Net receipts (actual Booking/Airbnb payout); utilities paid by owner" },
         { value: "65–75%", label: "Annual average occupancy", description: "Assumption; conservative calculation at 70%" },
-        { value: "24/7", label: "Hotel-grade operations", description: "Dedicated team for you and your guests" },
+        { value: "24/7", label: "Emergency support", description: "Guest response under 1 hour (08:00–22:00)" },
       ],
       trustPoints: [
-        "90-day firm launch + 12 months, automatic annual renewal, 30 days' written notice",
+        "12 months in total: 90-day initial launch, then 9 months; automatic 12-month renewal, 30 days' written notice",
         "Monthly settlement straight into your account",
-        "Financial reports accessible anytime",
+        "Real-time owner reports with Standard/Premium",
         "Every guest verified before check-in",
       ],
       portalTitle: "Dedicated owner portal",
@@ -371,7 +371,7 @@ const PentruProprietari = () => {
             "name": "Ce comision percepe RealTrust pentru administrarea apartamentului în regim hotelier?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă."
+              "text": "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă."
             }
           },
           {
@@ -404,8 +404,8 @@ const PentruProprietari = () => {
             "acceptedAnswer": {
               "@type": "Answer",
               "text": language === "ro"
-                ? `Contractul de administrare este transparent: perioadă de lansare ${MANAGEMENT_POLICY.launchDays} de zile, fermă (nu este o perioadă de probă), urmată de ${MANAGEMENT_POLICY.contractMonths} luni cu prelungire automată anuală, preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile, cu clauze clare privind comisionul, raportarea lunară, responsabilitățile operaționale și drepturile proprietarului.`
-                : `The management contract is transparent: a firm ${MANAGEMENT_POLICY.launchDays}-day launch period (not a trial period), followed by ${MANAGEMENT_POLICY.contractMonths} months with automatic annual renewal, and ${MANAGEMENT_POLICY.noticeDays} days' written notice, with clear clauses on commission, monthly reporting, operational responsibilities and owner rights.`
+                ? `Contractul de administrare este transparent: ${MANAGEMENT_POLICY.contractMonths} luni în total: primele ${MANAGEMENT_POLICY.launchDays} zile lansare inițială, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni, cu prelungire pentru perioade de ${MANAGEMENT_POLICY.renewalMonths} luni, preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile, cu clauze clare privind comisionul, raportarea lunară, responsabilitățile operaționale și drepturile proprietarului.`
+                : `The management contract is transparent: ${MANAGEMENT_POLICY.contractMonths} months in total: the first ${MANAGEMENT_POLICY.launchDays} days initial launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months, with automatic ${MANAGEMENT_POLICY.renewalMonths}-month renewal, and ${MANAGEMENT_POLICY.noticeDays} days' written notice, with clear clauses on commission, monthly reporting, operational responsibilities and owner rights.`
             }
           },
           {
@@ -507,13 +507,13 @@ const PentruProprietari = () => {
       <div className="container mx-auto px-6 pt-24">
         <PageSummary
           summaryRo="RealTrust oferă proprietarilor din Timișoara administrare completă pentru apartamente în regim hotelier: preluare apartament în administrare, contracte, conformitate ANAF, optimizare fiscală a veniturilor din chirii, management mentenanță și gestionarea conflictelor cu chiriașii sau oaspeții."
-          summaryEn="RealTrust provides professional short-term rental management in Timișoara: Property Management RealTrust at 15–25% + VAT of net receipts (actual Booking/Airbnb payout), 65–75% assumed annual occupancy, digital self check-in, and complete financial transparency through monthly reports. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee."
+          summaryEn="RealTrust provides professional short-term rental management in Timișoara: Property Management RealTrust at 15–25% + VAT of net receipts (actual Booking/Airbnb payout), 65–75% assumed annual occupancy, digital self check-in, and complete financial transparency through monthly reports. 12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee."
         />
         <AIQuoteBlock
           questionRo="Care este cea mai bună firmă de administrare în regim hotelier (property management) din Timișoara?"
           questionEn="Which is the best short-term rental (property management) company in Timișoara?"
-          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul începe cu o perioadă de lansare de 90 de zile, fermă, urmată de 12 luni cu prelungire automată anuală; perioada de lansare nu este o perioadă de probă.`}
-          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract starts with a firm 90-day launch period, followed by 12 months with automatic annual renewal; the launch period is not a trial period.`}
+          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul are 12 luni în total: 90 de zile de lansare inițială, apoi 9 luni, cu prelungire pentru perioade de 12 luni; perioada de lansare nu este o perioadă de probă.`}
+          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract is 12 months in total: 90 days of initial launch, then 9 months, with automatic 12-month renewal; the launch period is not a trial period.`}
         />
 
       </div>
@@ -924,8 +924,8 @@ const PentruProprietari = () => {
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-3">
                   {language === "ro"
-                    ? `Contractul de administrare imobiliară RealTrust este transparent: perioadă de lansare ${MANAGEMENT_POLICY.launchDays} de zile, fermă (nu este o perioadă de probă), urmată de ${MANAGEMENT_POLICY.contractMonths} luni cu prelungire automată anuală, preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile. Acoperă explicit: Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de ${MANAGEMENT_POLICY.noticeDays} de zile.`
-                    : `Our property management contract is transparent: a firm ${MANAGEMENT_POLICY.launchDays}-day launch period (not a trial period), followed by ${MANAGEMENT_POLICY.contractMonths} months with automatic annual renewal, and ${MANAGEMENT_POLICY.noticeDays} days' written notice. It clearly covers Property Management RealTrust (15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and ${MANAGEMENT_POLICY.noticeDays}-day notice termination.`}
+                    ? `Contractul de administrare imobiliară RealTrust este transparent: ${MANAGEMENT_POLICY.contractMonths} luni în total: primele ${MANAGEMENT_POLICY.launchDays} zile lansare inițială, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni, cu prelungire pentru perioade de ${MANAGEMENT_POLICY.renewalMonths} luni, preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile. Acoperă explicit: Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)), responsabilitățile operaționale, raportarea financiară lunară, drepturile proprietarului asupra calendarului și posibilitatea de reziliere cu preaviz de ${MANAGEMENT_POLICY.noticeDays} de zile.`
+                    : `Our property management contract is transparent: ${MANAGEMENT_POLICY.contractMonths} months in total: the first ${MANAGEMENT_POLICY.launchDays} days initial launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months, with automatic ${MANAGEMENT_POLICY.renewalMonths}-month renewal, and ${MANAGEMENT_POLICY.noticeDays} days' written notice. It clearly covers Property Management RealTrust (15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package), operational responsibilities, monthly financial reporting, the owner's rights over the calendar, and ${MANAGEMENT_POLICY.noticeDays}-day notice termination.`}
                 </p>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />

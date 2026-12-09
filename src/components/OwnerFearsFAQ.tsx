@@ -39,7 +39,7 @@ const COPY = {
       {
         question: "Sunt legat pe termen lung sau pot renunța?",
         answer:
-          "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Rezervările deja confirmate se onorează, apoi îți predăm apartamentul, cheile și accesul la conturi.",
+          "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Rezervările deja confirmate se onorează, apoi îți predăm apartamentul, cheile și accesul la conturi.",
       },
       {
         question: "Vreau să folosesc apartamentul personal câteva săptămâni pe an. Se poate?",
@@ -78,7 +78,7 @@ const COPY = {
       {
         question: "Am I locked in, or can I stop?",
         answer:
-          "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Confirmed bookings are honoured, then we hand back the apartment, keys and account access.",
+          "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Confirmed bookings are honoured, then we hand back the apartment, keys and account access.",
       },
       {
         question: "I want to use the apartment myself a few weeks a year. Is that possible?",

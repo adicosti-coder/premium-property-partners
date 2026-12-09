@@ -44,7 +44,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cât costă administrarea unui apartament în regim hotelier în Timișoara?",
     answer:
-      "Administrarea în regim hotelier la RealTrust costă 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%, Premium 25%. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Fără taxă de setup; 90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile; perioada de lansare nu este o perioadă de probă. Consumabilele și reparațiile majore rămân în sarcina proprietarului; cifrele calculatoarelor nu includ TVA pe comision.",
+      "Administrarea în regim hotelier la RealTrust costă 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%, Premium 25%. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Fără taxă de setup; 12 luni în total: 90 de zile lansare inițială, apoi 9 luni; prelungire automată pentru perioade de 12 luni, preaviz scris 30 de zile; perioada de lansare nu este o perioadă de probă. Consumabilele și reparațiile majore rămân în sarcina proprietarului; cifrele calculatoarelor nu includ TVA pe comision. Starter 15%: fără coordonarea curățeniei/lenjeriilor, canale de bază, tarifare standard și fără raportare live sau coordonare smart lock. Esențial 18%: curățenie/lenjerii coordonate, suportate de oaspete și excluse din baza comisionului; fără prețuri dinamice automate, 10+ canale sau rapoarte live. La ambele încasează proprietarul. Standard 20%: prețuri dinamice, smart lock, 10+ canale, rapoarte în timp real și coordonare curățenie. Premium 25%: toate beneficiile Standard, manager dedicat, cont colector și net virat în 3 zile lucrătoare după decontul pe 10. Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7.",
     source: {
       href: "/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara",
       label: "Cât costă administrarea unui apartament în regim hotelier în Timișoara",
@@ -55,7 +55,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Ce face concret o firmă de property management?",
     answer:
-      "Preia integral operarea apartamentului: listare și sincronizare pe Booking, Airbnb și Expedia, tarifare dinamică, comunicare cu oaspeții, check-in și check-out, curățenie și lenjerie între sejururi, mentenanță, declarațiile lunare pentru taxa hotelieră și raportul financiar lunar către proprietar. Proprietarul rămâne decidentul: aprobă tarifele minime, intervențiile mari și perioadele în care blochează apartamentul pentru uz personal.",
+      "Serviciile depind de pachet. De la Standard 20% și la Premium 25%: listare și sincronizare pe Booking, Airbnb și Expedia, tarifare dinamică, comunicare cu oaspeții, check-in și check-out, curățenie și lenjerie între sejururi, mentenanță, declarațiile lunare pentru taxa hotelieră și raportul financiar lunar către proprietar. Proprietarul rămâne decidentul: aprobă tarifele minime, intervențiile mari și perioadele în care blochează apartamentul pentru uz personal.",
     source: { href: "/pentru-proprietari", label: "administrare apartamente în Timișoara" },
   },
   {
@@ -95,7 +95,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cum se stabilește tariful pe noapte al unui apartament?",
     answer:
-      "Tariful se stabilește dinamic, pe zi: pornim de la un tarif de referință pentru apartament și îl ajustăm în funcție de cerere, evenimentele din oraș, ziua săptămânii, durata sejurului și gradul de ocupare deja realizat. Proprietarul stabilește împreună cu noi un tarif minim sub care nu coborâm.",
+      "La Starter 15% și Esențial 18% se folosește tarifare standard, fără prețuri dinamice automate. La Standard 20% și Premium 25%, tariful se stabilește dinamic, pe zi: pornim de la un tarif de referință pentru apartament și îl ajustăm în funcție de cerere, evenimentele din oraș, ziua săptămânii, durata sejurului și gradul de ocupare deja realizat. Proprietarul stabilește împreună cu noi un tarif minim sub care nu coborâm.",
     source: { href: "/pentru-proprietari", label: "tarifare dinamică și ocupare" },
   },
   {
@@ -111,7 +111,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cum văd încasările și ocuparea apartamentului meu?",
     answer:
-      "Prin portalul de proprietar, unde vezi rezervările, gradul de ocupare, tariful mediu pe noapte și venitul net. Lunar primești un raport detaliat cu fiecare noapte încasată, comisioanele și cheltuielile reținute, iar venitul net se transferă în contul tău.",
+      "Standard 20% și Premium 25% includ rapoarte în timp real în portalul proprietarului. Starter 15% și Esențial 18% au raport lunar, fără raportare live. Lunar primești un raport detaliat cu fiecare noapte încasată, comisioanele și cheltuielile reținute, la Starter, Esențial și Standard încasează proprietarul; la Premium netul se virează în 3 zile lucrătoare după decontul pe 10.",
     source: { href: "/pentru-proprietari", label: "raportare lunară și portal de proprietar" },
   },
 

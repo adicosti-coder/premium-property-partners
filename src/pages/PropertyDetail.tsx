@@ -1116,14 +1116,14 @@ const PropertyDetail = () => {
                     {(language === 'ro' ? [
                       { icon: '🧹', title: 'Curățenie Profesională', desc: 'După fiecare sejur' },
                       { icon: '🔧', title: 'Mentenanță Non-Stop', desc: 'Intervenții rapide 24/7' },
-                      { icon: '💬', title: 'Guest Support 24/7', desc: 'Comunicare cu oaspeții' },
+                      { icon: '💬', title: 'Suport oaspeți', desc: 'Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7' },
                       { icon: '📊', title: 'Raportare Lunară', desc: 'Transparență totală' },
                       { icon: '📈', title: 'Dynamic Pricing', desc: 'Prețuri optimizate AI' },
                       { icon: '🛡️', title: 'Asigurare 3M EUR', desc: 'Proprietate protejată' },
                     ] : [
                       { icon: '🧹', title: 'Professional Cleaning', desc: 'After every stay' },
                       { icon: '🔧', title: '24/7 Maintenance', desc: 'Rapid interventions' },
-                      { icon: '💬', title: '24/7 Guest Support', desc: 'Full guest communication' },
+                      { icon: '💬', title: 'Guest Support', desc: 'Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support' },
                       { icon: '📊', title: 'Monthly Reports', desc: 'Full transparency' },
                       { icon: '📈', title: 'Dynamic Pricing', desc: 'AI-optimized rates' },
                       { icon: '🛡️', title: '€3M Insurance', desc: 'Property protected' },
@@ -1493,14 +1493,14 @@ const PropertyDetail = () => {
                 <div className="grid sm:grid-cols-2 gap-3 mb-5">
                   {(language === 'ro' ? [
                     { icon: '📸', label: 'Fotografii profesionale', desc: 'și listare optimizată pe toate platformele' },
-                    { icon: '💬', label: 'Guest Relations dedicat', desc: '— comunicare non-stop cu oaspeții' },
+                    { icon: '💬', label: 'Guest Relations dedicat', desc: '— Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7' },
                     { icon: '📊', label: 'Raportare lunară detaliată', desc: '— transparență totală financiară' },
                     { icon: '🛡️', label: 'Asigurare 3M EUR', desc: '— proprietatea ta, protejată complet' },
                     { icon: '💵', label: 'Comision transparent 15–25% + TVA', desc: '— fără costuri ascunse' },
                     { icon: '✅', label: 'Tu doar încasezi profitul', desc: '— noi ne ocupăm de tot restul' },
                   ] : [
                     { icon: '📸', label: 'Professional photography', desc: 'and optimized listing on all platforms' },
-                    { icon: '💬', label: 'Dedicated Guest Relations', desc: '— 24/7 guest communication' },
+                    { icon: '💬', label: 'Dedicated Guest Relations', desc: '— Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support' },
                     { icon: '📊', label: 'Detailed monthly reports', desc: '— full financial transparency' },
                     { icon: '🛡️', label: '€3M Insurance', desc: '— your property, fully protected' },
                     { icon: '💵', label: 'Transparent 15–25% + VAT commission', desc: '— no hidden fees' },

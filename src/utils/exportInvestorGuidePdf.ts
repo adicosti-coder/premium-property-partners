@@ -423,7 +423,7 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
     ? [
         "Listare și optimizare pe toate platformele majore",
         "Prețuri dinamice cu ajustare zilnică automată",
-        "Comunicare 24/7 cu oaspeții în 5 limbi",
+        "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7",
         "Check-in/check-out automat cu yale smart",
         "Curățenie profesională cu standarde hoteliere",
         "Mentenanță preventivă și intervenții rapide",
@@ -435,7 +435,7 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
     : [
         "Listing and optimization on all major platforms",
         "Dynamic pricing with automatic daily adjustment",
-        "24/7 guest communication in 5 languages",
+        "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support",
         "Automatic check-in/check-out with smart locks",
         "Professional cleaning with hotel standards",
         "Preventive maintenance and quick interventions",

@@ -60,7 +60,9 @@ describe("official management policy", () => {
     expect(MANAGEMENT_POLICY.occupancyMax).toBe(.75);
   });
   it("uses a 12-month contract", () => expect(MANAGEMENT_POLICY.contractMonths).toBe(12));
-  it("starts with a firm 90-day launch period, not a trial", () => { expect(MANAGEMENT_POLICY.launchDays).toBe(90); expect("trialDays" in MANAGEMENT_POLICY).toBe(false); });
+  it("starts with an initial 90-day launch period, not a trial", () => { expect(MANAGEMENT_POLICY.launchDays).toBe(90); expect("trialDays" in MANAGEMENT_POLICY).toBe(false); });
+  it("keeps 9 months after launch within the 12-month total", () => expect(MANAGEMENT_POLICY.postLaunchMonths).toBe(9));
+  it("renews for 12-month periods", () => expect(MANAGEMENT_POLICY.renewalMonths).toBe(12));
   it("caps exit fees at 2 average monthly commissions", () => expect(MANAGEMENT_POLICY.exitFeeCapMonths).toBe(2));
   it("pays Premium in 3 working days and other invoices in 5", () => { expect(MANAGEMENT_POLICY.premiumPayoutWorkingDays).toBe(3); expect(MANAGEMENT_POLICY.invoicePaymentWorkingDays).toBe(5); expect(MANAGEMENT_POLICY.statementDay).toBe(10); });
   it("uses 30-day notice", () => expect(MANAGEMENT_POLICY.noticeDays).toBe(30));

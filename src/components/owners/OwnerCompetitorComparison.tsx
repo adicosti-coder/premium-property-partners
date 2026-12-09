@@ -107,7 +107,7 @@ const OwnerCompetitorComparison = () => {
           },
           {
             label: "Ieșire din colaborare",
-            realtrust: { text: "Lansare 90 zile fermă + 12 luni; preaviz 30 zile, taxă plafonată", mark: "yes" },
+            realtrust: { text: "12 luni total: 90 zile lansare, apoi 9 luni; preaviz 30 zile, taxă plafonată", mark: "yes" },
             diy: { text: "Oprești oricând (dar pierzi scorul construit)", mark: "yes" },
             agency: { text: "Legat de durata contractului de închiriere", mark: "partial" },
           },
@@ -205,7 +205,7 @@ const OwnerCompetitorComparison = () => {
           },
           {
             label: "Exiting the arrangement",
-            realtrust: { text: "Firm 90-day launch + 12 months; 30 days' notice, capped fee", mark: "yes" },
+            realtrust: { text: "12 months total: 90-day launch, then 9 months; 30 days' notice, capped fee", mark: "yes" },
             diy: { text: "Stop anytime (but you lose the ranking you built)", mark: "yes" },
             agency: { text: "Tied to the tenancy contract term", mark: "partial" },
           },

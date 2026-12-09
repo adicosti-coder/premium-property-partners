@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
+import { ownerPackageSummary, guestServiceText } from "@/lib/ownerPackagePolicy";
+import { contractTermsText } from "@/lib/managementPolicy";
 import { trackConversion } from "@/lib/conversionTracking";
 
 /**
@@ -48,14 +50,14 @@ const OwnerPricingPackages = () => {
             features: [
               "Listare și sincronizare pe Booking + Airbnb",
               "Comunicare cu oaspeții și check-in coordonat",
-              "Coordonare curățenie și lenjerie",
+              "Fără coordonarea curățeniei și lenjeriilor",
               "Raport lunar cu încasări și ocupare",
               "Fotografii profesionale (50% proprietar, 50% RealTrust)",
             ],
           },
           {
             name: "Esențial", price: "18%", best: false, forWho: "Fotografii de bază plătite 50% proprietar, 50% RealTrust, și coordonarea menajului, cu raport lunar.",
-            features: ["Listare Booking/Airbnb", "Fotografii profesionale de bază (50% proprietar, 50% RealTrust)", "Check-in standard", "Coordonare curățenie", "Raport financiar lunar"],
+            features: ["Listare Booking/Airbnb", "Fotografii profesionale de bază (50% proprietar, 50% RealTrust)", "Check-in standard", "Curățenie și lenjerii coordonate, suportate de oaspete, în afara bazei comisionului", "Raport financiar lunar"],
           },
           {
             name: "Standard",
@@ -63,11 +65,11 @@ const OwnerPricingPackages = () => {
             best: true,
             forWho: "Vrei randament maximizat, fără să te implici deloc.",
             features: [
-              "Listare pe 12+ canale de distribuție",
+              "Listare pe 10+ canale de distribuție",
               "Prețuri dinamice și optimizare conversie",
               "Standard hotelier: consumabile, lenjerie, control calitate",
-              "Self check-in cu keybox și suport oaspeți 24/7",
-              "Raport lunar detaliat + acces la dashboard",
+              "Self check-in cu smart lock",
+              "Rapoarte în timp real pentru proprietar",
               "Fotografii profesionale (50% proprietar, 50% RealTrust)",
             ],
           },
@@ -110,7 +112,7 @@ const OwnerPricingPackages = () => {
         ctaPrimary: "Cere oferta pentru apartamentul meu",
         ctaSecondary: "Estimează venitul net",
         note:
-          "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; menaj separat. Estimările nu includ TVA pe comision. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.",
+          "Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; menaj separat. Estimările nu includ TVA pe comision. Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Decont până pe 10; Premium: netul se virează în 3 zile lucrătoare de la decont; celelalte pachete: factura se achită în 5 zile lucrătoare de la primire.",
         howTitle: "Cum funcționează",
         howSubtitle: "De la evaluare la primul venit pasiv, în 3 pași simpli.",
         steps: [
@@ -141,7 +143,7 @@ const OwnerPricingPackages = () => {
         recommended: "Most popular",
         commissionNote: "+ VAT of net Booking/Airbnb receipts",
         commissionClarification:
-          "Net receipts are the actual Booking/Airbnb payout. Utilities are owner costs and never reduce the commission base. Cleaning is separate.",
+          "Net accommodation receipts are the actual Booking/Airbnb payout, excluding cleaning and linen fees. Utilities are owner costs and never reduce the commission base. Cleaning is separate.",
         includesLabel: "Includes",
         packages: [
           {
@@ -152,14 +154,14 @@ const OwnerPricingPackages = () => {
             features: [
               "Listing and sync on Booking + Airbnb",
               "Guest communication and coordinated check-in",
-              "Cleaning and linen coordination",
+              "No cleaning or linen coordination",
               "Monthly report with income and occupancy",
               "Professional photography (50% owner, 50% RealTrust)",
             ],
           },
           {
             name: "Essential", price: "18%", best: false, forWho: "Basic photography paid 50% by the owner and 50% by RealTrust, cleaning coordination and a monthly report.",
-            features: ["Booking/Airbnb listing", "Basic professional photography (50% owner, 50% RealTrust)", "Standard check-in", "Cleaning coordination", "Monthly financial report"],
+            features: ["Booking/Airbnb listing", "Basic professional photography (50% owner, 50% RealTrust)", "Standard check-in", "Cleaning and linen coordinated, guest-paid, excluded from the commission base", "Monthly financial report"],
           },
           {
             name: "Standard",
@@ -167,11 +169,11 @@ const OwnerPricingPackages = () => {
             best: true,
             forWho: "You want maximised returns with zero involvement.",
             features: [
-              "Listing on 12+ distribution channels",
+              "Listing on 10+ distribution channels",
               "Dynamic pricing and conversion optimisation",
               "Hotel standard: consumables, linen, quality control",
-              "Self check-in keybox and 24/7 guest support",
-              "Detailed monthly report + dashboard access",
+              "Self check-in with smart lock",
+              "Real-time reports for the owner",
               "Professional photography (50% owner, 50% RealTrust)",
             ],
           },
@@ -214,7 +216,7 @@ const OwnerPricingPackages = () => {
         ctaPrimary: "Request a quote for my apartment",
         ctaSecondary: "Estimate my net income",
         note:
-          "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base; cleaning is separate. Calculator estimates exclude VAT on the fee.",
+          "15–25% + VAT of net receipts (actual Booking/Airbnb payout). Owner utilities do not reduce the commission base; cleaning is separate. Calculator estimates exclude VAT on the fee. " + contractTermsText.en.duration + " " + contractTermsText.en.exit + " " + contractTermsText.en.payment,
         howTitle: "How it works",
         howSubtitle: "From evaluation to first passive income, in 3 simple steps.",
         steps: [
@@ -310,6 +312,8 @@ const OwnerPricingPackages = () => {
                 </div>
                 <p className="text-xs text-muted-foreground mb-5">{t.commissionClarification}</p>
                 <p className="text-sm text-muted-foreground mb-5">{p.forWho}</p>
+                <p className="text-sm text-muted-foreground mb-5">{ownerPackageSummary[isRo ? "ro" : "en"][p.price === "15%" ? "starter" : p.price === "18%" ? "essential" : p.price === "20%" ? "standard" : "premium"]}</p>
+                <p className="text-sm text-muted-foreground mb-5">{guestServiceText[isRo ? "ro" : "en"]}</p>
 
                 <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
                   {t.includesLabel}

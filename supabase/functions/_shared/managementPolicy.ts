@@ -6,10 +6,12 @@ export const MANAGEMENT_POLICY = {
   occupancyDefault: 0.70,
   occupancyMin: 0.65,
   occupancyMax: 0.75,
-  /** Firm launch period at the start of every mandate. It is NOT a trial period. */
+  /** Initial launch period included in the total contract duration. It is NOT a trial period. */
   launchDays: 90,
-  /** Contract term that follows the launch period, renewed automatically every year. */
+  /** Total initial contract term, including launch; renewed for the same duration. */
   contractMonths: 12,
+  postLaunchMonths: 9,
+  renewalMonths: 12,
   /** Written notice for any exit and for non-renewal. */
   noticeDays: 30,
   /** Any early-exit fee (during or after launch) is capped at this many average monthly commissions. */

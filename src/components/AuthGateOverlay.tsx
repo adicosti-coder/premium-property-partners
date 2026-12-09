@@ -132,7 +132,7 @@ const AuthGateOverlay = ({ title, description, context = "general" }: AuthGateOv
       { icon: Bell, text: "Notificări personalizate", tooltip: "Fii primul care află despre oferte noi", category: "general" },
       { icon: Calculator, text: "Estimări detaliate de randament", tooltip: "Analiză completă pentru investiții imobiliare", category: "calculator" },
       { icon: FileText, text: "Export PDF personalizat", tooltip: "Descarcă ghiduri și rapoarte pentru offline", category: "general" },
-      { icon: Star, text: "Suport prioritar 24/7", tooltip: "Răspuns rapid la întrebările tale", category: "general" },
+      { icon: Star, text: "Suport urgențe 24/7", tooltip: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7", category: "general" },
     ],
     en: [
       { icon: MapPin, text: "50+ exclusive City Guide spots", tooltip: "Discover hidden restaurants, cafes and attractions", category: "city-guide" },
@@ -142,7 +142,7 @@ const AuthGateOverlay = ({ title, description, context = "general" }: AuthGateOv
       { icon: Bell, text: "Personalized notifications", tooltip: "Be the first to know about new offers", category: "general" },
       { icon: Calculator, text: "Detailed yield estimates", tooltip: "Complete analysis for real estate investments", category: "calculator" },
       { icon: FileText, text: "Custom PDF export", tooltip: "Download guides and reports for offline use", category: "general" },
-      { icon: Star, text: "Priority support 24/7", tooltip: "Quick response to your questions", category: "general" },
+      { icon: Star, text: "24/7 emergency support", tooltip: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", category: "general" },
     ],
   };
 

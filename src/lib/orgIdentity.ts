@@ -363,7 +363,7 @@ export const LODGING_BUSINESS_SCHEMA = {
     { "@type": "LocationFeatureSpecification", "name": "Air Conditioning", "value": true },
     { "@type": "LocationFeatureSpecification", "name": "Parking", "value": true },
     { "@type": "LocationFeatureSpecification", "name": "Smart Lock Access", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "24/7 Guest Support", "value": true },
+    { "@type": "LocationFeatureSpecification", "name": "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", "value": true },
   ],
   // Service offerings for AI understanding
   "hasOfferCatalog": {

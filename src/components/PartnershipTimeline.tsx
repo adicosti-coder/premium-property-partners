@@ -51,7 +51,7 @@ const PartnershipTimeline = () => {
         {
           icon: Rocket,
           title: "Lansare & Management activ",
-          description: "Publicare pe toate platformele, comunicare 24/7 cu oaspeții și rapoarte lunare.",
+          description: "Publicare pe toate platformele, răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7 și rapoarte lunare.",
           result: "Încasări în contul tău"
         }
       ]
@@ -90,7 +90,7 @@ const PartnershipTimeline = () => {
         {
           icon: Rocket,
           title: "Launch & Active management",
-          description: "Publishing on all platforms, 24/7 guest communication and monthly reports.",
+          description: "Publishing on all platforms, Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support and monthly reports.",
           result: "Earnings in your account"
         }
       ]

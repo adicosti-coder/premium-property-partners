@@ -5,31 +5,34 @@ import { MANAGEMENT_POLICY as P } from "@/lib/managementPolicy";
 
 import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
 
+import { ownerPackageSummary, guestServiceText } from "@/lib/ownerPackagePolicy";
+import { contractTermsText } from "@/lib/managementPolicy";
+
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 const COPY = {
   ro: {
     title: "Termeni pe scurt",
     packages: [
-      { name: `Premium ${pct(P.commissionMax)}`, text: `încasare în cont colector, net virat în ${P.premiumPayoutWorkingDays} zile lucrătoare după decontul de pe ${P.statementDay}, curățenie și lenjerii coordonate (suportate de oaspete), manager dedicat, fotografii profesionale plătite 50% de proprietar și 50% de RealTrust.` },
-      { name: `Standard ${pct(P.commissionDefault)}`, text: `încasare la proprietar, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, curățenie și lenjerii coordonate (suportate de oaspete), fără manager dedicat, fotografii profesionale plătite 50% de proprietar și 50% de RealTrust.` },
-      { name: "Esențial 18%", text: `fotografii profesionale de bază plătite 50% de proprietar și 50% de RealTrust, curățenie și lenjerii coordonate (suportate de oaspete, în afara bazei comisionului), fără manager dedicat, încasare la proprietar, care emite documentele oaspeților, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, decont până pe ${P.statementDay}.` },
-      { name: `Starter ${pct(P.commissionMin)}`, text: `încasare la proprietar, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, curățenia și lenjeriile rămân la proprietar, fotografii profesionale plătite 50% de proprietar și 50% de RealTrust.` },
+      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.ro.premium}` },
+      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.ro.standard} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
+      { name: "Esențial 18%", text: `${ownerPackageSummary.ro.essential} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
+      { name: `Starter ${pct(P.commissionMin)}`, text: `${ownerPackageSummary.ro.starter} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
     ],
     allLabel: "La toate",
-    all: `perioadă de lansare ${P.launchDays} de zile, apoi ${P.contractMonths} luni, preaviz ${P.noticeDays} de zile, ieșire plafonată la ${P.exitFeeCapMonths} comisioane lunare, comision aplicat exclusiv la încasările nete din cazare, răspuns la oaspeți sub 1 oră (08:00–22:00).`,
+    all: `${contractTermsText.ro.duration} ${contractTermsText.ro.exit} Comision aplicat exclusiv la încasările nete din cazare, fără taxa de curățenie și lenjerie. ${guestServiceText.ro}.`,
     note: "Modelul complet de contract este disponibil la cerere, versiunea semnată prevalează.",
   },
   en: {
     title: "Terms at a glance",
     packages: [
-      { name: `Premium ${pct(P.commissionMax)}`, text: `payments collected into a collection account, net paid out within ${P.premiumPayoutWorkingDays} working days after the statement issued by the ${P.statementDay}th, cleaning and linen coordinated (paid by the guest), dedicated manager, professional photos paid 50% by the owner and 50% by RealTrust.` },
-      { name: `Standard ${pct(P.commissionDefault)}`, text: `payments collected by the owner, invoice paid within ${P.invoicePaymentWorkingDays} working days, cleaning and linen coordinated (paid by the guest), no dedicated manager, professional photos paid 50% by the owner and 50% by RealTrust.` },
-      { name: "Essential 18%", text: `basic professional photos paid 50% by the owner and 50% by RealTrust, cleaning and linen coordinated (paid by the guest, excluded from the commission base), no dedicated manager, payments collected by the owner, who issues the guest documents, invoice paid within ${P.invoicePaymentWorkingDays} working days, statement by the ${P.statementDay}th.` },
-      { name: `Starter ${pct(P.commissionMin)}`, text: `payments collected by the owner, invoice paid within ${P.invoicePaymentWorkingDays} working days, cleaning and linen remain with the owner, professional photos paid 50% by the owner and 50% by RealTrust.` },
+      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.en.premium}` },
+      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.en.standard} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
+      { name: "Essential 18%", text: `${ownerPackageSummary.en.essential} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
+      { name: `Starter ${pct(P.commissionMin)}`, text: `${ownerPackageSummary.en.starter} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
     ],
     allLabel: "All packages",
-    all: `${P.launchDays}-day launch period, then ${P.contractMonths} months, ${P.noticeDays} days' notice, exit capped at ${P.exitFeeCapMonths} monthly commissions, commission applied exclusively to net accommodation receipts, guest response under 1 hour (08:00–22:00).`,
+    all: `${contractTermsText.en.duration} ${contractTermsText.en.exit} Commission applies exclusively to net accommodation receipts, excluding cleaning and linen fees. ${guestServiceText.en}.`,
     note: "The full contract template is available on request; the signed version prevails.",
   },
 } as const;

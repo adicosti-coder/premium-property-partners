@@ -145,12 +145,12 @@ const WhyBookDirect = () => {
     {
       icon: Shield,
       title: t.whyBookDirect?.benefits?.security?.title || "Siguranță garantată",
-      description: t.whyBookDirect?.benefits?.security?.description || "Cerere confirmată în maximum 24 de ore și suport non-stop pentru orice problemă.",
+      description: t.whyBookDirect?.benefits?.security?.description || "Cerere confirmată în maximum 24 de ore. Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7.",
     },
     {
       icon: HeadphonesIcon,
-      title: t.whyBookDirect?.benefits?.support?.title || "Suport dedicat 24/7",
-      description: t.whyBookDirect?.benefits?.support?.description || "Echipa noastră este disponibilă oricând pentru a te ajuta, inclusiv în timpul sejurului.",
+      title: t.whyBookDirect?.benefits?.support?.title || "Suport urgențe 24/7",
+      description: t.whyBookDirect?.benefits?.support?.description || "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7.",
     },
   ];
 

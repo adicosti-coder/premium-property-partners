@@ -202,8 +202,8 @@ export const exportOwnersLegalGuidePdf = async ({ language = "ro" }: ExportOptio
   );
   bullet(
     isRo
-      ? "Riscul de neplată dispare (încasăm prin platforme și garanții), dar apare riscul de recenzie negativă — gestionat prin standard de curățenie și răspuns 24/7."
-      : "Non-payment risk disappears (platform-collected payments and deposits), but review risk appears — managed through cleaning standards and 24/7 response."
+      ? "Riscul de neplată dispare (încasăm prin platforme și garanții), dar apare riscul de recenzie negativă — gestionat prin standard de curățenie și răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7."
+      : "Non-payment risk disappears (platform-collected payments and deposits), but review risk appears — managed through cleaning standards and Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support."
   );
 
   // ===== 04 PERMITS =====
@@ -238,7 +238,7 @@ export const exportOwnersLegalGuidePdf = async ({ language = "ro" }: ExportOptio
   header("05", isRo ? "URMĂTORII PAȘI" : "NEXT STEPS");
   bullet(isRo ? "Trimite adresa și 5 poze — primești estimarea de venit în 24 de ore." : "Send the address and 5 photos — get the income estimate within 24 hours.");
   bullet(isRo ? "Call de 15 minute: verificăm zona, dotarea și varianta fiscală potrivită." : "15-minute call: we check the area, furnishing and the right tax route.");
-  bullet(isRo ? "90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile; taxe de ieșire plafonate la 2 comisioane lunare medii." : "90-day firm launch + 12 months, automatic annual renewal, 30 days' written notice; exit fees capped at 2 average monthly commissions.");
+  bullet(isRo ? "12 luni în total: 90 de zile lansare inițială, apoi 9 luni; prelungire automată pentru perioade de 12 luni, preaviz scris 30 de zile; taxe de ieșire plafonate la 2 comisioane lunare medii." : "12 months in total: 90-day initial launch, then 9 months; automatic 12-month renewal, 30 days' written notice; exit fees capped at 2 average monthly commissions.");
 
   // Footer disclaimer on last page
   space(24);

@@ -32,7 +32,7 @@ const DIYvsProfessional = () => {
         timeLabel: "Timp investit / lună",
         timeValue: "0 ore",
         items: [
-          { text: "Comunicare profesională 24/7", positive: true },
+          { text: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7", positive: true },
           { text: "Echipă de curățenie dedicată", positive: true },
           { text: "Self check-in automatizat", positive: true },
           { text: "Suport tehnic non-stop", positive: true },
@@ -67,7 +67,7 @@ const DIYvsProfessional = () => {
         timeLabel: "Time invested / month",
         timeValue: "0 hours",
         items: [
-          { text: "Professional 24/7 communication", positive: true },
+          { text: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support", positive: true },
           { text: "Dedicated cleaning team", positive: true },
           { text: "Automated self check-in", positive: true },
           { text: "Non-stop technical support", positive: true },

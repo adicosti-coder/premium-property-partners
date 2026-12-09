@@ -86,7 +86,7 @@ const AboutUs = () => {
             { title: "Digitalizare Completă", description: "Check-in online, ghid digital pentru oaspeți, sistem de smart-lock, monitorizare IoT și automatizare a proceselor." },
             { title: "Prezență Multi-Platformă", description: "Listare optimizată pe Airbnb, Booking.com, VRBO și rezervări directe, cu pricing dinamic pentru maximizarea veniturilor." },
             { title: "Fotografii Profesionale", description: "Ședințe foto cu echipamente profesionale, editare avansată, virtual staging și actualizare sezonieră a imaginilor." },
-            { title: "Experiență Oaspeți", description: "Comunicare 24/7, check-in flexibil, recomandări locale personalizate și rezolvare rapidă a oricărei situații." }
+            { title: "Experiență Oaspeți", description: "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7, check-in flexibil, recomandări locale personalizate și rezolvare rapidă a oricărei situații." }
           ]
         },
         conclusion: `Am învățat că succesul în imobiliare nu vine din promisiuni, ci din rezultate măsurabile. Fiecare proprietate pe care o administrăm primește aceeași atenție la detalii pe care am perfecționat-o în activitatea noastră din ${REAL_ESTATE_SINCE}.`
@@ -115,7 +115,7 @@ const AboutUs = () => {
             "Administrare completă Airbnb & Booking",
             "Revenue management și pricing dinamic",
             "Curățenie și mentenanță profesională",
-            "Suport oaspeți 24/7"
+            "Răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7"
           ],
           cta: "Pentru Proprietari",
           link: "/#beneficii"
@@ -228,7 +228,7 @@ const AboutUs = () => {
             { title: "Complete Digitalization", description: "Online check-in, digital guest guide, smart-lock system, IoT monitoring, and process automation." },
             { title: "Multi-Platform Presence", description: "Optimized listings on Airbnb, Booking.com, VRBO, and direct bookings, with dynamic pricing to maximize revenue." },
             { title: "Professional Photography", description: "Photo sessions with professional equipment, advanced editing, virtual staging, and seasonal image updates." },
-            { title: "Guest Experience", description: "24/7 communication, flexible check-in, personalized local recommendations, and quick resolution of any situation." }
+            { title: "Guest Experience", description: "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support, flexible check-in, personalized local recommendations, and quick resolution of any situation." }
           ]
         },
         conclusion: `We've learned that success in real estate doesn't come from promises, but from measurable results. Every property we manage receives the same attention to detail that we've perfected since ${REAL_ESTATE_SINCE}.`
@@ -257,7 +257,7 @@ const AboutUs = () => {
             "Complete Airbnb & Booking management",
             "Revenue management and dynamic pricing",
             "Professional cleaning and maintenance",
-            "24/7 guest support"
+            "Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support"
           ],
           cta: "For Property Owners",
           link: "/#beneficii"

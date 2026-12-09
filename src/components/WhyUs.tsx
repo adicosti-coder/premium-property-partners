@@ -82,9 +82,9 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
         },
       ] as BenefitCard[],
       trustPills: [
-        `${MANAGEMENT_POLICY.launchDays} zile lansare + ${MANAGEMENT_POLICY.contractMonths} luni`,
+        `${MANAGEMENT_POLICY.contractMonths} luni total: ${MANAGEMENT_POLICY.launchDays} zile lansare, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni`,
         "Raportare lunară",
-        "Suport 24/7",
+        "Suport urgențe 24/7",
         "Oaspeți verificați",
       ],
       ctaTitle: "Hai să vedem dacă apartamentul tău se potrivește modelului",
@@ -141,9 +141,9 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
         },
       ] as BenefitCard[],
       trustPills: [
-        `${MANAGEMENT_POLICY.launchDays}-day launch + ${MANAGEMENT_POLICY.contractMonths} months`,
+        `${MANAGEMENT_POLICY.contractMonths} months total: ${MANAGEMENT_POLICY.launchDays}-day launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months`,
         "Monthly reporting",
-        "24/7 support",
+        "24/7 emergency support",
         "Verified guests",
       ],
       ctaTitle: "Let's see if your apartment fits the model",

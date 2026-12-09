@@ -21,7 +21,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Care este durata minimă a contractului de property management?",
-          a: "Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
+          a: "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
         },
         {
           q: "Cum se gestionează daunele provocate de oaspeți?",
@@ -29,7 +29,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Ce servicii de property management Timișoara oferă RealTrust?",
-          a: "Pachet complet: listare multi-channel (Airbnb, Booking, Expedia), pricing dinamic AI, check-in/check-out automatizat (smart locks), curățenie profesională, schimbare lenjerie, mentenanță 24/7, suport oaspeți multilingv, rapoarte financiare lunare detaliate, fotografii profesionale și optimizare SEO listări. Randamentul net estimat este 6,5–9,4%/an cu zero implicare zilnică.",
+          a: "Serviciile depind de pachet: Starter 15% are canale de bază, tarifare standard și raport lunar, fără coordonare curățenie/lenjerii; Esențial 18% adaugă coordonarea curățeniei/lenjeriilor, suportate de oaspete, fără prețuri dinamice automate sau raportare live. Standard 20% și Premium 25% includ listare multi-channel (Airbnb, Booking, Expedia), pricing dinamic AI, check-in/check-out automatizat (smart locks), curățenie profesională, schimbare lenjerie, mentenanță 24/7, suport oaspeți multilingv, rapoarte financiare lunare detaliate, fotografii profesionale și optimizare SEO listări. Randamentul net estimat este 6,5–9,4%/an cu zero implicare zilnică.",
         },
         {
           q: "Ce taxe locale plătesc pentru regim hotelier în Timișoara?",
@@ -45,11 +45,11 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Cum se calculează comisionul de administrare RealTrust?",
-          a: "Comisionul este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), definit ca încasările efectiv virate de Booking/Airbnb. Include operarea și coordonarea menajului, nu costul acestuia. Menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului; nu se scade din comisionul de administrare. Nu există abonament lunar fix.",
+          a: "Comisionul este 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), definit ca încasările efectiv virate de Booking/Airbnb. Include operarea conform pachetului. Starter 15% nu include coordonarea curățeniei/lenjeriilor; Esențial 18%, Standard 20% și Premium 25% o includ, nu și costul acesteia. Menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului; nu se scade din comisionul de administrare. Nu există abonament lunar fix.",
         },
         {
           q: "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
-          a: `RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking și randament net estimat 6,5–9,4%/an. 90 de zile de lansare (fermă) + 12 luni, prelungire automată anuală, preaviz scris 30 de zile.`,
+          a: `RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking și randament net estimat 6,5–9,4%/an. 12 luni în total: 90 de zile lansare inițială, apoi 9 luni; prelungire automată pentru perioade de 12 luni, preaviz scris 30 de zile.`,
         },
       ],
 
@@ -72,7 +72,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "What is the minimum property management contract duration?",
-          a: "A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
+          a: "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
         },
         {
           q: "How are guest-caused damages handled?",
@@ -80,7 +80,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "What property management services does RealTrust offer in Timișoara?",
-          a: "Full package: multi-channel listing (Airbnb, Booking, Expedia), AI dynamic pricing, automated check-in/out (smart locks), professional cleaning, linen change, 24/7 maintenance, multilingual guest support, detailed monthly financial reports, professional photography, and listing SEO optimization. Owners consistently hit 9%+ net ROI with zero daily involvement.",
+          a: "Services depend on the package: Starter 15% has basic channels, standard pricing and monthly reporting without cleaning/linen coordination; Essential 18% adds guest-paid cleaning/linen coordination without automatic dynamic pricing or live reporting. Standard 20% and Premium 25% include multi-channel listing (Airbnb, Booking, Expedia), AI dynamic pricing, automated check-in/out (smart locks), professional cleaning, linen change, 24/7 maintenance, multilingual guest support, detailed monthly financial reports, professional photography, and listing SEO optimization. Owners consistently hit 9%+ net ROI with zero daily involvement.",
         },
         {
           q: "What local taxes apply to short-term rentals in Timișoara?",
@@ -96,11 +96,11 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "How is the RealTrust management fee calculated?",
-          a: "The fee is a percentage of net accommodation revenue only — no fixed monthly subscription and no hidden costs. It covers multi-channel listing, dynamic pricing, guest support, cleaning and linens, maintenance, monthly reporting and local tax filings. If the apartment earns nothing, you pay no fee.",
+          a: "The fee is a percentage of net accommodation revenue only — no fixed monthly subscription and no hidden costs. Services depend on the package: Starter excludes cleaning/linen coordination; Essential adds guest-paid cleaning/linen coordination; Standard and Premium add dynamic pricing, smart lock, 10+ channels and real-time reports. Cleaning and linen fees are excluded from the commission base. If the apartment earns nothing, you pay no fee.",
         },
         {
           q: "Which is the best short-term rental management company in Timișoara?",
-          a: `RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking and a reported average net yield of 9.4% per year. 90-day firm launch + 12 months, automatic annual renewal, 30 days' written notice.`,
+          a: `RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara (Cetate, Iosefin, Fabric, Dumbrăvița, Circumvalațiunii), with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking and a reported average net yield of 9.4% per year. 12 months in total: 90-day initial launch, then 9 months; automatic 12-month renewal, 30 days' written notice.`,
         },
       ],
 

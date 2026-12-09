@@ -47,3 +47,10 @@
 
 - [x] Încheie auditul global: descrieri proprietăți și SEO salvate, semnare, prețuri, traduceri și PDF descărcat/citit; exemplele recalculări ilustrative, nu încasări istorice reconfirmate.
 - [x] Aliniază calculatoarele de profit și avansat: brut doar cazare, menaj la oaspete fără deducere; bază fără taxa de curățenie, explicații și teste; verificare browser/PDF, 1.412 teste trecute și build OK. Bifa opțională de menaj la proprietar nu a fost adăugată.
+
+# Site corrections
+- [x] Align four package differences and names in RO/EN.
+- [x] Correct public contract duration to 12 months total and remove firm-launch wording.
+- [x] Add VAT disclosure to room-tier photo prices and equal shares.
+- [x] Align guest response and emergency support wording.
+- [x] Run focused tests, verify pages and build, save changes without deployment: 1,451 tests passed; RO/EN desktop/mobile verified; build OK.
