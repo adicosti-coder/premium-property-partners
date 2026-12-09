@@ -413,6 +413,24 @@ const CatalogInvestitii = () => {
 
         <AnimatePresence mode="wait">
           {!isUnlocked ? (
+            <motion.div key="gate-wrap" exit={{ opacity: 0, y: -20 }}>
+            {(saleProperties.length > 0 ? saleProperties : properties).length > 0 && (
+              <section id="preview" aria-labelledby="preview-title" className="max-w-6xl mx-auto px-4 pt-12 pb-16">
+                <h2 id="preview-title" className="text-3xl md:text-4xl font-serif font-bold text-foreground text-center mb-3">
+                  {isRo ? "Primele proprietăți din catalog" : "First properties in the catalog"}
+                </h2>
+                <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-10 text-sm">
+                  {isRo
+                    ? "Randament net estimat 6,5–9,4% pe an — estimare, nu garanție. Catalogul complet, analiza detaliată și contactul pentru o proprietate sunt disponibile după abonare."
+                    : "Estimated net yield 6.5–9.4% per year — an estimate, not a guarantee. The full catalog, detailed analysis and contacting us about a property are available after subscribing."}
+                </p>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {(saleProperties.length > 0 ? saleProperties : properties).slice(0, 6).map((prop, i) => (
+                    <PropertyCard key={i} property={prop} t={t} index={i} rangeOnly />
+                  ))}
+                </div>
+              </section>
+            )}
             <motion.section
               key="gate"
               initial={{ opacity: 0 }}
@@ -486,6 +504,7 @@ const CatalogInvestitii = () => {
                 </div>
               </div>
             </motion.section>
+            </motion.div>
           ) : (
             <motion.div
               key="content"
@@ -818,7 +837,7 @@ const CatalogInvestitii = () => {
   );
 };
 
-const PropertyCard = ({ property, t, index }: { property: Property; t: Record<string, string>; index: number }) => {
+const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Property; t: Record<string, string>; index: number; rangeOnly?: boolean }) => {
   const imageCandidates = [property.image_path, ...(property.images ?? [])]
     .map(resolvePropertyImageUrl)
     .filter((src, idx, arr): src is string => Boolean(src) && arr.indexOf(src) === idx);
@@ -875,13 +894,13 @@ const PropertyCard = ({ property, t, index }: { property: Property; t: Record<st
           </div>
         )}
 
-        {property.roi_percentage && (
+        {property.roi_percentage && !rangeOnly && (
           <span className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-primary/90 text-primary-foreground text-xs font-bold shadow-lg backdrop-blur-sm">
             ROI {property.roi_percentage}
           </span>
         )}
 
-        {roiNum >= 8 && (
+        {roiNum >= 8 && !rangeOnly && (
           <span className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold shadow-lg flex items-center gap-1 animate-pulse">
             <Flame className="w-3.5 h-3.5" />
             {t.night === "noapte" ? "OPORTUNITATE" : "HOT DEAL"}
