@@ -27,6 +27,7 @@ import { useOptionalSharedAssistantContext } from "@/hooks/useSharedAssistantCon
 import { neighborhoods } from "@/data/neighborhoods";
 import { buildHandoffUrl } from "@/lib/chatWhatsAppHandoff";
 import { trackCriticalConversion } from "@/lib/conversionTracking";
+import { setAndreiChatOpen } from "@/lib/bottomBarPresence";
 // jsPDF loaded dynamically on export to avoid 132KB from initial bundle
 
 interface Message {
@@ -369,6 +370,11 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
   useEffect(() => { if (isOpen) prepareChat(); }, [isOpen, prepareChat]);
   const [showTeaser, setShowTeaser] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  // Hide bottom bars / floating WhatsApp while the panel is open (chat has its own WhatsApp link).
+  useEffect(() => {
+    setAndreiChatOpen(isOpen && !isMinimized);
+    return () => setAndreiChatOpen(false);
+  }, [isOpen, isMinimized]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);

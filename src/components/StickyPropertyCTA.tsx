@@ -5,7 +5,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCtaAnalytics } from "@/hooks/useCtaAnalytics";
-import { useRegisterBottomBar } from "@/lib/bottomBarPresence";
+import { useRegisterBottomBar, useAndreiChatOpen } from "@/lib/bottomBarPresence";
 
 interface StickyPropertyCTAProps {
   propertyName: string;
@@ -20,6 +20,7 @@ const StickyPropertyCTA = ({ propertyName, propertyId, price, onBookClick }: Sti
   const [isVisible, setIsVisible] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   useRegisterBottomBar("sticky-property", isMobile);
+  const chatOpen = useAndreiChatOpen();
 
   const t = {
     ro: {
@@ -80,7 +81,7 @@ const StickyPropertyCTA = ({ propertyName, propertyId, price, onBookClick }: Sti
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {isVisible && !(isMobile && chatOpen) && (
         <motion.div
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

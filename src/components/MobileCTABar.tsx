@@ -6,7 +6,7 @@ import { useCtaAnalytics } from "@/hooks/useCtaAnalytics";
 import { useHapticFeedback } from "@/hooks/useHapticFeedback";
 import { cn } from "@/lib/utils";
 import { trackCriticalConversion } from "@/lib/conversionTracking";
-import { useRegisterBottomBar } from "@/lib/bottomBarPresence";
+import { useRegisterBottomBar, useAndreiChatOpen } from "@/lib/bottomBarPresence";
 import { COOKIE_BANNER_STATE_EVENT, isCookieBannerVisible } from "@/lib/cookieConsentEvents";
 
 /**
@@ -28,6 +28,7 @@ const MobileCTABar = () => {
   const { lightTap } = useHapticFeedback();
 
   useRegisterBottomBar("mobile-cta");
+  const chatOpen = useAndreiChatOpen();
   const [pastHero, setPastHero] = useState(false);
   const [cookieBannerVisible, setCookieBannerVisible] = useState(isCookieBannerVisible());
 
@@ -98,7 +99,7 @@ const MobileCTABar = () => {
     navigate("/pentru-proprietari#calculator");
   };
 
-  const hidden = !pastHero || cookieBannerVisible;
+  const hidden = !pastHero || cookieBannerVisible || chatOpen;
 
   return (
     <div

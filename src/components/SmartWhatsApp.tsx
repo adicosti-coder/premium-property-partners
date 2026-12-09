@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useCtaAnalytics } from "@/hooks/useCtaAnalytics";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useLocation } from "react-router-dom";
-import { useAnyBottomBarPresent } from "@/lib/bottomBarPresence";
+import { useAnyBottomBarPresent, useAndreiChatOpen } from "@/lib/bottomBarPresence";
 import { COOKIE_BANNER_STATE_EVENT, isCookieBannerVisible } from "@/lib/cookieConsentEvents";
 
 const HIDDEN_PREFIXES = ["/admin", "/auth", "/proprietar", "/owner", "/semnare-contract"];
@@ -24,6 +24,7 @@ const SmartWhatsApp = () => {
   const ref = useRef<HTMLDivElement>(null);
   // Bottom bars already include WhatsApp: never show both.
   const bottomBarPresent = useAnyBottomBarPresent();
+  const chatOpen = useAndreiChatOpen();
   const [cookieBanner, setCookieBanner] = useState(isCookieBannerVisible());
 
   useEffect(() => {
@@ -62,7 +63,7 @@ const SmartWhatsApp = () => {
     setIsExpanded(false);
   };
 
-  if (hidden || bottomBarPresent || cookieBanner) return null;
+  if (hidden || bottomBarPresent || cookieBanner || chatOpen) return null;
 
   return (
     <div

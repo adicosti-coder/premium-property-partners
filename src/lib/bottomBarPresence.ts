@@ -32,3 +32,19 @@ export const useAnyBottomBarPresent = () =>
     isAnyBottomBarPresent,
     () => false,
   );
+
+/** While the Andrei chat panel is open, bottom bars and the floating WhatsApp hide. */
+let chatOpen = false;
+const chatListeners = new Set<() => void>();
+export const setAndreiChatOpen = (on: boolean) => {
+  if (chatOpen === on) return;
+  chatOpen = on;
+  chatListeners.forEach((l) => l());
+};
+export const isAndreiChatOpen = () => chatOpen;
+export const useAndreiChatOpen = () =>
+  useSyncExternalStore(
+    (cb) => { chatListeners.add(cb); return () => chatListeners.delete(cb); },
+    isAndreiChatOpen,
+    () => false,
+  );

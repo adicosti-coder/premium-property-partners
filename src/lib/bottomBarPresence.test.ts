@@ -12,3 +12,13 @@ describe("bottom bar presence", () => {
     expect(isAnyBottomBarPresent()).toBe(false);
   });
 });
+
+import { setAndreiChatOpen, isAndreiChatOpen } from "./bottomBarPresence";
+describe("andrei chat open", () => {
+  it("hides WhatsApp duplicates only while the chat is open", () => {
+    setAndreiChatOpen(true);
+    expect(isAndreiChatOpen()).toBe(true);
+    setAndreiChatOpen(false);
+    expect(isAndreiChatOpen()).toBe(false);
+  });
+});
