@@ -18,16 +18,17 @@ export const PROPERTY_TYPES = [
 
 // rent = chiria mediană reală pe zonă / mediana Timișoara (~460 €, 2 camere),
 // din anunțurile de închiriere colectate de RealTrust în ultimele 12 luni (oct. 2026).
-// adr/occupancy = cererea pe termen scurt (centrul atrage cei mai mulți turiști).
+// adr = cererea pe termen scurt (centrul atrage cei mai mulți turiști). Ocuparea nu variază pe zonă:
+// toate estimările folosesc ocuparea implicită 70% din MANAGEMENT_POLICY (interval aprobat 65–75%).
 export const ZONES = [
-  { value: "city-of-mara", label: "City of Mara", rent: 1.3, adr: 1.05, occupancy: 0.72 },
-  { value: "nordone", label: "NordOne", rent: 1.41, adr: 1.1, occupancy: 0.74 },
-  { value: "ring-residence", label: "Ring Residence", rent: 1.0, adr: 1.0, occupancy: 0.73 },
-  { value: "fructus", label: "Fructus Plaza", rent: 1.04, adr: 1.05, occupancy: 0.75 },
-  { value: "torontalului", label: "Calea Torontalului", rent: 1.09, adr: 0.95, occupancy: 0.7 },
-  { value: "complex-studentesc", label: "Complex Studențesc", rent: 0.76, adr: 0.9, occupancy: 0.74 },
-  { value: "central", label: "Central / Iosefin / Elisabetin", rent: 0.93, adr: 1.2, occupancy: 0.8 },
-  { value: "alta-zona", label: "Altă zonă", rent: 0.98, adr: 0.95, occupancy: 0.7 },
+  { value: "city-of-mara", label: "City of Mara", rent: 1.3, adr: 1.05 },
+  { value: "nordone", label: "NordOne", rent: 1.41, adr: 1.1 },
+  { value: "ring-residence", label: "Ring Residence", rent: 1.0, adr: 1.0 },
+  { value: "fructus", label: "Fructus Plaza", rent: 1.04, adr: 1.05 },
+  { value: "torontalului", label: "Calea Torontalului", rent: 1.09, adr: 0.95 },
+  { value: "complex-studentesc", label: "Complex Studențesc", rent: 0.76, adr: 0.9 },
+  { value: "central", label: "Central / Iosefin / Elisabetin", rent: 0.93, adr: 1.2 },
+  { value: "alta-zona", label: "Altă zonă", rent: 0.98, adr: 0.95 },
 ] as const;
 
 export type PropertyTypeValue = (typeof PROPERTY_TYPES)[number]["value"];

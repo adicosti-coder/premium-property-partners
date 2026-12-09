@@ -29,9 +29,9 @@ export type LocationMode = "local" | "regional";
  * - Vivalia (Grand, zona Take Ionescu/Tipografilor): chirie 550 €/lună la 2 camere (VDI.ro, Take Ionescu, oct. 2026);
  *   tarif la nivelul ansamblurilor noi de lângă mall-uri (City of Mara, Fructus), fără unitate administrată încă.
  */
-export const OWN_ZONE_RATES: Partial<Record<UnifiedZoneValue, { rent: number; adr: number; occupancy: number }>> = {
-  xcity: { rent: 1.22, adr: 1.15, occupancy: 0.72 },
-  vivalia: { rent: 1.2, adr: 1.05, occupancy: 0.72 },
+export const OWN_ZONE_RATES: Partial<Record<UnifiedZoneValue, { rent: number; adr: number }>> = {
+  xcity: { rent: 1.22, adr: 1.15 },
+  vivalia: { rent: 1.2, adr: 1.05 },
 };
 
 /** Scoped eligibility list; Monarch uses the explicitly approved NordOne estimates. */

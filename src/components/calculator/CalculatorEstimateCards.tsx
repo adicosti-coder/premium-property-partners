@@ -1,6 +1,6 @@
 import { BedDouble, Home, KeyRound } from "lucide-react";
 import type { SaleEstimate, SaleTier } from "@/lib/calculatorValuation";
-import { yieldTexts, type YieldDisplay } from "@/lib/calculatorValuation";
+import { yieldAboveExplanation, yieldTexts, type YieldDisplay } from "@/lib/calculatorValuation";
 
 interface Props {
   language: "ro" | "en";
@@ -48,6 +48,7 @@ export function CalculatorEstimateCards({ language, sale, saleSample, classicRen
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary"><BedDouble className="h-4 w-4" aria-hidden="true" />{ro ? "Regim hotelier · venit net" : "Short-term rental · net income"}</p>
         <p className="mt-1 font-serif text-3xl font-semibold text-foreground md:text-4xl">{fmt(netMin)}–{fmt(netMax)} €<span className="text-sm font-normal text-muted-foreground">/{ro ? "lună" : "mo"}</span></p>
         <p className="text-xs text-muted-foreground">≈ {fmt(netMid * 12)} € / {ro ? "an" : "year"} · {ro ? "randament anual" : "annual yield"}: <span className="font-medium text-foreground" data-testid="calculator-yield">{yieldText.main}</span>{yieldText.note ? <> <span data-testid="calculator-yield-note">{yieldText.note}</span></> : null}</p>
+        {yieldDisplay.kind === "above" ? <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-testid="calculator-yield-explanation">{yieldAboveExplanation(language)}</p> : null}
       </div>
     </div>
   );

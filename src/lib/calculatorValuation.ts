@@ -96,6 +96,14 @@ export function yieldTexts(d: YieldDisplay, language: "ro" | "en" = "ro"): { mai
   return { main, note: ro ? `(media istorică a portofoliului: ${range})` : `(historical portfolio average: ${range})` };
 }
 
+/** Explicație afișată pe cardul de rezultat când estimarea individuală depășește media istorică a portofoliului. */
+export function yieldAboveExplanation(language: "ro" | "en" = "ro"): string {
+  const range = `${pctText(YIELD_RANGE.min, language)}% – ${pctText(YIELD_RANGE.max, language)}%`;
+  return language === "ro"
+    ? `De ce poate fi peste ${range}: cifra este o estimare pentru acest apartament, nu o garanție. Ea împarte venitul net estimat la valoarea de vânzare estimată din prețurile cerute în zonă; dacă prețul real al apartamentului e mai mare decât media zonei, randamentul scade. Media portofoliului include și luni slabe, perioade de lansare, renovări și unități cu tarife mai mici, pe care o simulare pentru un singur apartament nu le surprinde. Discutăm cifrele pe datele reale ale apartamentului tău.`
+    : `Why it can exceed ${range}: this is an estimate for this apartment, not a guarantee. It divides the estimated net income by an estimated sale value based on asking prices in the area; if your apartment's real price is higher than the area average, the yield falls. The portfolio average also includes weak months, launch periods, renovations and lower-rate units that a single-apartment simulation does not capture. We review the figures with your apartment's real data.`;
+}
+
 export function yieldLabel(d: YieldDisplay, language: "ro" | "en" = "ro"): string {
   const t = yieldTexts(d, language);
   return t.note ? `${t.main} ${t.note}` : t.main;
