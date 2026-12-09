@@ -1,4 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Public widget endpoint. Billed Google calls are bounded by a shared DB cache (one fetch per DB_TTL across all instances).
+const DB_TTL = 12 * 60 * 60 * 1000;
+const CACHE_ID = "own-place";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +30,18 @@ serve(async (req) => {
       return new Response(JSON.stringify(cachedData), {
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
+    }
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: row } = await admin.from("google_reviews_cache").select("payload, fetched_at").eq("id", CACHE_ID).maybeSingle();
+    if (row && Date.now() - new Date(row.fetched_at as string).getTime() < DB_TTL) {
+      cachedData = { ...(row.payload as typeof cachedData & object), timestamp: Date.now() } as typeof cachedData;
+      return new Response(JSON.stringify(row.payload), { headers: { "Content-Type": "application/json", ...corsHeaders } });
+    }
+    // Claim the refresh window before calling Google so concurrent requests reuse the stale copy.
+    if (row) {
+      const { data: claimed } = await admin.from("google_reviews_cache").update({ fetched_at: new Date().toISOString() }).eq("id", CACHE_ID).eq("fetched_at", row.fetched_at).select("id");
+      if (!claimed?.length) return new Response(JSON.stringify(row.payload), { headers: { "Content-Type": "application/json", ...corsHeaders } });
     }
 
     // Get place_id from request or find it via text search
@@ -71,13 +88,14 @@ serve(async (req) => {
       totalReviews: result.user_ratings_total || 0,
       timestamp: Date.now(),
     };
+    await admin.from("google_reviews_cache").upsert({ id: CACHE_ID, payload: cachedData, fetched_at: new Date().toISOString() });
 
     return new Response(JSON.stringify(cachedData), {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: any) {
     console.error("Error fetching Google reviews:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Reviews unavailable" }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

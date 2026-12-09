@@ -93,3 +93,16 @@ describe("'Page with redirect' in indexing alerts", () => {
     expect(realIndexingIssues(items).map((i) => i.url)).toEqual(["https://realtrust.ro/blog/timisoara-investitii-imobiliare?lang=en"]);
   });
 });
+
+describe("redirect trace host allowlist", () => {
+  it("never fetches URLs outside realtrust.ro, including redirect targets", async () => {
+    const calls: string[] = [];
+    const fetchFn = async (url: string) => { calls.push(url); return { status: 301, headers: { get: (n: string) => (n === "location" ? "http://169.254.169.254/latest" : null) }, text: async () => "" }; };
+    const r = await traceRedirect("https://realtrust.ro/vechi", fetchFn as never);
+    expect(r.problem).toBe("fetch_failed");
+    expect(calls).toEqual(["https://realtrust.ro/vechi"]);
+    const r2 = await traceRedirect("https://evil.example/x", fetchFn as never);
+    expect(r2.problem).toBe("fetch_failed");
+    expect(calls).toHaveLength(1);
+  });
+});

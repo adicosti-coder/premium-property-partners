@@ -1331,6 +1331,13 @@
       "when": 1796852834242,
       "tag": "0189_bookings_insert_require_admin_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796854569324,
+      "tag": "0190_lock_lead_event_logger_and_reviews_cache",
+      "breakpoints": true
     }
   ]
 }

@@ -79,6 +79,15 @@ export function hasNoindex(html: string, xRobotsTag: string | null): boolean {
   return false;
 }
 
+/** Only the site's own public hosts are ever fetched (stored snapshot URLs and redirect targets alike). */
+const ALLOWED_HOSTS = new Set(["realtrust.ro", "www.realtrust.ro"]);
+export function isAllowedSiteUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (u.protocol === "https:" || u.protocol === "http:") && ALLOWED_HOSTS.has(u.hostname.toLowerCase()) && (u.port === "" || u.port === "443" || u.port === "80") && !u.username && !u.password;
+  } catch { return false; }
+}
+
 const result = (r: Omit<RedirectCheck, "clean">): RedirectCheck => ({ ...r, clean: !r.problem });
 
 export async function traceRedirect(startUrl: string, fetchFn: FetchLike): Promise<RedirectCheck> {
@@ -87,6 +96,9 @@ export async function traceRedirect(startUrl: string, fetchFn: FetchLike): Promi
   let hops = 0;
 
   for (let i = 0; i <= MAX_FOLLOW; i++) {
+    if (!isAllowedSiteUrl(current)) {
+      return result({ hops, finalUrl: current, finalStatus: null, problem: "fetch_failed", reason: `Adresa ${current} nu aparține site-ului realtrust.ro și nu a fost verificată.` });
+    }
     let res: Awaited<ReturnType<FetchLike>>;
     try {
       res = await fetchFn(current, { redirect: "manual", headers: { "User-Agent": "RealTrustSEOMonitor/1.0 (+https://realtrust.ro)" } });
