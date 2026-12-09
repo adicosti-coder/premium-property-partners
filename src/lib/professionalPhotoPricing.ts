@@ -6,8 +6,8 @@ export const PROFESSIONAL_PHOTO_TIERS = [
 
 export function professionalPhotoPricingText(language: "ro" | "en") {
   const labels = language === "ro"
-    ? ["Garsonieră", "2 camere", "3 camere și mai multe"]
-    : ["Studio", "2 rooms", "3 rooms and more"];
+    ? ["Studio / 1 cameră", "2 camere", "3 camere și mai multe"]
+    : ["Studio / 1 room", "2 rooms", "3 rooms and more"];
   const tiers = PROFESSIONAL_PHOTO_TIERS.map((tier, index) => language === "ro"
     ? `${labels[index]}: ${tier.total} € total (${tier.owner} € proprietar / ${tier.realTrust} € RealTrust)`
     : `${labels[index]}: €${tier.total} total (€${tier.owner} owner / €${tier.realTrust} RealTrust)`);

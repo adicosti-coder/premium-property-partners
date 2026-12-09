@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PROFESSIONAL_PHOTO_TIERS } from "./professionalPhotoPricing";
 
 describe("approved professional photo prices", () => {
-  it("charges 150 EUR for a studio, split 75 / 75", () => {
+  it("charges 150 EUR for the studio / 1-room tier, split 75 / 75", () => {
     expect(PROFESSIONAL_PHOTO_TIERS[0]).toEqual({ rooms: "studio", total: 150, owner: 75, realTrust: 75 });
   });
   it("charges 200 EUR for two rooms, split 100 / 100", () => {
