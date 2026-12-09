@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REFINEMENTS, NO_REFINEMENTS, refinementFactors } from "./calculatorRefinements";
-import { annualNetYieldPct, buildCalculatorWhatsappMessage, buildOptimizationTips, estimateSale, fiveYearProjection, gridSaleBenchmark, leadEventForIntent, parseCalculatorPrefill, resolveSaleBenchmark, yieldDisplay, yieldLabel, yieldTexts } from "./calculatorValuation";
+import { annualNetYieldPct, buildCalculatorWhatsappMessage, buildOptimizationTips, estimateSale, fiveYearProjection, gridSaleBenchmark, leadEventForIntent, parseCalculatorPrefill, resolveSaleBenchmark, yieldAboveExplanation, yieldDisplay, yieldLabel, yieldTexts } from "./calculatorValuation";
+import { computeUnified } from "./unifiedCalculator";
 import { computeUnified, matchUnifiedZone, UNIFIED_ZONES } from "./unifiedCalculator";
 import { matchPortfolioProperties } from "./portfolioProof";
 import { buildLeadCalculatorPayload } from "./calculatorAnalytics";
@@ -53,8 +54,19 @@ describe("sale estimate", () => {
     expect(resolveSaleBenchmark(null, "central")).toEqual(gridSaleBenchmark("central"));
     expect(resolveSaleBenchmark({ eur_sqm: 12, tier: "listings" }, "central").tier).toBe("grid");
   });
-  it("grid for Central averages Iosefin and Elisabetin", () => {
-    expect(gridSaleBenchmark("central")).toEqual({ eurSqm: Math.round((1850 + 1820) / 2), tier: "grid" });
+  it("grid uses the Imobiliare.ro October 2026 index by rooms", () => {
+    expect(gridSaleBenchmark("central", 2).eurSqm).toBe(1950);
+    expect(gridSaleBenchmark("central", 3).eurSqm).toBe(1927);
+    expect(gridSaleBenchmark("central").eurSqm).toBe(1951);
+    expect(gridSaleBenchmark("central", 2).source).toBe("Indicele Imobiliare.ro, octombrie 2026");
+  });
+  it("default case (2 rooms, 55 sqm, central) on the index grid is shown with the portfolio note and explanation", () => {
+    const r = computeUnified({ type: "2-camere", zone: "central", surface: 55, parking: false, finish: "standard" });
+    const sale = estimateSale(gridSaleBenchmark("central", 2), 55, "2-camere")!;
+    const pct = annualNetYieldPct(r.netMid, sale.mid)!;
+    expect(pct).toBeGreaterThan(9.4);
+    expect(yieldDisplay(pct).kind).toBe("above");
+    expect(yieldAboveExplanation("ro")).toContain("nu o garanție");
   });
 });
 

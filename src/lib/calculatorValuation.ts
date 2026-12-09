@@ -4,9 +4,8 @@
  *
  * Preț €/mp în 3 niveluri: (1) mediana anunțurilor colectate, (2) tabelul de referință
  * `timisoara_market_indices` — ambele prin RPC-ul `get_calculator_sale_benchmark` —
- * și (3) grila de cartiere a evaluării gratuite (`gridSaleBenchmark`).
+ * și (3) `gridSaleBenchmark` — Indicele Imobiliare.ro, octombrie 2026.
  */
-import { neighborhoods } from "@/data/neighborhoods";
 import { MANAGEMENT_POLICY } from "./managementPolicy";
 import { PROPERTY_TYPES, type PropertyTypeValue } from "./ownerIncomeEstimate";
 import { REFINEMENTS, refinementFactors, type Refinements } from "./calculatorRefinements";
@@ -15,37 +14,38 @@ import { isValidPropertySurface, matchUnifiedZone, type UnifiedZoneValue } from 
 export type SaleTier = "listings" | "index" | "grid";
 export interface SaleBenchmark { eurSqm: number; tier: SaleTier; sample?: number; source?: string }
 
-/** Ultimul nivel: grila de cartiere folosită și pe /evaluare-gratuita. */
-const GRID_NEIGHBORHOODS: Partial<Record<UnifiedZoneValue, string[]>> = {
-  central: ["iosefin", "elisabetin"],
-  "complex-studentesc": ["complex-studentesc"],
-  "city-of-mara": ["circumvalatiunii"],
-  nordone: ["zona-aradului"],
-  monarch: ["zona-aradului"],
-  vivalia: ["circumvalatiunii"],
-};
+/**
+ * Ultimul nivel (folosit și pe /evaluare-gratuita): Indicele Imobiliare.ro, octombrie 2026,
+ * prețuri cerute la vânzare în Timișoara, €/mp. Indicele e la nivel de oraș (fără defalcare pe cartiere),
+ * deci aceeași valoare pentru toate zonele. Baza este fondul vechi; bifa „Bloc nou (după 2018)”
+ * adaugă procentul aprobat. Nou, pentru referință: mediu 2.277, 2 camere 2.286, 3 camere 2.234 €/mp.
+ */
+export const SALE_INDEX_SOURCE = "Indicele Imobiliare.ro, octombrie 2026";
+export const SALE_INDEX_EUR_SQM = {
+  cityAverage: 1997,
+  old: { average: 1951, rooms2: 1950, rooms3: 1927 },
+  new: { average: 2277, rooms2: 2286, rooms3: 2234 },
+} as const;
 
 export function cityAverageSqm(): number {
-  const known = neighborhoods.map((n) => n.avgPricePerSqm).filter((v) => v > 0);
-  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : 1900;
+  return SALE_INDEX_EUR_SQM.cityAverage;
 }
 
-/** €/mp din grila de cartiere pentru un slug de cartier (evaluare gratuită) sau o zonă a calculatorului. */
-export function gridSaleBenchmark(zone: UnifiedZoneValue | string): SaleBenchmark {
-  const slugs = GRID_NEIGHBORHOODS[zone as UnifiedZoneValue] ?? [zone];
-  const values = slugs.map((slug) => neighborhoods.find((n) => n.slug === slug)?.avgPricePerSqm ?? 0).filter((v) => v > 0);
-  const eurSqm = values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : cityAverageSqm();
-  return { eurSqm, tier: "grid" };
+/** €/mp din indicele Imobiliare.ro (fond vechi) după numărul de camere; zona nu schimbă valoarea. */
+export function gridSaleBenchmark(_zone: UnifiedZoneValue | string, rooms?: number | null): SaleBenchmark {
+  const o = SALE_INDEX_EUR_SQM.old;
+  const eurSqm = rooms === 2 ? o.rooms2 : rooms != null && rooms >= 3 ? o.rooms3 : o.average;
+  return { eurSqm, tier: "grid", source: SALE_INDEX_SOURCE };
 }
 
 /** Răspunsul RPC-ului devine nivelul 1/2; orice răspuns invalid cade pe grilă. */
-export function resolveSaleBenchmark(rpc: unknown, zone: UnifiedZoneValue): SaleBenchmark {
+export function resolveSaleBenchmark(rpc: unknown, zone: UnifiedZoneValue, rooms?: number | null): SaleBenchmark {
   const r = rpc as { eur_sqm?: unknown; tier?: unknown; sample?: unknown; source?: unknown } | null;
   const eurSqm = Number(r?.eur_sqm);
   if (r && (r.tier === "listings" || r.tier === "index") && Number.isFinite(eurSqm) && eurSqm >= 300 && eurSqm <= 8000) {
     return { eurSqm: Math.round(eurSqm), tier: r.tier, ...(typeof r.sample === "number" ? { sample: r.sample } : {}), ...(typeof r.source === "string" ? { source: r.source } : {}) };
   }
-  return gridSaleBenchmark(zone);
+  return gridSaleBenchmark(zone, rooms);
 }
 
 /** Factor pe tip, identic cu evaluarea gratuită; pensiunile, hotelurile și vilele de vacanță cer evaluare individuală. */

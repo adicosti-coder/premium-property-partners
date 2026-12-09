@@ -20,7 +20,7 @@ export function saleTierLabel(tier: SaleTier, language: "ro" | "en", sample?: nu
   const ro = language === "ro";
   if (tier === "listings") return ro ? `mediana a ${sample ?? "peste 5"} anunțuri recente din zonă` : `median of ${sample ?? "5+"} recent local listings`;
   if (tier === "index") return ro ? "indice public de piață Timișoara" : "public Timișoara market index";
-  return ro ? "grilă orientativă RealTrust pe cartier" : "RealTrust indicative district grid";
+  return ro ? "Indicele Imobiliare.ro, octombrie 2026 (prețuri cerute, Timișoara)" : "Imobiliare.ro index, October 2026 (asking prices, Timișoara)";
 }
 
 export function CalculatorEstimateCards({ language, sale, saleSample, classicRent, rentNote, netMin, netMax, netMid, yieldDisplay }: Props) {

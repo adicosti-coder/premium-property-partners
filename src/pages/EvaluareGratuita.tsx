@@ -157,7 +157,7 @@ const EvaluareGratuita = () => {
   const estimate = (() => {
     const sqm = parseInt(surface, 10);
     if (!sqm || sqm < 12 || sqm > 1000) return null;
-    // Aceeași grilă de cartiere ca nivelul 3 al calculatorului unificat.
+    // Același indice ca nivelul 3 al calculatorului unificat (Imobiliare.ro, octombrie 2026).
     const typeFactor = form.propertyType === "casa" ? 1.1 : form.propertyType === "teren" ? 0.25 : form.propertyType === "comercial" ? 1.05 : 1;
     const pricePerSqm = Math.round(gridSaleBenchmark(form.zone).eurSqm * typeFactor);
     const mid = Math.round((pricePerSqm * sqm) / 500) * 500;
@@ -357,7 +357,7 @@ const EvaluareGratuita = () => {
                     {fmtEur(estimate.min)} – {fmtEur(estimate.max)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Medie ≈ {fmtEur(estimate.mid)} ({estimate.pricePerSqm.toLocaleString("ro-RO")} €/mp în {zoneLabel}). Estimarea finală o face Andrei, după detalii despre etaj, an și finisaje.
+                    Medie ≈ {fmtEur(estimate.mid)} ({estimate.pricePerSqm.toLocaleString("ro-RO")} €/mp, {zoneLabel}; sursa: Indicele Imobiliare.ro, octombrie 2026, prețuri cerute Timișoara). Estimarea finală o face Andrei, după detalii despre etaj, an și finisaje.
                   </p>
                   <Button
                     type="button"

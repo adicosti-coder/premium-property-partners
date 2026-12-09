@@ -137,7 +137,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const [intent, setIntent] = useState<Intent>(prefill.intent ?? "toate");
   const [marketAlert, setMarketAlert] = useState(false);
   const [photoInsights, setPhotoInsights] = useState<{ score: number | null; recommendations: string[]; furnishedPreselected: boolean } | null>(null);
-  const [saleBenchmark, setSaleBenchmark] = useState<SaleBenchmark>(() => gridSaleBenchmark(prefill.zone ?? "central"));
+  const [saleBenchmark, setSaleBenchmark] = useState<SaleBenchmark>(() => gridSaleBenchmark(prefill.zone ?? "central", roomsForType(prefill.type ?? "2-camere")));
   const [portfolio, setPortfolio] = useState<PortfolioProperty[]>([]);
   const [finish, setFinish] = useState<Finish>("standard");
   const [url, setUrl] = useState("");
@@ -176,11 +176,11 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   useEffect(() => {
     if (national) return;
     let cancelled = false;
-    setSaleBenchmark(gridSaleBenchmark(zone));
+    setSaleBenchmark(gridSaleBenchmark(zone, roomsForType(type)));
     const rpc = (supabase as { rpc?: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc;
     if (typeof rpc !== "function") return;
     Promise.resolve(rpc.call(supabase, "get_calculator_sale_benchmark", { p_zone: zone, p_rooms: roomsForType(type) }))
-      .then(({ data, error }) => { if (!cancelled && !error) setSaleBenchmark(resolveSaleBenchmark(data, zone)); })
+      .then(({ data, error }) => { if (!cancelled && !error) setSaleBenchmark(resolveSaleBenchmark(data, zone, roomsForType(type))); })
       .catch(() => { /* grila rămâne afișată */ });
     return () => { cancelled = true; };
   }, [zone, type, national]);
