@@ -849,6 +849,7 @@ const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Pro
   }, [property.image_path, property.images]);
 
   const currentImageSrc = imageIndex >= 0 ? imageCandidates[imageIndex] ?? null : null;
+  const locationIsUrl = /^https?:\/\//i.test(property.location ?? "");
   const roiNum = property.roi_percentage ? parseFloat(property.roi_percentage.replace(/[^0-9.]/g, "")) : 0;
   const isTopRated = property.booking_rating && property.booking_rating >= 9.5;
 
@@ -919,13 +920,13 @@ const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Pro
         <div className="mb-3">
           <h3 className="font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{property.name}</h3>
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${property.location}, Timișoara`)}`}
+            href={locationIsUrl ? property.location : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${property.location}, Timișoara`)}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             className="text-xs text-primary/80 hover:text-primary flex items-center gap-1 mt-1 hover:underline"
           >
-            <MapPin className="w-3 h-3" /> {property.location}
+            <MapPin className="w-3 h-3" /> {locationIsUrl ? "Timișoara" : property.location}
           </a>
         </div>
 
