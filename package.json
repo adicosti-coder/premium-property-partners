@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "bunx tsx scripts/generate-sitemap.ts && bunx tsx scripts/generate-llms.ts",
+    "prebuild": "tsx scripts/generate-sitemap.ts && tsx scripts/generate-llms.ts",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
@@ -122,6 +122,7 @@
     "sharp": "^0.34.5",
     "svgo": "^4.1.0",
     "tailwindcss": "3.4.15",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.0",
     "vite": "^7.3.6",
