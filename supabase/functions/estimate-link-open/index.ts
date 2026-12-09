@@ -17,6 +17,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+const LINK_SENT_STATUSES = new Set(["whatsapp_sent", "outreach_pending"]);
 const CODE_RE = /^[a-z0-9]{6,12}$/;
 
 Deno.serve(async (req) => {
@@ -44,6 +45,9 @@ Deno.serve(async (req) => {
     .eq("short_code", code).maybeSingle();
   if (error) { console.error("estimate-link-open lookup failed"); return json({ ok: false }, 500); }
   if (!p) return json({ ok: true, counted: false });
+  // Follow-up doar dacă linkul a fost trimis efectiv proprietarului pe WhatsApp:
+  // un cod ghicit pentru un anunț necontactat nu poate declanșa mesaje.
+  if (!LINK_SENT_STATUSES.has(String(p.outreach_status ?? ""))) return json({ ok: true, counted: false });
 
   const now = new Date();
   await sb.from("prospect_listings")

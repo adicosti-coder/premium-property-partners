@@ -1317,6 +1317,13 @@
       "when": 1796767526043,
       "tag": "0187_restrict_log_cron_run",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1796843752276,
+      "tag": "0188_bookings_require_admin_mfa",
+      "breakpoints": true
     }
   ]
 }
