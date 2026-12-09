@@ -238,7 +238,8 @@ const Preturi = () => {
   const s = seo[lang];
   const breadcrumbs = [{ label: lang === "ro" ? "Prețuri" : "Pricing" }];
 
-  const pricingFaqItems = [
+  const pricingFaqItems = {
+    ro: [
     {
       question: "Ce costuri implică administrarea unui imobil în Timișoara?",
       answer: "Comisionul se aplică din încasările nete (ce virează efectiv Booking/Airbnb): Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Serviciile incluse depind de pachet; menajul este suportat de oaspete ca taxă separată, în afara încasărilor din cazare și a bazei comisionului.",
@@ -257,9 +258,32 @@ const Preturi = () => {
     },
     {
       question: "Sunt prețurile pachetelor negociabile sau există costuri de setup?",
-      answer: "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Setup-ul (smart lock, fotografii, listare pe canale) este inclus în comision. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
+      answer: "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Ce include setup-ul în comision depinde de pachet: Starter 15% acoperă listarea pe Airbnb & Booking.com, check-in standard și raport financiar lunar, iar fotografiile profesionale, smart lock și listarea pe 10+ canale nu sunt incluse; Esențial 18% adaugă coordonarea curățeniei între sejururi, iar fotografiile profesionale de bază se plătesc 50% de proprietar și 50% de RealTrust; Standard 20% și Premium 25% includ în comision self check-in 24/7 cu smart lock și listarea pe 10+ canale premium. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
     },
-  ];
+    ],
+    en: [
+      {
+        question: "What costs are involved in managing a property in Timișoara?",
+        answer: "Commission applies to net receipts (actual Booking/Airbnb payout): Starter 15%, Essential 18%, Standard 20%, Premium 25%, all + VAT. Owner utilities do not reduce the fee base. Included services depend on the package; cleaning is guest-paid separately, outside accommodation revenue and the commission base.",
+      },
+      {
+        question: "What is the property management fee in Timișoara?",
+        answer: "The fee is 15–25% + VAT of net receipts (actual Booking/Airbnb payout). Illustrative example: €1,800 gross − €270 channels = €1,530 net receipts. Standard 20%: €306 + VAT; owner utilities: €120; remaining income: €1,104, before VAT on the commission, taxes and other costs. Premium 25%: €382.50 + VAT; remaining income: €1,027.50 before VAT. Annual occupancy 65–75%, default 70% in the calculators.",
+      },
+      {
+        question: "What short-term rental management packages are available?",
+        answer: "We offer 4 packages: Starter 15%, Essential 18%, Standard 20% and Premium 25%, all + VAT of net Booking/Airbnb receipts. Premium includes all Standard services, a dedicated property manager and yield analysis with advanced optimization. Utilities are owner costs; cleaning is separate.",
+      },
+      {
+        question: "Do you manage apartments in high-demand areas (Continental, Hella, Piața 700)?",
+        answer: "Yes. We have specific expertise in areas with corporate demand: apartments near Continental Timișoara (Calea Aradului), accommodation near Hella Timișoara (Ghiroda/Airport), and rentals in Piața 700 (downtown core, near Iulius Town). These areas drive extra occupancy from business travel — ideal for our Standard and Premium packages.",
+      },
+      {
+        question: "Are package prices negotiable or are there setup costs?",
+        answer: "Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. What the setup includes in the commission depends on the package: Starter 15% covers listing on Airbnb & Booking.com, standard check-in and a monthly financial report, while professional photography, a smart lock and listing on 10+ channels are not included; Essential 18% adds cleaning coordination between stays, and basic professional photos are paid 50% by the owner and 50% by RealTrust; Standard 20% and Premium 25% include 24/7 self check-in with a smart lock and listing on 10+ premium channels in the commission. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
+      },
+    ],
+  }[lang];
 
   useRegisterFAQs("preturi-administrare", pricingFaqItems);
 
