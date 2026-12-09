@@ -52,8 +52,8 @@ const OwnerPricingPackages = () => {
             ],
           },
           {
-            name: "Esențial", price: "18%", best: false, forWho: "Fotografii de bază și coordonarea menajului, cu raport lunar.",
-            features: ["Listare Booking/Airbnb", "Fotografii profesionale de bază", "Check-in standard", "Coordonare curățenie", "Raport financiar lunar"],
+            name: "Esențial", price: "18%", best: false, forWho: "Fotografii de bază plătite 50% proprietar, 50% RealTrust, și coordonarea menajului, cu raport lunar.",
+            features: ["Listare Booking/Airbnb", "Fotografii profesionale de bază (50% proprietar, 50% RealTrust)", "Check-in standard", "Coordonare curățenie", "Raport financiar lunar"],
           },
           {
             name: "Standard",
@@ -154,8 +154,8 @@ const OwnerPricingPackages = () => {
             ],
           },
           {
-            name: "Essential", price: "18%", best: false, forWho: "Basic photography, cleaning coordination and a monthly report.",
-            features: ["Booking/Airbnb listing", "Basic professional photography", "Standard check-in", "Cleaning coordination", "Monthly financial report"],
+            name: "Essential", price: "18%", best: false, forWho: "Basic photography paid 50% by the owner and 50% by RealTrust, cleaning coordination and a monthly report.",
+            features: ["Booking/Airbnb listing", "Basic professional photography (50% owner, 50% RealTrust)", "Standard check-in", "Cleaning coordination", "Monthly financial report"],
           },
           {
             name: "Standard",

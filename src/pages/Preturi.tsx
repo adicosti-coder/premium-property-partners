@@ -52,7 +52,7 @@ const packages = {
       highlight: false,
       features: [
         { text: "Listare pe Airbnb & Booking.com", included: true },
-        { text: "Fotografii profesionale de bază", included: true },
+        { text: "Fotografii profesionale de bază (50% proprietar, 50% RealTrust)", included: true },
         { text: "Check-in standard", included: true },
         { text: "Coordonare curățenie între sejururi", included: true },
         { text: "Suport clienți în orele de lucru", included: true },
@@ -130,7 +130,7 @@ const packages = {
       highlight: false,
       features: [
         { text: "Listing on Airbnb & Booking.com", included: true },
-        { text: "Basic professional photography", included: true },
+        { text: "Basic professional photography (50% owner, 50% RealTrust)", included: true },
         { text: "Standard check-in", included: true },
         { text: "Cleaning coordination between stays", included: true },
         { text: "Business hours support", included: true },
