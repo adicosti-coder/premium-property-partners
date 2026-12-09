@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { beginIdempotent } from "../_shared/idempotency.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
-import { quoteDirectBooking } from "../_shared/directBookingPricing.ts";
+import { quoteDirectBooking, cleaningFeeFor } from "../_shared/directBookingPricing.ts";
 
 const MAX_NIGHTS = 90;
 const MAX_ADVANCE_DAYS = 730;
@@ -130,7 +130,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (propertySlug) {
       const { data: prop } = await supabase
         .from("properties")
-        .select("base_price_per_night")
+        .select("base_price_per_night, rooms, bedrooms, property_subtype, name")
         .eq("slug", propertySlug)
         .maybeSingle();
       const rate = Number(prop?.base_price_per_night);
@@ -153,7 +153,7 @@ const handler = async (req: Request): Promise<Response> => {
           discount = { type: dc.discount_type, value: Number(dc.discount_value) };
         }
       }
-      const quote = rate > 0 ? quoteDirectBooking(rate, nights, discount) : null;
+      const quote = rate > 0 ? quoteDirectBooking(rate, nights, discount, cleaningFeeFor(prop, guests)) : null;
       estimatedTotal = quote ? Math.round(quote.total) : null;
       if (quote && clientTotal != null && Math.abs(clientTotal - quote.total) > 1) {
         console.warn("booking total mismatch: client", clientTotal, "server", quote.total);

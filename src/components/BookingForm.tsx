@@ -17,7 +17,8 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { useFunnelTracking } from "@/hooks/useFunnelTracking";
 import { properties } from "@/data/properties";
 import { buildPynbookingUrl, isPynbookingUrl } from "@/lib/pynbooking";
-import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween } from "@/lib/directBookingPricing";
+import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor, type CleaningUnit } from "@/lib/directBookingPricing";
+import { useQuery } from "@tanstack/react-query";
 
 interface BookingFormProps {
   isOpen: boolean;
@@ -205,11 +206,21 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
     }
   };
 
+  const { data: cleaningUnit } = useQuery({
+    queryKey: ["direct-booking-unit", propertySlug],
+    enabled: !!propertySlug,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<CleaningUnit | null> => {
+      const { data } = await supabase.from("properties").select("rooms, bedrooms, property_subtype, name").eq("slug", propertySlug!).maybeSingle();
+      return (data as CleaningUnit) ?? null;
+    },
+  });
   const nights = nightsBetween(formData.checkIn, formData.checkOut);
   const quote = quoteDirectBooking(
     pricePerNight,
     nights,
     discountInfo?.valid ? { type: discountInfo.discount_type, value: discountInfo.discount_value } : null,
+    cleaningFeeFor(cleaningUnit, Number(formData.guests) || 0),
   );
   const estimatedTotal = quote?.total;
   const rangeBlocked = !!unavailableDates && nights > 0 && rangeHitsUnavailable(formData.checkIn, formData.checkOut, unavailableDates);
@@ -520,7 +531,6 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
                 <div className="flex justify-between text-primary"><span>{language === 'en' ? 'Discount' : 'Reducere'}</span><span>−€{quote.discount}</span></div>
               )}
               <div className="flex justify-between"><span className="text-muted-foreground">{language === 'en' ? 'Cleaning fee' : 'Taxă de curățenie'}</span><span>{quote.cleaningFee == null ? (language === 'en' ? 'confirmed with the booking' : 'se confirmă la rezervare') : `€${quote.cleaningFee}`}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{language === 'en' ? 'Stay tax' : 'Taxă de sejur'}</span><span>{quote.stayTax == null ? (language === 'en' ? 'confirmed with the booking' : 'se confirmă la rezervare') : `€${quote.stayTax}`}</span></div>
               <div className="flex justify-between border-t pt-2 font-semibold text-foreground"><span>{quote.isFinal ? (language === 'en' ? 'Final price' : 'Preț final') : (language === 'en' ? 'Total accommodation' : 'Total cazare')}</span><span>€{quote.total}</span></div>
             </div>
           )}

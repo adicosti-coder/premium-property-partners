@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { quoteDirectBooking, rangeHitsUnavailable } from "@/lib/directBookingPricing";
+import { quoteDirectBooking, rangeHitsUnavailable, cleaningFeeFor, type CleaningUnit } from "@/lib/directBookingPricing";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Turnstile } from "@marsidev/react-turnstile";
@@ -77,12 +77,12 @@ export default function Rezervare() {
     enabled: !!property?.slug,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data } = await supabase.from("properties").select("base_price_per_night").eq("slug", property!.slug).maybeSingle();
+      const { data } = await supabase.from("properties").select("base_price_per_night, rooms, bedrooms, property_subtype, name").eq("slug", property!.slug).maybeSingle();
       const v = Number(data?.base_price_per_night);
-      return v > 0 ? v : null;
+      return { rate: v > 0 ? v : null, unit: (data as CleaningUnit) ?? null };
     },
   });
-  const rate = cloudRate || property?.pricePerNight || 0;
+  const rate = cloudRate?.rate || property?.pricePerNight || 0;
 
   const [unavailable, setUnavailable] = useState<Set<string>>(new Set());
   useEffect(() => setUnavailable(new Set()), [property?.slug]);
@@ -96,7 +96,7 @@ export default function Rezervare() {
   }, []);
 
   const nights = nightsBetween(checkIn, checkOut);
-  const quote = quoteDirectBooking(rate, nights);
+  const quote = quoteDirectBooking(rate, nights, null, cleaningFeeFor(cloudRate?.unit, Number(guests) || 0));
   const total = quote?.total ?? 0;
   const rangeBlocked = nights > 0 && rangeHitsUnavailable(checkIn, checkOut, unavailable);
 
@@ -482,10 +482,6 @@ export default function Rezervare() {
                         <div className="flex items-center justify-between">
                           <span className="text-muted-foreground">Taxă de curățenie</span>
                           <span className="text-foreground">{quote?.cleaningFee == null ? "se confirmă la rezervare" : `€${quote.cleaningFee}`}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Taxă de sejur</span>
-                          <span className="text-foreground">{quote?.stayTax == null ? "se confirmă la rezervare" : `€${quote.stayTax}`}</span>
                         </div>
                         <div className="flex items-center justify-between border-t pt-3 text-base">
                           <span className="font-medium text-foreground">{quote?.isFinal ? "Preț final" : "Total cazare"}</span>
