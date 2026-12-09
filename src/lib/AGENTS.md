@@ -19,5 +19,5 @@
 
 - Management calculators and edge ROI tools use managementPolicy and its numerically parity-tested edge mirror: platform payouts form the commission base, utilities are owner costs, VAT is disclosure-only — keeps browser, assistant and PDFs consistent.
 - Direct guest bookings price only from `properties.base_price_per_night` via `directBookingPricing.ts` (edge mirror, parity-tested); `submit-booking-request` recomputes the total; cleaning fee follows the approved grid in `cleaningFeeFor` (null when unit data is missing), no stay tax — no invented fees.
-- `SmartWhatsApp` (+40 799 069 256) is the only floating WhatsApp button, mounted once in `App`; 40733783540 is only the homepage form's automation number.
+- `SmartWhatsApp` (+40 799 069 256) is the only floating WhatsApp button, mounted once in `App`, hidden while a mobile bottom bar registered via `bottomBarPresence` or the cookie banner is shown (bars already contain WhatsApp); 40733783540 is only the homepage form's automation number.
 - Routes use per-route `RouteSuspense` + full-page `RouteLoading`; top-route importers live in `routePrefetch.ts` (hover prefetch, selective modulepreload) — no white screens, small LCP bundle.

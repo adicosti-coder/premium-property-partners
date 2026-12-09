@@ -5,6 +5,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCtaAnalytics } from "@/hooks/useCtaAnalytics";
+import { useRegisterBottomBar } from "@/lib/bottomBarPresence";
 
 interface StickyPropertyCTAProps {
   propertyName: string;
@@ -18,6 +19,7 @@ const StickyPropertyCTA = ({ propertyName, propertyId, price, onBookClick }: Sti
   const { trackCall, trackWhatsApp, trackBooking } = useCtaAnalytics();
   const [isVisible, setIsVisible] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  useRegisterBottomBar("sticky-property", isMobile);
 
   const t = {
     ro: {

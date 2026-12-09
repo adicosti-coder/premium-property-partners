@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { useCtaAnalytics } from "@/hooks/useCtaAnalytics";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useLocation } from "react-router-dom";
+import { useAnyBottomBarPresent } from "@/lib/bottomBarPresence";
+import { COOKIE_BANNER_STATE_EVENT, isCookieBannerVisible } from "@/lib/cookieConsentEvents";
 
 const HIDDEN_PREFIXES = ["/admin", "/auth", "/proprietar", "/owner", "/semnare-contract"];
 
@@ -20,6 +22,15 @@ const SmartWhatsApp = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Bottom bars already include WhatsApp: never show both.
+  const bottomBarPresent = useAnyBottomBarPresent();
+  const [cookieBanner, setCookieBanner] = useState(isCookieBannerVisible());
+
+  useEffect(() => {
+    const on = (e: Event) => setCookieBanner(Boolean((e as CustomEvent<{ visible?: boolean }>).detail?.visible));
+    window.addEventListener(COOKIE_BANNER_STATE_EVENT, on);
+    return () => window.removeEventListener(COOKIE_BANNER_STATE_EVENT, on);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setIsVisible(window.scrollY > 300);
@@ -51,13 +62,13 @@ const SmartWhatsApp = () => {
     setIsExpanded(false);
   };
 
-  if (hidden) return null;
+  if (hidden || bottomBarPresent || cookieBanner) return null;
 
   return (
     <div
       ref={ref}
       className={cn(
-        "fixed bottom-20 left-4 md:left-auto md:bottom-6 md:right-4 z-40 transition-all duration-500 ease-out",
+        "fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-4 md:left-auto md:bottom-6 md:right-4 z-40 transition-all duration-500 ease-out",
         isVisible
           ? "opacity-100 translate-y-0 scale-100"
           : "opacity-0 translate-y-8 scale-75 pointer-events-none"
