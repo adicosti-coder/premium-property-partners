@@ -94,7 +94,7 @@ const OwnerPricingPackages = () => {
         ],
         extrasTitle: "Servicii opționale, la preț fix",
         extras: [
-          { label: "Fotografii profesionale (30 cadre editate)", value: "180 €, o singură dată" },
+          { label: "Fotografii profesionale (30 cadre editate)", value: "180 € total, 90 € proprietar / 90 € RealTrust, o singură dată" },
           { label: "Tur virtual 360° și plan 2D", value: "240 €, o singură dată" },
           { label: "Pachet amenajare (design + achiziții)", value: "de la 450 €, o singură dată" },
           { label: "Autorizare și clasificare regim hotelier", value: "290 €, o singură dată" },
@@ -198,7 +198,7 @@ const OwnerPricingPackages = () => {
         ],
         extrasTitle: "Optional services, fixed price",
         extras: [
-          { label: "Professional photography (30 edited shots)", value: "€180, one-off" },
+          { label: "Professional photography (30 edited shots)", value: "€180 total, €90 owner / €90 RealTrust, one-off" },
           { label: "360° virtual tour and 2D floor plan", value: "€240, one-off" },
           { label: "Interior setup package (design + purchasing)", value: "from €450, one-off" },
           { label: "Short-term rental licensing and classification", value: "€290, one-off" },
