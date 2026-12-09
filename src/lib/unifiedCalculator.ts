@@ -40,7 +40,6 @@ export const UNIFIED_ZONES: Array<{
   label: string;
   rent: number;
   adr: number;
-  occupancy: number;
   profile: ZoneValue;
   indicative?: boolean;
 }> = [
