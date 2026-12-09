@@ -16,7 +16,9 @@ import { neighborhoods } from "@/data/neighborhoods";
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { trackConversion, formatPhoneInput } from "@/lib/conversionTracking";
 import { trackSavedOwnerLead } from "@/lib/ownerLeadConversion";
-import { gridSaleBenchmark } from "@/lib/calculatorValuation";
+import { gridSaleBenchmark, pickNeighborhoodBenchmark, saleBenchmarkSourceText, type SaleBenchmark } from "@/lib/calculatorValuation";
+import { matchUnifiedZone } from "@/lib/unifiedCalculator";
+import { supabase } from "@/integrations/supabase/client";
 const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 const UnifiedCalculator = lazy(() => import("@/components/UnifiedCalculator"));
 
@@ -154,12 +156,28 @@ const EvaluareGratuita = () => {
 
   // Instant estimate: zone €/mp from local data (fallback: city average), ±8% range.
   const [surface, setSurface] = useState("");
+  const roomsNum = form.rooms === "Garsonieră" ? 1 : form.rooms === "2 camere" ? 2 : form.rooms ? 3 : null;
+  const [benchmark, setBenchmark] = useState<SaleBenchmark>(() => gridSaleBenchmark("alta-zona", null));
+  // Aceeași sursă ca în calculator: anunțuri colectate pe cartier → grupul de zone → Indicele Imobiliare.ro.
+  useEffect(() => {
+    let cancelled = false;
+    setBenchmark(gridSaleBenchmark("alta-zona", roomsNum));
+    if (!form.zone || form.zone === "alta") return;
+    const calcZone = matchUnifiedZone(zoneLabel);
+    const rpc = (fn: string, args: Record<string, unknown>) =>
+      Promise.resolve((supabase.rpc as unknown as (f: string, a: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>)(fn, args))
+        .then(({ data, error }) => (error ? null : data)).catch(() => null);
+    Promise.all([
+      rpc("get_neighborhood_sale_benchmark", { p_slug: form.zone, p_rooms: roomsNum }),
+      calcZone && calcZone !== "alta-zona" ? rpc("get_calculator_sale_benchmark", { p_zone: calcZone, p_rooms: roomsNum }) : Promise.resolve(null),
+    ]).then(([own, calc]) => { if (!cancelled) setBenchmark(pickNeighborhoodBenchmark(own, calc, roomsNum)); });
+    return () => { cancelled = true; };
+  }, [form.zone, zoneLabel, roomsNum]);
   const estimate = (() => {
     const sqm = parseInt(surface, 10);
     if (!sqm || sqm < 12 || sqm > 1000) return null;
-    // Același indice ca nivelul 3 al calculatorului unificat (Imobiliare.ro, octombrie 2026).
     const typeFactor = form.propertyType === "casa" ? 1.1 : form.propertyType === "teren" ? 0.25 : form.propertyType === "comercial" ? 1.05 : 1;
-    const pricePerSqm = Math.round(gridSaleBenchmark(form.zone).eurSqm * typeFactor);
+    const pricePerSqm = Math.round(benchmark.eurSqm * typeFactor);
     const mid = Math.round((pricePerSqm * sqm) / 500) * 500;
     return { pricePerSqm, mid, min: Math.round((mid * 0.92) / 500) * 500, max: Math.round((mid * 1.08) / 500) * 500 };
   })();
@@ -357,7 +375,7 @@ const EvaluareGratuita = () => {
                     {fmtEur(estimate.min)} – {fmtEur(estimate.max)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Medie ≈ {fmtEur(estimate.mid)} ({estimate.pricePerSqm.toLocaleString("ro-RO")} €/mp, {zoneLabel}; sursa: Indicele Imobiliare.ro, octombrie 2026, prețuri cerute Timișoara). Estimarea finală o face Andrei, după detalii despre etaj, an și finisaje.
+                    Medie ≈ {fmtEur(estimate.mid)} ({estimate.pricePerSqm.toLocaleString("ro-RO")} €/mp, {zoneLabel}; sursa: {saleBenchmarkSourceText(benchmark, "ro")}). Estimarea finală o face Andrei, după detalii despre etaj, an și finisaje.
                   </p>
                   <Button
                     type="button"

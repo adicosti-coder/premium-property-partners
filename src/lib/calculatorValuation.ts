@@ -219,3 +219,27 @@ export function buildCalculatorWhatsappMessage(s: WhatsappSummary): string {
     "Aș vrea o discuție scurtă ca să rafinăm cifrele.",
   ].filter((l) => l !== null).join("\n");
 }
+
+/**
+ * /evaluare-gratuita: mediana anunțurilor colectate în cartier, apoi mediana grupului de zone al
+ * calculatorului (ex. Iosefin/Elisabetin → central), apoi Indicele Imobiliare.ro. Doar nivelul „listings”
+ * din RPC-uri este acceptat; altfel se folosește indicele.
+ */
+export function pickNeighborhoodBenchmark(own: unknown, calculatorZone: unknown, rooms?: number | null): SaleBenchmark {
+  for (const candidate of [own, calculatorZone]) {
+    const b = resolveSaleBenchmark(candidate, "alta-zona", rooms);
+    if (b.tier === "listings") return b;
+  }
+  return gridSaleBenchmark("alta-zona", rooms);
+}
+
+/** Sursa afișată lângă estimare. */
+export function saleBenchmarkSourceText(b: SaleBenchmark, language: "ro" | "en" = "ro"): string {
+  if (b.tier === "listings") {
+    const n = b.sample;
+    return language === "en"
+      ? `median of ${n ? `${n} ` : ""}sale listings collected by RealTrust in the last 180 days`
+      : `mediana a ${n ? `${n} ` : ""}anunțuri de vânzare colectate de RealTrust în ultimele 180 de zile`;
+  }
+  return language === "en" ? "Imobiliare.ro index, October 2026 (asking prices, Timișoara)" : `${SALE_INDEX_SOURCE} (prețuri cerute, Timișoara)`;
+}

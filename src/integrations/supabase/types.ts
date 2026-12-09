@@ -13852,6 +13852,10 @@ export type Database = {
           zone: string
         }[]
       }
+      get_neighborhood_sale_benchmark: {
+        Args: { p_rooms?: number; p_slug: string }
+        Returns: Json
+      }
       get_owner_property_reviews: {
         Args: { p_property_id?: string }
         Returns: {
