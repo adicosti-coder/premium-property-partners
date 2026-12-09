@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { MANAGEMENT_POLICY as P } from "@/lib/managementPolicy";
 
+import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
+
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 const COPY = {
@@ -61,6 +63,7 @@ export default function OwnerShortTerms() {
             </tbody>
           </table>
         </div>
+        <p className="mt-4 text-sm text-muted-foreground">{language === "en" ? "Professional photography: " : "Fotografii profesionale: "}{professionalPhotoPricingText(language === "en" ? "en" : "ro")}</p>
         <p className="mt-4 text-sm text-muted-foreground text-center">{t.note}</p>
       </div>
     </section>

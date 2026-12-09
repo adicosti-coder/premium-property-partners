@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
 import { BROKERAGE_FEES, parsePricingTab } from "@/lib/brokerageFees";
 import { CheckCircle2, X, MessageCircle, ArrowRight, TrendingUp, Shield, Star, Zap, HelpCircle } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -258,7 +259,7 @@ const Preturi = () => {
     },
     {
       question: "Sunt prețurile pachetelor negociabile sau există costuri de setup?",
-      answer: "Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Ce include setup-ul în comision depinde de pachet, cu o regulă comună: la toate pachetele (Starter 15%, Esențial 18%, Standard 20%, Premium 25%), fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust — nu sunt niciodată incluse integral în comision și nici suportate integral de proprietar. Starter 15% acoperă listarea pe Airbnb & Booking.com, check-in standard și raport financiar lunar, fără smart lock și fără listarea pe 10+ canale; Esențial 18% adaugă coordonarea curățeniei între sejururi; Standard 20% și Premium 25% includ în comision self check-in 24/7 cu smart lock și listarea pe 10+ canale premium. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.",
+      answer: `Comisioanele sunt fixe, transparente și aceleași pentru toți proprietarii — nu negociem cu unii și ascundem la alții. Ce include setup-ul în comision depinde de pachet, cu o regulă comună: la toate pachetele (Starter 15%, Esențial 18%, Standard 20%, Premium 25%), fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust — nu sunt niciodată incluse integral în comision și nici suportate integral de proprietar. Starter 15% acoperă listarea pe Airbnb & Booking.com, check-in standard și raport financiar lunar, fără smart lock și fără listarea pe 10+ canale; Esențial 18% adaugă coordonarea curățeniei între sejururi; Standard 20% și Premium 25% includ în comision self check-in 24/7 cu smart lock și listarea pe 10+ canale premium. Perioada de lansare 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă. Fotografii profesionale: ${professionalPhotoPricingText("ro")}`,
     },
     ],
     en: [
@@ -280,7 +281,7 @@ const Preturi = () => {
       },
       {
         question: "Are package prices negotiable or are there setup costs?",
-        answer: "Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. What the setup includes in the commission depends on the package, with one common rule: for all packages (Starter 15%, Essential 18%, Standard 20%, Premium 25%), professional photos are paid 50% by the owner and 50% by RealTrust — they are never fully included in the commission and never fully at the owner's cost. Starter 15% covers listing on Airbnb & Booking.com, standard check-in and a monthly financial report, without a smart lock or listing on 10+ channels; Essential 18% adds cleaning coordination between stays; Standard 20% and Premium 25% include 24/7 self check-in with a smart lock and listing on 10+ premium channels in the commission. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee.",
+        answer: `Commissions are fixed, transparent, and identical for all owners — we don't negotiate with some and hide from others. What the setup includes in the commission depends on the package, with one common rule: for all packages (Starter 15%, Essential 18%, Standard 20%, Premium 25%), professional photos are paid 50% by the owner and 50% by RealTrust — they are never fully included in the commission and never fully at the owner's cost. Starter 15% covers listing on Airbnb & Booking.com, standard check-in and a monthly financial report, without a smart lock or listing on 10+ channels; Essential 18% adds cleaning coordination between stays; Standard 20% and Premium 25% include 24/7 self check-in with a smart lock and listing on 10+ premium channels in the commission. A firm 90-day launch period, followed by 12 months, with automatic annual renewal. The launch period is not a trial period. 30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee. Professional photography: ${professionalPhotoPricingText("en")}`,
       },
     ],
   }[lang];
@@ -391,6 +392,7 @@ const Preturi = () => {
             <TabsTrigger value="intermediere" className="min-h-12 whitespace-normal text-sm">{lang === "ro" ? "Intermediere Imobiliară Clasică" : "Classic Real Estate Brokerage"}</TabsTrigger>
           </TabsList>
           <TabsContent value="administrare">
+          <p className="mb-6 text-sm text-muted-foreground">{lang === "ro" ? "Fotografii profesionale: " : "Professional photography: "}{professionalPhotoPricingText(lang)}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             {pkgs.map((pkg) => {
               const Icon = pkg.icon;

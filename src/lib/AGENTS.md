@@ -21,3 +21,5 @@
 - Direct guest bookings price only from `properties.base_price_per_night` via `directBookingPricing.ts` (edge mirror, parity-tested); `submit-booking-request` recomputes the total; cleaning fee follows the approved grid in `cleaningFeeFor` (null when unit data is missing), no stay tax — no invented fees.
 - `SmartWhatsApp` (+40 799 069 256) is the only floating WhatsApp button, mounted once in `App`, hidden while a mobile bottom bar registered via `bottomBarPresence` or the cookie banner is shown (bars already contain WhatsApp); bars and button also hide while the Andrei panel is open (`setAndreiChatOpen`); 40733783540 is only the homepage form's automation number.
 - Routes use per-route `RouteSuspense` + full-page `RouteLoading`; top-route importers live in `routePrefetch.ts` (hover prefetch, selective modulepreload) — no white screens, small LCP bundle.
+
+- Public professional-photo prices and bilingual tier descriptions come from `professionalPhotoPricing.ts`, shared by pricing, owner optional services, short terms and FAQ — prevents room-tier prices drifting between pages.

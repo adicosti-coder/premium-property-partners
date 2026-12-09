@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { professionalPhotoPricingText } from "@/lib/professionalPhotoPricing";
 import { trackConversion } from "@/lib/conversionTracking";
 
 /**
@@ -94,7 +95,7 @@ const OwnerPricingPackages = () => {
         ],
         extrasTitle: "Servicii opționale, la preț fix",
         extras: [
-          { label: "Fotografii profesionale (30 cadre editate)", value: "180 € total, 90 € proprietar / 90 € RealTrust, o singură dată" },
+          { label: "Fotografii profesionale (30 cadre editate)", value: professionalPhotoPricingText("ro") },
           { label: "Tur virtual 360° și plan 2D", value: "240 €, o singură dată" },
           { label: "Pachet amenajare (design + achiziții)", value: "de la 450 €, o singură dată" },
           { label: "Autorizare și clasificare regim hotelier", value: "290 €, o singură dată" },
@@ -198,7 +199,7 @@ const OwnerPricingPackages = () => {
         ],
         extrasTitle: "Optional services, fixed price",
         extras: [
-          { label: "Professional photography (30 edited shots)", value: "€180 total, €90 owner / €90 RealTrust, one-off" },
+          { label: "Professional photography (30 edited shots)", value: professionalPhotoPricingText("en") },
           { label: "360° virtual tour and 2D floor plan", value: "€240, one-off" },
           { label: "Interior setup package (design + purchasing)", value: "from €450, one-off" },
           { label: "Short-term rental licensing and classification", value: "€290, one-off" },
@@ -371,9 +372,9 @@ const OwnerPricingPackages = () => {
               <p className="font-semibold mb-4">{t.extrasTitle}</p>
               <ul className="divide-y divide-border/60">
                 {t.extras.map((e) => (
-                  <li key={e.label} className="py-3 flex justify-between gap-4 text-sm first:pt-0">
+                  <li key={e.label} className="py-3 flex flex-col sm:flex-row justify-between gap-2 sm:gap-4 text-sm first:pt-0">
                     <span className="text-muted-foreground">{e.label}</span>
-                    <span className="font-medium whitespace-nowrap">{e.value}</span>
+                    <span className="font-medium sm:max-w-[65%]">{e.value}</span>
                   </li>
                 ))}
               </ul>
