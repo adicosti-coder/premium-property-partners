@@ -120,6 +120,7 @@ const GhidEvaluareApartament = lazyWithRetry(() => import("./pages/GhidEvaluareA
 const AutorAdrianCosti = lazyWithRetry(() => import("./pages/AutorAdrianCosti"));
 const CalculatorROI = lazyWithRetry(TOP_ROUTE_IMPORTERS["/calculator-randament"]);
 const ProprietariTimisoara = lazyWithRetry(() => import("./pages/ProprietariTimisoara"));
+const StudiuCazExemplu = lazyWithRetry(() => import("./pages/StudiuCazExemplu"));
 const AnalizaROIApartament = lazyWithRetry(() => import("./pages/AnalizaROIApartament"));
 const CityOfMaraTimisoara = lazyWithRetry(() => import("./pages/CityOfMaraTimisoara"));
 const PiataImobiliara = lazyWithRetry(() => import("./pages/PiataImobiliara"));
@@ -341,6 +342,7 @@ const App = () => (
 
                     <Route path="/calculator-randament" element={<RouteSuspense><CalculatorROI /></RouteSuspense>} />
                     <Route path="/proprietari-timisoara" element={<RouteSuspense><ProprietariTimisoara /></RouteSuspense>} />
+                    <Route path="/studiu-de-caz-exemplu" element={<RouteSuspense><StudiuCazExemplu /></RouteSuspense>} />
                     <Route path="/calculator-roi" element={<RedirectWithQuery to="/calculator-randament" />} />
                     <Route path="/admin/cereri-randament" element={<RouteSuspense><CereriRandament /></RouteSuspense>} />
                     <Route path="/admin/andrei" element={<RouteSuspense><AndreiDashboard /></RouteSuspense>} />
