@@ -14,8 +14,11 @@ export const MANAGEMENT_POLICY = {
   renewalMonths: 12,
   /** Written notice for any exit and for non-renewal. */
   noticeDays: 30,
-  /** Any early-exit fee (during or after launch) is capped at this many average monthly commissions. */
+  /** Fixed lump sum (launch cost) payable when the owner exits during the first launchDays. Quoted without VAT. */
+  launchExitFeeEur: 250,
+  /** After launch: exit fee = exitFeeCapMonths × average monthly commission invoiced over this many completed calendar months. */
   exitFeeCapMonths: 2,
+  exitFeeAverageMonths: 3,
   /** Monthly statement issued by this day of the following month (all packages). */
   statementDay: 10,
   /** Premium: net payout within these working days of the statement. */
@@ -54,13 +57,13 @@ export const contractTermsText = {
   ro: {
     duration: `Contract de ${MANAGEMENT_POLICY.contractMonths} luni în total: primele ${MANAGEMENT_POLICY.launchDays} de zile perioadă inițială de lansare, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni, cu prelungire automată pentru perioade de ${MANAGEMENT_POLICY.renewalMonths} luni. Perioada de lansare nu este o perioadă de probă.`,
     short: `${MANAGEMENT_POLICY.contractMonths} luni în total: ${MANAGEMENT_POLICY.launchDays} zile lansare, apoi ${MANAGEMENT_POLICY.postLaunchMonths} luni; prelungire pentru perioade de ${MANAGEMENT_POLICY.renewalMonths} luni`,
-    exit: `Preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile. În lansare: comisioanele rămase până la ${MANAGEMENT_POLICY.launchDays} de zile, proporțional, plafonate la ${MANAGEMENT_POLICY.exitFeeCapMonths} comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la ${MANAGEMENT_POLICY.exitFeeCapMonths} comisioane lunare medii. Neprelungirea notificată cu cel puțin ${MANAGEMENT_POLICY.noticeDays} de zile înainte nu atrage nicio taxă.`,
+    exit: `Preaviz scris ${MANAGEMENT_POLICY.noticeDays} de zile. În primele ${MANAGEMENT_POLICY.launchDays} de zile: sumă forfetară fixă de ${MANAGEMENT_POLICY.launchExitFeeEur} EUR + TVA (cost de lansare). După ${MANAGEMENT_POLICY.launchDays} de zile: taxă de ieșire de ${MANAGEMENT_POLICY.exitFeeCapMonths} × comisionul lunar mediu facturat în ultimele ${MANAGEMENT_POLICY.exitFeeAverageMonths} luni calendaristice încheiate. Neprelungirea notificată cu cel puțin ${MANAGEMENT_POLICY.noticeDays} de zile înainte nu atrage nicio taxă.`,
     payment: `Decont până pe ${MANAGEMENT_POLICY.statementDay}. Premium: netul se virează în ${MANAGEMENT_POLICY.premiumPayoutWorkingDays} zile lucrătoare de la decont. Celelalte pachete: factura se achită în ${MANAGEMENT_POLICY.invoicePaymentWorkingDays} zile lucrătoare de la primire.`,
   },
   en: {
     duration: `${MANAGEMENT_POLICY.contractMonths}-month contract in total: the first ${MANAGEMENT_POLICY.launchDays} days are the initial launch period, followed by ${MANAGEMENT_POLICY.postLaunchMonths} months, with automatic renewal for ${MANAGEMENT_POLICY.renewalMonths}-month periods. The launch period is not a trial period.`,
     short: `${MANAGEMENT_POLICY.contractMonths} months total: ${MANAGEMENT_POLICY.launchDays}-day launch, then ${MANAGEMENT_POLICY.postLaunchMonths} months; automatic ${MANAGEMENT_POLICY.renewalMonths}-month renewal`,
-    exit: `${MANAGEMENT_POLICY.noticeDays} days' written notice. During launch: the remaining commissions up to day ${MANAGEMENT_POLICY.launchDays}, pro rata, capped at ${MANAGEMENT_POLICY.exitFeeCapMonths} average monthly commissions. After launch: an early-exit fee capped at ${MANAGEMENT_POLICY.exitFeeCapMonths} average monthly commissions. Non-renewal notified at least ${MANAGEMENT_POLICY.noticeDays} days in advance carries no fee.`,
+    exit: `${MANAGEMENT_POLICY.noticeDays} days' written notice. During the first ${MANAGEMENT_POLICY.launchDays} days: a fixed lump sum of EUR ${MANAGEMENT_POLICY.launchExitFeeEur} + VAT (launch cost). After ${MANAGEMENT_POLICY.launchDays} days: an exit fee of ${MANAGEMENT_POLICY.exitFeeCapMonths} × the average monthly commission invoiced in the last ${MANAGEMENT_POLICY.exitFeeAverageMonths} completed calendar months. Non-renewal notified at least ${MANAGEMENT_POLICY.noticeDays} days in advance carries no fee.`,
     payment: `Statement by the ${MANAGEMENT_POLICY.statementDay}th. Premium: the net is paid out within ${MANAGEMENT_POLICY.premiumPayoutWorkingDays} working days of the statement. Other packages: the invoice is paid within ${MANAGEMENT_POLICY.invoicePaymentWorkingDays} working days of receipt.`,
   },
 } as const;

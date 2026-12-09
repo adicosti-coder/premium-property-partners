@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
+import { calculateManagedIncome, contractTermsText, MANAGEMENT_POLICY } from "./managementPolicy";
 import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "./businessFacts";
 
 describe("official management policy", () => {
@@ -64,6 +64,24 @@ describe("official management policy", () => {
   it("keeps 9 months after launch within the 12-month total", () => expect(MANAGEMENT_POLICY.postLaunchMonths).toBe(9));
   it("renews for 12-month periods", () => expect(MANAGEMENT_POLICY.renewalMonths).toBe(12));
   it("caps exit fees at 2 average monthly commissions", () => expect(MANAGEMENT_POLICY.exitFeeCapMonths).toBe(2));
+  it("charges a fixed 250 EUR + VAT launch exit fee during the first 90 days", () => {
+    expect(MANAGEMENT_POLICY.launchExitFeeEur).toBe(250);
+    expect(contractTermsText.ro.exit).toContain("250 EUR + TVA");
+    expect(contractTermsText.en.exit).toContain("EUR 250 + VAT");
+    expect(contractTermsText.ro.exit).not.toContain("proporțional");
+    expect(contractTermsText.en.exit).not.toContain("pro rata");
+  });
+  it("bases the post-launch exit fee on the last 3 completed calendar months", () => {
+    expect(MANAGEMENT_POLICY.exitFeeAverageMonths).toBe(3);
+    expect(contractTermsText.ro.exit).toContain("ultimele 3 luni calendaristice încheiate");
+    expect(contractTermsText.en.exit).toContain("last 3 completed calendar months");
+  });
+  it("keeps the 30-day written notice and the no-fee timely non-renewal", () => {
+    expect(contractTermsText.ro.exit).toContain("Preaviz scris 30 de zile");
+    expect(contractTermsText.ro.exit).toContain("nu atrage nicio taxă");
+    expect(contractTermsText.en.exit).toContain("30 days' written notice");
+    expect(contractTermsText.en.exit).toContain("carries no fee");
+  });
   it("pays Premium in 3 working days and other invoices in 5", () => { expect(MANAGEMENT_POLICY.premiumPayoutWorkingDays).toBe(3); expect(MANAGEMENT_POLICY.invoicePaymentWorkingDays).toBe(5); expect(MANAGEMENT_POLICY.statementDay).toBe(10); });
   it("uses 30-day notice", () => expect(MANAGEMENT_POLICY.noticeDays).toBe(30));
   it("uses estimated annual net yields of 6.5–9.4%", () => {
