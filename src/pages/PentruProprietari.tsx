@@ -329,7 +329,7 @@ const PentruProprietari = () => {
         "areaServed": "Timișoara, România",
         "offers": {
           "@type": "Offer",
-          "description": "Randament net estimat 6,5–9,4% pe an. Pachete: Starter 15%, Esențial 18%, Standard 20%."
+          "description": "Randament net estimat 6,5–9,4% pe an. Pachete: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA."
         }
       };
       // RealEstateAgent schema — canonical identity + page-specific extensions.
@@ -1191,7 +1191,7 @@ const PentruProprietari = () => {
                 "Obligațiile fiscale se verifică la ANAF înainte de fiecare declarație.",
               ]}
               assumptions={[
-                "Pachete de administrare: Starter 15%, Esențial 18%, Standard 20% din încasările realizate.",
+                "Pachete de administrare: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA, din încasările nete din cazare.",
                 "Ocupare anuală asumată 65–75%; calcul conservator 70%.",
                 "Randament net de referință 9,4% pe an, raportat la capitalul total investit.",
                 "Portofoliu administrat: 17 unități în Timișoara, operate sub brandul de cazare ApArt Hotel.",

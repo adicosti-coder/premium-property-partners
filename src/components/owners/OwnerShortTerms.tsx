@@ -11,7 +11,8 @@ const COPY = {
     packages: [
       { name: `Premium ${pct(P.commissionMax)}`, text: `încasare în cont colector, net virat în ${P.premiumPayoutWorkingDays} zile lucrătoare după decontul de pe ${P.statementDay}, curățenie și lenjerii coordonate (suportate de oaspete), manager dedicat.` },
       { name: `Standard ${pct(P.commissionDefault)}`, text: `încasare la proprietar, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, curățenie și lenjerii coordonate (suportate de oaspete), fără manager dedicat.` },
-      { name: `Esențial ${pct(P.commissionMin)}`, text: `încasare la proprietar, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, curățenia și lenjeriile rămân la proprietar.` },
+      { name: "Esențial 18%", text: `fotografii profesionale de bază incluse, curățenie și lenjerii coordonate (suportate de oaspete, în afara bazei comisionului), fără manager dedicat, încasare la proprietar, care emite documentele oaspeților, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, decont până pe ${P.statementDay}.` },
+      { name: `Starter ${pct(P.commissionMin)}`, text: `încasare la proprietar, factură în ${P.invoicePaymentWorkingDays} zile lucrătoare, curățenia și lenjeriile rămân la proprietar.` },
     ],
     allLabel: "La toate",
     all: `perioadă de lansare ${P.launchDays} de zile, apoi ${P.contractMonths} luni, preaviz ${P.noticeDays} de zile, ieșire plafonată la ${P.exitFeeCapMonths} comisioane lunare, comision aplicat exclusiv la încasările nete din cazare, răspuns la oaspeți sub 1 oră (08:00–22:00).`,
@@ -22,7 +23,8 @@ const COPY = {
     packages: [
       { name: `Premium ${pct(P.commissionMax)}`, text: `payments collected into a collection account, net paid out within ${P.premiumPayoutWorkingDays} working days after the statement issued by the ${P.statementDay}th, cleaning and linen coordinated (paid by the guest), dedicated manager.` },
       { name: `Standard ${pct(P.commissionDefault)}`, text: `payments collected by the owner, invoice paid within ${P.invoicePaymentWorkingDays} working days, cleaning and linen coordinated (paid by the guest), no dedicated manager.` },
-      { name: `Essential ${pct(P.commissionMin)}`, text: `payments collected by the owner, invoice paid within ${P.invoicePaymentWorkingDays} working days, cleaning and linen remain with the owner.` },
+      { name: "Essential 18%", text: `basic professional photos included, cleaning and linen coordinated (paid by the guest, excluded from the commission base), no dedicated manager, payments collected by the owner, who issues the guest documents, invoice paid within ${P.invoicePaymentWorkingDays} working days, statement by the ${P.statementDay}th.` },
+      { name: `Starter ${pct(P.commissionMin)}`, text: `payments collected by the owner, invoice paid within ${P.invoicePaymentWorkingDays} working days, cleaning and linen remain with the owner.` },
     ],
     allLabel: "All packages",
     all: `${P.launchDays}-day launch period, then ${P.contractMonths} months, ${P.noticeDays} days' notice, exit capped at ${P.exitFeeCapMonths} monthly commissions, commission applied exclusively to net accommodation receipts, guest response under 1 hour (08:00–22:00).`,
@@ -48,7 +50,7 @@ export default function OwnerShortTerms() {
             <tbody>
               {t.packages.map((p) => (
                 <tr key={p.name} className="border-b border-border align-top">
-                  <th scope="row" className="p-4 font-semibold text-foreground whitespace-nowrap">{p.name}</th>
+                  <th scope="row" className="p-4 font-semibold text-foreground whitespace-nowrap">{p.name} + {language === "en" ? "VAT" : "TVA"}</th>
                   <td className="p-4 text-muted-foreground">{p.text}</td>
                 </tr>
               ))}
