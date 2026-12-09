@@ -29,11 +29,17 @@ describe("Preturi FAQ — setup costs are package-specific", () => {
 
   it("states the Esențial 18% photos split 50% owner / 50% RealTrust in both languages", () => {
     expect(preturi).toContain(
-      "fotografiile profesionale de bază se plătesc 50% de proprietar și 50% de RealTrust",
+      "fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust",
     );
     expect(preturi).toContain(
-      "basic professional photos are paid 50% by the owner and 50% by RealTrust",
+      "professional photos are paid 50% by the owner and 50% by RealTrust",
     );
+  });
+
+  it("states the 50/50 photo split applies to all packages in both languages", () => {
+    expect(preturi).toContain("la toate pachetele (Starter 15%, Esențial 18%, Standard 20%, Premium 25%), fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust");
+    expect(preturi).toContain("for all packages (Starter 15%, Essential 18%, Standard 20%, Premium 25%), professional photos are paid 50% by the owner and 50% by RealTrust");
+    expect(preturi).not.toContain('"Fotografii profesionale", included: false');
   });
 
   it("keeps smart lock and 10+ channels limited to Standard and Premium", () => {

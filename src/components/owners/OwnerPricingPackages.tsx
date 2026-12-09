@@ -49,6 +49,7 @@ const OwnerPricingPackages = () => {
               "Comunicare cu oaspeții și check-in coordonat",
               "Coordonare curățenie și lenjerie",
               "Raport lunar cu încasări și ocupare",
+              "Fotografii profesionale (50% proprietar, 50% RealTrust)",
             ],
           },
           {
@@ -66,6 +67,7 @@ const OwnerPricingPackages = () => {
               "Standard hotelier: consumabile, lenjerie, control calitate",
               "Self check-in cu keybox și suport oaspeți 24/7",
               "Raport lunar detaliat + acces la dashboard",
+              "Fotografii profesionale (50% proprietar, 50% RealTrust)",
             ],
           },
           {
@@ -76,7 +78,7 @@ const OwnerPricingPackages = () => {
             features: [
               "Tot din Standard",
               "Amenajare și achiziții coordonate de noi",
-              "Fotografii profesionale și tur virtual 360°",
+              "Fotografii profesionale (50% proprietar, 50% RealTrust) și tur virtual 360°",
               "Consultanță fiscală și autorizare regim hotelier",
               "Manager de cont dedicat",
               "Analiză Randament & optimizare avansată",
@@ -151,6 +153,7 @@ const OwnerPricingPackages = () => {
               "Guest communication and coordinated check-in",
               "Cleaning and linen coordination",
               "Monthly report with income and occupancy",
+              "Professional photography (50% owner, 50% RealTrust)",
             ],
           },
           {
@@ -168,6 +171,7 @@ const OwnerPricingPackages = () => {
               "Hotel standard: consumables, linen, quality control",
               "Self check-in keybox and 24/7 guest support",
               "Detailed monthly report + dashboard access",
+              "Professional photography (50% owner, 50% RealTrust)",
             ],
           },
           {
@@ -178,7 +182,7 @@ const OwnerPricingPackages = () => {
             features: [
               "Everything in Standard",
               "Interior setup and purchasing handled by us",
-              "Professional photography and 360° virtual tour",
+              "Professional photography (50% owner, 50% RealTrust) and 360° virtual tour",
               "Tax advisory and short-term rental licensing",
               "Dedicated account manager",
               "ROI analysis & advanced optimization",
