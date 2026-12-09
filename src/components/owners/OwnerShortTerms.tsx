@@ -14,10 +14,10 @@ const COPY = {
   ro: {
     title: "Termeni pe scurt",
     packages: [
-      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.ro.premium}` },
-      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.ro.standard} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
-      { name: "Esențial 18%", text: `${ownerPackageSummary.ro.essential} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
       { name: `Starter ${pct(P.commissionMin)}`, text: `${ownerPackageSummary.ro.starter} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
+      { name: "Esențial 18%", text: `${ownerPackageSummary.ro.essential} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
+      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.ro.standard} Factură în ${P.invoicePaymentWorkingDays} zile lucrătoare; decont până pe ${P.statementDay}.` },
+      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.ro.premium}` },
     ],
     allLabel: "La toate",
     all: `${contractTermsText.ro.duration} ${contractTermsText.ro.exit} Comision aplicat exclusiv la încasările nete din cazare, fără taxa de curățenie și lenjerie. ${guestServiceText.ro}.`,
@@ -26,10 +26,10 @@ const COPY = {
   en: {
     title: "Terms at a glance",
     packages: [
-      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.en.premium}` },
-      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.en.standard} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
-      { name: "Essential 18%", text: `${ownerPackageSummary.en.essential} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
       { name: `Starter ${pct(P.commissionMin)}`, text: `${ownerPackageSummary.en.starter} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
+      { name: "Essential 18%", text: `${ownerPackageSummary.en.essential} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
+      { name: `Standard ${pct(P.commissionDefault)}`, text: `${ownerPackageSummary.en.standard} Invoice paid within ${P.invoicePaymentWorkingDays} working days; statement by the ${P.statementDay}th.` },
+      { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.en.premium}` },
     ],
     allLabel: "All packages",
     all: `${contractTermsText.en.duration} ${contractTermsText.en.exit} Commission applies exclusively to net accommodation receipts, excluding cleaning and linen fees. ${guestServiceText.en}.`,
