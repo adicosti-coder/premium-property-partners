@@ -1,6 +1,7 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -1208,7 +1209,7 @@ async function directOlxSearch(query: string, max: number): Promise<FreeResult[]
     while ((am = anchorRe.exec(html))) {
       const path = am[1].replace(/\\\//g, '/').split(/[?#]/)[0];
       const href = path.startsWith('http') ? path : `https://www.olx.ro${path}`;
-      const title = am[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+      const title = am[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX_CHARS);
       if (title && !anchorTitles.has(href)) anchorTitles.set(href, title);
     }
 
@@ -1298,7 +1299,7 @@ async function directStoriaSearch(query: string, max: number): Promise<FreeResul
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) && out.length < max) {
     const href = `https://www.storia.ro${m[1]}`;
-    const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX_CHARS);
     pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
   }
   return out;
@@ -1382,7 +1383,7 @@ export function parsePubli24Cards(html: string): FreeResult[] {
     const facts = [price && `Preț: ${price}`, surface && `Suprafață: ${surface}`, location && `Localitate: ${location}`].filter(Boolean).join(' · ');
     out.push({
       url: href,
-      title: title.slice(0, 200),
+      title: title.slice(0, TITLE_MAX_CHARS),
       description: [short, facts].filter(Boolean).join(' '),
       markdown: [title, short, facts, img ? `![](${img})` : ''].filter(Boolean).join('\n'),
     });
@@ -1409,7 +1410,7 @@ async function directHomezzSearch(query: string, max: number): Promise<FreeResul
       const title = decodeBasicHtml(
         m[2]?.match(/title="([^"]+)"/i)?.[1] ||
         m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      ).slice(0, 200);
+      ).slice(0, TITLE_MAX_CHARS);
       if (title.length > 8) pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
     }
   }
@@ -1434,7 +1435,7 @@ async function directAnuntulSearch(query: string, max: number): Promise<FreeResu
       const title = decodeBasicHtml(
         m[2]?.match(/title="([^"]+)"/i)?.[1] ||
         m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      ).slice(0, 200);
+      ).slice(0, TITLE_MAX_CHARS);
       if (title.length > 8) pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
     }
   }
@@ -1464,7 +1465,7 @@ async function directGenericPortal(
         m[2]?.match(/title="([^"]+)"/i)?.[1] ||
         m[2]?.match(/alt="([^"]+)"/i)?.[1] ||
         (m[3] ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      ).slice(0, 200);
+      ).slice(0, TITLE_MAX_CHARS);
       if (title.length > 8) pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
     }
   }
@@ -2240,6 +2241,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Explicit, reversible source switch (prospect_ingest_sources); Bursa/Facebook off since audit 11 dec 2026.
+    const disabledSources = await loadDisabledSources(supabase);
     Object.assign(APIFY_STATS, { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false });
 
     // Buget de apeluri prin proxy pe rulare: puține pagini de căutare (scumpe,
@@ -3020,17 +3023,29 @@ Deno.serve(async (req) => {
               ? `invalid_data: ${validationIssues.join(',')}`
               : null;
 
+            // Shared quality gate (mirror of DB trigger zzz_prospect_data_quality).
+            const qualityPlatform = canonicalPlatform(platform, url);
+            const quality = assessProspect({
+              title: cleanTitle(extracted.title || result.title), source_url: url, source_platform: qualityPlatform,
+              category, price, size, rooms: extracted.rooms, zone,
+            }, { disabledSources });
+            if (quality.status === 'junk') {
+              console.log(JSON.stringify({ kind: 'quality_junk_skipped', url, flags: quality.flags }));
+              genericPageSkipped++;
+              continue;
+            }
+
             const { data: inserted, error: insertErr } = await supabase
               .from('prospect_listings')
               .upsert({
                 source_platform: canonicalPlatform(platform, url),
                 source_url: url,
-                title: extracted.title || result.title || 'Anunț fără titlu',
+                title: cleanTitle(extracted.title || result.title) || 'Anunț fără titlu',
                 description: extracted.description || markdown.substring(0, 500) || null,
                 price,
                 currency: 'EUR',
                 location: extracted.location || 'Timișoara',
-                zone,
+                zone: quality.zone,
                 rooms: extracted.rooms,
                 size,
                 floor: extracted.floor,

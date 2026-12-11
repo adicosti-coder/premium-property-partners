@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Curățare date /imobiliare (audit 11 dec): audit reversibil, gunoi, aberante, expirare 90 zile, zone (inclusiv Calea Aradului), dedup, surse oprite, mediane n≥10, teste; nepublicat.
 - [x] Optimizează cadențele: antrenamente Andrei luni/miercuri/vineri la 02:00/02:30, memento leaduri la 30 min (08:00–21:00), postări sociale orar (09:00–21:00); programări verificate în baza de date, celelalte joburi și modelul/promptul neschimbate.
 - [x] Lotul 2: texte indicate despre contract, răspuns și comision aliniate RO/EN; 152 teste, build OK, răspuns RO verificat în pagini; verificarea JSON-LD în pagină nu a confirmat textul, verificarea EN rămasă nefinalizată; fără publicare.
 - [x] Securitate 8 dec.: acces la cereri doar după verificarea în doi pași, redirecționări de preț validate și oferte legate de telefonul conversației; 38 teste, testarea celor 7 acțiuni fără trimitere reală, regresie SQL, acces real verificat și funcții publicate.

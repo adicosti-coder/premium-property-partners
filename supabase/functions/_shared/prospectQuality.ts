@@ -1,0 +1,140 @@
+// Mirror of the DB trigger public.prospect_data_quality() (migrations 0193/0194).
+// The trigger is the final authority on every insert/update; this module lets
+// ingestion code reject obvious non-listings before spending work on them and
+// gives unit tests for the rules. Keep both in sync.
+
+export type ProspectCategory = "vanzare" | "inchiriere" | "hotelier";
+export type QualityStatus = "ok" | "incomplete" | "review" | "stale" | "duplicate" | "junk";
+
+export const TITLE_MAX_CHARS = 500; // technical cap, never adds an ellipsis
+export const MEDIAN_MIN_SAMPLE = 10;
+export const STALE_DAYS = 90;
+export const DISABLED_SOURCES_FALLBACK = ["BursaImobiliara.ro", "Facebook Marketplace", "Grupuri Facebook", "Facebook"];
+
+export const RANGES: Record<ProspectCategory, { price: [number, number]; size: [number, number]; ppsqm: [number, number] | null }> = {
+  vanzare: { price: [10_000, 3_000_000], size: [12, 1000], ppsqm: [300, 8000] },
+  inchiriere: { price: [100, 10_000], size: [10, 1000], ppsqm: [1, 80] },
+  hotelier: { price: [10, 20_000], size: [10, 1000], ppsqm: null },
+};
+
+const norm = (s: string) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ş/g, "s").replace(/ţ/g, "t").trim();
+
+export function cleanTitle(raw: string | null | undefined): string {
+  return String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX_CHARS);
+}
+
+const DETAIL_RE = /(\/d\/oferta\/|storia\.ro\/ro\/oferta\/|imobiliare\.ro\/oferta|\/anunt\/[^?#]+\.html|bursaimobiliara\.ro\/.+-\d+\.html|homezz\.ro\/[a-z0-9-]+-\d{5,}\.html|anuntul\.ro\/anunt-|facebook\.com\/marketplace\/item\/\d+|facebook\.com\/groups\/[^/]+\/(posts|permalink)\/|imobiliare\.ro\/[^?#]*-\d{6,})/;
+
+export function isDetailUrl(url: string): boolean { return DETAIL_RE.test((url || "").toLowerCase()); }
+export function isSearchUrl(url: string): boolean {
+  const u = (url || "").toLowerCase();
+  return /(bing\.com\/ck\/|google\.[a-z.]+\/(search|url)|duckduckgo\.com|storia\.ro\/ro\/rezultate\/|\/q-[^/?#]+\/?($|\?))/.test(u)
+    || (u.includes("publi24.ro/anunturi/") && !u.includes("/anunt/"))
+    || (u.includes("olx.ro") && !u.includes("/d/oferta/"));
+}
+
+const ZONE_MAP: Record<string, string> = {
+  "sagului": "Calea Șagului", "calea sagului": "Calea Șagului",
+  "complexul studentesc": "Complex Studențesc", "complex studentesc": "Complex Studențesc",
+  "circumvalatiunii": "Circumvalațiunii",
+  "aradului": "Calea Aradului", "calea aradului": "Calea Aradului",
+  "mosnita": "Moșnița", "kuncz": "Kuntz", "kuntz": "Kuntz",
+  "centru": "Centru", "cetate": "Cetate", // never merged
+};
+
+export function canonicalZone(raw: string | null | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
+  const n = norm(raw.replace(/[-_]+/g, " ")).replace(/\s+/g, " ").replace(/^(zona|cartierul|cartier)\s+/, "");
+  return ZONE_MAP[n] ?? raw.trim();
+}
+
+export interface ProspectInput {
+  title?: string | null; source_url?: string | null; source_platform?: string | null;
+  category?: ProspectCategory | null; price?: number | null; size?: number | null; rooms?: number | null;
+  zone?: string | null; phone_normalized?: string | null; duplicate_of?: string | null;
+  last_seen_at?: string | Date | null; scraped_at?: string | Date | null;
+}
+export interface QualityResult {
+  status: QualityStatus; flags: string[]; price: number | null; size: number | null; rooms: number | null;
+  pricePerSqm: number | null; zone: string | null; medianEligible: boolean;
+}
+
+export function assessProspect(row: ProspectInput, opts: { disabledSources?: string[]; now?: Date; isInsert?: boolean } = {}): QualityResult {
+  const junk: string[] = []; const flags: string[] = [];
+  const t = row.title ?? ""; const tn = norm(t); const u = (row.source_url ?? "").toLowerCase();
+  const cat: ProspectCategory = row.category ?? "vanzare"; const r = RANGES[cat];
+  const disabled = opts.disabledSources ?? DISABLED_SOURCES_FALLBACK;
+  if (opts.isInsert !== false && row.source_platform && disabled.includes(row.source_platform)) junk.push("source_disabled");
+  const detail = isDetailUrl(u);
+  if (/\{[^}]*:[^}]*;?\s*\}/.test(t) || /^\s*\.css-/.test(t) || /<\s*\/?\s*(div|span|style|script|html|a|img|p)\b/i.test(t)) junk.push("css_html_title");
+  if (tn.length <= 40 && (/^(youtube|roblox|bing|outlook|facebook|google|instagram|tiktok|linkedin|gmail|yahoo|microsoft|cudominer|sign in|log in|login)([^a-z].*)?$/.test(tn)
+      || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.(ro|com|eu|net|org|io|info)$/.test(tn))) junk.push("site_name_title");
+  if (isSearchUrl(u) && !detail) junk.push("search_results_url");
+  if (/(anunturi, oferte, preturi|anunturi gratuite - olx|\| storia\.ro$|- publi24\.ro$|• olx\.ro$)/.test(tn)
+      || /^(apartamente|garsoniere|case|imobile|proprietati)( (cu )?[0-9] camere)? de (vanzare|inchiriat)/.test(tn)) {
+    if (detail) flags.push("generic_title_on_detail_url"); else junk.push("results_page_title");
+  }
+  if (/\.pdf($|[?#])/.test(u) || /(^|[^a-z])(hcl|hotararea consiliului)([^a-z]|$)/.test(tn)) junk.push("pdf_or_hcl");
+  if (cat === "vanzare" && /^(vand |vanzare |de vanzare |ofer |proprietar vand )?(teren|parcela|lot de)/.test(tn)) {
+    if (/(apartament|garsonier|casa|vila|duplex)/.test(tn)) flags.push("land_or_house_ambiguous"); else junk.push("land_in_apartment_sale");
+  }
+
+  let price = row.price ?? null; let size = row.size ?? null; let rooms = row.rooms ?? null;
+  if (price != null && size != null && Math.abs(price - size) < 1) { price = null; size = null; flags.push("size_equals_price"); }
+  if (price != null && (price < r.price[0] || price > r.price[1])) {
+    flags.push(cat === "vanzare" && price >= 300 && price <= 8000 ? "price_looks_per_sqm" : "price_out_of_range"); price = null;
+  }
+  if (size != null && rooms != null && size <= 10 && size === rooms) { size = null; flags.push("size_equals_rooms"); }
+  if (size != null && (size < r.size[0] || size > r.size[1])) { size = null; flags.push("size_out_of_range"); }
+  if (size != null && size > 300 && cat !== "hotelier" && /(apartament|garsonier|camere)/.test(tn) && !/(casa|vila|cladire|imobil)/.test(tn)) flags.push("size_large_for_apartment");
+  if (rooms != null && (rooms < 1 || rooms > 15)) { rooms = null; flags.push("rooms_out_of_range"); }
+  let pricePerSqm: number | null = null;
+  if (r.ppsqm && price != null && size != null && size > 0) {
+    pricePerSqm = Math.round(price / size);
+    if (pricePerSqm < r.ppsqm[0] || pricePerSqm > r.ppsqm[1]) { pricePerSqm = null; flags.push("ppsqm_out_of_range"); }
+  }
+  const zone = canonicalZone(row.zone);
+  if (!zone) flags.push("zone_unknown");
+  if (row.duplicate_of) flags.push("duplicate");
+  const seen = row.last_seen_at ?? row.scraped_at;
+  const now = opts.now ?? new Date();
+  if (seen && now.getTime() - new Date(seen).getTime() > STALE_DAYS * 86_400_000) flags.push("stale_90d");
+
+  const REVIEW = ["generic_title_on_detail_url", "land_or_house_ambiguous", "size_large_for_apartment", "ppsqm_out_of_range",
+    "size_equals_price", "price_looks_per_sqm", "price_out_of_range", "size_equals_rooms", "size_out_of_range"];
+  const status: QualityStatus = junk.length ? "junk" : flags.includes("duplicate") ? "duplicate" : flags.includes("stale_90d") ? "stale"
+    : flags.some((f) => REVIEW.includes(f)) ? "review" : price == null || size == null || !zone ? "incomplete" : "ok";
+  return { status, flags: [...junk, ...flags], price, size, rooms, pricePerSqm, zone, medianEligible: status === "ok" && pricePerSqm != null };
+}
+
+/** Same shape as the DB key for rows without a phone. */
+export async function titleDedupKey(category: ProspectCategory, title: string, price: number, size: number): Promise<string> {
+  const base = norm(title).replace(/[^a-z0-9]+/g, "");
+  const buf = await crypto.subtle.digest("MD5" as AlgorithmIdentifier, new TextEncoder().encode(base)).catch(() => null);
+  const hex = buf ? [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("") : base;
+  return `t|${category}|${hex}|${Math.round(price)}|${Math.round(size / 5) * 5}`;
+}
+
+export function phoneDedupKey(phone: string, zoneKey: string, rooms: number | null, size: number | null): string {
+  return `${phone}|${zoneKey}|${rooms ?? 0}|${size == null ? 0 : Math.round(size / 5) * 5}`;
+}
+
+/** Median source rule: collected only with >= MEDIAN_MIN_SAMPLE clean rows, else external index. */
+export function pickMedianSource(cleanPpsqm: number[], indexEurSqm: number | null) {
+  if (cleanPpsqm.length >= MEDIAN_MIN_SAMPLE) {
+    const s = [...cleanPpsqm].sort((a, b) => a - b); const m = s.length / 2;
+    const med = s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2;
+    return { eurSqm: Math.round(med), source: "collected" as const, n: s.length };
+  }
+  return { eurSqm: indexEurSqm, source: "external_index" as const, n: cleanPpsqm.length };
+}
+
+/** Reads the explicit source switch; falls back to the audited list when the table is unreachable. */
+export async function loadDisabledSources(supabase: { from: (t: string) => any }): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.from("prospect_ingest_sources").select("source_platform").eq("ingest_enabled", false);
+    if (error || !data) return DISABLED_SOURCES_FALLBACK;
+    return data.map((r: { source_platform: string }) => r.source_platform);
+  } catch { return DISABLED_SOURCES_FALLBACK; }
+}

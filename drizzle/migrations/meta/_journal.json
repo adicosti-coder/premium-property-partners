@@ -1359,6 +1359,13 @@
       "when": 1797021118707,
       "tag": "0193_prospect_data_quality_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1797021414887,
+      "tag": "0194_prospect_zone_calea_aradului",
+      "breakpoints": true
     }
   ]
 }
