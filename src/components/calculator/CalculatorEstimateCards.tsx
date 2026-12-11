@@ -6,6 +6,7 @@ interface Props {
   language: "ro" | "en";
   sale: SaleEstimate | null;
   saleSample?: number;
+  saleSource?: string;
   classicRent: number;
   rentNote: string;
   netMin: number;
@@ -16,14 +17,15 @@ interface Props {
 
 const fmt = (n: number) => n.toLocaleString("ro-RO");
 
-export function saleTierLabel(tier: SaleTier, language: "ro" | "en", sample?: number): string {
+export function saleTierLabel(tier: SaleTier, language: "ro" | "en", sample?: number, source?: string): string {
   const ro = language === "ro";
-  if (tier === "listings") return ro ? `mediana a ${sample ?? "peste 5"} anunțuri recente din zonă` : `median of ${sample ?? "5+"} recent local listings`;
+  if (tier === "listings") return ro ? `mediana a ${sample ?? "minimum 10"} anunțuri recente din zonă` : `median of ${sample ?? "10+"} recent local listings`;
+  if (tier === "index" && source) return source;
   if (tier === "index") return ro ? "indice public de piață Timișoara" : "public Timișoara market index";
   return ro ? "Indicele Imobiliare.ro, octombrie 2026 (prețuri cerute, Timișoara)" : "Imobiliare.ro index, October 2026 (asking prices, Timișoara)";
 }
 
-export function CalculatorEstimateCards({ language, sale, saleSample, classicRent, rentNote, netMin, netMax, netMid, yieldDisplay }: Props) {
+export function CalculatorEstimateCards({ language, sale, saleSample, saleSource, classicRent, rentNote, netMin, netMax, netMid, yieldDisplay }: Props) {
   const ro = language === "ro";
   const yieldText = yieldTexts(yieldDisplay, language);
   return (
@@ -33,7 +35,7 @@ export function CalculatorEstimateCards({ language, sale, saleSample, classicRen
         {sale ? (
           <>
             <p className="mt-1 font-serif text-2xl font-semibold text-foreground">{fmt(sale.min)} – {fmt(sale.max)} €</p>
-            <p className="text-xs text-muted-foreground">~{fmt(sale.eurSqm)} €/mp · {saleTierLabel(sale.tier, language, saleSample)}</p>
+            <p className="text-xs text-muted-foreground">~{fmt(sale.eurSqm)} €/mp · {saleTierLabel(sale.tier, language, saleSample, saleSource)}</p>
           </>
         ) : (
           <p className="mt-1 text-sm text-muted-foreground">{ro ? "Pentru acest tip sau această localitate facem o evaluare individuală, pe comparabile." : "For this type or location we prepare an individual, comparable-based valuation."}</p>

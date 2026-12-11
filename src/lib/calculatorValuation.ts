@@ -2,7 +2,7 @@
  * Estimarea de vânzare, proiecția la 5 ani, intenția, pre-completarea din link și
  * mesajul WhatsApp ale calculatorului unificat. Funcții pure, testate.
  *
- * Preț €/mp în 3 niveluri: (1) mediana anunțurilor colectate, (2) tabelul de referință
+ * Preț €/mp în 3 niveluri: (1) mediana a minimum 10 anunțuri curate pe zona și camerele cerute, (2) tabelul de referință
  * `timisoara_market_indices` — ambele prin RPC-ul `get_calculator_sale_benchmark` —
  * și (3) `gridSaleBenchmark` — Indicele Imobiliare.ro, octombrie 2026.
  */
@@ -12,7 +12,7 @@ import { REFINEMENTS, refinementFactors, type Refinements } from "./calculatorRe
 import { isValidPropertySurface, matchUnifiedZone, type UnifiedZoneValue } from "./unifiedCalculator";
 
 export type SaleTier = "listings" | "index" | "grid";
-export interface SaleBenchmark { eurSqm: number; tier: SaleTier; sample?: number; source?: string }
+export interface SaleBenchmark { eurSqm: number; tier: SaleTier; sample?: number; source?: string; collectedSample?: number; minSample?: number; roomsMatched?: boolean }
 
 /**
  * Ultimul nivel (folosit și pe /evaluare-gratuita): Indicele Imobiliare.ro, octombrie 2026,
@@ -40,10 +40,11 @@ export function gridSaleBenchmark(_zone: UnifiedZoneValue | string, rooms?: numb
 
 /** Răspunsul RPC-ului devine nivelul 1/2; orice răspuns invalid cade pe grilă. */
 export function resolveSaleBenchmark(rpc: unknown, zone: UnifiedZoneValue, rooms?: number | null): SaleBenchmark {
-  const r = rpc as { eur_sqm?: unknown; tier?: unknown; sample?: unknown; source?: unknown } | null;
+  const r = rpc as { eur_sqm?: unknown; tier?: unknown; sample?: unknown; source?: unknown; collected_sample?: unknown; min_sample?: unknown; rooms_matched?: unknown } | null;
   const eurSqm = Number(r?.eur_sqm);
-  if (r && (r.tier === "listings" || r.tier === "index") && Number.isFinite(eurSqm) && eurSqm >= 300 && eurSqm <= 8000) {
-    return { eurSqm: Math.round(eurSqm), tier: r.tier, ...(typeof r.sample === "number" ? { sample: r.sample } : {}), ...(typeof r.source === "string" ? { source: r.source } : {}) };
+  const eligibleListings = r?.rooms_matched === true && typeof r.sample === "number" && r.sample >= Math.max(10, Number(r.min_sample) || 10);
+  if (r && (r.tier === "listings" || r.tier === "index") && (r.tier !== "listings" || eligibleListings) && Number.isFinite(eurSqm) && eurSqm >= 300 && eurSqm <= 8000) {
+    return { eurSqm: Math.round(eurSqm), tier: r.tier, ...(typeof r.sample === "number" ? { sample: r.sample } : {}), ...(typeof r.source === "string" ? { source: r.source } : {}), ...(typeof r.collected_sample === "number" ? { collectedSample: r.collected_sample } : {}), ...(typeof r.min_sample === "number" ? { minSample: r.min_sample } : {}), ...(typeof r.rooms_matched === "boolean" ? { roomsMatched: r.rooms_matched } : {}) };
   }
   return gridSaleBenchmark(zone, rooms);
 }
@@ -220,15 +221,11 @@ export function buildCalculatorWhatsappMessage(s: WhatsappSummary): string {
   ].filter((l) => l !== null).join("\n");
 }
 
-/**
- * /evaluare-gratuita: mediana anunțurilor colectate în cartier, apoi mediana grupului de zone al
- * calculatorului (ex. Iosefin/Elisabetin → central), apoi Indicele Imobiliare.ro. Doar nivelul „listings”
- * din RPC-uri este acceptat; altfel se folosește indicele.
- */
+/** /evaluare-gratuita: same-room eligible median, else the zone external index, then existing city fallback. */
 export function pickNeighborhoodBenchmark(own: unknown, calculatorZone: unknown, rooms?: number | null): SaleBenchmark {
   for (const candidate of [own, calculatorZone]) {
     const b = resolveSaleBenchmark(candidate, "alta-zona", rooms);
-    if (b.tier === "listings") return b;
+    if (b.tier !== "grid") return b;
   }
   return gridSaleBenchmark("alta-zona", rooms);
 }
@@ -241,5 +238,6 @@ export function saleBenchmarkSourceText(b: SaleBenchmark, language: "ro" | "en" 
       ? `median of ${n ? `${n} ` : ""}sale listings collected by RealTrust in the last 180 days`
       : `mediana a ${n ? `${n} ` : ""}anunțuri de vânzare colectate de RealTrust în ultimele 180 de zile`;
   }
+  if (b.tier === "index") return b.source ?? (language === "en" ? "External zone index" : "Indice extern al zonei");
   return language === "en" ? "Imobiliare.ro index, October 2026 (asking prices, Timișoara)" : `${SALE_INDEX_SOURCE} (prețuri cerute, Timișoara)`;
 }

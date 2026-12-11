@@ -1366,6 +1366,13 @@
       "when": 1797021414887,
       "tag": "0194_prospect_zone_calea_aradului",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1797022574711,
+      "tag": "0195_benchmark_exact_room_sample",
+      "breakpoints": true
     }
   ]
 }

@@ -49,8 +49,15 @@ describe("prospect data quality", () => {
     expect(assessProspect({ ...real, last_seen_at: "2026-11-30" }, { now }).status).toBe("ok");
   });
   it("uses collected medians only from 10 clean rows, else the external index", () => {
-    expect(pickMedianSource(Array(MEDIAN_MIN_SAMPLE - 1).fill(2000), 1997)).toEqual({ eurSqm: 1997, source: "external_index", n: 9 });
-    expect(pickMedianSource(Array(10).fill(2100), 1997)).toEqual({ eurSqm: 2100, source: "collected", n: 10 });
+    expect(pickMedianSource(Array(MEDIAN_MIN_SAMPLE - 1).fill(2000), 1997, true)).toEqual({ eurSqm: 1997, source: "external_index", n: 9 });
+    expect(pickMedianSource(Array(10).fill(2100), 1997, true)).toEqual({ eurSqm: 2100, source: "collected", n: 10 });
+  });
+  it("never selects an all-room median even above the threshold", () => {
+    expect(pickMedianSource(Array(17).fill(2096), 1807, false)).toEqual({ eurSqm: 1807, source: "external_index", n: 17 });
+    expect(pickMedianSource(Array(17).fill(2096), null, false).eurSqm).toBeNull();
+  });
+  it("returns null without an external index below the threshold", () => {
+    expect(pickMedianSource(Array(9).fill(2000), null, true).eurSqm).toBeNull();
   });
   it("keeps the full title without an artificial ellipsis", () => {
     const long = "Apartament ".repeat(30);

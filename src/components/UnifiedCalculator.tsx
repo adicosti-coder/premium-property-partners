@@ -355,7 +355,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
         intentLabel: INTENTS.find((i) => i.value === intent)?.[language === "en" ? "en" : "ro"] ?? intentLabel,
         refinements: [...activeRefinementLabels(refinements, language === "en" ? "en" : "ro"), ...(finish === "premium" ? [language === "en" ? "Premium finishes" : "Finisaje Premium"] : [])],
         sale,
-        saleSourceLabel: sale ? saleTierLabel(sale.tier, language === "en" ? "en" : "ro", saleBenchmark.sample) : "",
+        saleSourceLabel: sale ? saleTierLabel(sale.tier, language === "en" ? "en" : "ro", saleBenchmark.sample, saleBenchmark.source) : "",
         classicRent: s.classicRent,
         netMin: s.netMin,
         netMax: s.netMax,
@@ -740,7 +740,7 @@ leadSent ? (
               <p className="text-sm text-muted-foreground">{typeLabel} · {zoneLabel} · {surfaceValid ? surfaceNum : "—"} mp · {ro ? "Parcare" : "Parking"}: {parking ? (ro ? "Da" : "Yes") : (ro ? "Nu" : "No")} · {finishLabel}</p>
               {surfaceValid ? (
                 <div className="mt-3 md:mt-4">
-                  <CalculatorEstimateCards language={ro ? "ro" : "en"} sale={sale} saleSample={saleBenchmark.sample} classicRent={s.classicRent} rentNote={rentNote} netMin={s.netMin} netMax={s.netMax} netMid={s.netMid} yieldDisplay={yieldShown} />
+                  <CalculatorEstimateCards language={ro ? "ro" : "en"} sale={sale} saleSample={saleBenchmark.sample} saleSource={saleBenchmark.source} classicRent={s.classicRent} rentNote={rentNote} netMin={s.netMin} netMax={s.netMax} netMid={s.netMid} yieldDisplay={yieldShown} />
                 </div>
               ) : (
                 <p className="mt-3 md:mt-4 rounded-xl border border-border bg-background p-3 md:p-4 text-sm text-muted-foreground">{ro ? "Introdu o suprafață între 15 și 5.000 mp ca să vezi estimarea." : "Enter an area between 15 and 5,000 sqm to see the estimate."}</p>

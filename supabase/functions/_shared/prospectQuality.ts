@@ -120,9 +120,9 @@ export function phoneDedupKey(phone: string, zoneKey: string, rooms: number | nu
   return `${phone}|${zoneKey}|${rooms ?? 0}|${size == null ? 0 : Math.round(size / 5) * 5}`;
 }
 
-/** Median source rule: collected only with >= MEDIAN_MIN_SAMPLE clean rows, else external index. */
-export function pickMedianSource(cleanPpsqm: number[], indexEurSqm: number | null) {
-  if (cleanPpsqm.length >= MEDIAN_MIN_SAMPLE) {
+/** Median source rule: collected only with >= MEDIAN_MIN_SAMPLE clean rows matching the requested rooms, else external index. */
+export function pickMedianSource(cleanPpsqm: number[], indexEurSqm: number | null, roomsMatched: boolean) {
+  if (roomsMatched && cleanPpsqm.length >= MEDIAN_MIN_SAMPLE) {
     const s = [...cleanPpsqm].sort((a, b) => a - b); const m = s.length / 2;
     const med = s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2;
     return { eurSqm: Math.round(med), source: "collected" as const, n: s.length };

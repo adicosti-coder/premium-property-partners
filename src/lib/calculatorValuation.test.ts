@@ -48,7 +48,7 @@ describe("sale estimate", () => {
     expect(estimateSale({ eurSqm: 2000, tier: "grid" }, 1500, "hotel-motel")).toBeNull();
   });
   it("falls back from listings to the reference index to the free-valuation grid", () => {
-    expect(resolveSaleBenchmark({ eur_sqm: 1969, tier: "listings", sample: 11 }, "central")).toEqual({ eurSqm: 1969, tier: "listings", sample: 11 });
+    expect(resolveSaleBenchmark({ eur_sqm: 1969, tier: "listings", sample: 11, rooms_matched: true }, "central")).toEqual({ eurSqm: 1969, tier: "listings", sample: 11, roomsMatched: true });
     expect(resolveSaleBenchmark({ eur_sqm: 2100, tier: "index", source: "Imobiliare.ro" }, "fructus")).toEqual({ eurSqm: 2100, tier: "index", source: "Imobiliare.ro" });
     expect(resolveSaleBenchmark(null, "central")).toEqual(gridSaleBenchmark("central"));
     expect(resolveSaleBenchmark({ eur_sqm: 12, tier: "listings" }, "central").tier).toBe("grid");
