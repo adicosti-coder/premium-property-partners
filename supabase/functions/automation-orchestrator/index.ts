@@ -512,6 +512,7 @@ Deno.serve(async (req) => {
     if (!j.enabled) return false;
     if (!JOB_FN[j.job_key] && !INLINE_JOB.has(j.job_key) && !NOOP_JOB.has(j.job_key)) return false;
     if (runAll) return true; // Run All include și joburile event-driven (manual trigger)
+    if (NOOP_JOB.has(j.job_key)) return false; // no-op-urile nu se programează (evită rânduri de audit inutile)
     if (j.trigger_type !== "cron") return false;
     return isDue(j.schedule, j.last_run_at, now);
   });
