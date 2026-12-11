@@ -45,6 +45,13 @@ serve(async (req) => {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      const allowed = (Deno.env.get("ADMIN_ALERT_PHONE") || "").replace(/[^\d+]/g, "");
+      const allowedE164 = allowed.startsWith("+") ? allowed : allowed.startsWith("07") ? `+4${allowed}` : allowed ? `+${allowed}` : "";
+      if (!allowedE164 || toNumber !== allowedE164) {
+        return new Response(JSON.stringify({ error: "Real test calls may only go to the configured admin test number" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       // Forward the admin auth header so initiate's admin check passes.
       const initiateRes = await fetch(`${SUPABASE_URL}/functions/v1/voice-agent-initiate`, {
         method: "POST",

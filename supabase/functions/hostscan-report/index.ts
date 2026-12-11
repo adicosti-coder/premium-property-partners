@@ -64,25 +64,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Per-email rate limit: max 2 reports per email per hour
-    const sbRl = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    try {
-      const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      const { count } = await sbRl
-        .from("leads")
-        .select("id", { count: "exact", head: true })
-        .eq("email", recipientEmail)
-        .eq("source", "HostScan AI Report")
-        .gte("created_at", since);
-      if ((count ?? 0) >= 2) {
-        // Same response as a successful send so callers can't probe lead activity.
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200, headers: { ...cors, "Content-Type": "application/json" },
-        });
-      }
-    } catch (e) {
-      console.warn("[hostscan-report] rate-limit check failed (continuing):", (e as Error).message);
-    }
+    // No per-email lead lookup here: Turnstile + IP limits protect this endpoint
+    // without exposing admin-only lead activity through server behaviour.
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) {

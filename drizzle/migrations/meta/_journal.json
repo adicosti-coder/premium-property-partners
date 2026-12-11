@@ -1345,6 +1345,13 @@
       "when": 1796854998617,
       "tag": "0191_neighborhood_sale_benchmark",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797010728280,
+      "tag": "0192_security_hardening_leads_consent_contest",
+      "breakpoints": true
     }
   ]
 }
