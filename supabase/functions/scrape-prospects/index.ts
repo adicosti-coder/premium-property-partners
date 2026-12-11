@@ -1,6 +1,7 @@
-import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks } from "./portalParsers.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -558,6 +559,8 @@ async function fetchHtml(url: string, timeoutMs = 6000, referer?: string): Promi
  * IP rezidențial RO) și, ca rezervă, Firecrawl cu proxy stealth.
  */
 const APIFY_STATS = { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false };
+// OLX/Apify paused (prospect_ingest_sources OLX off) → no Apify calls with an invalid token.
+let APIFY_PAUSED = false;
 
 async function proxyFetchHtml(
   url: string,
@@ -567,8 +570,8 @@ async function proxyFetchHtml(
   // Apify: Actor apify~playwright-scraper cu proxy rezidențial RO; întoarce HTML-ul
   // randat, ca parserele existente (OLX/Storia) să rămână neschimbate.
   const apifyToken = Deno.env.get('APIFY_API_TOKEN') || '';
-  if (!apifyToken) APIFY_STATS.missingToken = true;
-  if (apifyToken) {
+  if (!apifyToken && !APIFY_PAUSED) APIFY_STATS.missingToken = true;
+  if (apifyToken && !APIFY_PAUSED) {
     APIFY_STATS.attempts++;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Math.max(timeoutMs, 95000));
@@ -605,7 +608,7 @@ async function proxyFetchHtml(
     } finally {
       clearTimeout(timer);
     }
-  } else {
+  } else if (!APIFY_PAUSED) {
     console.warn(JSON.stringify({ kind: 'proxy_apify_missing_token' }));
   }
 
@@ -951,7 +954,8 @@ function canonicalPlatform(label: string, url: string): string {
   return p;
 }
 
-interface FreeResult { url: string; title?: string; markdown?: string; description?: string }
+// ownerList: the portal list URL itself enforced private sellers; ownerReview: unfiltered portal list, kept only as to_review.
+interface FreeResult { url: string; title?: string; markdown?: string; description?: string; ownerList?: boolean; ownerReview?: boolean }
 
 /**
  * Data publicării anunțului. OLX o expune în feed (`created_time`) și o scriem
@@ -1259,7 +1263,8 @@ async function directStoriaSearch(query: string, max: number): Promise<FreeResul
   const transaction = intent.rent ? 'inchiriere' : 'vanzare';
   const category = intent.house ? 'casa' : intent.land ? 'teren' : 'apartament';
   // ownerTypeSingleSelect=PRIVATE = anunțuri doar de la proprietari
-  const url = `https://www.storia.ro/ro/rezultate/${transaction}/${category}/timis/timisoara?ownerTypeSingleSelect=PRIVATE&viewType=listing`;
+  const page = pageFromQuery(query);
+  const url = `https://www.storia.ro/ro/rezultate/${transaction}/${category}/timis/timisoara?ownerTypeSingleSelect=PRIVATE&viewType=listing${page > 1 ? `&page=${page}` : ''}`;
   const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.storia.ro/', { budget: 'search' });
   if (!ok || !html) return [];
   const out: FreeResult[] = [];
@@ -1334,7 +1339,12 @@ async function directImobiliareSearch(query: string, max: number): Promise<FreeR
       if (sellerType === 'agency' || sellerType === 'developer') continue;
       const title = pick('title') || titleFromListingUrl(href) || '';
       const markdown = `${title} ${pick('descriptionPreview')} ${pick('location')} ${pick('price')}`.trim();
-      pushUniqueResult(out, seen, { url: href, title, description: markdown, markdown }, max);
+      pushUniqueResult(out, seen, { url: href, title, description: markdown, markdown, ownerList: true }, max);
+    }
+    if (out.length === 0) {
+      const found = parseImobiliareOfferLinks(html, max);
+      console.log(JSON.stringify({ kind: 'imobiliare_link_fallback', url, offers: found.length, len: html.length }));
+      for (const r of found) pushUniqueResult(out, seen, { ...r, ownerList: true }, max);
     }
   }
   return out;
@@ -1346,10 +1356,13 @@ async function directPubli24Search(query: string, max: number): Promise<FreeResu
   // proprietari este `?f=proprietar` (vechile `vanzari`/`inchirieri` dau 404).
   const transaction = intent.rent ? 'de-inchiriat' : 'de-vanzare';
   const category = intent.house ? 'case' : intent.land ? 'terenuri' : 'apartamente';
-  const urls = [
-    `https://www.publi24.ro/anunturi/imobiliare/${transaction}/${category}/timis/timisoara/?f=proprietar`,
-    `https://www.publi24.ro/anunturi/imobiliare/timis/timisoara/?f=proprietar`,
-  ];
+  const page = pageFromQuery(query);
+  const urls = page > 1
+    ? [`https://www.publi24.ro/anunturi/imobiliare/${transaction}/${category}/timis/timisoara/?f=proprietar&pag=${page}`]
+    : [
+      `https://www.publi24.ro/anunturi/imobiliare/${transaction}/${category}/timis/timisoara/?f=proprietar`,
+      `https://www.publi24.ro/anunturi/imobiliare/timis/timisoara/?f=proprietar`,
+    ];
   const out: FreeResult[] = [];
   const seen = new Set<string>();
   for (const url of urls) {
@@ -1391,53 +1404,33 @@ export function parsePubli24Cards(html: string): FreeResult[] {
   return out;
 }
 
-/** Homezz.ro — portal cu multe anunțuri de la proprietari. */
+/** Homezz.ro — portal cu multe anunțuri de la proprietari (listă Timișoara, 2 pagini). */
 async function directHomezzSearch(query: string, max: number): Promise<FreeResult[]> {
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchiriere' : 'vanzare';
   const category = intent.house ? 'case-vile' : intent.land ? 'terenuri' : 'apartamente';
-  const urls = [`https://homezz.ro/${transaction}-${category}/timisoara-tm`];
+  const base = `https://homezz.ro/${transaction}-${category}/timisoara-tm`;
   const out: FreeResult[] = [];
   const seen = new Set<string>();
-  for (const url of urls) {
+  for (const url of [base, `${base}?page=2`]) {
     if (out.length >= max) break;
-    const { ok, html } = await fetchHtml(url, 5500, 'https://www.homezz.ro/');
+    const { ok, html } = await fetchHtml(url, 5500, 'https://homezz.ro/');
     if (!ok || !html) continue;
-    const re = /<a[^>]+href="(https?:\/\/(?:www\.)?homezz\.ro\/[a-z0-9-]+-\d{5,}\.html)"([^>]*)>([\s\S]{0,900}?)<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) && out.length < max) {
-      const href = m[1].startsWith('http') ? m[1] : `https://www.homezz.ro${m[1]}`;
-      const title = decodeBasicHtml(
-        m[2]?.match(/title="([^"]+)"/i)?.[1] ||
-        m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      ).slice(0, TITLE_MAX_CHARS);
-      if (title.length > 8) pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
-    }
+    out.push(...parseHomezzList(html, max - out.length, seen).map((r) => ({ ...r, ownerReview: true })));
   }
   return out;
 }
 
-/** Anuntul.ro — anunțuri de mică publicitate, majoritar persoane fizice. */
+/** Anuntul.ro — rubrica națională filtrată cu ?q=timisoara; anunțurile din București (ex. „Bd. Timișoara”) sunt eliminate. */
 async function directAnuntulSearch(query: string, max: number): Promise<FreeResult[]> {
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchirieri' : 'vanzari';
-  const urls = [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/`];
   const out: FreeResult[] = [];
   const seen = new Set<string>();
-  for (const url of urls) {
-    if (out.length >= max) break;
+  for (const url of [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/?q=timisoara`]) {
     const { ok, html } = await fetchHtml(url, 5500, 'https://www.anuntul.ro/');
     if (!ok || !html) continue;
-    const re = /<a[^>]+href="((?:https?:\/\/(?:www\.)?anuntul\.ro)?\/anunt-(?:vanzare|inchiriere)-[^"#?\s]+)\s*(?:#[^"\s]*)?"([^>]*)>([\s\S]{0,900}?)<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) && out.length < max) {
-      const href = m[1].startsWith('http') ? m[1] : `https://www.anuntul.ro${m[1]}`;
-      const title = decodeBasicHtml(
-        m[2]?.match(/title="([^"]+)"/i)?.[1] ||
-        m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      ).slice(0, TITLE_MAX_CHARS);
-      if (title.length > 8) pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
-    }
+    out.push(...parseAnuntulList(html, max, seen).map((r) => ({ ...r, ownerReview: true })));
   }
   return out;
 }
@@ -2244,10 +2237,14 @@ Deno.serve(async (req) => {
     // Explicit, reversible source switch (prospect_ingest_sources); Bursa/Facebook off since audit 11 dec 2026.
     const disabledSources = await loadDisabledSources(supabase);
     Object.assign(APIFY_STATS, { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false });
+    APIFY_PAUSED = disabledSources.includes('OLX');
+    // Real Firecrawl balance (free endpoint): lifts the 402 pause and raises the <500 alert.
+    const fcBalance = await checkFirecrawlBalance().catch(() => null);
 
     // Buget de apeluri prin proxy pe rulare: puține pagini de căutare (scumpe,
     // rezultate repetitive) și mai multe pagini de anunț (aduc preț/telefon).
-    resetProxyBudget({ maxSearchPages: 8, maxDetailPages: 30 });
+    // ~35 Firecrawl credits per run (stealth = 5/page) × 4 cron runs ≈ 4.200/month, under the 5.000 Hobby plan.
+    resetProxyBudget({ maxSearchPages: 2, maxDetailPages: 5 });
     proxyLogClient = supabase;
 
     // Parse optional params
@@ -2489,6 +2486,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (!retryBatches && !customQuery) {
+      const before = queries.length;
+      const srcOf = (q: { platform: string; query: string }) => canonicalPlatform(q.platform, `https://${platformToDomain(q.platform, q.query) ?? ''}/`);
+      queries = queries.filter((q) => !disabledSources.includes(srcOf(q)));
+      if (queries.length !== before) console.log(`⏸️ Skipped ${before - queries.length} queries for paused sources [${disabledSources.join(', ')}]`);
+      // Round-robin by source so every active portal gets a slot inside queryLimit.
+      const groups = new Map<string, typeof queries>();
+      for (const q of queries) { const k = srcOf(q); if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(q); }
+      const rr: typeof queries = [];
+      for (let i = 0; rr.length < queries.length; i++) for (const g of groups.values()) if (g[i]) rr.push(g[i]);
+      queries = rr;
+    }
+
     if (!retryBatches) {
       // Expand keywords with diacritics-free variants for fuzzy matching
       // Păstrăm originalKeyword pe toate variantele expandate ca tracking-ul să ajungă la rândul corect.
@@ -2508,14 +2518,8 @@ Deno.serve(async (req) => {
       // Keep winners at the top (order preserved from success-based sort).
       // Only shuffle the *tail* so we still explore fresh keywords over time.
       if (!customQuery && queries.length > queryLimit) {
-        const keepTop = Math.min(Math.ceil(queryLimit * 0.6), queries.length);
-        const head = queries.slice(0, keepTop);
-        const tail = queries.slice(keepTop);
-        for (let k = tail.length - 1; k > 0; k--) {
-          const j = Math.floor(Math.random() * (k + 1));
-          [tail[k], tail[j]] = [tail[j], tail[k]];
-        }
-        queries = [...head, ...tail].slice(0, queryLimit);
+        // Already interleaved per source; keep that order so each portal gets a slot.
+        queries = queries.slice(0, queryLimit);
       }
     }
     console.log(`Expanded to ${queries.length} ${discoveryMode ? 'discovery' : 'owner-only'} search queries (cap=${queryLimit})`);
@@ -2834,8 +2838,9 @@ Deno.serve(async (req) => {
             }
 
             const explicitOwnerSignal = hasExplicitOwnerSignal(result.title || '', url, markdown);
-            const ownerFilterIntent = hasOwnerFilterIntent(query, url);
-            if (!explicitOwnerSignal && !ownerFilterIntent && !discoveryMode) {
+            const ownerFilterIntent = hasOwnerFilterIntent(query, url) || (rawResult as FreeResult).ownerList === true;
+            const ownerReviewOnly = !explicitOwnerSignal && !ownerFilterIntent && (rawResult as FreeResult).ownerReview === true;
+            if (!explicitOwnerSignal && !ownerFilterIntent && !ownerReviewOnly && !discoveryMode) {
               noOwnerSignalSkipped++;
               archivedSkipped++;
               continue;
@@ -3074,7 +3079,7 @@ Deno.serve(async (req) => {
                 // Only explicit wording on the listing can confirm ownership.
                 prospect_type: explicitOwnerSignal ? 'proprietar' : 'necunoscut',
                 category,
-                lifecycle_status: suspectSpam ? 'to_review' : (failedValidation ? 'to_review' : 'new'),
+                lifecycle_status: suspectSpam || failedValidation || ownerReviewOnly ? 'to_review' : 'new',
                 is_active: failedValidation ? false : true,
                 last_failure_reason: blacklistReason,
                 rejection_reason: validationRejectionReason,
@@ -3113,7 +3118,7 @@ Deno.serve(async (req) => {
                 prospect_type: explicitOwnerSignal ? 'proprietar' : 'necunoscut',
                 owner_verified: explicitOwnerSignal,
                 is_active: !failedValidation,
-                lifecycle_status: suspectSpam || failedValidation ? 'to_review' : 'new',
+                lifecycle_status: suspectSpam || failedValidation || ownerReviewOnly ? 'to_review' : 'new',
               });
               existingUrls.add(url);
             } else {
@@ -3215,7 +3220,7 @@ Deno.serve(async (req) => {
     // Alertă Admin (Sănătate scraper) când Apify eșuează la toate paginile sau lipsește cheia.
     try {
       const target = 'apify_olx';
-      const failedAll = APIFY_STATS.missingToken || (APIFY_STATS.attempts > 0 && APIFY_STATS.ok === 0);
+      const failedAll = !APIFY_PAUSED && (APIFY_STATS.missingToken || (APIFY_STATS.attempts > 0 && APIFY_STATS.ok === 0));
       const { data: openInc } = await supabase.from('scraper_health_incidents')
         .select('id, occurrences').eq('target', target).eq('status', 'open').limit(1).maybeSingle();
       if (failedAll) {
@@ -3277,6 +3282,8 @@ Deno.serve(async (req) => {
 
     const payload = {
       success: true,
+      firecrawl_balance: fcBalance,
+      paused_sources: disabledSources,
       scan_mode: scanMode,
       scan_mode_override: scanModeOverride,
       auto_fallback_enabled: enableAutoFallback, auto_fallback_threshold: autoFallbackThreshold,

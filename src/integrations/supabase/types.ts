@@ -2975,25 +2975,52 @@ export type Database = {
       }
       firecrawl_usage: {
         Row: {
+          balance_source: string | null
           credit_limit: number
           credits_used: number
+          daily_limit: number
+          day: string | null
+          day_used: number
           exhausted_at: string | null
           month: string
+          paused_until: string | null
+          real_checked_at: string | null
+          real_period_end: string | null
+          real_plan_credits: number | null
+          real_remaining: number | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          balance_source?: string | null
           credit_limit?: number
           credits_used?: number
+          daily_limit?: number
+          day?: string | null
+          day_used?: number
           exhausted_at?: string | null
           month: string
+          paused_until?: string | null
+          real_checked_at?: string | null
+          real_period_end?: string | null
+          real_plan_credits?: number | null
+          real_remaining?: number | null
           updated_at?: string
         }
         Update: {
+          balance_source?: string | null
           credit_limit?: number
           credits_used?: number
+          daily_limit?: number
+          day?: string | null
+          day_used?: number
           exhausted_at?: string | null
           month?: string
+          paused_until?: string | null
+          real_checked_at?: string | null
+          real_period_end?: string | null
+          real_plan_credits?: number | null
+          real_remaining?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -13704,6 +13731,19 @@ export type Database = {
       firecrawl_adjust_credits: {
         Args: { _delta: number; _exhausted?: boolean }
         Returns: undefined
+      }
+      firecrawl_next_bucharest_midnight: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      firecrawl_record_balance: {
+        Args: {
+          _period_end: string
+          _plan: number
+          _remaining: number
+          _source: string
+        }
+        Returns: Json
       }
       firecrawl_reserve_credits: {
         Args: { _credits: number }

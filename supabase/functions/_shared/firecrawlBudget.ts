@@ -1,9 +1,12 @@
-// Firecrawl = doar rezervă secundară, limitată la cota gratuită lunară (1.500 credite).
+// Firecrawl = doar rezervă secundară, limitată la planul lunar real (Hobby 5.000 credite, reconciliat cu soldul API).
+// La primul 402 apelurile intră pe pauză până la miezul nopții (Europe/Bucharest) sau la o verificare reușită a soldului.
 // `firecrawlFetch` înlocuiește `fetch` pentru apelurile Firecrawl: rezervă creditele estimate
 // atomic în DB, iar când bugetul e epuizat (sau Firecrawl răspunde 402) întoarce un răspuns
 // 402 sintetic, fără apel extern — apelanții tratează deja `!resp.ok` ca eșec și continuă.
 // `directScrape` este scraperul intern (fără credite) folosit înainte de Firecrawl.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { parseCreditUsage } from "./firecrawlBalance.ts";
+export { parseCreditUsage };
 
 // deno-lint-ignore no-explicit-any
 let sbClient: any = null;
@@ -40,7 +43,7 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
     if (error) console.warn(JSON.stringify({ kind: "firecrawl_budget_rpc_error", message: error.message }));
     else if (!ok) {
       console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est }));
-      return budgetResponse("Cota lunară Firecrawl (1.500 credite) a fost atinsă — se folosesc doar Apify și scraperul intern.");
+      return budgetResponse("Firecrawl este pe pauză (402 azi) sau cota lunară a fost atinsă — se folosește doar scraperul intern.");
     }
   } catch (e) {
     console.warn(JSON.stringify({ kind: "firecrawl_budget_error", message: (e as Error).message }));
@@ -79,6 +82,32 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
     }
   }).catch(() => {});
   return resp;
+}
+
+/** Reads the real balance (no credit cost) and records it; lifts the 402 pause when credits exist. */
+export async function checkFirecrawlBalance(): Promise<Record<string, unknown> | null> {
+  const key = Deno.env.get("FIRECRAWL_API_KEY") || "";
+  if (!key) return null;
+  const gateway = key.startsWith("lovc_");
+  const url = gateway ? "https://connector-gateway.lovable.dev/firecrawl/v2/team/credit-usage" : "https://api.firecrawl.dev/v2/team/credit-usage";
+  const headers: Record<string, string> = gateway
+    ? { Authorization: `Bearer ${Deno.env.get("LOVABLE_API_KEY") ?? ""}`, "X-Connection-Api-Key": key }
+    : { Authorization: `Bearer ${key}` };
+  const resp = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+  const text = await resp.text();
+  if (!resp.ok) {
+    console.warn(JSON.stringify({ kind: "firecrawl_balance_failed", status: resp.status, body: text.slice(0, 200) }));
+    return { ok: false, status: resp.status };
+  }
+  let parsed: ReturnType<typeof parseCreditUsage> = null;
+  try { parsed = parseCreditUsage(JSON.parse(text)); } catch { /* ignore */ }
+  if (!parsed) return { ok: false, status: resp.status, error: "unparsed" };
+  const { data, error } = await sb().rpc("firecrawl_record_balance", {
+    _remaining: Math.floor(parsed.remaining), _plan: parsed.plan ? Math.floor(parsed.plan) : null,
+    _period_end: parsed.periodEnd, _source: "firecrawl_api:/v2/team/credit-usage",
+  });
+  if (error) console.warn(JSON.stringify({ kind: "firecrawl_balance_record_error", message: error.message }));
+  return { ok: true, ...parsed, recorded: data ?? null };
 }
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";

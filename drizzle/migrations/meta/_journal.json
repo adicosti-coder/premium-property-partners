@@ -1373,6 +1373,20 @@
       "when": 1797022574711,
       "tag": "0195_benchmark_exact_room_sample",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797024209596,
+      "tag": "0196_firecrawl_real_balance_and_402_pause",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1797024856008,
+      "tag": "0197_firecrawl_daily_cap",
+      "breakpoints": true
     }
   ]
 }
