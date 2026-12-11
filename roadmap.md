@@ -1,6 +1,7 @@
 # Roadmap
 - [x] Reluare colectare: Firecrawl real/402/cotă zilnică; Homezz/Anuntul, Storia/Publi24, cuvinte-cheie și Keyword Radar; 25 rânduri noi, reluare Homezz fără duplicate, 1.488 teste + 11 aserțiuni SQL, fără publicare.
-- [ ] OLX: rămâne pe pauză până repară Adrian tokenul Apify; apoi necesită probă verificată înainte de reactivare.
+- [x] OLX: verificare unică Apify HTTP 401; oprire/pauză persistentă și incident deschis, zero Actors și zero modificări anunțuri, fără publicare.
+- [ ] OLX: colectarea așteaptă autentificare Apify acceptată; apoi o probă Actor mărginită înainte de reactivare.
 - [x] Benchmark: mediană numai cu ≥10 anunțuri curate pe zona și camerele cerute, altfel indice extern; migrare aplicată, 8 RPC-uri verificate, 1.478 teste trecute, build OK și calculator central verificat; fără publicare.
 - [x] Curățare date /imobiliare (audit 11 dec): audit reversibil, gunoi, aberante, expirare 90 zile, zone (inclusiv Calea Aradului), dedup, surse oprite, mediane n≥10, teste; nepublicat.
 - [x] Optimizează cadențele: antrenamente Andrei luni/miercuri/vineri la 02:00/02:30, memento leaduri la 30 min (08:00–21:00), postări sociale orar (09:00–21:00); programări verificate în baza de date, celelalte joburi și modelul/promptul neschimbate.

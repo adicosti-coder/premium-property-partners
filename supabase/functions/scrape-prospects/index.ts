@@ -1,3 +1,4 @@
+import { isApifyAuthFailure, shouldAttemptApify } from "./apifyPolicy.ts";
 import { runScope, createRunState, runState } from "./runScope.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -563,6 +564,32 @@ async function fetchHtml(url: string, timeoutMs = 6000, referer?: string): Promi
 // OLX/Apify paused (prospect_ingest_sources OLX off) → no Apify calls with an invalid token.
 
 
+async function pauseOlxForAuthFailure(status: number) {
+  runState().apify.stopped = true;
+  runState().apify.lastStatus = status;
+  runState().apify.lastError = `Apify authentication failed (HTTP ${status})`;
+  const client = runState().client;
+  if (!client) return;
+  const reason = `OLX pe pauză: Apify respinge autentificarea (HTTP ${status}). Fără retry; verifică APIFY_API_TOKEN în setările proiectului.`;
+  await client.from('prospect_ingest_sources').update({ ingest_enabled: false, reason, updated_at: new Date().toISOString() }).eq('source_platform', 'OLX');
+  await client.from('platform_scan_config').update({ is_enabled: false, notes: reason }).eq('platform', 'OLX');
+  const { data: inc } = await client.from('scraper_health_incidents').select('id,occurrences').eq('target','apify_olx').eq('status','open').limit(1).maybeSingle();
+  const row = { kind: 'apify_auth_failed', target: 'apify_olx', severity: 'critical', remediation: reason, detail: { status }, last_seen_at: new Date().toISOString() };
+  if (inc) await client.from('scraper_health_incidents').update({ ...row, occurrences: inc.occurrences + 1 }).eq('id',inc.id);
+  else await client.from('scraper_health_incidents').insert(row);
+}
+
+async function checkApifyCredentials() {
+  const token = Deno.env.get('APIFY_API_TOKEN');
+  if (!token) return { ok: false, status: 0, error: 'APIFY_API_TOKEN is not set' };
+  try {
+    const resp = await fetch('https://api.apify.com/v2/users/me', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+    await resp.arrayBuffer(); // Never return account data or credential-derived diagnostics.
+    if (isApifyAuthFailure(resp.status)) await pauseOlxForAuthFailure(resp.status);
+    return { ok: resp.ok, status: resp.status };
+  } catch { return { ok: false, status: 0, error: 'Apify verification unavailable' }; }
+}
+
 async function proxyFetchHtml(
   url: string,
   timeoutMs = 25000,
@@ -571,8 +598,10 @@ async function proxyFetchHtml(
   // Apify: Actor apify~playwright-scraper cu proxy rezidențial RO; întoarce HTML-ul
   // randat, ca parserele existente (OLX/Storia) să rămână neschimbate.
   const apifyToken = Deno.env.get('APIFY_API_TOKEN') || '';
-  if (!apifyToken && !runState().apifyPaused) runState().apify.missingToken = true;
-  if (apifyToken && !runState().apifyPaused) {
+  const isOlx = /^(?:www\.)?olx\.ro$/i.test(new URL(url).hostname);
+  if (isOlx && runState().apify.stopped) return { ok: false, status: runState().apify.lastStatus, html: '', via: 'apify' };
+  if (isOlx && !apifyToken && !runState().apifyPaused) runState().apify.missingToken = true;
+  if (apifyToken && shouldAttemptApify(url, runState().apify, runState().apifyPaused)) {
     runState().apify.attempts++;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Math.max(timeoutMs, 95000));
@@ -588,7 +617,7 @@ async function proxyFetchHtml(
           startUrls: [{ url }],
           maxRequestsPerCrawl: 1,
           maxConcurrency: 1,
-          maxRequestRetries: 2,
+          maxRequestRetries: 0,
           proxyConfiguration: { useApifyProxy: true, apifyProxyGroups: ['RESIDENTIAL'], apifyProxyCountry: 'RO' },
           pageFunction: `async function pageFunction(context) { return { html: context.body ? context.body.toString() : context.$.html() }; }`,
         }),
@@ -596,20 +625,25 @@ async function proxyFetchHtml(
       if (resp.ok) {
         const items = await resp.json().catch(() => []);
         const html = Array.isArray(items) && typeof items[0]?.html === 'string' ? items[0].html : '';
-        if (html.length > 500) { runState().apify.ok++; return { ok: true, status: 200, html, via: 'apify' }; }
+        if (html.length > 0) { runState().apify.ok++; runState().apify.lastStatus = resp.status; return { ok: true, status: 200, html, via: 'apify' }; }
         runState().apify.lastStatus = 200;
         console.warn(JSON.stringify({ kind: 'proxy_apify_empty', url, len: html.length }));
       } else {
         const body = await resp.text().catch(() => '');
-        runState().apify.lastStatus = resp.status; runState().apify.lastError = body.slice(0, 200);
-        console.warn(JSON.stringify({ kind: 'proxy_apify_failed', url, status: resp.status, body: body.slice(0, 200) }));
+        runState().apify.lastStatus = resp.status; runState().apify.lastError = `Apify HTTP ${resp.status}`;
+        console.warn(JSON.stringify({ kind: 'proxy_apify_failed', status: resp.status }));
+        if (isApifyAuthFailure(resp.status)) {
+          await pauseOlxForAuthFailure(resp.status);
+          return { ok: false, status: resp.status, html: '', via: 'apify' };
+        }
       }
     } catch (e) {
-      console.warn(JSON.stringify({ kind: 'proxy_apify_error', url, message: (e as Error).message }));
+      runState().apify.lastError = 'Apify request unavailable';
+      console.warn(JSON.stringify({ kind: 'proxy_apify_error' }));
     } finally {
       clearTimeout(timer);
     }
-  } else if (!runState().apifyPaused) {
+  } else if (isOlx && !apifyToken && !runState().apifyPaused) {
     console.warn(JSON.stringify({ kind: 'proxy_apify_missing_token' }));
   }
 
@@ -748,7 +782,7 @@ function logProxyCall(entry: {
     ok: entry.ok,
     status: entry.status ?? null,
     budget_exhausted: entry.budgetExhausted ?? false,
-    cost_credits: entry.budgetExhausted ? 0 : (PROXY_COST_CREDITS[entry.provider] ?? 0),
+    cost_credits: entry.provider === 'apify' ? null : entry.budgetExhausted ? 0 : (PROXY_COST_CREDITS[entry.provider] ?? 0),
     function_name: 'scrape-prospects',
   };
   // fire-and-forget: contorizarea nu trebuie să blocheze scanarea
@@ -1077,7 +1111,7 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
   const limit = Math.min(Math.max(max * 3, 20), 40);
   const fetchOffers = async (q: string): Promise<Record<string, unknown>[]> => {
     const apiUrl = `https://www.olx.ro/api/v1/offers/?offset=0&limit=${limit}` +
-      `&query=${encodeURIComponent(q)}&sort_by=created_at%3Adesc&filter_enum_private_business%5B0%5D=private`;
+      `&query=${encodeURIComponent(q)}&sort_by=created_at%3Adesc`;
     const { ok, html } = await fetchHtmlUnblockable(apiUrl, 25000, 'https://www.olx.ro/', {
       alwaysProxy: true,
       budget: 'search',
@@ -1093,7 +1127,7 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
   };
   let offers = await fetchOffers(terms);
   // Interogările lungi întorc des 0 rezultate: reîncercăm o dată cu o formă scurtă.
-  if (!offers.length) {
+  if (!offers.length && !runState().apify.stopped) {
     const short = simplifyForFreeEngine(query, 3);
     const shortTerms = short ? (/timi[sș]oara/i.test(short) ? short : `${short} timisoara`) : '';
     if (shortTerms && shortTerms !== terms) offers = await fetchOffers(shortTerms);
@@ -1161,6 +1195,7 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
       title,
       description,
       markdown: [title, description, facts.join(' · '), photoMd].filter(Boolean).join('\n'),
+      ownerList: offer.business === false,
     });
   }
 
@@ -1175,6 +1210,7 @@ async function directOlxSearch(query: string, max: number): Promise<FreeResult[]
   // Prima opțiune: feed-ul oficial OLX (date complete, un singur apel proxy).
   const viaApi = await olxApiSearch(query, max);
   if (viaApi.length > 0) return viaApi;
+  if (runState().apify.stopped) return [];
   const clean = simplifyForFreeEngine(query, 5);
   if (!clean) return [];
   const slug = clean.replace(/\s+/g, '-').toLowerCase();
@@ -2263,11 +2299,13 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     let hydratePhones = false;
     let customPlatform: string | null = null;
     let balanceOnly = false;
+    let apifyOnly = false;
     // Filtru opțional pe portaluri (ex. cronul zilnic pe OLX/Storia/Publi24/Homezz).
     let platformFilter: string[] | null = null;
     try {
       const body = await req.json();
       balanceOnly = body?.check_balance_only === true;
+      apifyOnly = body?.verify_apify_only === true;
       if (body?.max_results) maxResults = Math.min(body.max_results, 30);
       if (body?.custom_query) customQuery = body.custom_query;
       if (typeof body?.custom_platform === 'string' && body.custom_platform.trim().length > 0) {
@@ -2307,6 +2345,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     } catch { /* no body */ }
 
 
+    if (apifyOnly) return new Response(JSON.stringify({ apify_verification: await checkApifyCredentials() }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     fcBalance = await checkFirecrawlBalance(balanceOnly).catch(() => null);
     if (balanceOnly) return new Response(JSON.stringify({ success: fcBalance?.ok === true, firecrawl_balance: fcBalance }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -3319,6 +3358,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       engine_stats: engineStats,
       blocked_alerts: blockedAlerts,
       platform_report: runState().platformReport,
+      apify_stats: { ...runState().apify },
       agency_filter: {
         blocked_phones: blockedPhones.size,
         blocked_domains: blockedDomains.size,
