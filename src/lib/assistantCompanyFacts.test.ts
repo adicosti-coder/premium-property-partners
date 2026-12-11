@@ -56,4 +56,14 @@ describe("Andrei assistant approved facts", () => {
   it("the streaming assistant injects the shared facts block", () => {
     expect(src("supabase/functions/ai-chatbot-stream/index.ts")).toContain("${assistantCompanyFactsBlock(language)}");
   });
+  it("states current exit, photo, SLA and stay-tax terms without outdated claims", () => {
+    expect(ro).toContain("250 EUR + TVA");
+    expect(ro).toContain("preaviz scris de 30 de zile");
+    expect(ro).toContain("150 EUR (75/75)");
+    expect(ro).toContain("sub 1 oră (08:00–22:00)");
+    expect(ro).toContain("RealTrust nu o colectează și nu o virează");
+    expect(en).toContain("EUR 250 + VAT");
+    const prompt = src("supabase/functions/ai-chatbot-stream/index.ts") + src("supabase/functions/ai-chatbot/prompts.ts");
+    expect(prompt).not.toMatch(/fotografi[ea] profesional[ăe] gratuit|3[.,]000[.,]000|Free professional photo|Suport 24\/7\n/i);
+  });
 });

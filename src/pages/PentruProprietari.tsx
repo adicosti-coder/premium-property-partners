@@ -29,6 +29,7 @@ import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { OWNERS_FAQ_DATA } from "@/data/ownersFaq";
 import { MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import OwnerShortTerms from "@/components/owners/OwnerShortTerms";
+import OwnerHostTrustNote from "@/components/owners/OwnerHostTrustNote";
 
 const FloatingReferralButton = lazy(() => import("@/components/FloatingReferralButton"));
 
@@ -823,6 +824,7 @@ const PentruProprietari = () => {
         </div>
       </section>
 
+      <OwnerHostTrustNote />
       <OwnerShortTerms />
 
       {/* ========= CONVERSION FUNNEL: Beneficii → Calculator → Pachete → CTA ========= */}

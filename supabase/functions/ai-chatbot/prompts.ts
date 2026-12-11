@@ -20,9 +20,9 @@ PENTRU OASPEȚI:
 PENTRU PROPRIETARI:
 - Management complet al proprietății
 - Randament net estimat 6,5–9,4% pe an în regim hotelier (nu promite procente mai mari)
-- Fotografii profesionale gratuite
+- Fotografii profesionale 50% proprietar / 50% RealTrust (vezi grila de mai sus)
 - Raportare lunară transparentă
-- Suport 24/7
+- Răspuns la oaspeți sub 1 oră (08:00–22:00), escaladare/suport urgențe 24/7
 
 REGULI DE RĂSPUNS:
 1. Răspunde DOAR în română
@@ -51,9 +51,9 @@ FOR GUESTS:
 FOR PROPERTY OWNERS:
 - Complete property management
 - Estimated net yield 6.5–9.4% per year in hotel regime (never promise higher figures)
-- Free professional photography
+- Professional photos split 50% owner / 50% RealTrust (see grid above)
 - Transparent monthly reporting
-- 24/7 support
+- Guest replies within 1 hour (08:00–22:00), escalation/emergency support 24/7
 
 RESPONSE RULES:
 1. Respond ONLY in English

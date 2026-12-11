@@ -302,6 +302,10 @@ const INSTANT_REPLIES: Array<[RegExp, string]> = [
   [/reducere|discount|cod/i, "⚡ Rezervarea directă pe site are -5% cu codul DIRECT5."],
 
   // Servicii RealTrust (proprietari) — răspuns instant cu ofertă concretă
+  [/ie[șs]ire|iesi|denun[țt]|rezili|reziliere|exit/i, "⚡ Ieșirea din contract: în primele 90 de zile (perioada inițială de lansare) se datorează doar 250 EUR + TVA, ca recuperare a costurilor de lansare (onboarding, listare, configurare, fotografii), nu penalitate, și doar fără culpa RealTrust. După 90 de zile ieși liber, cu preaviz scris de 30 de zile. Fără nicio sumă la neprelungire la timp, culpa RealTrust, angajamente nerespectate repetat, forță majoră peste 60 de zile, vânzare dovedită sau denunțare de către RealTrust. Andrei îți explică 👇"],
+  [/fotograf|poze|photo/i, "⚡ Fotografiile profesionale se plătesc 50% proprietar / 50% RealTrust, la toate pachetele (total + TVA): studio/1 cameră 150 EUR (75/75), 2 camere 200 EUR (100/100), 3+ camere 300 EUR (150/150). Andrei continuă 👇"],
+  [/tax[aă] de [șs]edere|taxa turistic|promovare turistic|tourist tax|stay tax|city tax/i, "⚡ Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare. RealTrust nu o colectează și nu o virează. Andrei continuă 👇"],
+  [/timp de r[ăa]spuns|c[âa]t de repede|r[ăa]spunde[țt]i.*oaspe|response time|reply time|how fast/i, "⚡ Răspundem oaspeților în sub 1 oră între 08:00 și 22:00, iar pentru urgențe avem escaladare și suport 24/7. Andrei continuă 👇"],
   [/contract/i, "⚡ Ne ocupăm de tot: contract de administrare semnat electronic, apoi contractele cu chiriașii sau oaspeții, cu anexe și situații lunare. Primești exemplarul și raportarea pe e-mail. Andrei îți explică pașii 👇"],
   [/mentenan|repara|defec|avarie|instalator|electrician/i, "⚡ Mentenanța e inclusă în administrare: avem echipe proprii (instalator, electrician, zugrav) și intervenim rapid, fără costuri de deplasare pentru lucrări mici. Primești raport foto după fiecare intervenție. Detalii de la Andrei 👇"],
   [/chiria[șs]|tenant|gazd/i, "⚡ Chiriașii sunt verificați de noi: istoric, venituri, garanție și contract solid. La regim hotelier, oaspeții sunt verificați înainte de check-in. Tu doar încasezi. Andrei îți spune cum 👇"],
@@ -309,7 +313,7 @@ const INSTANT_REPLIES: Array<[RegExp, string]> = [
   [/administr|property management|gestion/i, "⚡ RealTrust oferă două variante: Property Management pe termen lung (chirie clasică, administrată complet) sau Regim Hotelier ApArt Hotel (randament net estimat 6,5–9,4%/an, comision 15–25% + TVA). Andrei te ajută să alegi 👇"],
 
   [/randament|yield|roi/i, "⚡ Pe scurt: în regim hotelier, randamentul net estimat e 6,5–9,4%/an, cu administrarea RealTrust de 15–25% + TVA. Andrei îți face imediat calculul exact 👇"],
-  [/comision|commission|cost/i, "⚡ Administrarea RealTrust este de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) și include oaspeți, curățenie, chei și taxe — 100% pasiv pentru tine. Detaliile vin imediat 👇"],
+  [/comision|commission|cost/i, "⚡ Administrarea RealTrust este de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) după comisioanele platformelor, fără TVA cazare, fără taxa de ședere și fără taxa de curățenie a oaspetelui. Pachete: Starter 15%, Esențial 18%, Standard 20%, Premium 25%. Taxa de ședere rămâne în sarcina proprietarului. Detaliile vin imediat 👇"],
   [/evaluare|evaluation|preț|pret|price/i, "⚡ Evaluarea este gratuită și se face la apartament. Lasă-ne numărul și îți scriem pe WhatsApp în câteva minute. Andrei continuă 👇"],
   [/disponibil|availability|libere|free now/i, "⚡ Verific disponibilitatea live acum. Rezervarea directă are -5% cu codul DIRECT5 👇"],
   [/sun|call|apel|programe|rezerv|book/i, "⚡ Sigur! Scrie-ne numărul tău de telefon aici și te contactăm imediat, sau folosește butonul WhatsApp de jos 👇"],
@@ -428,7 +432,7 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
       placeholder: "Scrieți-i lui Andrei...",
       power: "Echipa RealTrust poate prelua discuția",
       quickActions: QUICK_CHIPS.ro,
-      error: "A apărut o eroare. Te rog încearcă din nou.",
+      error: "Momentan nu pot răspunde complet. Scrie-ne pe WhatsApp și te ajutăm imediat: [Continuă pe WhatsApp](https://wa.me/40799069256)",
       errorNetwork: "Conexiune întreruptă. Verifică internetul.",
       errorRateLimit: "Prea multe cereri. Așteaptă un moment.",
       copied: "Copiat!",
@@ -454,7 +458,7 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
       placeholder: "Write to Andrei...",
       power: "The RealTrust team can take over",
       quickActions: QUICK_CHIPS.en,
-      error: "An error occurred. Please try again.",
+      error: "I can't answer fully right now. Message us on WhatsApp and we'll help you right away: [Continue on WhatsApp](https://wa.me/40799069256)",
       errorNetwork: "Connection lost. Check your internet.",
       errorRateLimit: "Too many requests. Please wait.",
       copied: "Copied!",
@@ -673,7 +677,7 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
         if (response.status === CHAT_VERIFICATION_STATUS) { chatAccess.invalidate(); throw new Error("verification_expired"); }
         if (response.status === 429) throw new Error("rate_limit");
         if (response.status === 402) throw new Error("payment_required");
-        throw new Error("network");
+        throw new Error("server_unavailable");
       }
 
       const reader = response.body?.getReader();
@@ -755,10 +759,11 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
       else if (e.message === "verification" || e.message === "verification_expired") errorMessage = language === "ro"
         ? "Nu am putut confirma verificarea de securitate. Vă rog reîncercați sau scrieți-ne pe WhatsApp: 0799 069 256."
         : "We couldn't complete the security check. Please try again or message us on WhatsApp: +40 799 069 256.";
-      else if (isNetworkError) errorMessage = text.errorNetwork;
+      // 402 / 5xx / timeout / lost connection: honest WhatsApp fallback (text.error).
 
       const id = retryCount === 0 ? assistantId! : targetId;
-      setMessages(prev => prev.map(m => m.id === id ? { ...m, content: errorMessage, isStreaming: false, isError: true } : m));
+      // Keep the instant ⚡ answer visible above the fallback.
+      setMessages(prev => prev.map(m => m.id === id ? { ...m, content: (prefix + errorMessage).trim(), isStreaming: false, isError: true } : m));
     } finally {
       setIsLoading(false);
       abortControllerRef.current = null;

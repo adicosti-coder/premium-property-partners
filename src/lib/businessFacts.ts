@@ -74,3 +74,25 @@ export const guestReviewCountLabel = () => `${GUEST_REPUTATION.reviewCount}+`;
 /** Guest score as written in page copy: „9,7” (Romanian) and “9.7” (English/dot form). */
 export const GUEST_SCORE_RO = guestRatingLabel("ro");
 export const GUEST_SCORE_EN = guestRatingLabel("en");
+
+/**
+ * Booking.com host score line for trust sections (homepage, owners page).
+ * Update the counts here only — e.g. when managed properties grow 17 → 20.
+ */
+export const HOST_TRUST = {
+  bookingScore: 9.7,
+  bookingReviews: 566,
+  managedProperties: 17,
+  updated: { ro: "actualizat decembrie 2026", en: "updated December 2026" } as Record<Lang, string>,
+} as const;
+
+/** „Scor de gazdă 9,7/10 pe Booking.com, din 566 de evaluări pe 17 proprietăți administrate. Superhost pe Airbnb.” */
+export const hostTrustSentence = (lang?: string) => {
+  const h = HOST_TRUST;
+  return pick(
+    lang,
+    `Scor de gazdă ${String(h.bookingScore).replace(".", ",")}/10 pe Booking.com, din ${h.bookingReviews} de evaluări pe ${h.managedProperties} proprietăți administrate. Superhost pe Airbnb.`,
+    `Booking.com host score ${h.bookingScore}/10, from ${h.bookingReviews} reviews across ${h.managedProperties} managed properties. Airbnb Superhost.`,
+  );
+};
+export const hostTrustUpdatedLabel = (lang?: string) => pick(lang, HOST_TRUST.updated.ro, HOST_TRUST.updated.en);

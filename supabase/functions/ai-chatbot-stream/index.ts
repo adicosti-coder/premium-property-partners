@@ -152,18 +152,16 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 === FOR PROPERTY OWNERS & INVESTORS ===
 • Randament net estimat 6,5–9,4% pe an în regim hotelier (ocupare 65–75%, calcul 70%); nu promite procente mai mari
 • Comision de administrare: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) (Starter → Premium) cu rapoarte lunare transparente
-• Fotografie profesională gratuită | Smart locks | Dynamic pricing
-• Asigurare proprietate până la €3.000.000
+• Fotografii profesionale 50% proprietar / 50% RealTrust (grila din faptele companiei) | Smart lock și preț dinamic la Standard/Premium
 • Sistem automatizat de gestionare (calendare sincronizate, curățenie coordonată, pricing dinamic)
 • Portal proprietar: https://www.realtrust.ro/portal-proprietar
 • Ghid Investitor 2026: https://www.realtrust.ro/pentru-proprietari
 • ROI benchmark: Studio ~9.4%, 2 camere ~8.5%, 3 camere ~7.8%
 
-=== 4-LAYER SAFETY SYSTEM ===
+=== SAFETY SYSTEM ===
 1. 🔍 Screening & verificare oaspeți înainte de check-in
 2. 📡 Monitorizare zgomot în timp real (senzori Minut)
 3. 🏠 Inspecție profesională după fiecare check-out
-4. 🛡️ Asigurare comprehensivă până la €3.000.000
 
 === SERVICES PORTFOLIO ===
 • 🏨 Administrare Regim Hotelier — management complet apartamente STR
