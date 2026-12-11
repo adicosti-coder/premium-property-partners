@@ -16,6 +16,31 @@ export function pageFromQuery(query: string): number {
 /** Card anchors carry the listing title in aria-label; only individual -<id>.html pages qualify. */
 export function parseHomezzList(html: string, max: number, seen = new Set<string>()): ParsedResult[] {
   const out: ParsedResult[] = [];
+  // Current Homezz ships complete current ads in Next data; JSON-LD can be stale.
+  const next = html.match(/<script\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  if (next) {
+    try {
+      const ads = JSON.parse(next)?.props?.pageProps?.initialListings;
+      if (Array.isArray(ads)) {
+        for (const ad of ads) {
+          if (out.length >= max) break;
+          const href = typeof ad.url === 'string' ? new URL(ad.url, 'https://homezz.ro').href : '';
+          if (!/^https:\/\/(?:www\.)?homezz\.ro\/[a-z0-9-]+-\d{5,}\.html$/i.test(href) || seen.has(href)) continue;
+          const city = String(ad.city?.name ?? ad.location ?? '');
+          if (city && !/timi[sș]oara/i.test(city)) continue; // No sponsored Recaș or Bucharest results.
+          const title = typeof ad.title === 'string' ? decode(ad.title).trim().slice(0, TITLE_MAX) : slugTitle(href);
+          const currency = /ron|lei/i.test(String(ad.currency)) ? 'RON' : 'EUR';
+          const price = ad.price == null ? '' : `Preț: ${String(ad.price)} ${currency}`;
+          const images = (Array.isArray(ad.images) ? ad.images : []).slice(0, 8)
+            .filter((x: any) => typeof x.url === 'string' && /^https:\/\/homezz\.ro\/media\//.test(x.url))
+            .map((x: any) => `![](${x.url})`);
+          seen.add(href);
+          out.push({ url: href, title, markdown: [price, title, ad.subtitle, `Locație: ${city}`, ...images].filter(Boolean).join('\n') });
+        }
+        return out; // Authoritative current list; never append stale JSON-LD siblings.
+      }
+    } catch { /* fall back to public anchors */ }
+  }
   // Cards render client-side; the JSON-LD ItemList carries every listing (name + url).
   const ld = /"name":"((?:[^"\\]|\\.){8,300})","url":"(https?:\/\/(?:www\.)?homezz\.ro\/[a-z0-9-]+-\d{5,}\.html)"/gi;
   for (const m of html.matchAll(ld)) {
@@ -68,3 +93,18 @@ export function parseImobiliareOfferLinks(html: string, max: number): ParsedResu
   return out;
 }
 
+
+/** Resolve a query source before networking, including legacy General/empty labels with site: operators. */
+export function querySource(label: string, query: string): string {
+  const site = query.match(/\bsite:\s*(?:https?:\/\/)?(?:www\.)?([a-z0-9.-]+)/i)?.[1];
+  const text = (site || label).toLowerCase().trim();
+  const pairs = [
+    ['bursaimobiliara', 'BursaImobiliara.ro'], ['anunturi-imobiliare', 'Anunturi-Imobiliare.ro'],
+    ['facebook', 'Facebook Marketplace'], ['olx', 'OLX'], ['storia', 'Storia.ro'],
+    ['homezz', 'Homezz.ro'], ['anuntul', 'Anuntul.ro'], ['imobiliare', 'imobiliare.ro'], ['publi24', 'Publi24'],
+  ];
+  return pairs.find(([part]) => text.includes(part))?.[1] || label;
+}
+export function sourceAllowed(label: string, query: string, disabled: string[]): boolean {
+  return !disabled.includes(querySource(label, query));
+}

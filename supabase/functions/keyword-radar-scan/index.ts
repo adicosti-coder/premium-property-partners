@@ -66,6 +66,7 @@ const PM_LEAD_PLATFORMS: Record<string, "booking" | "airbnb"> = {
   "Airbnb": "airbnb",
 };
 
+import { loadDisabledSources } from "../_shared/prospectQuality.ts";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 
 Deno.serve(async (req) => {
@@ -121,6 +122,7 @@ Deno.serve(async (req) => {
     zones: string[] | null;
   };
   const platformCfg = new Map<string, PlatformCfg>();
+  const disabledSources = await loadDisabledSources(supabase);
   try {
     const { data: cfgRows } = await supabase
       .from("platform_scan_config")
@@ -234,6 +236,7 @@ Deno.serve(async (req) => {
       // La randament egal, sursa mai rapidă merge prima: scanarea completă se termină mai repede.
       const speedOf = (p: string) => Number(pstats[p]?.avg_ms || 0) || 0;
       const platformList = [...(kw.platforms as string[])]
+        .filter((p) => !disabledSources.includes(p) && platformCfg.get(p)?.is_enabled !== false)
         .sort((a, b) => (yieldOf(b) - yieldOf(a)) || (speedOf(a) - speedOf(b)))
         .slice(0, maxPlatforms);
 

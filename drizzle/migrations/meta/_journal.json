@@ -1387,6 +1387,13 @@
       "when": 1797024856008,
       "tag": "0197_firecrawl_daily_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797025431779,
+      "tag": "0198_firecrawl_daily_actual_accounting",
+      "breakpoints": true
     }
   ]
 }

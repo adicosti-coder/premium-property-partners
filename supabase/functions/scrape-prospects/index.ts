@@ -1,7 +1,8 @@
+import { runScope, createRunState, runState } from "./runScope.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -558,9 +559,9 @@ async function fetchHtml(url: string, timeoutMs = 6000, referer?: string): Promi
  * randată din JS. Deblocarea se face prin proxy real: Scrape.do (render JS,
  * IP rezidențial RO) și, ca rezervă, Firecrawl cu proxy stealth.
  */
-const APIFY_STATS = { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false };
+
 // OLX/Apify paused (prospect_ingest_sources OLX off) → no Apify calls with an invalid token.
-let APIFY_PAUSED = false;
+
 
 async function proxyFetchHtml(
   url: string,
@@ -570,9 +571,9 @@ async function proxyFetchHtml(
   // Apify: Actor apify~playwright-scraper cu proxy rezidențial RO; întoarce HTML-ul
   // randat, ca parserele existente (OLX/Storia) să rămână neschimbate.
   const apifyToken = Deno.env.get('APIFY_API_TOKEN') || '';
-  if (!apifyToken && !APIFY_PAUSED) APIFY_STATS.missingToken = true;
-  if (apifyToken && !APIFY_PAUSED) {
-    APIFY_STATS.attempts++;
+  if (!apifyToken && !runState().apifyPaused) runState().apify.missingToken = true;
+  if (apifyToken && !runState().apifyPaused) {
+    runState().apify.attempts++;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Math.max(timeoutMs, 95000));
     try {
@@ -595,12 +596,12 @@ async function proxyFetchHtml(
       if (resp.ok) {
         const items = await resp.json().catch(() => []);
         const html = Array.isArray(items) && typeof items[0]?.html === 'string' ? items[0].html : '';
-        if (html.length > 500) { APIFY_STATS.ok++; return { ok: true, status: 200, html, via: 'apify' }; }
-        APIFY_STATS.lastStatus = 200;
+        if (html.length > 500) { runState().apify.ok++; return { ok: true, status: 200, html, via: 'apify' }; }
+        runState().apify.lastStatus = 200;
         console.warn(JSON.stringify({ kind: 'proxy_apify_empty', url, len: html.length }));
       } else {
         const body = await resp.text().catch(() => '');
-        APIFY_STATS.lastStatus = resp.status; APIFY_STATS.lastError = body.slice(0, 200);
+        runState().apify.lastStatus = resp.status; runState().apify.lastError = body.slice(0, 200);
         console.warn(JSON.stringify({ kind: 'proxy_apify_failed', url, status: resp.status, body: body.slice(0, 200) }));
       }
     } catch (e) {
@@ -608,7 +609,7 @@ async function proxyFetchHtml(
     } finally {
       clearTimeout(timer);
     }
-  } else if (!APIFY_PAUSED) {
+  } else if (!runState().apifyPaused) {
     console.warn(JSON.stringify({ kind: 'proxy_apify_missing_token' }));
   }
 
@@ -630,7 +631,7 @@ async function proxyFetchHtml(
       clearTimeout(timer);
       if (resp.ok) {
         const html = await resp.text();
-        if (html.length > 500) { APIFY_STATS.ok++; return { ok: true, status: 200, html, via: 'apify' }; }
+        if (html.length > 500) { runState().apify.ok++; return { ok: true, status: 200, html, via: 'apify' }; }
         console.warn(JSON.stringify({ kind: 'proxy_direct_empty', url, len: html.length }));
       } else {
         console.warn(JSON.stringify({ kind: 'proxy_direct_failed', url, status: resp.status }));
@@ -697,29 +698,24 @@ async function proxyFetchHtml(
  * (scump și repetitiv) de cel pentru paginile de anunț (valoare mare: preț,
  * telefon, descriere reală).
  */
-const PROXY_BUDGET = {
-  searchPages: 0,
-  detailPages: 0,
-  maxSearchPages: 8,
-  maxDetailPages: 30,
-};
+
 
 function resetProxyBudget(opts?: { maxSearchPages?: number; maxDetailPages?: number }) {
-  PROXY_BUDGET.searchPages = 0;
-  PROXY_BUDGET.detailPages = 0;
-  if (opts?.maxSearchPages !== undefined) PROXY_BUDGET.maxSearchPages = opts.maxSearchPages;
-  if (opts?.maxDetailPages !== undefined) PROXY_BUDGET.maxDetailPages = opts.maxDetailPages;
+  runState().budget.searchPages = 0;
+  runState().budget.detailPages = 0;
+  if (opts?.maxSearchPages !== undefined) runState().budget.maxSearchPages = opts.maxSearchPages;
+  if (opts?.maxDetailPages !== undefined) runState().budget.maxDetailPages = opts.maxDetailPages;
 }
 
 function canSpendProxy(kind: 'search' | 'detail'): boolean {
   return kind === 'search'
-    ? PROXY_BUDGET.searchPages < PROXY_BUDGET.maxSearchPages
-    : PROXY_BUDGET.detailPages < PROXY_BUDGET.maxDetailPages;
+    ? runState().budget.searchPages < runState().budget.maxSearchPages
+    : runState().budget.detailPages < runState().budget.maxDetailPages;
 }
 
 function spendProxy(kind: 'search' | 'detail') {
-  if (kind === 'search') PROXY_BUDGET.searchPages++;
-  else PROXY_BUDGET.detailPages++;
+  if (kind === 'search') runState().budget.searchPages++;
+  else runState().budget.detailPages++;
 }
 
 /**
@@ -728,7 +724,7 @@ function spendProxy(kind: 'search' | 'detail') {
  */
 const PROXY_COST_CREDITS: Record<string, number> = { scrapedo: 5, firecrawl: 5, none: 0 };
 // deno-lint-ignore no-explicit-any
-let proxyLogClient: any = null;
+
 
 function hostOf(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -742,7 +738,8 @@ function logProxyCall(entry: {
   status?: number;
   budgetExhausted?: boolean;
 }) {
-  if (!proxyLogClient) return;
+  if (entry.provider === 'firecrawl' && entry.ok) runState().firecrawlSuccessDomains.add(hostOf(entry.url).replace(/^www\./, ''));
+  if (!runState().client) return;
   const row = {
     provider: entry.provider,
     kind: entry.kind,
@@ -755,7 +752,7 @@ function logProxyCall(entry: {
     function_name: 'scrape-prospects',
   };
   // fire-and-forget: contorizarea nu trebuie să blocheze scanarea
-  proxyLogClient.from('proxy_call_log').insert(row).then(
+  runState().client.from('proxy_call_log').insert(row).then(
     () => {},
     (e: unknown) => console.warn(JSON.stringify({ kind: 'proxy_log_failed', message: String(e) })),
   );
@@ -774,15 +771,15 @@ async function fetchHtmlUnblockable(
   const res = await fetchHtmlUnblockableInner(url, timeoutMs, referer, opts);
   try {
     const host = new URL(url).hostname.replace(/^www\./, '');
-    LAST_FETCH[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !res.ok && res.status === 0 };
+    runState().lastFetch[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !res.ok && res.status === 0 };
   } catch { /* ignore */ }
   return res;
 }
 
 /** Ultimul rezultat de rețea pe domeniu — folosit pentru motivul exact al eșecului pe platformă. */
-const LAST_FETCH: Record<string, { status: number; ok: boolean; len: number; budget: boolean }> = {};
+
 /** Raport pe platformă: câte căutări, câte carduri și ultima eroare explicită. */
-const PLATFORM_REPORT: Record<string, { searches: number; cards: number; failures: number; last_error: string | null }> = {};
+
 
 export function describePlatformFailure(label: string, last?: { status: number; ok: boolean; len: number }): string {
   if (!last) return `${label}: nicio cerere trimisă (buget proxy epuizat sau eroare înainte de rețea)`;
@@ -808,7 +805,7 @@ async function fetchHtmlUnblockableInner(
   }
   const budget = opts.budget;
   if (budget && !canSpendProxy(budget)) {
-    console.log(JSON.stringify({ kind: 'proxy_budget_exhausted', url, budget, spent: PROXY_BUDGET }));
+    console.log(JSON.stringify({ kind: 'proxy_budget_exhausted', url, budget, spent: runState().budget }));
     logProxyCall({ provider: 'none', kind: budget, url, ok: false, status: 0, budgetExhausted: true });
     return { ok: false, status: 0, html: '', unblocked: false };
   }
@@ -1307,7 +1304,7 @@ async function directStoriaSearch(query: string, max: number): Promise<FreeResul
     const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX_CHARS);
     pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
   }
-  return out;
+  return out.map((r) => ({ ...r, ownerList: true }));
 }
 
 async function directImobiliareSearch(query: string, max: number): Promise<FreeResult[]> {
@@ -1374,7 +1371,7 @@ async function directPubli24Search(query: string, max: number): Promise<FreeResu
       pushUniqueResult(out, seen, r, max);
     }
   }
-  return out;
+  return out.map((r) => ({ ...r, ownerList: true }));
 }
 
 /** Parsează cardurile `div.article-item` din lista Publi24. */
@@ -1616,18 +1613,18 @@ async function freeSearchWithRetry(
       const dt = Date.now() - t0;
       if (stats) { stats.olx_direct.hits++; stats.olx_direct.ms += dt; stats.olx_direct.urls += direct.length; }
       opts.logger?.({ kind: `free_${directHit.name}`, platform, results: direct.length, ms: dt });
-      const rep = (PLATFORM_REPORT[platform] ??= { searches: 0, cards: 0, failures: 0, last_error: null });
+      const rep = (runState().platformReport[platform] ??= { searches: 0, cards: 0, failures: 0, last_error: null });
       rep.searches++; rep.cards += direct.length;
       if (direct.length > 0) { pushAll(direct); primarySource = 'free_direct'; }
       else {
-        const reason = describePlatformFailure(platform, domain ? LAST_FETCH[domain.split('/')[0]] : undefined);
+        const reason = describePlatformFailure(platform, domain ? runState().lastFetch[domain.split('/')[0]] : undefined);
         rep.failures++; rep.last_error = reason;
         console.warn(JSON.stringify({ kind: 'platform_failed', platform, reason, keyword: kwShort }));
         if (stats) stats.olx_direct.blocked++;
         blocked?.push({ platform, engine: directHit.name, reason, keyword: kwShort });
       }
     } catch (e) {
-      const rep = (PLATFORM_REPORT[platform] ??= { searches: 0, cards: 0, failures: 0, last_error: null });
+      const rep = (runState().platformReport[platform] ??= { searches: 0, cards: 0, failures: 0, last_error: null });
       rep.searches++; rep.failures++; rep.last_error = `${platform}: ${(e as Error).message}`;
       if (stats) { stats.olx_direct.hits++; stats.olx_direct.errors++; stats.olx_direct.ms += Date.now() - t0; }
       opts.logger?.({ kind: `free_${directHit.name}_error`, platform, message: (e as Error).message });
@@ -2215,7 +2212,7 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve((req) => runScope.run(createRunState(), async () => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -2236,16 +2233,16 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     // Explicit, reversible source switch (prospect_ingest_sources); Bursa/Facebook off since audit 11 dec 2026.
     const disabledSources = await loadDisabledSources(supabase);
-    Object.assign(APIFY_STATS, { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false });
-    APIFY_PAUSED = disabledSources.includes('OLX');
+    Object.assign(runState().apify, { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false });
+    runState().apifyPaused = disabledSources.includes('OLX');
     // Real Firecrawl balance (free endpoint): lifts the 402 pause and raises the <500 alert.
-    const fcBalance = await checkFirecrawlBalance().catch(() => null);
+    let fcBalance: Record<string, unknown> | null = null;
 
     // Buget de apeluri prin proxy pe rulare: puține pagini de căutare (scumpe,
     // rezultate repetitive) și mai multe pagini de anunț (aduc preț/telefon).
     // ~35 Firecrawl credits per run (stealth = 5/page) × 4 cron runs ≈ 4.200/month, under the 5.000 Hobby plan.
     resetProxyBudget({ maxSearchPages: 2, maxDetailPages: 5 });
-    proxyLogClient = supabase;
+    runState().client = supabase;
 
     // Parse optional params
     let maxResults = 8;
@@ -2265,10 +2262,12 @@ Deno.serve(async (req) => {
     let autoFallbackThreshold = 1; // min URLs to consider "enough" — below this, escalate to Firecrawl
     let hydratePhones = false;
     let customPlatform: string | null = null;
+    let balanceOnly = false;
     // Filtru opțional pe portaluri (ex. cronul zilnic pe OLX/Storia/Publi24/Homezz).
     let platformFilter: string[] | null = null;
     try {
       const body = await req.json();
+      balanceOnly = body?.check_balance_only === true;
       if (body?.max_results) maxResults = Math.min(body.max_results, 30);
       if (body?.custom_query) customQuery = body.custom_query;
       if (typeof body?.custom_platform === 'string' && body.custom_platform.trim().length > 0) {
@@ -2307,6 +2306,10 @@ Deno.serve(async (req) => {
       }
     } catch { /* no body */ }
 
+
+    fcBalance = await checkFirecrawlBalance(balanceOnly).catch(() => null);
+    if (balanceOnly) return new Response(JSON.stringify({ success: fcBalance?.ok === true, firecrawl_balance: fcBalance }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     // Resolve effective scan mode (UI override > env default > free)
     const scanMode: 'free' | 'firecrawl' =
@@ -2359,6 +2362,7 @@ Deno.serve(async (req) => {
 
     const results: any[] = [];
     let insertedCount = 0;
+    let updatedCount = 0;
     const errors: string[] = [];
     let blacklistedSkipped = 0;
     let blacklistedReviewed = 0;
@@ -2421,7 +2425,7 @@ Deno.serve(async (req) => {
 
     // Load keywords from DB, fallback to hardcoded defaults
     // `originalKeyword` = cuvântul exact din DB; folosit pentru `record_keyword_outcome` (auto-improvement).
-    let queries: { platform: string; query: string; originalKeyword?: string; ownerFilters?: { toggles?: string[]; text?: string; url_hint?: string } }[];
+    let queries: { platform: string; query: string; originalKeyword?: string; originalPlatform?: string; ownerFilters?: { toggles?: string[]; text?: string; url_hint?: string } }[];
     if (retryBatches && retryBatches.length > 0) {
       // Retry path — use the exact failed batches verbatim, skip expansion/owner filter.
       queries = retryBatches.map((b) => ({ platform: b.platform, query: b.query, originalKeyword: b.query }));
@@ -2431,7 +2435,7 @@ Deno.serve(async (req) => {
     } else {
       const { data: dbKeywords } = await supabase
         .from('scraper_search_keywords')
-        .select('keyword, platform, owner_filters, consecutive_zero, success_count, last_success_at')
+        .select('keyword, platform, owner_filters, consecutive_zero, success_count, last_success_at, last_zero_at')
         .eq('is_active', true);
       // Auto-park keywords with 12+ consecutive zeros so they stop burning
       // budget every scan. Admin can re-enable manually from the UI.
@@ -2459,7 +2463,8 @@ Deno.serve(async (req) => {
         };
         const sa = scoreKeyword(a);
         const sb = scoreKeyword(b);
-        return sb - sa;
+        const attempted = (k: any) => Math.max(Date.parse(k.last_success_at ?? '') || 0, Date.parse(k.last_zero_at ?? '') || 0);
+        return attempted(a) - attempted(b) || sb - sa;
       });
       queries = (usable.length > 0)
         ? usable.map((k: any) => ({
@@ -2471,29 +2476,18 @@ Deno.serve(async (req) => {
         : DEFAULT_SEARCH_QUERIES.map((q) => ({ ...q, originalKeyword: q.query }));
     }
 
-    if (platformFilter && !retryBatches && !customQuery) {
-      const before = queries.length;
-      const matches = (platform: string) => {
-        const p = (platform || '').toLowerCase();
-        return platformFilter!.some((w) => p.includes(w) || w.includes(p) || p.includes(w.split('.')[0]));
-      };
-      const filtered = queries.filter((q) => matches(q.platform));
-      if (filtered.length > 0) {
-        queries = filtered;
-        console.log(`🎯 Platform filter [${platformFilter.join(', ')}]: ${before} → ${queries.length} queries`);
-      } else {
-        console.warn(`Platform filter [${platformFilter.join(', ')}] matched no keywords — running unfiltered.`);
-      }
+    const beforeSources = queries.length;
+    queries = queries.map((q) => ({ ...q, originalPlatform: q.platform, platform: querySource(q.platform, q.query) }))
+      .filter((q) => sourceAllowed(q.platform, q.query, disabledSources));
+    if (platformFilter) {
+      const wanted = platformFilter.map((p) => querySource(p, ''));
+      queries = queries.filter((q) => wanted.includes(q.platform));
     }
-
+    if (queries.length !== beforeSources) console.log(`⏸️ Source filter: ${beforeSources} → ${queries.length}; paused=[${disabledSources.join(', ')}]`);
     if (!retryBatches && !customQuery) {
-      const before = queries.length;
-      const srcOf = (q: { platform: string; query: string }) => canonicalPlatform(q.platform, `https://${platformToDomain(q.platform, q.query) ?? ''}/`);
-      queries = queries.filter((q) => !disabledSources.includes(srcOf(q)));
-      if (queries.length !== before) console.log(`⏸️ Skipped ${before - queries.length} queries for paused sources [${disabledSources.join(', ')}]`);
-      // Round-robin by source so every active portal gets a slot inside queryLimit.
+      // Interleave portals before capping: every enabled portal gets a slot, including Homezz and Anuntul.
       const groups = new Map<string, typeof queries>();
-      for (const q of queries) { const k = srcOf(q); if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(q); }
+      for (const q of queries) { if (!groups.has(q.platform)) groups.set(q.platform, []); groups.get(q.platform)!.push(q); }
       const rr: typeof queries = [];
       for (let i = 0; rr.length < queries.length; i++) for (const g of groups.values()) if (g[i]) rr.push(g[i]);
       queries = rr;
@@ -2502,7 +2496,7 @@ Deno.serve(async (req) => {
     if (!retryBatches) {
       // Expand keywords with diacritics-free variants for fuzzy matching
       // Păstrăm originalKeyword pe toate variantele expandate ca tracking-ul să ajungă la rândul corect.
-      const expanded = expandKeywordsWithoutDiacritics(queries);
+      const expanded = queries; // One canonical query per keyword; avoid variants taking all source slots.
       queries = expanded.map((q, idx) => ({
         ...q,
         originalKeyword: (q as any).originalKeyword ?? queries[Math.min(idx, queries.length - 1)]?.originalKeyword,
@@ -2513,6 +2507,7 @@ Deno.serve(async (req) => {
       queries = queries.map((q) => ({
         platform: q.platform,
         originalKeyword: q.originalKeyword,
+        originalPlatform: q.originalPlatform,
         query: discoveryMode ? q.query.trim() : applyOwnerOnlyFilter(q.platform, q.query, q.ownerFilters),
       }));
       // Keep winners at the top (order preserved from success-based sort).
@@ -2627,14 +2622,14 @@ Deno.serve(async (req) => {
           auto_fallback_enabled: enableAutoFallback, auto_fallback_threshold: autoFallbackThreshold,
           engine_stats: engineStats,
           blocked_alerts: blockedAlerts.slice(-20),
-          platform_report: PLATFORM_REPORT,
+          platform_report: runState().platformReport,
           session_deduped: sessionDedupedSkipped,
         },
       });
 
 
       
-      const batchPromises = batch.map(async ({ platform, query, originalKeyword }) => {
+      const batchPromises = batch.map(async ({ platform, query, originalKeyword, originalPlatform }) => {
         // ── In-session dedupe: skip if same (platform,query) was already scanned
         //    in this invocation (saves network + dedup before DB layer).
         const dedupeKey = `${platform.toLowerCase()}|${(query || '').toLowerCase().trim()}`;
@@ -2722,13 +2717,13 @@ Deno.serve(async (req) => {
             }
             jobErrors.push({
               platform, keyword: query, http_status: outcome.status ?? null,
-              message: msg, phase: `${scanMode}_search`, retryable: true, attempts: outcome.attempts,
+              message: msg, phase: `${scanMode}_search`, retryable: ![400, 401, 402, 403, 404].includes(outcome.status ?? 0), attempts: outcome.attempts,
             });
             errors.push(`${platform} [${query.slice(0, 60)}]: ${msg}`);
             // Auto-improve: înregistrează 0 rezultate pentru cuvântul original (15 consecutiv → auto-disable)
             try {
               const { error: rpcErr } = await supabase.rpc('record_keyword_outcome', {
-                _platform: platform ?? '',
+                _platform: originalPlatform ?? platform ?? '',
                 _keyword: originalKeyword ?? query,
                 _found: 0,
               });
@@ -2740,7 +2735,7 @@ Deno.serve(async (req) => {
           // Auto-improve: înregistrează succesul (resetează contorul de eșecuri)
           try {
             const { error: rpcErr } = await supabase.rpc('record_keyword_outcome', {
-              _platform: platform ?? '',
+              _platform: originalPlatform ?? platform ?? '',
               _keyword: originalKeyword ?? query,
               _found: outcome.results.length,
             });
@@ -2759,13 +2754,15 @@ Deno.serve(async (req) => {
           const searchResults = outcome.results;
           console.log(`Found ${searchResults.length} results from ${platform} (source=${outcome.source}, mode=${scanMode})`);
 
+          let hydratedDetails = 0;
           for (const rawResult of searchResults) {
             if (Date.now() - scanStartedAt > MAX_BACKGROUND_RUNTIME_MS) {
               await markTimedOut(Math.min(i + BATCH_SIZE, queries.length), queries.length);
               return;
             }
             const url = normalizeSourceUrl(rawResult.url);
-            if (!url) continue;
+            if (!url || !sourceAllowed(canonicalPlatform(platform, url), '', disabledSources)) continue;
+            if (platformToDomain(platform, query) && extractUrlDomain(url)?.replace(/^www\./, '') !== platformToDomain(platform, query)?.replace(/^www\./, '')) continue;
 
             // Reject obvious category/search URLs before spending a detail request.
             if (isGenericSearchPage(url, rawResult.title || '')) {
@@ -2784,6 +2781,14 @@ Deno.serve(async (req) => {
               // Căutarea manuală trebuie să afișeze și potrivirile cunoscute,
               // nu doar rândurile inserate pentru prima dată în această rulare.
               const known = existingProspectsByUrl.get(url);
+              // A verified individual item on the portal's live list is a genuine sighting;
+              // indexed search-engine links are not. Preserve every CRM field.
+              if (known && ((rawResult as FreeResult).ownerList || (rawResult as FreeResult).ownerReview)) {
+                const { data: refreshed, error } = await supabase.from('prospect_listings')
+                  .update({ last_seen_at: new Date().toISOString() }).eq('source_url', known.source_url)
+                  .select('id');
+                if (!error) updatedCount += refreshed?.length ?? 0;
+              }
               if (
                 customQuery &&
                 known &&
@@ -2874,7 +2879,8 @@ Deno.serve(async (req) => {
 
             if (scanMode === 'firecrawl' && canHydratePhone) {
               extracted.contactPhone = phoneFromSearchPayload || await hydratePhoneFromListingUrl(url, firecrawlKey);
-            } else if ((canHydratePhone && !phoneFromSearchPayload) || (needsDetails && timeLeft)) {
+            } else if ((canHydratePhone && !phoneFromSearchPayload) || (needsDetails && timeLeft && hydratedDetails < 2)) {
+              hydratedDetails++;
               const d = await freeHydrateDetailsFromUrl(url);
               extracted.contactPhone = phoneFromSearchPayload || d.phone;
               detailPrice = d.price;
@@ -3220,30 +3226,30 @@ Deno.serve(async (req) => {
     // Alertă Admin (Sănătate scraper) când Apify eșuează la toate paginile sau lipsește cheia.
     try {
       const target = 'apify_olx';
-      const failedAll = !APIFY_PAUSED && (APIFY_STATS.missingToken || (APIFY_STATS.attempts > 0 && APIFY_STATS.ok === 0));
+      const failedAll = !runState().apifyPaused && (runState().apify.missingToken || (runState().apify.attempts > 0 && runState().apify.ok === 0));
       const { data: openInc } = await supabase.from('scraper_health_incidents')
         .select('id, occurrences').eq('target', target).eq('status', 'open').limit(1).maybeSingle();
       if (failedAll) {
-        const authBad = APIFY_STATS.lastStatus === 401 || APIFY_STATS.lastStatus === 403;
-        const remediation = APIFY_STATS.missingToken
+        const authBad = runState().apify.lastStatus === 401 || runState().apify.lastStatus === 403;
+        const remediation = runState().apify.missingToken
           ? 'Cheia APIFY_API_TOKEN lipsește. Salveaz-o din nou.'
           : authBad
             ? 'Apify respinge cheia (cheie greșită sau expirată). Creează o cheie nouă în contul Apify.'
-            : APIFY_STATS.lastStatus === 402
+            : runState().apify.lastStatus === 402
               ? 'Contul Apify nu mai are credite. Adaugă credite.'
-              : `Apify a eșuat la toate paginile OLX (cod ${APIFY_STATS.lastStatus || 'rețea'}).`;
-        const detail = { ...APIFY_STATS, at: new Date().toISOString() };
+              : `Apify a eșuat la toate paginile OLX (cod ${runState().apify.lastStatus || 'rețea'}).`;
+        const detail = { ...runState().apify, at: new Date().toISOString() };
         if (openInc) {
           await supabase.from('scraper_health_incidents').update({
             occurrences: (openInc.occurrences ?? 1) + 1, last_seen_at: new Date().toISOString(), detail, remediation,
           }).eq('id', openInc.id);
         } else {
           await supabase.from('scraper_health_incidents').insert({
-            kind: APIFY_STATS.missingToken || authBad ? 'apify_auth_failed' : 'apify_failed',
+            kind: runState().apify.missingToken || authBad ? 'apify_auth_failed' : 'apify_failed',
             target, severity: 'critical', detail, remediation,
           });
         }
-      } else if (openInc && APIFY_STATS.ok > 0) {
+      } else if (openInc && runState().apify.ok > 0) {
         await supabase.from('scraper_health_incidents').update({
           status: 'resolved', resolved_at: new Date().toISOString(),
         }).eq('id', openInc.id);
@@ -3254,7 +3260,7 @@ Deno.serve(async (req) => {
 
     // Alertă pe platformă când serviciul de deblocare răspunde 402 (fără credite).
     // Doar se înregistrează — celelalte platforme au rulat deja normal.
-    for (const [platform, rep] of Object.entries(PLATFORM_REPORT)) {
+    for (const [platform, rep] of Object.entries(runState().platformReport)) {
       try {
         const target = `proxy_402_${platform.toLowerCase()}`;
         const { data: openInc } = await supabase.from('scraper_health_incidents')
@@ -3272,7 +3278,7 @@ Deno.serve(async (req) => {
               kind: 'proxy_no_credits', target, severity: 'warning', detail, remediation,
             });
           }
-        } else if (openInc && rep.cards > 0) {
+        } else if (openInc && runState().firecrawlSuccessDomains.has(hostOf(`https://${platform}`).replace(/^www\./, ''))) {
           await supabase.from('scraper_health_incidents').update({ status: 'resolved', resolved_at: now }).eq('id', openInc.id);
         }
       } catch (e) {
@@ -3288,6 +3294,7 @@ Deno.serve(async (req) => {
       scan_mode_override: scanModeOverride,
       auto_fallback_enabled: enableAutoFallback, auto_fallback_threshold: autoFallbackThreshold,
       new_listings: insertedCount,
+      updated_listings: updatedCount,
       count: results.length,
       blacklisted_skipped: blacklistedSkipped,
       blacklisted_reviewed: blacklistedReviewed,
@@ -3311,7 +3318,7 @@ Deno.serve(async (req) => {
       session_deduped_skipped: sessionDedupedSkipped,
       engine_stats: engineStats,
       blocked_alerts: blockedAlerts,
-      platform_report: PLATFORM_REPORT,
+      platform_report: runState().platformReport,
       agency_filter: {
         blocked_phones: blockedPhones.size,
         blocked_domains: blockedDomains.size,
@@ -3398,4 +3405,4 @@ Deno.serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
-});
+}));

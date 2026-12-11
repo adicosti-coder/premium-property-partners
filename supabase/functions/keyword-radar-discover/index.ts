@@ -35,7 +35,7 @@ const TIMISOARA_ZONES = [
 
 // Ansambluri rezidențiale noi (cele mai căutate pe Google)
 const TIMISOARA_NEW_COMPLEXES = [
-  "ISHO", "Openville", "Iulius Town", "Cloud9", "Cloud 9",
+  "Monarch", "Openville", "Iulius Town", "Cloud9", "Cloud 9",
   "Vox Vertical Village", "Vox Timisoara",
   "Take Residence", "Take Park",
   "Brytago", "Aviation Park", "City of Mara",
@@ -120,6 +120,7 @@ function platformsForCategory(category: string): string[] {
 // gate here — matches the pattern of other internal cron functions
 // (e.g. scrape-prospects). All mutations go through service-role.
 
+import { preserveDiscoveryState } from "./discoveryState.ts";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 
 Deno.serve(async (req) => {
@@ -335,12 +336,14 @@ Deno.serve(async (req) => {
 
     // Scrie doar cuvintele noi sau schimbate (evită rescrierea a ~1.500 rânduri la fiecare rulare).
     const existing = new Map<string, string>();
+    const states = new Map<string, { is_active: boolean; metadata: Record<string, unknown>; platforms: string[] }>();
     for (let from = 0; ; from += 1000) {
       const { data } = await supabase
         .from("keyword_radar_queries")
-        .select("keyword, source, priority_score, volume, platforms, category")
+        .select("keyword, source, priority_score, volume, platforms, category, metadata, is_active")
         .range(from, from + 999);
       for (const e of data ?? []) {
+        states.set(e.keyword, { is_active: e.is_active, metadata: e.metadata ?? {}, platforms: e.platforms });
         existing.set(e.keyword, JSON.stringify([e.source, Number(e.priority_score), Number(e.volume ?? 0), e.platforms, e.category]));
       }
       if (!data || data.length < 1000) break;
@@ -354,12 +357,15 @@ Deno.serve(async (req) => {
     // Upsert in batches of 200
     let upserted = 0;
     for (let i = 0; i < changed.length; i += 200) {
-      const batch = changed.slice(i, i + 200);
+      const batch = changed.slice(i, i + 200).map((row) => ({
+        ...row, ...preserveDiscoveryState(row.metadata, states.get(row.keyword)),
+        platforms: states.get(row.keyword)?.platforms ?? row.platforms,
+      }));
       const { error } = await supabase
         .from("keyword_radar_queries")
         .upsert(batch, { onConflict: "keyword_normalized", ignoreDuplicates: false });
       if (error) {
-        console.error("upsert error", error);
+        throw new Error(`Keyword discovery save failed: ${error.message}`);
       } else {
         upserted += batch.length;
       }

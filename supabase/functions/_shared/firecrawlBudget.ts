@@ -5,7 +5,7 @@
 // 402 sintetic, fără apel extern — apelanții tratează deja `!resp.ok` ca eșec și continuă.
 // `directScrape` este scraperul intern (fără credite) folosit înainte de Firecrawl.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { parseCreditUsage } from "./firecrawlBalance.ts";
+import { parseCreditUsage, isFirecrawlCreditFailure } from "./firecrawlBalance.ts";
 export { parseCreditUsage };
 
 // deno-lint-ignore no-explicit-any
@@ -40,13 +40,17 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
 
   try {
     const { data: ok, error } = await sb().rpc("firecrawl_reserve_credits", { _credits: est });
-    if (error) console.warn(JSON.stringify({ kind: "firecrawl_budget_rpc_error", message: error.message }));
+    if (error) {
+      console.warn(JSON.stringify({ kind: "firecrawl_budget_rpc_error", message: error.message }));
+      return budgetResponse("Bugetul Firecrawl nu a putut fi verificat; apelul nu a fost făcut.");
+    }
     else if (!ok) {
       console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est }));
       return budgetResponse("Firecrawl este pe pauză (402 azi) sau cota lunară a fost atinsă — se folosește doar scraperul intern.");
     }
   } catch (e) {
     console.warn(JSON.stringify({ kind: "firecrawl_budget_error", message: (e as Error).message }));
+    return budgetResponse("Bugetul Firecrawl nu a putut fi verificat; apelul nu a fost făcut.");
   }
 
   // Cheile lovc_ merg prin gateway; cheile fc- direct.
@@ -66,7 +70,7 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
     await sb().rpc("firecrawl_adjust_credits", { _delta: -est, _exhausted: false }).then(() => {}, () => {});
     throw e;
   }
-  if (resp.status === 402 || resp.status === 403 && /credit/i.test(await resp.clone().text().catch(() => ""))) {
+  if (isFirecrawlCreditFailure(resp.status, resp.status === 403 ? await resp.clone().text().catch(() => "") : "")) {
     await sb().rpc("firecrawl_adjust_credits", { _delta: -est, _exhausted: true }).then(() => {}, () => {});
     return budgetResponse("Creditele Firecrawl sunt epuizate — se folosesc doar Apify și scraperul intern.");
   }
@@ -75,7 +79,7 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
     return resp;
   }
   // Corectează cu creditele reale raportate de Firecrawl, când există.
-  resp.clone().json().then(async (j) => {
+  await resp.clone().json().then(async (j) => {
     const actual = Number(j?.creditsUsed ?? j?.data?.metadata?.creditsUsed);
     if (Number.isFinite(actual) && actual !== est) {
       await sb().rpc("firecrawl_adjust_credits", { _delta: actual - est, _exhausted: false });
@@ -85,7 +89,14 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
 }
 
 /** Reads the real balance (no credit cost) and records it; lifts the 402 pause when credits exist. */
-export async function checkFirecrawlBalance(): Promise<Record<string, unknown> | null> {
+export async function checkFirecrawlBalance(force = false): Promise<Record<string, unknown> | null> {
+  if (!force) {
+    const month = new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit' }).format(new Date());
+    const { data } = await sb().from('firecrawl_usage').select('real_remaining, real_plan_credits, real_period_end, real_checked_at, balance_source').eq('month', month).maybeSingle();
+    if (data?.real_checked_at && Date.now() - Date.parse(data.real_checked_at) < 4 * 3600000) {
+      return { ok: true, cached: true, remaining: data.real_remaining, plan: data.real_plan_credits, periodEnd: data.real_period_end, checkedAt: data.real_checked_at, source: data.balance_source };
+    }
+  }
   const key = Deno.env.get("FIRECRAWL_API_KEY") || "";
   if (!key) return null;
   const gateway = key.startsWith("lovc_");
