@@ -6882,6 +6882,90 @@ export type Database = {
         }
         Relationships: []
       }
+      prospect_data_cleanup_log: {
+        Row: {
+          batch_id: string
+          created_at: string
+          field: string
+          id: number
+          listing_id: string
+          new_value: string | null
+          old_value: string | null
+          reverted_at: string | null
+          rule: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          created_at?: string
+          field: string
+          id?: number
+          listing_id: string
+          new_value?: string | null
+          old_value?: string | null
+          reverted_at?: string | null
+          rule: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          field?: string
+          id?: number
+          listing_id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reverted_at?: string | null
+          rule?: string
+        }
+        Relationships: []
+      }
+      prospect_data_quality_snapshots: {
+        Row: {
+          batch_id: string
+          created_at: string
+          id: number
+          metrics: NonNullable<Json>
+          phase: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          created_at?: string
+          id?: number
+          metrics: NonNullable<Json>
+          phase: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          id?: number
+          metrics?: NonNullable<Json>
+          phase?: string
+        }
+        Relationships: []
+      }
+      prospect_ingest_sources: {
+        Row: {
+          ingest_enabled: boolean
+          reason: string | null
+          source_platform: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ingest_enabled?: boolean
+          reason?: string | null
+          source_platform: string
+          updated_at?: string
+        }
+        Update: {
+          ingest_enabled?: boolean
+          reason?: string | null
+          source_platform?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       prospect_listings: {
         Row: {
           admin_notes: string | null
@@ -6916,6 +7000,9 @@ export type Database = {
           conversion_probability: number | null
           created_at: string | null
           currency: string | null
+          data_quality_checked_at: string | null
+          data_quality_flags: string[]
+          data_quality_status: string | null
           dedup_key: string | null
           description: string | null
           dismissed_at: string | null
@@ -6961,6 +7048,7 @@ export type Database = {
           lifecycle_status: Database["public"]["Enums"]["lead_lifecycle_status"]
           location: string | null
           marked_invalid_at: string | null
+          median_eligible: boolean
           migrated_from_scraper_id: string | null
           next_callback_at: string | null
           outreach_error: string | null
@@ -6988,6 +7076,7 @@ export type Database = {
           quality_override: Json | null
           quality_override_at: string | null
           quality_override_by: string | null
+          quality_prev_state: Json | null
           quality_score: number | null
           rating: number | null
           rejection_reason: string | null
@@ -7054,6 +7143,9 @@ export type Database = {
           conversion_probability?: number | null
           created_at?: string | null
           currency?: string | null
+          data_quality_checked_at?: string | null
+          data_quality_flags?: string[]
+          data_quality_status?: string | null
           dedup_key?: string | null
           description?: string | null
           dismissed_at?: string | null
@@ -7099,6 +7191,7 @@ export type Database = {
           lifecycle_status?: Database["public"]["Enums"]["lead_lifecycle_status"]
           location?: string | null
           marked_invalid_at?: string | null
+          median_eligible?: boolean
           migrated_from_scraper_id?: string | null
           next_callback_at?: string | null
           outreach_error?: string | null
@@ -7126,6 +7219,7 @@ export type Database = {
           quality_override?: Json | null
           quality_override_at?: string | null
           quality_override_by?: string | null
+          quality_prev_state?: Json | null
           quality_score?: number | null
           rating?: number | null
           rejection_reason?: string | null
@@ -7190,6 +7284,9 @@ export type Database = {
           conversion_probability?: number | null
           created_at?: string | null
           currency?: string | null
+          data_quality_checked_at?: string | null
+          data_quality_flags?: string[]
+          data_quality_status?: string | null
           dedup_key?: string | null
           description?: string | null
           dismissed_at?: string | null
@@ -7235,6 +7332,7 @@ export type Database = {
           lifecycle_status?: Database["public"]["Enums"]["lead_lifecycle_status"]
           location?: string | null
           marked_invalid_at?: string | null
+          median_eligible?: boolean
           migrated_from_scraper_id?: string | null
           next_callback_at?: string | null
           outreach_error?: string | null
@@ -7262,6 +7360,7 @@ export type Database = {
           quality_override?: Json | null
           quality_override_at?: string | null
           quality_override_by?: string | null
+          quality_prev_state?: Json | null
           quality_score?: number | null
           rating?: number | null
           rejection_reason?: string | null
@@ -13378,6 +13477,17 @@ export type Database = {
     Functions: {
       _canonical_listing_url: { Args: { url: string }; Returns: string }
       _extract_domain: { Args: { url: string }; Returns: string }
+      _pq_log: {
+        Args: {
+          b: string
+          f: string
+          lid: string
+          n: string
+          o: string
+          r: string
+        }
+        Returns: undefined
+      }
       _prospect_agency_mark_row: {
         Args: { p_actor: string; p_id: string; p_root: string }
         Returns: Json
@@ -13427,6 +13537,15 @@ export type Database = {
       admin_web_vitals_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      admin_zone_median_report: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          clean_n: number
+          collected_median_eur_sqm: number
+          source: string
+          zone: string
+        }[]
       }
       agency_text_norm: { Args: { t: string }; Returns: string }
       anonymize_expired_leads: {
@@ -14383,6 +14502,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      prospect_canonical_zone: { Args: { p: string }; Returns: string }
+      prospect_clean_location: { Args: { p: string }; Returns: string }
+      prospect_data_quality_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       prospect_is_agency: {
         Args: {
           p: Omit<
@@ -14391,6 +14516,15 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      prospect_mark_duplicates: { Args: { p_batch: string }; Returns: number }
+      prospect_refresh_data_quality: {
+        Args: { p_all?: boolean; p_batch: string }
+        Returns: number
+      }
+      prospect_revert_cleanup_batch: {
+        Args: { p_batch: string }
+        Returns: number
       }
       public_social_preview: {
         Args: Record<PropertyKey, never>
