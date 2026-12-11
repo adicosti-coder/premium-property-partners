@@ -24,11 +24,11 @@ const ContractTransparency = () => {
         badge: "Transparență contractuală",
         title: "Ce semnezi și ce primești în fiecare lună",
         subtitle:
-          "Fără clauze ascunse, cu taxe de ieșire plafonate. Îți arătăm termenii înainte să discutăm despre apartamentul tău.",
+          "Fără clauze ascunse; după lansare, ieșire fără taxă. Îți arătăm termenii înainte să discutăm despre apartamentul tău.",
         termsTitle: "Termenii cheie ai contractului",
         terms: [
           { icon: CalendarClock, label: "Durată", value: "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă." },
-          { icon: XCircle, label: "Ieșire din contract", value: "Preaviz scris 30 de zile. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă." },
+          { icon: XCircle, label: "Ieșire din contract", value: "Preaviz scris 30 de zile. În primele 90 de zile: 250 EUR + TVA, sumă fixă care recuperează costurile de lansare suportate efectiv (configurare listări, fotografii, onboarding), nu o penalitate; nu se datorează la culpa RealTrust, la neîndeplinirea repetată a angajamentelor, la forță majoră de peste 60 de zile, la vânzarea dovedită a apartamentului sau la neprelungirea la termen. După 90 de zile: denunțare fără nicio taxă de ieșire. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă." },
           { icon: Wallet, label: "Comision", value: "15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie" },
           { icon: ShieldCheck, label: "Fără taxe ascunse", value: "0 € setup, 0 € abonament" },
         ],
@@ -65,11 +65,11 @@ const ContractTransparency = () => {
         badge: "Contract transparency",
         title: "What you sign and what you receive every month",
         subtitle:
-          "No hidden clauses, with capped exit fees. We show you the terms before we even discuss your apartment.",
+          "No hidden clauses; no exit fee after launch. We show you the terms before we even discuss your apartment.",
         termsTitle: "Key contract terms",
         terms: [
           { icon: CalendarClock, label: "Term", value: "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period." },
-          { icon: XCircle, label: "Exit", value: "30 days' written notice. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions. After launch: an early-exit fee capped at 2 average monthly commissions. Non-renewal notified at least 30 days in advance carries no fee." },
+          { icon: XCircle, label: "Exit", value: "30 days' written notice. During the first 90 days: EUR 250 + VAT, a fixed sum recovering the launch costs actually incurred (listing setup, photos, onboarding), not a penalty; it is not due in case of RealTrust's fault, repeated failure to meet its commitments, force majeure lasting over 60 days, a proven sale of the apartment or timely non-renewal. After 90 days: termination with no exit fee. Non-renewal notified at least 30 days in advance carries no fee." },
           { icon: Wallet, label: "Commission", value: "15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen charges" },
           { icon: ShieldCheck, label: "No hidden fees", value: "€0 setup, €0 subscription" },
         ],

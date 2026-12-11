@@ -14,11 +14,8 @@ export const MANAGEMENT_POLICY = {
   renewalMonths: 12,
   /** Written notice for any exit and for non-renewal. */
   noticeDays: 30,
-  /** Fixed lump sum (launch cost) payable when the owner exits during the first launchDays. Quoted without VAT. */
+  /** Fixed launch-cost recovery (not a penalty) when the owner exits during the first launchDays; quoted without VAT. After launch there is no exit fee. */
   launchExitFeeEur: 250,
-  /** After launch: exit fee = exitFeeCapMonths × average monthly commission invoiced over this many completed calendar months. */
-  exitFeeCapMonths: 2,
-  exitFeeAverageMonths: 3,
   /** Monthly statement issued by this day of the following month (all packages). */
   statementDay: 10,
   /** Premium: net payout within these working days of the statement. */

@@ -9,7 +9,7 @@ const HomeSocialProofStrip = () => {
   const items = [
     { Icon: Award, title: realEstateSinceLabel(language), text: ro ? "Experiență neîntreruptă în Timișoara: intermediere, investiții, administrare și regim hotelier." : "Uninterrupted experience in Timișoara: brokerage, investments, management and short-stay rentals." },
     { Icon: Star, title: `${GUEST_SCORE_RO}/10 Booking · 4,9/5 Airbnb`, text: ro ? "Evaluarea oaspeților noștri." : "Our guests' rating." },
-    { Icon: ShieldCheck, title: ro ? "12 luni total: 90 de zile lansare, apoi 9 luni" : "12 months total: 90-day launch, then 9 months", text: ro ? "Lansare inițială inclusă în cele 12 luni; prelungire pentru perioade de 12 luni și taxe de ieșire plafonate." : "Initial launch included in the 12 months; automatic 12-month renewal and capped exit fees." },
+    { Icon: ShieldCheck, title: ro ? "12 luni total: 90 de zile lansare, apoi 9 luni" : "12 months total: 90-day launch, then 9 months", text: ro ? "Lansare inițială inclusă în cele 12 luni; prelungire pentru perioade de 12 luni; după lansare, ieșire fără taxă." : "Initial launch included in the 12 months; automatic 12-month renewal; no exit fee after launch." },
   ];
   return (
     <section aria-label={ro ? "De ce RealTrust" : "Why RealTrust"} className="border-b border-border bg-background">

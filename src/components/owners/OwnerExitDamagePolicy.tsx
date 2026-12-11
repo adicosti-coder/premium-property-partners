@@ -38,19 +38,19 @@ const OwnerExitDamagePolicy = () => {
         subtitle:
           "Cele două întrebări pe care ni le pune fiecare proprietar înainte de semnare. Răspunsul complet, scris, înainte să discutăm cifre.",
         exitTitle: "Perioada de lansare și ieșirea din contract",
-        exitBadge: "Taxe plafonate",
+        exitBadge: "Fără taxă după lansare",
         exitItems: [
           {
             icon: BadgeCheck,
             label: "Perioada inițială de lansare 90 de zile",
             value:
-              "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. În lansare: comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii.",
+              "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. În primele 90 de zile: 250 EUR + TVA, sumă fixă care recuperează costurile de lansare suportate efectiv (configurare listări, fotografii, onboarding), nu o penalitate; nu se datorează la culpa RealTrust, la neîndeplinirea repetată a angajamentelor, la forță majoră de peste 60 de zile, la vânzarea dovedită a apartamentului sau la neprelungirea la termen.",
           },
           {
             icon: CalendarClock,
             label: "Preaviz scris 30 de zile",
             value:
-              "După lansare: taxă de ieșire anticipată plafonată la 2 comisioane lunare medii. Anunți în scris (email sau WhatsApp).",
+              "După lansare: denunțare fără nicio taxă de ieșire. Anunți în scris (email sau WhatsApp).",
           },
           {
             icon: Ban,
@@ -117,13 +117,13 @@ const OwnerExitDamagePolicy = () => {
             icon: BadgeCheck,
             label: "Initial 90-day launch period",
             value:
-              "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. During launch: the remaining commissions up to day 90, pro rata, capped at 2 average monthly commissions.",
+              "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. During the first 90 days: EUR 250 + VAT, a fixed sum recovering the launch costs actually incurred (listing setup, photos, onboarding), not a penalty; it is not due in case of RealTrust's fault, repeated failure to meet its commitments, force majeure lasting over 60 days, a proven sale of the apartment or timely non-renewal.",
           },
           {
             icon: CalendarClock,
             label: "30 days' written notice",
             value:
-              "After launch: an early-exit fee capped at 2 average monthly commissions. Send written notice (email or WhatsApp).",
+              "After launch: termination with no exit fee. Send written notice (email or WhatsApp).",
           },
           {
             icon: Ban,

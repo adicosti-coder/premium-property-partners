@@ -61,7 +61,7 @@ Proprietarul achită o taxă unică de setup de ${onboardingFee} ${input.currenc
 Total de plată la semnare: ${total} ${input.currency.toUpperCase()}.
 
 5. DURATĂ ȘI ÎNCETARE
-Contractul începe cu o perioadă de lansare de 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Denunțarea se face cu preaviz scris de 30 de zile. În perioada de lansare, Proprietarul datorează comisioanele rămase până la 90 de zile, proporțional, plafonate la 2 comisioane lunare medii. După lansare, taxa de ieșire anticipată este plafonată la 2 comisioane lunare medii. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.
+Contractul începe cu o perioadă de lansare de 90 de zile, fermă, urmată de 12 luni, cu prelungire automată anuală. Perioada de lansare nu este o perioadă de probă. Denunțarea se face cu preaviz scris de 30 de zile. La denunțarea în primele 90 de zile, Proprietarul datorează o sumă fixă de 250 EUR + TVA, cu titlu de recuperare a costurilor de lansare suportate efectiv (configurare listări, fotografii, onboarding), nu de penalitate; suma nu se datorează la culpa RealTrust, la neîndeplinirea repetată a angajamentelor, la forță majoră de peste 60 de zile, la vânzarea dovedită a apartamentului sau la neprelungirea la termen. După lansare, denunțarea cu preaviz nu atrage nicio taxă de ieșire. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.
 
 6. RĂSPUNDERE PENTRU DAUNE
 Daunele produse de oaspeți sunt gestionate pe trei niveluri: garanția oaspetelui, asigurarea platformei de rezervări și, în subsidiar, fondul de reparații al Prestatorului, conform politicii de daune comunicate Proprietarului.

@@ -63,7 +63,6 @@ describe("official management policy", () => {
   it("starts with an initial 90-day launch period, not a trial", () => { expect(MANAGEMENT_POLICY.launchDays).toBe(90); expect("trialDays" in MANAGEMENT_POLICY).toBe(false); });
   it("keeps 9 months after launch within the 12-month total", () => expect(MANAGEMENT_POLICY.postLaunchMonths).toBe(9));
   it("renews for 12-month periods", () => expect(MANAGEMENT_POLICY.renewalMonths).toBe(12));
-  it("caps exit fees at 2 average monthly commissions", () => expect(MANAGEMENT_POLICY.exitFeeCapMonths).toBe(2));
   it("charges a fixed 250 EUR + VAT launch exit fee during the first 90 days", () => {
     expect(MANAGEMENT_POLICY.launchExitFeeEur).toBe(250);
     expect(contractTermsText.ro.exit).toContain("250 EUR + TVA");
@@ -71,10 +70,18 @@ describe("official management policy", () => {
     expect(contractTermsText.ro.exit).not.toContain("proporțional");
     expect(contractTermsText.en.exit).not.toContain("pro rata");
   });
-  it("bases the post-launch exit fee on the last 3 completed calendar months", () => {
-    expect(MANAGEMENT_POLICY.exitFeeAverageMonths).toBe(3);
-    expect(contractTermsText.ro.exit).toContain("ultimele 3 luni calendaristice încheiate");
-    expect(contractTermsText.en.exit).toContain("last 3 completed calendar months");
+  it("charges no exit fee after the 90-day launch period", () => {
+    expect("exitFeeCapMonths" in MANAGEMENT_POLICY).toBe(false);
+    expect(contractTermsText.ro.exit).toContain("După 90 de zile: denunțare fără nicio taxă de ieșire");
+    expect(contractTermsText.en.exit).toContain("After 90 days: termination with no exit fee");
+    expect(contractTermsText.ro.exit).not.toMatch(/comision(ul)? lunar mediu/);
+    expect(contractTermsText.en.exit).not.toMatch(/average monthly commission/);
+  });
+  it("presents the launch fee as cost recovery, not a penalty, with its exemptions", () => {
+    expect(contractTermsText.ro.exit).toContain("recuperează costurile de lansare");
+    expect(contractTermsText.ro.exit).toContain("nu o penalitate");
+    for (const x of ["culpa RealTrust", "forță majoră de peste 60 de zile", "vânzarea dovedită", "neprelungirea la termen"]) expect(contractTermsText.ro.exit).toContain(x);
+    expect(contractTermsText.en.exit).toContain("not a penalty");
   });
   it("keeps the 30-day written notice and the no-fee timely non-renewal", () => {
     expect(contractTermsText.ro.exit).toContain("Preaviz scris 30 de zile");
