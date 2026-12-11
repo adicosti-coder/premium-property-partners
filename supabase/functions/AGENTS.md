@@ -6,7 +6,7 @@
 - SellerScan classifies `prospect_listings.seller_type` (privat/agentie/de_verificat) in a DB trigger from the agency blocklist, phone reuse across distinct listings and agency score; the batch campaign calls only `privat` — keeps agencies and unconfirmed sellers out of Andrei's automatic calls.
 - Andrei's post-call WhatsApp follow-up is enqueued by `voice-agent-status` only after an explicit DA, via the approved Meta template in `_shared/andreiFollowup.ts`, skipping 131026/DNC/already-sent numbers — no unsolicited messages.
 - Andrei books calendar slots via `_shared/andreiCalendar.ts`: slots are fetched only on firm intent, stored on the transcript entry and booked only from an explicit `[REZERVA:n]` marker after re-checking free/busy — prevents invented times and double bookings.
-- Training Lab `auto_loop` runs in the background (daily cron), saves runs to `voice_call_analyses` (source `training_lab_auto`) and keeps at most 5 active playbook lessons — bounds AI cost and prompt size.
+- Training Lab `auto_loop` runs in the background (Monday/Wednesday/Friday at 02:00 Europe/Bucharest), saves runs to `voice_call_analyses` (source `training_lab_auto`) and keeps at most 5 active playbook lessons — bounds AI cost and prompt size.
 # Edge function rules
 
 - Social Engine publishes server-side via `process-scheduled-posts`, using an atomic `posting` claim; confirmed IDs finalize `posted`, total failures and interrupted claims return to draft with errors, partial delivery preserves confirmed platforms, and Make acceptance alone is not delivery — avoids false publication and duplicate retries.
