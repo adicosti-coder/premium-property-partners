@@ -90,3 +90,16 @@ describe("audit inputs", () => {
     expect(overrideNewerThan(override, "2026-11-10T09:00:00Z")).toBe(false);
   });
 });
+
+import { supabaseReauditDeps as depsFor } from "./seoReaudit";
+describe("re-audit AI reuse defaults", () => {
+  it("scrapes fresh but does not force AI unless asked", async () => {
+    const invoke = vi.fn().mockResolvedValue({ data: { audit: { overall_score: 70 }, ai_reused: true }, error: null });
+    const client = { functions: { invoke } };
+    const res = await reauditWithRecovery("/contact", "ro", "www.realtrust.ro", depsFor(client));
+    expect(invoke.mock.calls[0][1].body).toMatchObject({ forceRefresh: true, forceAi: false });
+    expect(res.aiReused).toBe(true);
+    await depsFor(client, 1000, true, true).invoke("u", "ro");
+    expect(invoke.mock.calls[1][1].body).toMatchObject({ forceAi: true });
+  });
+});

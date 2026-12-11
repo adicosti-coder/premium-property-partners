@@ -18,6 +18,8 @@ interface RequestBody {
   url: string;
   language?: "ro" | "en";
   forceRefresh?: boolean;
+  /** Explicit admin option: call the AI even when the content hash is unchanged. */
+  forceAi?: boolean;
 }
 
 // Tunables (centralized so we can adjust without spelunking)
@@ -91,7 +93,7 @@ serve(async (req) => {
             "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
             "x-internal-cron": "1",
           },
-          body: JSON.stringify({ url: item.url, language: item.language, forceRefresh: true }),
+          body: JSON.stringify({ url: item.url, language: item.language, forceRefresh: true, forceAi: false }),
         }).catch((e) => console.error("seo-ai-optimizer cron dispatch failed:", item.url, e?.message))
       );
       EdgeRuntime.waitUntil(Promise.allSettled(dispatches));
@@ -99,7 +101,7 @@ serve(async (req) => {
     }
 
     // ============= SINGLE AUDIT =============
-    const { url: requestedUrl, language = "ro", forceRefresh = false }: RequestBody = rawBody;
+    const { url: requestedUrl, language = "ro", forceRefresh = false, forceAi = false }: RequestBody = rawBody;
     if (!requestedUrl || !/^https?:\/\//.test(requestedUrl)) return json({ error: "URL invalid" }, 400);
     // The optimizer audits our own pages only — never arbitrary destinations.
     if (!isOwnSiteUrl(requestedUrl)) return json({ error: "URL must be on realtrust.ro" }, 400);
@@ -202,7 +204,8 @@ serve(async (req) => {
       let aiError: string | null = null;
       let aiMs = 0;
 
-      if (!forceRefresh) {
+      // Fresh scrape always; AI is skipped when content is unchanged unless forceAi.
+      if (!forceAi) {
         const hashCacheCutoff = new Date(Date.now() - CONFIG.HASH_CACHE_TTL_MS).toISOString();
         const { data: prior } = await sb.from("seo_audits")
           .select("raw_analysis, suggested_title, suggested_meta, keyword_gaps, strengths, issues, opportunities, local_geo_keywords, local_recommendations, created_at")
@@ -212,7 +215,7 @@ serve(async (req) => {
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (prior?.raw_analysis && !overrideNewerThan(overrideInfo, prior.created_at)) {
+        if (prior?.raw_analysis && !(prior.raw_analysis as any).ai_fallback && !overrideNewerThan(overrideInfo, prior.created_at)) {
           // Recompute deterministic score from current signals (cheap, no AI)
           const { score, breakdown } = calculateDeterministicScore(scraped, localGeo, duplicates || []);
           analysis = {
@@ -281,6 +284,7 @@ serve(async (req) => {
         ai_ms: aiMs,
         ai_error: aiError,
         force_refresh: forceRefresh,
+        force_ai: forceAi,
         resolved_from: resolvedFrom,
         override_applied: overrideInfo,
         audited_at: new Date().toISOString(),

@@ -48,7 +48,7 @@ const urlToPath = (full: string) => {
   try { const u = new URL(full); let p = u.pathname.replace(/\/{2,}/g, "/"); if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1); return p || "/"; } catch { return full; }
 };
 
-type ScoreDelta = { before: number | null; after: number | null; status: "pending" | "running" | "done" | "error"; recovered?: boolean };
+type ScoreDelta = { before: number | null; after: number | null; status: "pending" | "running" | "done" | "error"; recovered?: boolean; aiReused?: boolean };
 
 /** Bulk runs are sequential: parallel re-audits time out on phones and slow connections. */
 const PREMIUM_PLUS_CONCURRENCY = 1;
@@ -134,7 +134,7 @@ export const SEOPremiumPlusPanel = ({ history, overrides }: Props) => {
       // Timeout or dropped connection → read the audit saved meanwhile in seo_audits.
       const res = await reauditWithRecovery(path, language || "ro", CANONICAL_HOST, supabaseReauditDeps(supabase));
       const after = res.score;
-      setScoreDeltas((s) => ({ ...s, [path]: { before: beforeScore, after, status: "done", recovered: res.recovered } }));
+      setScoreDeltas((s) => ({ ...s, [path]: { before: beforeScore, after, status: "done", recovered: res.recovered, aiReused: res.aiReused } }));
       return after;
     } catch (e) {
       setScoreDeltas((s) => ({ ...s, [path]: { before: beforeScore, after: null, status: "error" } }));
@@ -273,13 +273,13 @@ export const SEOPremiumPlusPanel = ({ history, overrides }: Props) => {
   }, [history]);
 
   const refreshMutation = useMutation({
-    mutationFn: async (a: AuditRow) => {
+    mutationFn: async ({ audit: a, forceAi }: { audit: AuditRow; forceAi: boolean }) => {
       // Same timeout fallback as bulk runs: a slow response reads the saved audit.
-      return reauditWithRecovery(urlToPath(a.url), a.language || "ro", CANONICAL_HOST, supabaseReauditDeps(supabase));
+      return reauditWithRecovery(urlToPath(a.url), a.language || "ro", CANONICAL_HOST, supabaseReauditDeps(supabase, undefined, true, forceAi));
     },
-    onSuccess: (res, a) => {
+    onSuccess: (res, { audit: a }) => {
       qc.invalidateQueries({ queryKey: ["seo-audits-history"] });
-      toast.success(`Re-analizat: ${urlToPath(a.url)}${res.recovered ? " (scor citit din auditul salvat)" : ""}`);
+      toast.success(`Re-analizat: ${urlToPath(a.url)}${res.aiReused ? " (conținut neschimbat — analiza AI refolosită din cache)" : ""}${res.recovered ? " (scor citit din auditul salvat)" : ""}`);
     },
     onError: (e: any) => toast.error(friendlyError(e, "Eșec re-analiză")),
   });
@@ -436,6 +436,7 @@ export const SEOPremiumPlusPanel = ({ history, overrides }: Props) => {
         <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded
           ${positive ? "bg-emerald-100 text-emerald-700" : neutral ? "bg-slate-100 text-slate-600" : "bg-rose-100 text-rose-700"}`}>
           {d.before ?? "—"} → {d.after}
+          {d.aiReused && <span className="font-normal opacity-80" title="Conținutul paginii nu s-a schimbat; analiza AI anterioară a fost refolosită.">· din cache (conținut neschimbat)</span>}
           {d.recovered && <span className="font-normal opacity-80" title="Răspunsul a întârziat; scorul a fost citit din auditul salvat.">· salvat</span>}
           {!neutral && (
             <>
@@ -708,13 +709,22 @@ export const SEOPremiumPlusPanel = ({ history, overrides }: Props) => {
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={refreshMutation.isPending && refreshMutation.variables?.id === a.id}
-                        onClick={() => refreshMutation.mutate(a)}
+                        disabled={refreshMutation.isPending && refreshMutation.variables?.audit.id === a.id}
+                        onClick={() => refreshMutation.mutate({ audit: a, forceAi: false })}
                       >
-                        {refreshMutation.isPending && refreshMutation.variables?.id === a.id
+                        {refreshMutation.isPending && refreshMutation.variables?.audit.id === a.id
                           ? <Loader2 className="w-3 h-3 animate-spin" />
                           : <Sparkles className="w-3 h-3" />}
                         <span className="ml-1">Re-analizează</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Rulează din nou modelul AI chiar dacă pagina nu s-a schimbat"
+                        disabled={refreshMutation.isPending && refreshMutation.variables?.audit.id === a.id}
+                        onClick={() => refreshMutation.mutate({ audit: a, forceAi: true })}
+                      >
+                        Forțează AI
                       </Button>
                     </li>
                   );

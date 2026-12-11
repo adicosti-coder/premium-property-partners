@@ -24,6 +24,8 @@ export interface ReauditResult {
   score: number | null;
   /** True when the score was read from the database after a timeout/disconnect. */
   recovered: boolean;
+  /** True when the server reused the previous AI analysis because the page content hash was unchanged. */
+  aiReused: boolean;
   /** Raw function response (or `{ audit, recovered: true }` after a fallback). */
   data: any;
 }
@@ -81,7 +83,7 @@ export async function reauditWithRecovery(
     }
     const audit = (data?.audit ?? null) as SavedAudit | null;
     const score = audit?.overall_score ?? data?.overall_score ?? null;
-    return { audit, score, recovered: false, data };
+    return { audit, score, recovered: false, aiReused: !!data?.ai_reused, data };
   } catch (e) {
     failure = e;
   }
@@ -92,18 +94,23 @@ export async function reauditWithRecovery(
   const interval = deps.pollIntervalMs ?? REAUDIT_POLL_INTERVAL_MS;
   for (let i = 0; i < attempts; i++) {
     const saved = await deps.findRecent(target, language || "ro", sinceIso).catch(() => null);
-    if (saved) return { audit: saved, score: saved.overall_score ?? null, recovered: true, data: { audit: saved, cached: false, recovered: true } };
+    if (saved) return { audit: saved, score: saved.overall_score ?? null, recovered: true, aiReused: !!(saved as any)?.raw_analysis?._diagnostics?.ai_reused_from_hash, data: { audit: saved, cached: false, recovered: true } };
     if (i < attempts - 1) await sleep(interval);
   }
   throw failure;
 }
 
 /** Supabase-backed dependencies used by the admin SEO panels. */
-export function supabaseReauditDeps(client: any, timeoutMs = REAUDIT_CLIENT_TIMEOUT_MS, forceRefresh = true): ReauditDeps {
+/**
+ * `forceRefresh` scrapes the page fresh (skips the 24h audit-row cache); the AI
+ * analysis is still reused when the content hash is unchanged within 14 days.
+ * `forceAi` is the explicit admin option for a full AI re-analysis.
+ */
+export function supabaseReauditDeps(client: any, timeoutMs = REAUDIT_CLIENT_TIMEOUT_MS, forceRefresh = true, forceAi = false): ReauditDeps {
   return {
     invoke: (url, language) =>
       client.functions.invoke("seo-ai-optimizer", {
-        body: { url, language, forceRefresh },
+        body: { url, language, forceRefresh, forceAi },
         timeout: timeoutMs,
       }),
     findRecent: async (path, language, sinceIso) => {

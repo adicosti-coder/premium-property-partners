@@ -54,4 +54,4 @@
 - [x] Add VAT disclosure to room-tier photo prices and equal shares.
 - [x] Align guest response and emergency support wording.
 - [x] Run focused tests, verify pages and build, save changes without deployment: 1,451 tests passed; RO/EN desktop/mobile verified; build OK.
-- [ ] Audit SEO: reutilizează analiza AI când content_hash e neschimbat (admin + cron), opțiune separată „force”, UI arată „din cache”
+- [x] Audit SEO: reutilizează analiza AI când content_hash e neschimbat (admin + cron), opțiune separată „force”, UI arată „din cache”

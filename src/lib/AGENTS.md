@@ -25,3 +25,4 @@
 - Public professional-photo prices and bilingual tier descriptions come from `professionalPhotoPricing.ts`, shared by pricing, owner optional services, short terms and FAQ — prevents room-tier prices drifting between pages.
 
 - Owner package capabilities and bilingual operational summaries use `ownerPackagePolicy.ts`; regular guest SLA is distinct from emergency support — prevents Starter/Essential inheriting upgraded benefits and all-hours reply promises.
+- SEO re-audits (admin and cron) always scrape fresh but reuse the AI analysis when content_hash is unchanged within 14 days; only the explicit `forceAi` option re-runs the model — avoids paying for identical analyses.
