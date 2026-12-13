@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Securitate 13 dec.: diagnostice de limbă fără text privat în apeluri și testul de limbă; 3 teste trecute, fără schimbarea răspunsurilor lui Andrei.
+- [ ] Securitate 13 dec.: e-mail chatbot doar la adresa verificată a contului — așteaptă confirmarea impactului asupra vizitatorilor fără cont; conversația și notificările interne se păstrează.
 - [x] Politica „doar proprietari privați” (13 dec.): 157 agenții clare scoase reversibil din coadă (731 → 572), regulă permanentă la colectare și în verificarea zilnică, +40247429218 pe blacklist (139), 83 propuneri închise (24 aprobate, 59 fără blacklist); mediane fără agenții; nepublicat.
 - [x] Reluare colectare: Firecrawl real/402/cotă zilnică; Homezz/Anuntul, Storia/Publi24, cuvinte-cheie și Keyword Radar; 25 rânduri noi, reluare Homezz fără duplicate, 1.488 teste + 11 aserțiuni SQL, fără publicare.
 - [x] OLX: verificare unică Apify HTTP 401; oprire/pauză persistentă și incident deschis, zero Actors și zero modificări anunțuri, fără publicare.

@@ -1,0 +1,2 @@
+# Shared function rules
+- Voice language diagnostics use `voiceLanguageDiagnostics` with fixed reasons and no raw speech/model reply or detailed database errors — prevents private conversations entering diagnostic storage or logs.

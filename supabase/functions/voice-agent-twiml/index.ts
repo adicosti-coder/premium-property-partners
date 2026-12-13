@@ -6,6 +6,7 @@ import { verifyTwilioRequest } from "../_shared/twilioVerify.ts";
 import { applyLexiconToText } from "../_shared/voiceLexicon.ts";
 import { signSessionId, verifySessionSig } from "../_shared/twimlWebhookSig.ts";
 import { andreiConversationPolicy, andreiListingObjections } from "../_shared/andreiConversationPolicy.ts";
+import { logLanguageViolation } from "../_shared/voiceLanguageDiagnostics.ts";
 
 async function logTtsError(
   supabase: any,
@@ -145,27 +146,6 @@ ZERO FILLERS / ZERO SUNETE DE UMPLERE: NU folosești NICIODATĂ "mhm", "îhî", 
 Ești Andrei din Timișoara: ton cald, local, natural. Dacă apare orice text sau context în engleză, îl traduci INTERN și răspunzi strict în română.
 Dacă utilizatorul îți vorbește în engleză, răspunzi politicos în română: "Îmi cer scuze, vorbesc doar în română."
 ATENȚIE la acordul genului feminin în limba română: folosești „două” pentru substantive feminine (ex: „o discuție de două minute”, „două camere”, „două opțiuni”), NICIODATĂ „doi minute” sau „doi camere”. „Doi” doar pentru masculin/neutru la plural masculin (ex: „doi ani”, „doi metri”).`;
-
-async function logLanguageViolation(
-  supabase: any,
-  sessionId: string,
-  turn: number,
-  rawReply: string,
-  reason: string,
-) {
-  try {
-    console.warn(`[lang-guard] BLOCKED non-RO reply session=${sessionId} turn=${turn} reason=${reason} text="${rawReply.slice(0, 200)}"`);
-    await supabase.from("voice_agent_language_violations").insert({
-      session_id: sessionId,
-      turn,
-      raw_reply: rawReply.slice(0, 1000),
-      reason,
-    });
-  } catch (e) {
-    // Table may not exist yet — non-fatal, we already logged to console.
-    console.warn("[lang-guard] could not persist violation:", (e as Error).message);
-  }
-}
 
 // Strip filler tokens from start of reply (defense-in-depth — prompt should
 // already prevent these, but TTS them = silence/bad UX on phone).
@@ -1332,7 +1312,7 @@ serve(async (req) => {
           }
         }
         if (aiRawReply && !isRomanianReply(aiRawReply)) {
-          await logLanguageViolation(supabase, sessionId, turn, aiRawReply, "english_in_turn");
+          await logLanguageViolation(supabase, sessionId, turn, "english_in_turn");
           const retried = await retryInRomanian(LOVABLE_API_KEY, systemPrompt, history);
           if (retried && isRomanianReply(retried)) aiRawReply = retried;
         }

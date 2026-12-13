@@ -6,6 +6,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { logLanguageViolation } from "../_shared/voiceLanguageDiagnostics.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -115,16 +116,7 @@ serve(async (req) => {
 
       // Persist violation (only failures), best-effort
       if (!ok && persistViolations && aiReply) {
-        try {
-          await supabase.from("voice_agent_language_violations").insert({
-            session_id: null,
-            turn: 0,
-            raw_reply: aiReply.slice(0, 1000),
-            reason: `language_test:${scenario.id}`,
-          });
-        } catch {
-          // tolerate missing table
-        }
+        await logLanguageViolation(supabase, null, 0, "language_test");
       }
 
       results.push({
