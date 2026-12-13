@@ -1,6 +1,17 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { z } from "npm:zod@3.23.8";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
+
+// Public by design: guests without accounts type a promo code in the booking form.
+// The reply confirms only a code the caller already typed, never lists codes, exposes no
+// internal id or usage counters, and gives one identical answer for every unusable code.
+const BodySchema = z.object({
+  code: z.string().trim().min(3).max(40).regex(/^[A-Za-z0-9_-]+$/),
+  nights: z.coerce.number().int().min(1).max(365).optional(),
+  totalAmount: z.coerce.number().min(0).max(1_000_000).optional(),
+});
+const UNUSABLE = 'Codul promoțional nu este valid sau a expirat';
 
 interface ValidationRequest {
   code: string;
@@ -34,14 +45,14 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { code, nights = 1, totalAmount = 0 }: ValidationRequest = await req.json();
-
-    if (!code) {
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
       return new Response(
-        JSON.stringify({ valid: false, error: 'Codul promoțional este obligatoriu' }),
+        JSON.stringify({ valid: false, error: UNUSABLE }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    const { code, nights = 1, totalAmount = 0 }: ValidationRequest = parsed.data;
 
     // Normalize code to uppercase
     const normalizedCode = code.trim().toUpperCase();
@@ -49,7 +60,7 @@ serve(async (req) => {
     // Fetch the discount code
     const { data: discountCode, error } = await supabase
       .from('discount_codes')
-      .select('*')
+      .select('id, code, discount_type, discount_value, min_booking_nights, max_uses, current_uses, valid_from, valid_until, is_active')
       .eq('code', normalizedCode)
       .eq('is_active', true)
       .maybeSingle();
@@ -61,7 +72,7 @@ serve(async (req) => {
 
     if (!discountCode) {
       return new Response(
-        JSON.stringify({ valid: false, error: 'Codul promoțional nu există sau nu este activ' }),
+        JSON.stringify({ valid: false, error: UNUSABLE }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -73,7 +84,7 @@ serve(async (req) => {
     const validFrom = new Date(codeData.valid_from);
     if (now < validFrom) {
       return new Response(
-        JSON.stringify({ valid: false, error: 'Codul promoțional nu este încă valabil' }),
+        JSON.stringify({ valid: false, error: UNUSABLE }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -82,7 +93,7 @@ serve(async (req) => {
       const validUntil = new Date(codeData.valid_until);
       if (now > validUntil) {
         return new Response(
-          JSON.stringify({ valid: false, error: 'Codul promoțional a expirat' }),
+          JSON.stringify({ valid: false, error: UNUSABLE }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -91,7 +102,7 @@ serve(async (req) => {
     // Check max uses
     if (codeData.max_uses !== null && codeData.current_uses >= codeData.max_uses) {
       return new Response(
-        JSON.stringify({ valid: false, error: 'Codul promoțional a atins limita de utilizări' }),
+        JSON.stringify({ valid: false, error: UNUSABLE }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -122,7 +133,6 @@ serve(async (req) => {
       JSON.stringify({
         valid: true,
         code: codeData.code,
-        codeId: codeData.id,
         discountType: codeData.discount_type,
         discountValue: codeData.discount_value,
         discountAmount: Math.round(discountAmount * 100) / 100,

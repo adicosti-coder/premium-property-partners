@@ -63,7 +63,7 @@ async function sendPushNotification(
       JSON.stringify(payload)
     );
 
-    console.log(`Push sent successfully to ${subscription.endpoint.substring(0, 50)}...`);
+    console.log("Push sent successfully");
     return true;
   } catch (error) {
     console.error('Error sending push notification:', error);

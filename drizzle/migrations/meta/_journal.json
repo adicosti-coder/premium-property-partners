@@ -1436,6 +1436,13 @@
       "when": 1797191493484,
       "tag": "0204_lead_deletion_log_policy_perf",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1797195802776,
+      "tag": "0205_require_admin_mfa_prospects_contracts",
+      "breakpoints": true
     }
   ]
 }

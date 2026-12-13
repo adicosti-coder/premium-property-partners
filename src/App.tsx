@@ -107,6 +107,7 @@ const GuestGuide = lazyWithRetry(() => import("./pages/GuestGuide"));
 const CatalogInvestitii = lazyWithRetry(() => import("./pages/CatalogInvestitii"));
 const LegalPage = lazyWithRetry(() => import("./pages/LegalPage"));
 const Unsubscribe = lazyWithRetry(() => import("./pages/Unsubscribe"));
+const AdminMfaRoute = lazyWithRetry(() => import("./components/admin/AdminMfaRoute"));
 const ScraperLeads = lazyWithRetry(() => import("./pages/ScraperLeads"));
 const ScraperPreview = lazyWithRetry(() => import("./pages/ScraperPreview"));
 const ProspectListings = lazyWithRetry(() => import("./pages/ProspectListings"));
@@ -344,8 +345,8 @@ const App = () => (
                     <Route path="/proprietari-timisoara" element={<RouteSuspense><ProprietariTimisoara /></RouteSuspense>} />
                     <Route path="/studiu-de-caz-exemplu" element={<RouteSuspense><StudiuCazExemplu /></RouteSuspense>} />
                     <Route path="/calculator-roi" element={<RedirectWithQuery to="/calculator-randament" />} />
-                    <Route path="/admin/cereri-randament" element={<RouteSuspense><CereriRandament /></RouteSuspense>} />
-                    <Route path="/admin/andrei" element={<RouteSuspense><AndreiDashboard /></RouteSuspense>} />
+                    <Route path="/admin/cereri-randament" element={<RouteSuspense><AdminMfaRoute><CereriRandament /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/andrei" element={<RouteSuspense><AdminMfaRoute><AndreiDashboard /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/analiza-roi-apartament" element={<RouteSuspense><AnalizaROIApartament /></RouteSuspense>} />
                     <Route path="/piata-imobiliara-timisoara" element={<RouteSuspense><PiataImobiliara /></RouteSuspense>} />
                     <Route path="/evaluare-gratuita" element={<RouteSuspense><EvaluareGratuita /></RouteSuspense>} />
@@ -366,16 +367,16 @@ const App = () => (
                     <Route path="/termeni-si-conditii" element={<RouteSuspense><LegalPage type="terms" /></RouteSuspense>} />
                     <Route path="/politica-confidentialitate" element={<RouteSuspense><LegalPage type="privacy" /></RouteSuspense>} />
                     <Route path="/unsubscribe" element={<RouteSuspense><Unsubscribe /></RouteSuspense>} />
-                    <Route path="/scraper-leads" element={<RouteSuspense><ScraperLeads /></RouteSuspense>} />
-                    <Route path="/admin/scraper-preview" element={<RouteSuspense><ScraperPreview /></RouteSuspense>} />
-                    <Route path="/admin/prospect-listings" element={<RouteSuspense><ProspectListings /></RouteSuspense>} />
-                    <Route path="/admin/anunturi-gasite" element={<RouteSuspense><AnunturiGasite /></RouteSuspense>} />
-                    <Route path="/admin/anunt-proprietar/:id" element={<RouteSuspense><AnuntProprietar /></RouteSuspense>} />
-                    <Route path="/admin/call-dashboard" element={<RouteSuspense><CallDashboard /></RouteSuspense>} />
-                    <Route path="/admin/lead-dashboard" element={<RouteSuspense><AdminLeadDashboard /></RouteSuspense>} />
+                    <Route path="/scraper-leads" element={<RouteSuspense><AdminMfaRoute><ScraperLeads /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/scraper-preview" element={<RouteSuspense><AdminMfaRoute><ScraperPreview /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/prospect-listings" element={<RouteSuspense><AdminMfaRoute><ProspectListings /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/anunturi-gasite" element={<RouteSuspense><AdminMfaRoute><AnunturiGasite /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/anunt-proprietar/:id" element={<RouteSuspense><AdminMfaRoute><AnuntProprietar /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/call-dashboard" element={<RouteSuspense><AdminMfaRoute><CallDashboard /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/lead-dashboard" element={<RouteSuspense><AdminMfaRoute><AdminLeadDashboard /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/admin/stare-baza" element={<RouteSuspense><DbHealth /></RouteSuspense>} />
                     <Route path="/admin/viteza-site" element={<RouteSuspense><WebVitalsAdmin /></RouteSuspense>} />
-                    <Route path="/admin/properties/fast-review" element={<RouteSuspense><FastReview /></RouteSuspense>} />
+                    <Route path="/admin/properties/fast-review" element={<RouteSuspense><AdminMfaRoute><FastReview /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/prospect-listings" element={<RedirectWithQuery to="/admin/prospect-listings" />} />
                     <Route path="/contact" element={<RouteSuspense><ContactPage /></RouteSuspense>} />
                     <Route path="/colaborare-agenti" element={<RouteSuspense><ColaborareAgenti /></RouteSuspense>} />
