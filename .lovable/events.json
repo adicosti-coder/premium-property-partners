@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.calculator_lead_save_failed": {
+      "event_schema_version": 1,
+      "description": "A unified calculator request was sent but its save was not confirmed; carries a fixed reason label.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "network",
+              "validation",
+              "unknown",
+              "no_lead_id"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "project.calculator_lead_saved": {
+      "event_schema_version": 1,
+      "description": "The server confirmed that a unified calculator request was saved.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.owner_ads_form_opened": {
+      "event_schema_version": 1,
+      "description": "The contact form on the owner ads page was opened for the first time in a visit.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.owner_ads_lead_saved": {
+      "event_schema_version": 1,
+      "description": "The server confirmed that an owner ads request was saved.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.owner_ads_save_failed": {
+      "event_schema_version": 1,
+      "description": "An owner ads request was sent but its save was not confirmed; carries a fixed reason label.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "network",
+              "validation",
+              "unknown",
+              "no_lead_id",
+              "exception"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "project.owner_ads_security_state": {
+      "event_schema_version": 1,
+      "description": "The security check on the owner ads form became ready, failed or expired.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      }
+    },
+    "project.owner_ads_submit_started": {
+      "event_schema_version": 1,
+      "description": "A valid owner ads request started being sent to the server.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.owner_ads_validation_failed": {
+      "event_schema_version": 1,
+      "description": "A field on the owner ads page failed validation; carries only the field label, never the typed value.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "enum": [
+              "property",
+              "name",
+              "phone",
+              "consent",
+              "security"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

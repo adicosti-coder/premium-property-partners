@@ -16,7 +16,7 @@ import OwnerAdsSecurity from "@/components/OwnerAdsSecurity";
 import { roMobileField } from "@/lib/phoneField";
 import { supabase, supabaseConfig, getSupabasePublishableKey } from "@/lib/supabaseClient";
 import { withCampaignTracking } from "@/lib/campaignAttribution";
-import { trackCriticalConversion, formatPhoneInput } from "@/lib/conversionTracking";
+import { trackCriticalConversion, formatPhoneInput, hasAnalyticsConsent } from "@/lib/conversionTracking";
 import { PROPERTY_TYPES, type Finish, type PropertyTypeValue } from "@/lib/ownerIncomeEstimate";
 import { UNIFIED_ZONES as ZONES, computeUnified, getLocationLeadIdentity, getPropertyLeadIdentity, isValidRegionalLocation, isValidPropertySurface, mapAnalysisToInput, type ListingAnalysisLike, type LocationMode, type UnifiedZoneValue } from "@/lib/unifiedCalculator";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -450,9 +450,11 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
       setCaptcha(null); setCaptchaKey((k) => k + 1);
       if (result.ok !== true) console.warn("[UnifiedCalculator] submitLead failed", result);
       if (!result.ok || !result.leadId) {
+        if (hasAnalyticsConsent()) window.__lovableEvents?.track?.("project.calculator_lead_save_failed", { reason: "reason" in result ? result.reason : "no_lead_id" });
         toast.error("Nu am putut salva cererea. Încearcă din nou.");
         return;
       }
+      if (hasAnalyticsConsent()) window.__lovableEvents?.track?.("project.calculator_lead_saved");
       setLeadSent(true);
       setReceipt({ leadId: result.leadId, reportToken: result.reportToken });
       submission.current = null;

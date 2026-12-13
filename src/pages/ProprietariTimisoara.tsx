@@ -63,13 +63,20 @@ const ProprietariTimisoara = () => {
     stepTracked.current.add(event);
     void import("@/lib/conversionTracking").then(({ trackConversion }) => trackConversion({ event, source: OWNER_ADS_SOURCE }));
   };
+  // Funnel measurement only: fixed labels, never typed values; respects the analytics consent choice.
+  const measure = (event: string, properties?: Record<string, string>) => {
+    void import("@/lib/conversionTracking").then(({ hasAnalyticsConsent }) => {
+      if (hasAnalyticsConsent()) window.__lovableEvents?.track?.(event, properties);
+    }).catch(() => { /* measurement must never interrupt the form */ });
+  };
   const chooseZone = (value: string) => { setZone(value); trackStep("owner_ads_zone_selected"); };
   const trackWhatsapp = () => {
     void import("@/lib/conversionTracking").then(({ trackCriticalConversion }) => trackCriticalConversion("whatsapp_click", { source: OWNER_ADS_SOURCE }));
   };
   const openContact = () => {
-    if (!parsed.success) { setErrors({ property: t("Selectează zona și o suprafață între 15 și 500 m².", "Choose a valid area and floor space between 15 and 500 m².") }); return; }
+    if (!parsed.success) { setErrors({ property: t("Selectează zona și o suprafață între 15 și 500 m².", "Choose a valid area and floor space between 15 and 500 m².") }); measure("project.owner_ads_validation_failed", { field: "property" }); return; }
     setErrors({}); setContactOpen(true); trackStep("owner_ads_form_open");
+    if (!contactOpen) measure("project.owner_ads_form_opened");
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
   const submit = async (event: React.FormEvent) => {
@@ -79,10 +86,12 @@ const ProprietariTimisoara = () => {
     if (!checked.success) {
       const next: Record<string, string> = {};
       for (const [key, messages] of Object.entries(checked.error.flatten().fieldErrors)) if (messages?.[0]) next[key] = messages[0];
+      for (const field of ["name", "phone", "consent"]) if (next[field]) measure("project.owner_ads_validation_failed", { field });
       setErrors(next); return;
     }
-    if (!captcha) { setErrors({ submit: t("Așteaptă verificarea de securitate sau reîncarcă pagina dacă a eșuat.", "Wait for security verification or reload the page if it failed.") }); return; }
+    if (!captcha) { setErrors({ submit: t("Așteaptă verificarea de securitate sau reîncarcă pagina dacă a eșuat.", "Wait for security verification or reload the page if it failed.") }); measure("project.owner_ads_validation_failed", { field: "security" }); return; }
     locked.current = true; setBusy(true); setErrors({});
+    measure("project.owner_ads_submit_started");
     try {
       const { submitLead } = await import("@/lib/leadSubmission");
       const { withCampaignTracking } = await import("@/lib/campaignAttribution");
@@ -98,8 +107,9 @@ const ProprietariTimisoara = () => {
         message: `[Ofertă administrare · Reclame Timișoara] ${data.location} · ${rooms} camere · ${surface} m² · Apel solicitat în 24h. Analiza verificată și comparația cu chiria actuală se stabilesc cu proprietarul.`,
         simulation_data: data,
       });
-      if (!response.ok || !response.leadId) { setErrors({ submit: t("Cererea nu a fost confirmată. Încearcă din nou; datele rămân completate.", "Your request was not confirmed. Please retry; your details are preserved.") }); return; }
+      if (!response.ok || !response.leadId) { setErrors({ submit: t("Cererea nu a fost confirmată. Încearcă din nou; datele rămân completate.", "Your request was not confirmed. Please retry; your details are preserved.") }); measure("project.owner_ads_save_failed", { reason: "reason" in response ? response.reason : "no_lead_id" }); return; }
       setSaved(true); setContactOpen(false);
+      measure("project.owner_ads_lead_saved");
       trackCriticalConversion("Lead_Submit", { source: OWNER_ADS_SOURCE, value: 90, currency: "EUR" });
       // Only dispatch after persistence, with the visitor's payload-bound capability.
       if (!response.reportToken) { setNotification("unconfirmed"); return; }
@@ -110,7 +120,7 @@ const ProprietariTimisoara = () => {
         });
         setNotification(!error && dispatch?.delivery?.visitor?.status === "sent" ? "sent" : "unconfirmed");
       } catch { setNotification("unconfirmed"); }
-    } catch { setErrors({ submit: t("Nu am putut confirma salvarea. Verifică conexiunea și încearcă din nou.", "We could not confirm your request. Check your connection and retry.") }); }
+    } catch { measure("project.owner_ads_save_failed", { reason: "exception" }); setErrors({ submit: t("Nu am putut confirma salvarea. Verifică conexiunea și încearcă din nou.", "We could not confirm your request. Check your connection and retry.") }); }
     finally { locked.current = false; setBusy(false); }
   };
 
@@ -173,7 +183,7 @@ const ProprietariTimisoara = () => {
         <form onSubmit={submit} noValidate className="mt-5 max-w-xl space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">{(["name", "phone"] as const).map(key => <div key={key} className="space-y-2"><Label htmlFor={`ads-${key}`}>{key === "name" ? t("Nume", "Name") : t("Telefon", "Phone")}</Label><Input id={`ads-${key}`} type={key === "phone" ? "tel" : "text"} autoComplete={key === "phone" ? "tel" : "name"} inputMode={key === "phone" ? "tel" : "text"} maxLength={key === "phone" ? 30 : 80} placeholder={key === "phone" ? "07XX XXX XXX" : ""} value={contact[key]} onChange={e => setContact({ ...contact, [key]: e.target.value })} disabled={busy} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `ads-${key}-error` : undefined} className="min-h-12" />{errors[key] && <p id={`ads-${key}-error`} role="alert" className="text-sm text-destructive">{errors[key]}</p>}</div>)}</div>
           <div className="flex items-start gap-3"><Checkbox id="ads-consent" checked={contact.consent} onCheckedChange={v => setContact({ ...contact, consent: v === true })} disabled={busy} className="mt-1" /><Label htmlFor="ads-consent" className="min-h-12 text-xs leading-relaxed font-normal">{t("Sunt de acord să fiu contactat prin telefon/WhatsApp pentru această ofertă și cu prelucrarea datelor conform ", "I agree to be contacted by phone/WhatsApp about this offer and to data processing under the ")}<Link className="underline" to="/politica-confidentialitate">{t("politicii de confidențialitate", "privacy policy")}</Link>.</Label></div>
-          <Suspense fallback={null}><OwnerAdsSecurity onToken={setCaptcha} english={en} /></Suspense>
+          <Suspense fallback={null}><OwnerAdsSecurity onToken={setCaptcha} onState={state => measure("project.owner_ads_security_state", { state })} english={en} /></Suspense>
           {errors.consent && <p role="alert" className="text-sm text-destructive">{errors.consent}</p>}{errors.submit && <p role="alert" className="text-sm text-destructive">{errors.submit}</p>}
           <Button type="submit" disabled={busy} className="min-h-12 h-auto whitespace-normal py-3">{busy ? <Loader2 className="animate-spin" aria-hidden /> : <Clock3 aria-hidden />}{busy ? t("Se salvează…", "Saving…") : t("Solicită oferta — te sunăm în 24h", "Request an offer — we call within 24h")}</Button>
           <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t("Datele tale sunt folosite doar pentru această ofertă și nu le vindem nimănui. Trimiterea nu te obligă la nimic: oferta este gratuită și decizia îți aparține.", "Your details are used only for this offer and never sold. Sending creates no obligation: the offer is free and the decision is yours.")}</p>
