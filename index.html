@@ -6,6 +6,7 @@
 
     <!-- Google Consent Mode v2 — everything denied until the visitor chooses (GDPR).
          Must run BEFORE any tag loads so no cookie/identifier is written first. -->
+    <script>/* In-app browser noise (Facebook on Android), not an app error: keep it out of error reports. */(function(){var r=/Java object is gone/;function m(v){try{return r.test(String(v&&v.message||v||""))}catch(e){return false}}addEventListener("error",function(e){if(m(e.message)||m(e.error)){e.stopImmediatePropagation();e.preventDefault()}},true);addEventListener("unhandledrejection",function(e){if(m(e.reason)){e.stopImmediatePropagation();e.preventDefault()}},true)})();</script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){window.dataLayer.push(arguments);}

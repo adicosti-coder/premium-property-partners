@@ -161,8 +161,9 @@ const META_EVENT_MAP: Record<string, { name: string; custom: boolean }> = {
   generate_lead_roi_calculator: { name: "Lead", custom: false },
   owner_valuation_submit: { name: "Lead", custom: false },
   roi_calculator_lead: { name: "Lead", custom: false },
-  lead_magnet_pdf: { name: "Lead", custom: false },
-  download_yield_report: { name: "Lead", custom: false },
+  // Downloads are not saved requests: they must never count as a Meta "Lead".
+  lead_magnet_pdf: { name: "LeadMagnet_Download", custom: true },
+  download_yield_report: { name: "YieldReport_Download", custom: true },
   newsletter_subscribe: { name: "Subscribe", custom: false },
   whatsapp_click: { name: "Contact", custom: false },
   phone_click: { name: "Contact", custom: false },

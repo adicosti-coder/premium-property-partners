@@ -153,3 +153,19 @@ export function campaignSourceSuffix(): string {
   if (!label) return a.gclid ? "google_ads" : a.fbclid ? "meta_ads" : "";
   return label.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
 }
+
+/**
+ * Campaign label of a saved lead for Admin lists and exports. Reads the legacy
+ * top-level keys first, then the `attribution` object forms actually save.
+ */
+export function leadCampaignLabel(simulationData: unknown): string {
+  const sim = (simulationData && typeof simulationData === "object" ? simulationData : {}) as Record<string, unknown>;
+  const attr = (sim.attribution && typeof sim.attribution === "object" ? sim.attribution : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "");
+  const top = str(sim.campaign) || str(sim.utm_campaign);
+  if (top) return top;
+  const channel = [str(attr.utm_source), str(attr.utm_medium)].filter(Boolean).join("/");
+  const campaign = str(attr.utm_campaign);
+  if (campaign) return channel ? `${channel} · ${campaign}` : campaign;
+  return channel || str(attr.src) || (str(attr.fbclid) ? "meta_ads" : str(attr.gclid) ? "google_ads" : "");
+}

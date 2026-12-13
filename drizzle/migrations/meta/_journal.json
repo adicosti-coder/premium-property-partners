@@ -1422,6 +1422,20 @@
       "when": 1797181626451,
       "tag": "0202_prospect_collection_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1797191444690,
+      "tag": "0203_lead_deletion_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1797191493484,
+      "tag": "0204_lead_deletion_log_policy_perf",
+      "breakpoints": true
     }
   ]
 }

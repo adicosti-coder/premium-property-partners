@@ -1,3 +1,4 @@
+import { leadCampaignLabel } from "@/lib/campaignAttribution";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
@@ -451,7 +452,7 @@ const LeadsManager = () => {
         lead.engagement_status ?? "new",
         lead.touch_count ?? 1,
         lead.source || "calculator",
-        lead.simulation_data?.campaign || lead.simulation_data?.utm_campaign || "",
+        leadCampaignLabel(lead.simulation_data),
         lead.alert_status ?? "",
         format(new Date(lead.created_at), "yyyy-MM-dd HH:mm"),
       ]);

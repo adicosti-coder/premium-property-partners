@@ -26,3 +26,4 @@
 
 - Owner package capabilities and bilingual operational summaries use `ownerPackagePolicy.ts`; regular guest SLA is distinct from emergency support — prevents Starter/Essential inheriting upgraded benefits and all-hours reply promises.
 - SEO re-audits (admin and cron) always scrape fresh but reuse the AI analysis when content_hash is unchanged within 14 days; only the explicit `forceAi` option re-runs the model — avoids paying for identical analyses.
+- Meta `Lead` is reserved for server-confirmed saved requests: PDF/guide downloads map to custom events in `META_EVENT_MAP` (allowlisted in `meta-conversions`), and Admin campaign labels read `simulation_data.attribution` via `leadCampaignLabel` — keeps ad optimisation on real requests and shows the saved campaign.

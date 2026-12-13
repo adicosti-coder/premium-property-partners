@@ -189,3 +189,16 @@ describe("owner funnel values", () => {
     );
   });
 });
+
+describe("downloads are not Meta leads", () => {
+  it("sends PDF and guide downloads as custom events, never Lead", () => {
+    localStorage.setItem("cookie_consent_v2", JSON.stringify({ choice: "all", ts: Date.now() }));
+    const fbq = vi.fn();
+    (window as unknown as { fbq: unknown }).fbq = fbq;
+    trackConversion({ event: "lead_magnet_pdf", source: "tax_pdf_export" });
+    trackConversion({ event: "download_yield_report", source: "multumire_pdf" });
+    const sent = fbq.mock.calls.filter((c) => c[0] === "track" || c[0] === "trackCustom");
+    expect(sent.map((c) => c[1])).toEqual(["LeadMagnet_Download", "YieldReport_Download"]);
+    expect(sent.every((c) => c[0] === "trackCustom")).toBe(true);
+  });
+});

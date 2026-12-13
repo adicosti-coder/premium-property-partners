@@ -63,6 +63,7 @@ export interface LeadRow {
     categorie?: string;
     campaign?: string;
     utm_campaign?: string;
+    attribution?: { utm_source?: string; utm_medium?: string; utm_campaign?: string } | null;
   } | null;
   source: string | null;
   message: string | null;
@@ -161,7 +162,7 @@ export function useLeads(opts: UseLeadsOptions) {
       if (trimmedCampaign) {
         const like = `%${trimmedCampaign.replace(/[%_]/g, "\\$&")}%`;
         q = q.or(
-          `simulation_data->>campaign.ilike.${like},simulation_data->>utm_campaign.ilike.${like}`,
+          `simulation_data->>campaign.ilike.${like},simulation_data->>utm_campaign.ilike.${like},simulation_data->attribution->>utm_campaign.ilike.${like},simulation_data->attribution->>utm_source.ilike.${like}`,
         );
       }
 

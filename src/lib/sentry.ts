@@ -71,6 +71,8 @@ export const initSentry = async (): Promise<void> => {
         "AbortError",
         // Safari-specific
         "Can't find variable: webkit",
+        // Facebook/Instagram in-app browser on Android (not our code)
+        "Java object is gone",
         // Blocked ads
         "blocked:ad",
       ],

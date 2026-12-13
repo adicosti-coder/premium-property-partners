@@ -89,3 +89,13 @@ describe("campaign attribution", () => {
     expect(withCampaignTracking({ rooms: 2 })).toEqual({ rooms: 2 });
   });
 });
+
+describe("leadCampaignLabel", () => {
+  it("reads the campaign from the saved attribution object", async () => {
+    const { leadCampaignLabel } = await import("./campaignAttribution");
+    expect(leadCampaignLabel({ zone: "x", attribution: { utm_source: "fb", utm_medium: "paid", utm_campaign: "120254099432920432" } })).toBe("fb/paid · 120254099432920432");
+    expect(leadCampaignLabel({ utm_campaign: "legacy" })).toBe("legacy");
+    expect(leadCampaignLabel({ attribution: { fbclid: "abc" } })).toBe("meta_ads");
+    expect(leadCampaignLabel(null)).toBe("");
+  });
+});

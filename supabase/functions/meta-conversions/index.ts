@@ -19,6 +19,7 @@ const ALLOWED_EVENTS: Record<string, boolean> = {
   Lead: false, Subscribe: false, Contact: false, ViewContent: false, FindLocation: false,
   AddToCart: false, InitiateCheckout: false, Schedule: false, Purchase: false,
   PreCalc_Completed: true, Share: true, OwnerAds_ZoneSelected: true, OwnerAds_FormOpened: true,
+  LeadMagnet_Download: true, YieldReport_Download: true,
 };
 
 const ALLOWED_HOSTS = ["realtrust.ro", "www.realtrust.ro", "realtrust-aparthotel.lovable.app"];

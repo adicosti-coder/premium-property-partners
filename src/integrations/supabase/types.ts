@@ -3621,6 +3621,49 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_deletion_log: {
+        Row: {
+          actor: string
+          campaign: string | null
+          crm_status: string | null
+          deleted_at: string
+          deleted_by: string | null
+          engagement_status: string | null
+          id: string
+          lead_created_at: string | null
+          lead_id: string
+          source: string | null
+          was_anonymized: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          campaign?: string | null
+          crm_status?: string | null
+          deleted_at?: string
+          deleted_by?: string | null
+          engagement_status?: string | null
+          id?: string
+          lead_created_at?: string | null
+          lead_id: string
+          source?: string | null
+          was_anonymized?: boolean
+        }
+        Update: {
+          actor?: string
+          campaign?: string | null
+          crm_status?: string | null
+          deleted_at?: string
+          deleted_by?: string | null
+          engagement_status?: string | null
+          id?: string
+          lead_created_at?: string | null
+          lead_id?: string
+          source?: string | null
+          was_anonymized?: boolean
+        }
+        Relationships: []
+      }
       lead_events: {
         Row: {
           actor: string | null
