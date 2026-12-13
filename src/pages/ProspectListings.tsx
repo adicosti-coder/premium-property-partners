@@ -39,6 +39,9 @@ import { computeProspectGeoMatch } from "@/lib/timisoaraGeo";
 import { useAgencyDetectionSettings } from "@/hooks/useAgencyDetectionSettings";
 import type { User } from "@supabase/supabase-js";
 import { markAsAgency } from "@/lib/markAsAgency";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ProspectPhoneEditor from "@/components/admin/ProspectPhoneEditor";
+import { Phone as PhoneEditIcon } from "lucide-react";
 
 const lifecycleColors: Record<string, string> = {
   new: "border-primary/40 text-primary",
@@ -787,6 +790,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     }
   }, [authReady, adminLoading, user, navigate]);
 
+  const [phoneEditFor, setPhoneEditFor] = useState<{ id: string; title: string | null; phone: string | null; source_url: string | null } | null>(null);
   const { data: prospects = [], isLoading, refetch, error: queryError } = useQuery({
     queryKey: ["prospect-listings", statusFilter, categoryFilter],
     queryFn: async () => {
@@ -2214,6 +2218,33 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         })()}
 
         {/* ── Confirm recover-all phoneless ─────────────────────────────────── */}
+        <Dialog open={!!phoneEditFor} onOpenChange={(o) => { if (!o) setPhoneEditFor(null); }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{phoneEditFor?.phone ? "Schimbă telefonul" : "Adaugă telefon"}</DialogTitle>
+              <DialogDescription>{(phoneEditFor?.title || "Anunț").slice(0, 80)}</DialogDescription>
+            </DialogHeader>
+            {phoneEditFor && (
+              <ProspectPhoneEditor
+                key={phoneEditFor.id}
+                phone={phoneEditFor.phone}
+                sourceUrl={phoneEditFor.source_url}
+                onSave={async (normalized) => {
+                  const { error } = await supabase.rpc("admin_update_prospect_phone", { p_id: phoneEditFor.id, p_phone: normalized });
+                  if (error) {
+                    sonnerToast.error("Numărul nu a putut fi salvat", { description: error.message });
+                    return false;
+                  }
+                  sonnerToast.success("Telefon salvat", { description: "Nu s-a trimis niciun mesaj automat." });
+                  setPhoneEditFor(null);
+                  refetch();
+                  return true;
+                }}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
         <AlertDialog open={confirmRecoverAllOpen} onOpenChange={setConfirmRecoverAllOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -2696,6 +2727,14 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                                   </DropdownMenuItem>
                                 )}
 
+
+                                <DropdownMenuItem
+                                  onClick={() => setPhoneEditFor({ id: p.id, title: p.title, phone: getProspectPhone(p), source_url: p.source_url })}
+                                  className="gap-2 cursor-pointer"
+                                >
+                                  <PhoneEditIcon className="h-3.5 w-3.5 text-primary" />
+                                  {getProspectPhone(p) ? "Schimbă telefonul" : "Adaugă telefon manual"}
+                                </DropdownMenuItem>
 
                                 <DropdownMenuItem
                                   onClick={() => void handlePushToFastReview(p.id)}
