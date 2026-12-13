@@ -1415,6 +1415,13 @@
       "when": 1797175073559,
       "tag": "0201_social_posts_require_admin_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1797181626451,
+      "tag": "0202_prospect_collection_reports",
+      "breakpoints": true
     }
   ]
 }

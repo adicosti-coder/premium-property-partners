@@ -8,10 +8,19 @@ export const createRunState = () => ({
   lastFetch: {} as Record<string, { status: number; ok: boolean; len: number; budget: boolean }>,
   platformReport: {} as Record<string, { searches: number; cards: number; failures: number; last_error: string | null }>,
   client: null as any,
+  olxFeed: { offers: 0, kept: 0, business: 0 },
+  collection: {} as Record<string, { new: number; updated: number; rejected: Record<string, number> }>,
 });
 export const runScope = new AsyncLocalStorage<ReturnType<typeof createRunState>>();
 export function runState() {
   const state = runScope.getStore();
   if (!state) throw new Error('Scraper request scope missing');
   return state;
+}
+/** Count one outcome for a source in this run's collection report. */
+export function tally(source: string, kind: 'new' | 'updated' | 'rejected', reason = 'alt_motiv', n = 1) {
+  if (n <= 0) return;
+  const slot = (runState().collection[source || 'Necunoscut'] ??= { new: 0, updated: 0, rejected: {} });
+  if (kind === 'rejected') slot.rejected[reason] = (slot.rejected[reason] ?? 0) + n;
+  else slot[kind] += n;
 }

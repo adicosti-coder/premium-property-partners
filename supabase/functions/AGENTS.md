@@ -60,3 +60,4 @@
 - Keyword discovery preserves existing activation, platforms and scan metadata; new candidates are inactive proposals and every Radar scan honors `prospect_ingest_sources` — discovery never silently expands collection volume or reactivates paused sources.
 
 - OLX Apify verifies credentials internally without exposing account data, limits Actor requests per run, uses zero Actor retries, and on 401/403 stops the request and persists the source/config pause plus open auth incident; only proven Actor success can resolve it — avoids retry cascades and false recovery.
+- Every `scrape-prospects` run writes one `prospect_collection_reports` row per source via `scrape-prospects/collectionReport.ts` (tested): new, updated, rejected with reasons, saved-row quality — count outcomes with `tally()` next to each skip/insert so reports never drift from the funnel.

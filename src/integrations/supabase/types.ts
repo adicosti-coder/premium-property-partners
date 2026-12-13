@@ -6909,6 +6909,64 @@ export type Database = {
         }
         Relationships: []
       }
+      prospect_collection_reports: {
+        Row: {
+          cards_found: number
+          failures: number
+          finished_at: string
+          id: string
+          last_error: string | null
+          new_listings: number
+          provider_stats: Json | null
+          rejected_breakdown: NonNullable<Json>
+          rejected_listings: number
+          run_id: string
+          saved_quality: NonNullable<Json>
+          searches: number
+          source_platform: string
+          started_at: string
+          triggered_by: string
+          updated_listings: number
+        }
+        ComputedFields: never
+        Insert: {
+          cards_found?: number
+          failures?: number
+          finished_at?: string
+          id?: string
+          last_error?: string | null
+          new_listings?: number
+          provider_stats?: Json | null
+          rejected_breakdown?: NonNullable<Json>
+          rejected_listings?: number
+          run_id: string
+          saved_quality?: NonNullable<Json>
+          searches?: number
+          source_platform: string
+          started_at: string
+          triggered_by?: string
+          updated_listings?: number
+        }
+        Update: {
+          cards_found?: number
+          failures?: number
+          finished_at?: string
+          id?: string
+          last_error?: string | null
+          new_listings?: number
+          provider_stats?: Json | null
+          rejected_breakdown?: NonNullable<Json>
+          rejected_listings?: number
+          run_id?: string
+          saved_quality?: NonNullable<Json>
+          searches?: number
+          source_platform?: string
+          started_at?: string
+          triggered_by?: string
+          updated_listings?: number
+        }
+        Relationships: []
+      }
       prospect_data_cleanup_log: {
         Row: {
           batch_id: string

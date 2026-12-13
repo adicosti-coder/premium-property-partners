@@ -1,5 +1,6 @@
 import { isApifyAuthFailure, shouldAttemptApify } from "./apifyPolicy.ts";
-import { runScope, createRunState, runState } from "./runScope.ts";
+import { runScope, createRunState, runState, tally } from "./runScope.ts";
+import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
@@ -1143,9 +1144,9 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
     const category = offer.category as { type?: string } | undefined;
     // Cazarea în regim hotelier / alte categorii nu sunt anunțuri imobiliare.
     if (category?.type && category.type !== 'real_estate') { skippedCategory++; continue; }
-    if (offer.business === true) { skippedBusiness++; continue; }
+    if (offer.business === true) { skippedBusiness++; tally('OLX', 'rejected', 'firma_sau_agentie'); continue; }
     const partner = offer.partner as { code?: string } | null | undefined;
-    if (partner && typeof partner === 'object' && Object.keys(partner).length > 0) { skippedBusiness++; continue; }
+    if (partner && typeof partner === 'object' && Object.keys(partner).length > 0) { skippedBusiness++; tally('OLX', 'rejected', 'firma_sau_agentie'); continue; }
 
     const title = typeof offer.title === 'string' ? offer.title : '';
     const rawDesc = typeof offer.description === 'string' ? offer.description : '';
@@ -1199,6 +1200,8 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
     });
   }
 
+  const feed = runState().olxFeed;
+  feed.offers += offers.length; feed.kept += out.length; feed.business += skippedBusiness;
   console.log(JSON.stringify({
     kind: 'olx_api_search', terms, offers: offers.length, kept: out.length,
     skippedBusiness, skippedCategory, rent: intent.rent,
@@ -2300,12 +2303,14 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     let customPlatform: string | null = null;
     let balanceOnly = false;
     let apifyOnly = false;
+    let triggeredBy = 'manual';
     // Filtru opțional pe portaluri (ex. cronul zilnic pe OLX/Storia/Publi24/Homezz).
     let platformFilter: string[] | null = null;
     try {
       const body = await req.json();
       balanceOnly = body?.check_balance_only === true;
       apifyOnly = body?.verify_apify_only === true;
+      if (typeof body?.triggered_by === 'string' && body.triggered_by.trim()) triggeredBy = body.triggered_by.trim().slice(0, 80);
       if (body?.max_results) maxResults = Math.min(body.max_results, 30);
       if (body?.custom_query) customQuery = body.custom_query;
       if (typeof body?.custom_platform === 'string' && body.custom_platform.trim().length > 0) {
@@ -2805,6 +2810,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
             // Reject obvious category/search URLs before spending a detail request.
             if (isGenericSearchPage(url, rawResult.title || '')) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie');
               genericPageSkipped++;
               archivedSkipped++;
               continue;
@@ -2826,8 +2832,9 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 const { data: refreshed, error } = await supabase.from('prospect_listings')
                   .update({ last_seen_at: new Date().toISOString() }).eq('source_url', known.source_url)
                   .select('id');
-                if (!error) updatedCount += refreshed?.length ?? 0;
-              }
+                if (!error) { updatedCount += refreshed?.length ?? 0; tally(canonicalPlatform(platform, url), 'updated', '', refreshed?.length ?? 0); }
+                else tally(canonicalPlatform(platform, url), 'rejected', 'duplicat_deja_in_baza');
+              } else tally(canonicalPlatform(platform, url), 'rejected', 'duplicat_deja_in_baza');
               if (
                 customQuery &&
                 known &&
@@ -2876,6 +2883,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
             const markdown = result.markdown || result.description || '';
             if (isGenericSearchPage(url, result.title || '')) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie');
               genericPageSkipped++;
               archivedSkipped++;
               continue;
@@ -2885,12 +2893,14 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             const ownerFilterIntent = hasOwnerFilterIntent(query, url) || (rawResult as FreeResult).ownerList === true;
             const ownerReviewOnly = !explicitOwnerSignal && !ownerFilterIntent && (rawResult as FreeResult).ownerReview === true;
             if (!explicitOwnerSignal && !ownerFilterIntent && !ownerReviewOnly && !discoveryMode) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'fara_semnal_de_proprietar');
               noOwnerSignalSkipped++;
               archivedSkipped++;
               continue;
             }
 
             if (hasAgencySignal(result.title || '', url, markdown)) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               agencySignalSkipped++;
               blacklistedSkipped++;
               continue;
@@ -2898,6 +2908,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
             const resultDomain = extractUrlDomain(url);
             if (preserveAgencyFilter && resultDomain && blockedDomains.has(resultDomain) && !whitelistedDomains.has(resultDomain)) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               blacklistedSkipped++;
               continue;
             }
@@ -2972,6 +2983,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             const hasForbiddenGeo = FORBIDDEN_CITY_RE.test(fullBlob);
 
             if (!hasTimisoaraToken || hasForbiddenGeo) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'in_afara_timisoarei');
               geoFilterSkipped++;
               archivedSkipped++;
               console.log(`Geo-filter rejected ${url} (timisoara=${hasTimisoaraToken}, forbidden=${hasForbiddenGeo})`);
@@ -3030,6 +3042,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             // so admins can manually approve via the Rescue Log UI.
             const suspectSpam = skipBlacklist && permissiveSpamShield;
             if (skipBlacklist && !permissiveSpamShield) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               blacklistedSkipped++;
               continue;
             }
@@ -3051,13 +3064,14 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             // publicăm live (is_active=false) ca să nu polueze coada, dar le
             // păstrăm pentru diagnostic în panoul de reconciliere.
             // Pagină generică sau preț nerealist (preț de card din pagină de categorie) → INVALID, nu se salvează.
-            if (isGenericSearchPage(url, result.title || rawResult.title || '')) { genericPageSkipped++; continue; }
+            if (isGenericSearchPage(url, result.title || rawResult.title || '')) { tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie'); genericPageSkipped++; continue; }
             const minRealisticPrice = category === 'vanzare' ? 15000 : 100;
             // Cap superior: chirii > 10.000 €/lună (de obicei preț de vânzare salvat greșit
             // ca lună) sau vânzări > 3.000.000 € → preț de card din pagină de categorie.
             const maxRealisticPrice = category === 'vanzare' ? 3_000_000 : 10_000;
             if (price && price > 0 && (price < minRealisticPrice || price > maxRealisticPrice)) {
               console.log(JSON.stringify({ kind: 'invalid_price_skipped', url, price, category, reason: price > maxRealisticPrice ? 'price_above_max' : 'price_below_min' }));
+              tally(canonicalPlatform(platform, url), 'rejected', 'pret_nerealist');
               genericPageSkipped++;
               continue;
             }
@@ -3081,6 +3095,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             }, { disabledSources });
             if (quality.status === 'junk') {
               console.log(JSON.stringify({ kind: 'quality_junk_skipped', url, flags: quality.flags }));
+              tally(qualityPlatform, 'rejected', 'calitate_respins');
               genericPageSkipped++;
               continue;
             }
@@ -3156,6 +3171,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               errors.push(`${url}: ${insertErr.message}`);
             } else if (inserted) {
               insertedCount++;
+              tally(canonicalPlatform(platform, url), 'new');
               results.push({
                 ...inserted,
                 url: inserted.source_url,
@@ -3207,7 +3223,8 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                   .eq('id', existingRow.id);
                 if (refreshErr) {
                   console.warn(`[refresh-duplicate] ${url}: ${refreshErr.message}`);
-                }
+                  tally(canonicalPlatform(platform, url), 'rejected', 'duplicat_deja_in_baza');
+                } else tally(canonicalPlatform(platform, url), 'updated');
                 // Căutarea manuală trebuie să arate linkul fiecărui anunț găsit,
                 // inclusiv al celor deja salvate ("deja în listă").
                 if (
@@ -3325,8 +3342,41 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       }
     }
 
+    // Raport per sursă pentru fiecare colectare (noi / actualizate / respinse), păstrat în prospect_collection_reports.
+    let collectionReport: ReturnType<typeof buildCollectionRows> = [];
+    try {
+      const startedAt = new Date(scanStartedAt).toISOString();
+      const { data: savedRows } = await supabase.from('prospect_listings')
+        .select('source_platform, data_quality_status, median_eligible')
+        .gte('created_at', startedAt).limit(1000);
+      const apifyStats = { ...runState().apify };
+      const olxFeed = { ...runState().olxFeed };
+      // Feed-ul OLX citit cu succes, dar fără oferte de la privați, nu este o eroare de colectare.
+      const reportStats = Object.fromEntries(Object.entries(runState().platformReport).map(([label, rep]) => {
+        if (canonicalPlatform(label, '') !== 'OLX' || olxFeed.offers === 0) return [label, rep];
+        return [label, { ...rep, cards: Math.max(rep.cards, olxFeed.offers), failures: olxFeed.kept > 0 ? rep.failures : 0,
+          last_error: olxFeed.kept > 0 ? rep.last_error : `OLX: ${olxFeed.offers} oferte citite, niciuna de la proprietar privat` }];
+      }));
+      collectionReport = buildCollectionRows({
+        runId: crypto.randomUUID(), triggeredBy, startedAt, finishedAt: new Date().toISOString(),
+        tallies: runState().collection, platformReport: reportStats,
+        savedRows: savedRows ?? [], canonical: (label) => canonicalPlatform(label, ''),
+        providerStats: apifyStats.attempts > 0 || apifyStats.missingToken ? { OLX: { apify: apifyStats, feed: olxFeed } } : undefined,
+      });
+      if (collectionReport.length > 0) {
+        const { error: reportErr } = await supabase.from('prospect_collection_reports').insert(collectionReport);
+        if (reportErr) console.warn(JSON.stringify({ kind: 'collection_report_error', message: reportErr.message }));
+      }
+      console.log(JSON.stringify({ kind: 'collection_report', triggered_by: triggeredBy, sources: collectionReport.map((r) => ({
+        source: r.source_platform, new: r.new_listings, updated: r.updated_listings, rejected: r.rejected_listings,
+      })) }));
+    } catch (e) {
+      console.warn(JSON.stringify({ kind: 'collection_report_error', message: (e as Error).message }));
+    }
+
     const payload = {
       success: true,
+      collection_report: collectionReport,
       firecrawl_balance: fcBalance,
       paused_sources: disabledSources,
       scan_mode: scanMode,
