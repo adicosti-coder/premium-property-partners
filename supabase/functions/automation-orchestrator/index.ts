@@ -81,6 +81,7 @@ const JOB_FN: Record<string, string> = {
   "social.autopilot": "social-autopilot",
   // System
   "system.daily_digest": "automation-daily-digest",
+  "lead.moderation_digest": "moderation-digest",
   "system.self_healing": "automation-self-healing",
   "system.anomaly_notifier": "automation-anomaly-notifier",
   // Listing import pipeline (auto-publish + self-heal + continuous learning)

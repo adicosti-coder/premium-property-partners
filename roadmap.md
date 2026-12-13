@@ -65,3 +65,4 @@
 - [x] Run focused tests, verify pages and build, save changes without deployment: 1,451 tests passed; RO/EN desktop/mobile verified; build OK.
 - [x] Audit SEO: reutilizează analiza AI când content_hash e neschimbat (admin + cron), opțiune separată „force”, UI arată „din cache”
 - [x] OLX reactivat definitiv în colectarea continuă; raport per sursă la fiecare colectare (noi/actualizate/respinse) în prospect_collection_reports.
+- [x] Digest de moderare la 3 ore (08–20) în locul e-mailului per anunț; restanța veche incompletă arhivată reversibil (lot `backlog-archive-2026-12-13`, 465 anunțuri, coadă 571 → 106)
