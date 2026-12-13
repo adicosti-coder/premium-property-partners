@@ -55,3 +55,13 @@ export function buildSensitivityScenarios(base: UnifiedResult, current: Scenario
 }
 
 export const sensitivityPct = (v: number, language: "ro" | "en") => (language === "ro" ? String(v).replace(".", ",") : String(v));
+
+/**
+ * Afișarea randamentului în scenarii (decizie 13 dec 2026): peste 9,4% se arată plafonat,
+ * „până la 9,4%” / “up to 9.4%”; calculul și venitul lunar rămân neschimbate.
+ */
+export function sensitivityYieldText(v: number | null, language: "ro" | "en"): string | null {
+  if (v === null || !Number.isFinite(v)) return null;
+  if (v > YIELD_RANGE.max) return language === "ro" ? `până la ${sensitivityPct(YIELD_RANGE.max, "ro")}%` : `up to ${YIELD_RANGE.max}%`;
+  return `${sensitivityPct(v, language)}%`;
+}

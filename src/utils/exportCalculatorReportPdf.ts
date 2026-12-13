@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
 import { GUEST_REPUTATION, guestRatingLabel } from "@/lib/businessFacts";
 import type { FiveYearProjection, SaleEstimate } from "@/lib/calculatorValuation";
-import { SENSITIVITY_LABEL, sensitivityPct, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
+import { SENSITIVITY_LABEL, sensitivityYieldText, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
 
 export interface CalculatorReportInput {
   language: "ro" | "en";
@@ -44,8 +44,8 @@ const COPY = {
     projection: (y: number) => `3. Comparație la ${y} ani`,
     tips: (n: number) => `${n}. Ce poți îmbunătăți`,
     sensOcc: (o: number, cur: boolean) => `Ocupare ${o}%${cur ? " (scenariul tău)" : ""}`,
-    sensRow: (net: string, y: string | null) => `~${net}/lună${y ? ` · ${y}% net/an` : ""}`,
-    sensNote: "Același calcul ca estimarea principală; se schimbă doar ocuparea, respectiv comisionul. Interval realist anual de ocupare: 65–75%; 55% și 85% arată sensibilitatea rezultatului, nu o prognoză. Media istorică a portofoliului: 6,5% – 9,4% net/an.",
+    sensRow: (net: string, y: string | null) => `~${net}/lună${y ? ` · ${y} net/an` : ""}`,
+    sensNote: "Același calcul ca estimarea principală; se schimbă doar ocuparea, respectiv comisionul. Interval realist anual de ocupare: 65–75%; 55% și 85% arată sensibilitatea rezultatului, nu o prognoză. Randamentul se afișează plafonat la 9,4%: media istorică a portofoliului este 6,5% – 9,4% net/an, fără garanție de venit.",
     vat: "TVA",
     location: "Locație", type: "Tip", surface: "Suprafață utilă", intent: "Intenție", features: "Dotări", photo: "Scor foto AI",
     sale: "Valoare estimată de vânzare", sqm: "Preț pe mp", rent: "Chirie clasică (lunar)", hotel: "Venit net regim hotelier (lunar)", yieldL: "Randament net anual",
@@ -63,8 +63,8 @@ const COPY = {
     projection: (y: number) => `3. ${y}-year comparison`,
     tips: (n: number) => `${n}. What you can improve`,
     sensOcc: (o: number, cur: boolean) => `Occupancy ${o}%${cur ? " (your scenario)" : ""}`,
-    sensRow: (net: string, y: string | null) => `~${net}/month${y ? ` · ${y}% net/yr` : ""}`,
-    sensNote: "Same calculation as the main estimate; only the occupancy or the fee changes. Realistic annual occupancy range: 65–75%; 55% and 85% show how sensitive the result is, not a forecast. Historical portfolio average: 6.5% – 9.4% net/yr.",
+    sensRow: (net: string, y: string | null) => `~${net}/month${y ? ` · ${y} net/yr` : ""}`,
+    sensNote: "Same calculation as the main estimate; only the occupancy or the fee changes. Realistic annual occupancy range: 65–75%; 55% and 85% show how sensitive the result is, not a forecast. Yield is shown capped at 9.4%: the historical portfolio average is 6.5% – 9.4% net/yr, with no income guarantee.",
     vat: "VAT",
     location: "Location", type: "Type", surface: "Usable area", intent: "Goal", features: "Features", photo: "AI photo score",
     sale: "Estimated sale value", sqm: "Price per sqm", rent: "Long-term rent (monthly)", hotel: "Short-term net income (monthly)", yieldL: "Annual net yield",
@@ -75,6 +75,16 @@ const COPY = {
     brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} from over ${c} verified reviews`,
   },
 } as const;
+
+/** Rândurile secțiunii de scenarii din PDF; randamentul peste 9,4% apare plafonat, venitul lunar nu. */
+export function sensitivityPdfRows(sens: SensitivityScenarios, language: "ro" | "en"): Array<{ label: string; value: string; bold: boolean }> {
+  const t = COPY[language];
+  const pct = (v: number | null) => sensitivityYieldText(v, language);
+  return [
+    ...sens.occupancy.map((r) => ({ label: t.sensOcc(Math.round(r.occupancy * 100), r.current), value: t.sensRow(eur(r.netMonthly), pct(r.yieldPct)), bold: r.current })),
+    ...sens.packages.map((p) => ({ label: `${language === "ro" ? p.ro : p.en} ${Math.round(p.rate * 100)}% + ${t.vat}`, value: t.sensRow(eur(p.netMonthly), pct(p.yieldPct)), bold: false })),
+  ];
+}
 
 export async function generateCalculatorReportPdf(input: CalculatorReportInput): Promise<jsPDF> {
   const t = COPY[input.language];
@@ -159,10 +169,8 @@ export async function generateCalculatorReportPdf(input: CalculatorReportInput):
 
   const sens = input.sensitivity;
   if (sens) {
-    const pct = (v: number | null) => (v === null ? null : sensitivityPct(v, input.language));
     section(`4. ${SENSITIVITY_LABEL[input.language]}`);
-    sens.occupancy.forEach((r) => row(t.sensOcc(Math.round(r.occupancy * 100), r.current), t.sensRow(eur(r.netMonthly), pct(r.yieldPct)), r.current));
-    sens.packages.forEach((p) => row(`${input.language === "ro" ? p.ro : p.en} ${Math.round(p.rate * 100)}% + ${t.vat}`, t.sensRow(eur(p.netMonthly), pct(p.yieldPct))));
+    sensitivityPdfRows(sens, input.language).forEach((r) => row(r.label, r.value, r.bold));
     para(t.sensNote, 8.5);
   }
 

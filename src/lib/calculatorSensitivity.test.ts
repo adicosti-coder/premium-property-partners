@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyScenario, computeUnified } from "./unifiedCalculator";
 import { annualNetYieldPct } from "./calculatorValuation";
-import { buildSensitivityScenarios, SENSITIVITY_LABEL } from "./calculatorSensitivity";
+import { buildSensitivityScenarios, SENSITIVITY_LABEL, sensitivityYieldText } from "./calculatorSensitivity";
 
 const base = computeUnified({ type: "2-camere", zone: "central", surface: 55, parking: false, finish: "standard" } as never);
 const main = applyScenario(base);
@@ -51,5 +51,23 @@ describe("scenarii de sensibilitate în calculatorul de randament", () => {
     expect(applyScenario(base)).toEqual(main);
     expect(main.netMin).toBe(base.netMin);
     expect(main.netMax).toBe(base.netMax);
+  });
+});
+
+describe("plafonarea afișării randamentului la 9,4% în scenarii", () => {
+  it("valoarea peste 9,4% se afișează plafonat, în română și engleză", () => {
+    expect(sensitivityYieldText(12.4, "ro")).toBe("până la 9,4%");
+    expect(sensitivityYieldText(15.3, "en")).toBe("up to 9.4%");
+    expect(sensitivityYieldText(9.5, "ro")).toBe("până la 9,4%");
+  });
+  it("valoarea de 9,4% sau mai mică rămâne neschimbată; fără valoare nu se afișează nimic", () => {
+    expect(sensitivityYieldText(9.4, "ro")).toBe("9,4%");
+    expect(sensitivityYieldText(8.2, "ro")).toBe("8,2%");
+    expect(sensitivityYieldText(6.5, "en")).toBe("6.5%");
+    expect(sensitivityYieldText(null, "ro")).toBeNull();
+  });
+  it("calculul și venitul lunar nu sunt plafonate", () => {
+    expect(at(0.85).yieldPct!).toBeGreaterThan(9.4);
+    expect(at(0.85).netMonthly).toBeGreaterThan(at(0.7).netMonthly);
   });
 });

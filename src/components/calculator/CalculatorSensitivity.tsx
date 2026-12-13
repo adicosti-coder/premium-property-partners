@@ -1,11 +1,11 @@
 import { YIELD_RANGE } from "@/lib/calculatorValuation";
-import { SENSITIVITY_LABEL, sensitivityPct, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
+import { SENSITIVITY_LABEL, sensitivityPct, sensitivityYieldText, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
 
 const fmt = (n: number) => n.toLocaleString("ro-RO");
 
 export function CalculatorSensitivity({ data, language }: { data: SensitivityScenarios; language: "ro" | "en" }) {
   const ro = language === "ro";
-  const yieldCell = (v: number | null) => (v === null ? "—" : `${sensitivityPct(v, language)}%`);
+  const yieldCell = (v: number | null) => sensitivityYieldText(v, language) ?? "—";
   const head = (first: string) => (
     <thead>
       <tr className="text-left text-xs text-muted-foreground">
@@ -63,8 +63,8 @@ export function CalculatorSensitivity({ data, language }: { data: SensitivitySce
           ? "Interval realist anual de ocupare: 65–75%. Valorile de 55% și 85% arată cât de sensibil este rezultatul, nu o prognoză. Cifrele nu includ TVA pe comision, impozitele și reparațiile."
           : "Realistic annual occupancy range: 65–75%. The 55% and 85% values show how sensitive the result is, not a forecast. Figures exclude VAT on the fee, taxes and repairs."}
         {data.aboveHistoricRange && (ro
-          ? ` Media istorică a portofoliului: ${sensitivityPct(YIELD_RANGE.min, "ro")}% – ${sensitivityPct(YIELD_RANGE.max, "ro")}% net/an.`
-          : ` Historical portfolio average: ${YIELD_RANGE.min}% – ${YIELD_RANGE.max}% net/yr.`)}
+          ? ` Randamentul se afișează plafonat la ${sensitivityPct(YIELD_RANGE.max, "ro")}%: media istorică a portofoliului este ${sensitivityPct(YIELD_RANGE.min, "ro")}% – ${sensitivityPct(YIELD_RANGE.max, "ro")}% net/an.`
+          : ` Yield is shown capped at ${YIELD_RANGE.max}%: the historical portfolio average is ${YIELD_RANGE.min}% – ${YIELD_RANGE.max}% net/yr.`)}
       </p>
     </section>
   );
