@@ -1,2 +1,3 @@
 # Shared function rules
 - Voice language diagnostics use `voiceLanguageDiagnostics` with fixed reasons and no raw speech/model reply or detailed database errors — prevents private conversations entering diagnostic storage or logs.
+- Chat follow-up recipients come only from the authenticated user's confirmed account email via `chatFollowupPolicy.ts`; an address typed by a visitor can request a follow-up but can never choose its recipient, while internal lead alerts stay unchanged — prevents branded unsolicited email.

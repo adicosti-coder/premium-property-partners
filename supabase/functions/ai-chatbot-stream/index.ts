@@ -1,4 +1,5 @@
 import { buildHistoryTranscriptMessage } from "../_shared/chatHistoryTranscript.ts";
+import { extractChatEmail, resolveChatFollowupRecipient, type ChatAuthUser } from "../_shared/chatFollowupPolicy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { CHAT_PAGE_GUIDANCE, resolveChatPageContext, type ChatPageContext } from "../_shared/chatPageContext.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -29,6 +30,20 @@ async function hasChatAccess(req: Request, chatToken: unknown): Promise<string |
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
     const { data } = await sb.auth.getUser(bearer);
     return data?.user?.id ? `u${data.user.id.replace(/-/g, "").slice(0, 12)}` : null;
+  } catch {
+    return null;
+  }
+}
+
+// Used only when the visitor mentions an email address. The recipient itself is
+// derived from the confirmed account, never from the visitor-supplied text.
+async function getAuthenticatedChatUser(req: Request): Promise<ChatAuthUser | null> {
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!bearer || bearer === Deno.env.get("SUPABASE_ANON_KEY")) return null;
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+    const { data, error } = await sb.auth.getUser(bearer);
+    return error ? null : data?.user ?? null;
   } catch {
     return null;
   }
@@ -285,12 +300,12 @@ async function detectAndSaveLead(message: string, conversationHistory: any[], pa
 
 
 // ─── Chat lead e-mails (alertă internă + follow-up vizitator) ─────
-async function notifyChatLead(message: string, sessionId: string, pageContext: string, history: any[]) {
+async function notifyChatLead(message: string, sessionId: string, pageContext: string, history: any[], followupRecipient: string | null) {
   if (!message) return;
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const sid = String(sessionId || "").slice(0, 80) || crypto.randomUUID();
   const userTurns = (history || []).filter((m: any) => m?.role === "user").length;
-  const email = (message.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? "").toLowerCase();
+  const email = extractChatEmail(message);
   const phone = message.match(/(?:\+?40|0)7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/)?.[0] ?? "";
   // Alertă internă: primul mesaj al sesiunii + ori de câte ori apar date de contact
   if (userTurns === 0 || email || phone) {
@@ -304,15 +319,15 @@ async function notifyChatLead(message: string, sessionId: string, pageContext: s
     });
     console.log("[chat-alert]", r.error ? `error: ${await (r.error as any).context?.text?.().catch(() => "") || r.error.message}` : "queued");
   }
-  if (email) {
+  if (followupRecipient) {
     const convo = [...(history || []).map((m: any) => String(m?.content ?? "")), message].join(" ");
     const sellIntent = /\b(vreau|doresc|as vrea|aș vrea|intentionez|intenționez)\s+(sa|să)\s+(vand|vând|vinde)|\bde vanzare\b|\bde vânzare\b|\bvand\b|\bvând\b/i.test(convo);
     await sb.functions.invoke("send-transactional-email", {
       headers: { "x-webhook-secret": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
       body: {
         templateName: "hot-lead-followup",
-        recipientEmail: email,
-        idempotencyKey: `chat-followup-${sid}-${email}`,
+        recipientEmail: followupRecipient,
+        idempotencyKey: `chat-followup-${sid}-${followupRecipient}`,
         templateData: sellIntent
           ? { intro: "Mulțumim pentru mesaj! Mai jos găsiți anunțurile de vânzare RealTrust din Timișoara și evaluarea gratuită a proprietății dvs. Vă propun să continuăm pe WhatsApp — vă scriem noi primii.", title: "Anunțuri de vânzare RealTrust Timișoara", category: "vanzare", url: "https://realtrust.ro/imobiliare" }
           : { intro: "Mulțumim pentru mesajul din chat! Ca să vă răspundem concret, vă propun să continuăm pe WhatsApp — vă scriem noi în scurt timp." },
@@ -358,7 +373,9 @@ serve(async (req) => {
     const pageContext = page.path;
     const leadPromise = detectAndSaveLead(message, conversationHistory, pageContext, pageInfo).catch((e) => { console.error(e); return null; });
     const logCtx = { leadPromise, pageInfo };
-    notifyChatLead(message, sessionId, pageContext, conversationHistory).catch(console.error);
+    const authUser = extractChatEmail(message) ? await getAuthenticatedChatUser(req) : null;
+    const followupRecipient = resolveChatFollowupRecipient(message, authUser);
+    notifyChatLead(message, sessionId, pageContext, conversationHistory, followupRecipient).catch(console.error);
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
