@@ -79,7 +79,7 @@ export function annualNetYieldPct(netMonthly: number, saleValue: number): number
 
 export const YIELD_RANGE = { min: 6.5, max: 9.4 } as const;
 export type YieldDisplay = { kind: "exact"; value: number } | { kind: "above"; value: number } | { kind: "none" };
-/** Randamentul calculat se arată mereu; peste 9,4% e însoțit de media istorică a portofoliului (decizie 13 nov 2026). */
+/** Afișare (decizie 13 dec 2026): până la 9,4% cifra exactă; peste, „până la 9,4%” + media istorică. `value` rămâne cifra calculată, neafișată. */
 export function yieldDisplay(pct: number | null): YieldDisplay {
   if (pct === null || !Number.isFinite(pct)) return { kind: "none" };
   return pct > YIELD_RANGE.max ? { kind: "above", value: pct } : { kind: "exact", value: pct };
@@ -87,12 +87,12 @@ export function yieldDisplay(pct: number | null): YieldDisplay {
 
 const pctText = (v: number, language: "ro" | "en") => (language === "ro" ? String(v).replace(".", ",") : String(v));
 
-/** „11,8% net” + nota istorică separată, ca UI-ul să le afișeze una după alta. */
+/** „7,6% net” sau „până la 9,4% net” + nota istorică separată, ca UI-ul să le afișeze una după alta. */
 export function yieldTexts(d: YieldDisplay, language: "ro" | "en" = "ro"): { main: string; note: string | null } {
   const ro = language === "ro";
   if (d.kind === "none") return { main: ro ? "calcul individual" : "individual calculation", note: null };
-  const main = `${pctText(d.value, language)}% net`;
-  if (d.kind === "exact") return { main, note: null };
+  if (d.kind === "exact") return { main: `${pctText(d.value, language)}% net`, note: null };
+  const main = ro ? `până la ${pctText(YIELD_RANGE.max, language)}% net` : `up to ${pctText(YIELD_RANGE.max, language)}% net`;
   const range = `${pctText(YIELD_RANGE.min, language)}% – ${pctText(YIELD_RANGE.max, language)}%`;
   return { main, note: ro ? `(media istorică a portofoliului: ${range})` : `(historical portfolio average: ${range})` };
 }
@@ -101,8 +101,8 @@ export function yieldTexts(d: YieldDisplay, language: "ro" | "en" = "ro"): { mai
 export function yieldAboveExplanation(language: "ro" | "en" = "ro"): string {
   const range = `${pctText(YIELD_RANGE.min, language)}% – ${pctText(YIELD_RANGE.max, language)}%`;
   return language === "ro"
-    ? `De ce poate fi peste ${range}: cifra este o estimare pentru acest apartament, nu o garanție. Ea împarte venitul net estimat la valoarea de vânzare estimată din prețurile cerute în zonă; dacă prețul real al apartamentului e mai mare decât media zonei, randamentul scade. Media portofoliului include și luni slabe, perioade de lansare, renovări și unități cu tarife mai mici, pe care o simulare pentru un singur apartament nu le surprinde. Discutăm cifrele pe datele reale ale apartamentului tău.`
-    : `Why it can exceed ${range}: this is an estimate for this apartment, not a guarantee. It divides the estimated net income by an estimated sale value based on asking prices in the area; if your apartment's real price is higher than the area average, the yield falls. The portfolio average also includes weak months, launch periods, renovations and lower-rate units that a single-apartment simulation does not capture. We review the figures with your apartment's real data.`;
+    ? `De ce afișăm cel mult ${pctText(YIELD_RANGE.max, language)}%: calculul pentru acest apartament iese peste media istorică a portofoliului (${range}), dar este o estimare, nu o garanție de venit. El împarte venitul net estimat la valoarea de vânzare estimată din prețurile cerute în zonă; dacă prețul real al apartamentului e mai mare decât media zonei, randamentul scade. Media portofoliului include și luni slabe, perioade de lansare, renovări și unități cu tarife mai mici, pe care o simulare pentru un singur apartament nu le surprinde. Discutăm cifrele pe datele reale ale apartamentului tău.`
+    : `Why we show at most ${pctText(YIELD_RANGE.max, language)}%: the calculation for this apartment comes out above the historical portfolio average (${range}), but it is an estimate, not an income guarantee. It divides the estimated net income by an estimated sale value based on asking prices in the area; if your apartment's real price is higher than the area average, the yield falls. The portfolio average also includes weak months, launch periods, renovations and lower-rate units that a single-apartment simulation does not capture. We review the figures with your apartment's real data.`;
 }
 
 export function yieldLabel(d: YieldDisplay, language: "ro" | "en" = "ro"): string {

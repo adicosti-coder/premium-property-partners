@@ -66,6 +66,8 @@ describe("sale estimate", () => {
     expect(pct).toBeGreaterThan(9.4);
     expect(yieldDisplay(pct).kind).toBe("above");
     expect(yieldAboveExplanation("ro")).toContain("nu o garanție");
+    expect(yieldLabel(yieldDisplay(pct))).toBe("până la 9,4% net (media istorică a portofoliului: 6,5% – 9,4%)");
+    expect(yieldLabel(yieldDisplay(pct))).not.toContain(String(pct).replace(".", ","));
   });
 });
 
@@ -74,15 +76,17 @@ describe("yield and 5-year projection", () => {
     expect(annualNetYieldPct(700, 110000)).toBe(7.6);
     expect(annualNetYieldPct(700, 0)).toBeNull();
   });
-  it("shows the real yield and adds the historical portfolio average only above 9.4%", () => {
+  it("shows the exact yield up to 9.4% and a capped figure plus the historical portfolio average above it", () => {
     expect(yieldDisplay(7.6)).toEqual({ kind: "exact", value: 7.6 });
     expect(yieldDisplay(9.4)).toEqual({ kind: "exact", value: 9.4 });
     expect(yieldDisplay(11.8)).toEqual({ kind: "above", value: 11.8 });
     expect(yieldDisplay(null)).toEqual({ kind: "none" });
     expect(yieldTexts(yieldDisplay(7.6))).toEqual({ main: "7,6% net", note: null });
-    expect(yieldTexts(yieldDisplay(11.8))).toEqual({ main: "11,8% net", note: "(media istorică a portofoliului: 6,5% – 9,4%)" });
-    expect(yieldLabel(yieldDisplay(11.8))).toBe("11,8% net (media istorică a portofoliului: 6,5% – 9,4%)");
-    expect(yieldLabel(yieldDisplay(11.8), "en")).toBe("11.8% net (historical portfolio average: 6.5% – 9.4%)");
+    expect(yieldTexts(yieldDisplay(9.4))).toEqual({ main: "9,4% net", note: null });
+    expect(yieldTexts(yieldDisplay(9.5), "en").main).toBe("up to 9.4% net");
+    expect(yieldTexts(yieldDisplay(11.8))).toEqual({ main: "până la 9,4% net", note: "(media istorică a portofoliului: 6,5% – 9,4%)" });
+    expect(yieldLabel(yieldDisplay(11.8))).toBe("până la 9,4% net (media istorică a portofoliului: 6,5% – 9,4%)");
+    expect(yieldLabel(yieldDisplay(11.8), "en")).toBe("up to 9.4% net (historical portfolio average: 6.5% – 9.4%)");
   });
   it("compares sale today with 5 years of hotel and classic rent income, without growth", () => {
     expect(fiveYearProjection({ saleValue: 110000, hotelNetMonthly: 1000, classicRentMonthly: 450 })).toEqual({ years: 5, saleToday: 110000, hotelTotal: 60000, classicTotal: 27000 });
