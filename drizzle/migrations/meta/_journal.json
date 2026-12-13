@@ -1443,6 +1443,13 @@
       "when": 1797195802776,
       "tag": "0205_require_admin_mfa_prospects_contracts",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1797196320860,
+      "tag": "0206_chatbot_error_alerts",
+      "breakpoints": true
     }
   ]
 }

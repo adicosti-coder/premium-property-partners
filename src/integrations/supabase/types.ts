@@ -1864,6 +1864,71 @@ export type Database = {
           },
         ]
       }
+      chatbot_error_alerts: {
+        Row: {
+          alert_type: string
+          email_error: string | null
+          email_sent: boolean
+          error_count: number
+          hour_key: string
+          id: string
+          reason: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_type: string
+          email_error?: string | null
+          email_sent?: boolean
+          error_count?: number
+          hour_key: string
+          id?: string
+          reason: string
+          sent_at?: string
+        }
+        Update: {
+          alert_type?: string
+          email_error?: string | null
+          email_sent?: boolean
+          error_count?: number
+          hour_key?: string
+          id?: string
+          reason?: string
+          sent_at?: string
+        }
+        Relationships: []
+      }
+      chatbot_error_events: {
+        Row: {
+          error_type: string
+          function_name: string
+          http_status: number | null
+          id: string
+          model: string | null
+          occurred_at: string
+          stage: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          error_type: string
+          function_name: string
+          http_status?: number | null
+          id?: string
+          model?: string | null
+          occurred_at?: string
+          stage?: string | null
+        }
+        Update: {
+          error_type?: string
+          function_name?: string
+          http_status?: number | null
+          id?: string
+          model?: string | null
+          occurred_at?: string
+          stage?: string | null
+        }
+        Relationships: []
+      }
       communication_logs: {
         Row: {
           autopilot_run_id: string | null

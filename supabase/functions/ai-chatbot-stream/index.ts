@@ -7,6 +7,34 @@ import { TOOL_DEFINITIONS, executeTool } from "./tools.ts";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { verifyTicket } from "../_shared/signedTicket.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
+import { recordChatError } from "../_shared/chatErrorAlert.ts";
+import { classifyGatewayStatus, classifyThrown, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
+
+// Monitorizare pasivă: înregistrează eșecurile serviciului AI și alertează echipa.
+// Nu schimbă răspunsul către vizitator și nu stochează nimic din conversație.
+const CHAT_MODEL_LABEL = "google/gemini-3-flash-preview";
+function reportChatError(errorType: ChatErrorType, httpStatus: number | null, stage: string) {
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const p = recordChatError(sb, { errorType, httpStatus, model: CHAT_MODEL_LABEL, functionName: "ai-chatbot-stream", stage })
+      .catch((e) => console.error("[chat-error-alert]", (e as Error)?.message));
+    (globalThis as any).EdgeRuntime?.waitUntil?.(p);
+  } catch (e) { console.error("[chat-error-alert]", (e as Error)?.message); }
+}
+/** Same fetch as before; failures and slow answers are only recorded, never altered. */
+async function monitoredGatewayFetch(stage: string, init: RequestInit): Promise<Response> {
+  const slow = setTimeout(() => reportChatError("timeout", null, stage), SLOW_CALL_MS);
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", init);
+    if (!res.ok) reportChatError(classifyGatewayStatus(res.status), res.status, stage);
+    return res;
+  } catch (err) {
+    reportChatError(classifyThrown(err), null, stage);
+    throw err;
+  } finally {
+    clearTimeout(slow);
+  }
+}
 
 // Apelurile la modelul AI plătit cer o sesiune verificată: biletul din `chat-session`
 // (vizitator care a trecut verificarea anti-robot) sau un utilizator autentificat.
@@ -487,7 +515,7 @@ When you complete a full property analysis, include a structured report at the e
         }],
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     } else {
-      initialResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      initialResponse = await monitoredGatewayFetch("initial", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
@@ -555,7 +583,7 @@ When you complete a full property analysis, include a structured report at the e
         });
       }
 
-      const streamResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const streamResponse = await monitoredGatewayFetch("final_stream", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${LOVABLE_API_KEY}`,
