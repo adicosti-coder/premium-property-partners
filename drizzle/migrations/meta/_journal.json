@@ -1401,6 +1401,13 @@
       "when": 1797027876774,
       "tag": "0199_restrict_prospect_cleanup_restore",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1797174521298,
+      "tag": "0200_agency_excluded_from_catalog",
+      "breakpoints": true
     }
   ]
 }

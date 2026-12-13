@@ -7134,9 +7134,10 @@ export type Database = {
           voice_call_session_id: string | null
           year_built: number | null
           zone: string | null
+          prospect_agency_excluded: boolean | null
           prospect_is_agency: boolean | null
         }
-        ComputedFields: "prospect_is_agency"
+        ComputedFields: "prospect_agency_excluded" | "prospect_is_agency"
         Insert: {
           admin_notes?: string | null
           agency_classified_at?: string | null
@@ -14541,6 +14542,15 @@ export type Database = {
           p_twilio_reason: string
         }
         Returns: undefined
+      }
+      prospect_agency_excluded: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["prospect_listings"]["Row"],
+            Database["public"]["Tables"]["prospect_listings"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       prospect_canonical_zone: { Args: { p: string }; Returns: string }
       prospect_clean_location: { Args: { p: string }; Returns: string }

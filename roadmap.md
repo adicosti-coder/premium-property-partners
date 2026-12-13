@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Politica „doar proprietari privați” (13 dec.): doar măsurat (coadă 743; 143 agenții: 104 lot curent + 39 restanță; 83 propuneri blacklist deschise). Rămân: regulă în trigger + marcare reversibilă, blacklist +40247429218, închiderea propunerilor, teste — oprit la epuizarea creditelor.
+- [x] Politica „doar proprietari privați” (13 dec.): 157 agenții clare scoase reversibil din coadă (731 → 572), regulă permanentă la colectare și în verificarea zilnică, +40247429218 pe blacklist (139), 83 propuneri închise (24 aprobate, 59 fără blacklist); mediane fără agenții; nepublicat.
 - [x] Reluare colectare: Firecrawl real/402/cotă zilnică; Homezz/Anuntul, Storia/Publi24, cuvinte-cheie și Keyword Radar; 25 rânduri noi, reluare Homezz fără duplicate, 1.488 teste + 11 aserțiuni SQL, fără publicare.
 - [x] OLX: verificare unică Apify HTTP 401; oprire/pauză persistentă și incident deschis, zero Actors și zero modificări anunțuri, fără publicare.
 - [ ] OLX: colectarea așteaptă autentificare Apify acceptată; apoi o probă Actor mărginită înainte de reactivare.

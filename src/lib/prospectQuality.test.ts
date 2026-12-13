@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessProspect, canonicalZone, cleanTitle, phoneDedupKey, pickMedianSource, MEDIAN_MIN_SAMPLE } from "../../supabase/functions/_shared/prospectQuality";
+import { AGENCY_EXCLUSION_REASON, isAgencyExcluded, assessProspect, canonicalZone, cleanTitle, phoneDedupKey, pickMedianSource, MEDIAN_MIN_SAMPLE } from "../../supabase/functions/_shared/prospectQuality";
 
 const real = { title: "Apartament 2 camere Circumvalatiunii, proprietar", source_url: "https://www.storia.ro/ro/oferta/apartament-2-camere-IDabc1", source_platform: "Storia.ro", category: "vanzare" as const, price: 110000, size: 55, rooms: 2, zone: "circumvalatiunii", last_seen_at: new Date() };
 
@@ -63,5 +63,24 @@ describe("prospect data quality", () => {
     const long = "Apartament ".repeat(30);
     expect(cleanTitle(long).endsWith("...")).toBe(false);
     expect(cleanTitle(long).length).toBeGreaterThan(200);
+  });
+  it("excludes clear agencies from the queue and medians (owner policy 13 Dec 2026)", () => {
+    const byClass = assessProspect({ ...real, seller_type: "agentie" });
+    expect([byClass.status, byClass.medianEligible]).toEqual(["agency", false]);
+    expect(byClass.flags).toContain("agency_excluded");
+    expect(assessProspect({ ...real, seller_type: "de_verificat", phone_blocklisted: true }).status).toBe("agency");
+    expect(AGENCY_EXCLUSION_REASON).toBe("agenție — exclus din catalog");
+  });
+  it("keeps uncertain and private-owner listings for human moderation", () => {
+    const uncertain = assessProspect({ ...real, seller_type: "de_verificat" });
+    expect([uncertain.status, uncertain.medianEligible]).toEqual(["ok", true]);
+    expect(assessProspect({ ...real, seller_type: "privat", phone_blocklisted: true }).status).toBe("ok");
+    expect(isAgencyExcluded({ seller_type: "agentie", private_confirmed_at: "2026-12-01T10:00:00Z" })).toBe(false);
+    expect(assessProspect({ ...real, seller_type: null }).flags).not.toContain("agency_excluded");
+  });
+  it("keeps junk, duplicate and stale ahead of the agency status", () => {
+    const old = new Date(Date.now() - 120 * 86_400_000);
+    expect(assessProspect({ ...real, seller_type: "agentie", last_seen_at: old }).status).toBe("stale");
+    expect(assessProspect({ ...real, seller_type: "agentie", duplicate_of: "x" }).status).toBe("duplicate");
   });
 });

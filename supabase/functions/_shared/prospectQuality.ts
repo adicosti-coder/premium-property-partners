@@ -4,7 +4,7 @@
 // gives unit tests for the rules. Keep both in sync.
 
 export type ProspectCategory = "vanzare" | "inchiriere" | "hotelier";
-export type QualityStatus = "ok" | "incomplete" | "review" | "stale" | "duplicate" | "junk";
+export type QualityStatus = "ok" | "incomplete" | "review" | "stale" | "agency" | "duplicate" | "junk";
 
 export const TITLE_MAX_CHARS = 500; // technical cap, never adds an ellipsis
 export const MEDIAN_MIN_SAMPLE = 10;
@@ -54,6 +54,14 @@ export interface ProspectInput {
   category?: ProspectCategory | null; price?: number | null; size?: number | null; rooms?: number | null;
   zone?: string | null; phone_normalized?: string | null; duplicate_of?: string | null;
   last_seen_at?: string | Date | null; scraped_at?: string | Date | null;
+  seller_type?: string | null; private_confirmed_at?: string | Date | null; phone_blocklisted?: boolean;
+}
+export const AGENCY_EXCLUSION_REASON = "agenție — exclus din catalog";
+// Owner policy (13 Dec 2026): private owners only. Mirrors SQL prospect_agency_excluded():
+// a clear agency classification or a blocklisted phone, never over a private classification/confirmation.
+export function isAgencyExcluded(row: Pick<ProspectInput, "seller_type" | "private_confirmed_at" | "phone_blocklisted">): boolean {
+  const st = row.seller_type ?? "";
+  return !row.private_confirmed_at && st !== "privat" && (st === "agentie" || st === "agency" || row.phone_blocklisted === true);
 }
 export interface QualityResult {
   status: QualityStatus; flags: string[]; price: number | null; size: number | null; rooms: number | null;
@@ -100,10 +108,12 @@ export function assessProspect(row: ProspectInput, opts: { disabledSources?: str
   const seen = row.last_seen_at ?? row.scraped_at;
   const now = opts.now ?? new Date();
   if (seen && now.getTime() - new Date(seen).getTime() > STALE_DAYS * 86_400_000) flags.push("stale_90d");
+  const agency = isAgencyExcluded(row);
+  if (agency) flags.push("agency_excluded");
 
   const REVIEW = ["generic_title_on_detail_url", "land_or_house_ambiguous", "size_large_for_apartment", "ppsqm_out_of_range",
     "size_equals_price", "price_looks_per_sqm", "price_out_of_range", "size_equals_rooms", "size_out_of_range"];
-  const status: QualityStatus = junk.length ? "junk" : flags.includes("duplicate") ? "duplicate" : flags.includes("stale_90d") ? "stale"
+  const status: QualityStatus = junk.length ? "junk" : flags.includes("duplicate") ? "duplicate" : flags.includes("stale_90d") ? "stale" : agency ? "agency"
     : flags.some((f) => REVIEW.includes(f)) ? "review" : price == null || size == null || !zone ? "incomplete" : "ok";
   return { status, flags: [...junk, ...flags], price, size, rooms, pricePerSqm, zone, medianEligible: status === "ok" && pricePerSqm != null };
 }
