@@ -31,6 +31,8 @@ import { trackLeadCalculatorEvent } from "@/lib/calculatorAnalytics";
 import { CalculatorRefinePanel } from "@/components/calculator/CalculatorRefinePanel";
 import { CalculatorEstimateCards, saleTierLabel } from "@/components/calculator/CalculatorEstimateCards";
 import { CalculatorFiveYear } from "@/components/calculator/CalculatorFiveYear";
+import { CalculatorSensitivity } from "@/components/calculator/CalculatorSensitivity";
+import { buildSensitivityScenarios } from "@/lib/calculatorSensitivity";
 import { CalculatorZoneProof } from "@/components/calculator/CalculatorZoneProof";
 
 const WHATSAPP_NUMBER = "40799069256";
@@ -199,6 +201,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const sale = useMemo(() => estimateSale(national ? null : saleBenchmark, surfaceNum, type, refinements), [national, saleBenchmark, surfaceNum, type, refinements]);
   const netYield = annualNetYieldPct(s.netMid, sale?.mid ?? 0);
   const yieldShown = yieldDisplay(netYield);
+  const sensitivity = useMemo(() => buildSensitivityScenarios(r, s, sale?.mid ?? null), [r, s, sale]);
   const projection = fiveYearProjection({ saleValue: sale?.mid ?? null, hotelNetMonthly: s.netMid, classicRentMonthly: s.classicRent });
   const tips = buildOptimizationTips(refinements, photoInsights?.recommendations, language === "en" ? "en" : "ro");
   const proof = national ? [] : matchPortfolioProperties(zone, portfolio);
@@ -364,6 +367,7 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
         occupancy: s.occupancy,
         yieldLabel: yieldLabel(yieldShown, language === "en" ? "en" : "ro"),
         projection,
+        sensitivity,
         tips,
         photoScore: photoInsights?.score ?? null,
       });
@@ -755,6 +759,7 @@ leadSent ? (
             {surfaceValid && (
               <>
                 {/* Proiecție la 5 ani */}
+                <CalculatorSensitivity data={sensitivity} language={ro ? "ro" : "en"} />
                 <CalculatorFiveYear p={projection} hasSale={Boolean(sale)} language={ro ? "ro" : "en"} />
                 {s.monthlyDelta > 0 ? (
                   <p className="flex items-center gap-2 text-sm font-medium text-foreground"><TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />+{fmt(s.monthlyDelta)} €/{ro ? "lună" : "mo"} · +{fmt(s.monthlyDelta * 12)} €/{ro ? "an față de chirie" : "yr vs rent"}</p>

@@ -238,6 +238,17 @@ export interface ScenarioBreakdown {
   monthlyDelta: number;
 }
 
+/**
+ * Venitul proprietarului (nerotunjit) pentru un tarif, o ocupare și un comision date, cu exact
+ * aceleași ipoteze ca estimarea principală. Ocuparea NU este limitată aici: glisorul rămâne la
+ * 65–75% prin `applyScenario`, iar scenariile de sensibilitate pot ieși din interval.
+ */
+export function scenarioOwnerIncome(base: UnifiedResult, nightlyRate: number, occupancy: number, commissionRate: number): number {
+  const factor = base.nightlyRate > 0 && base.occupancy > 0 ? (nightlyRate * occupancy) / (base.nightlyRate * base.occupancy) : 1;
+  const gross = base.grossHotel * factor;
+  return calculateManagedIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate }).ownerIncome;
+}
+
 /** Recalculează venitul pentru tariful/ocuparea aleasă, pornind de la brutul estimat al rezultatului de bază. */
 export function applyScenario(base: UnifiedResult, scenario?: { nightlyRate?: number; occupancy?: number }): ScenarioBreakdown {
   const nightlyRate = Math.round(Math.max(1, scenario?.nightlyRate ?? base.nightlyRate));

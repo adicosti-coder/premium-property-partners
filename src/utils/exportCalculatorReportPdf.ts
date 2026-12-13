@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
 import { GUEST_REPUTATION, guestRatingLabel } from "@/lib/businessFacts";
 import type { FiveYearProjection, SaleEstimate } from "@/lib/calculatorValuation";
+import { SENSITIVITY_LABEL, sensitivityPct, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
 
 export interface CalculatorReportInput {
   language: "ro" | "en";
@@ -21,6 +22,8 @@ export interface CalculatorReportInput {
   occupancy: number;
   yieldLabel: string;
   projection: FiveYearProjection;
+  /** Scenarii de sensibilitate (aceeași formulă); lipsa lor lasă raportul ca înainte. */
+  sensitivity?: SensitivityScenarios | null;
   tips: string[];
   photoScore?: number | null;
 }
@@ -39,7 +42,11 @@ const COPY = {
     property: "1. Proprietatea",
     estimates: "2. Cele trei estimări",
     projection: (y: number) => `3. Comparație la ${y} ani`,
-    tips: "4. Ce poți îmbunătăți",
+    tips: (n: number) => `${n}. Ce poți îmbunătăți`,
+    sensOcc: (o: number, cur: boolean) => `Ocupare ${o}%${cur ? " (scenariul tău)" : ""}`,
+    sensRow: (net: string, y: string | null) => `~${net}/lună${y ? ` · ${y}% net/an` : ""}`,
+    sensNote: "Același calcul ca estimarea principală; se schimbă doar ocuparea, respectiv comisionul. Interval realist anual de ocupare: 65–75%; 55% și 85% arată sensibilitatea rezultatului, nu o prognoză. Media istorică a portofoliului: 6,5% – 9,4% net/an.",
+    vat: "TVA",
     location: "Locație", type: "Tip", surface: "Suprafață utilă", intent: "Intenție", features: "Dotări", photo: "Scor foto AI",
     sale: "Valoare estimată de vânzare", sqm: "Preț pe mp", rent: "Chirie clasică (lunar)", hotel: "Venit net regim hotelier (lunar)", yieldL: "Randament net anual",
     scenario: (n: number, o: number) => `Scenariu: ~${n} €/noapte, ocupare ${o}%`,
@@ -54,7 +61,11 @@ const COPY = {
     property: "1. The property",
     estimates: "2. The three estimates",
     projection: (y: number) => `3. ${y}-year comparison`,
-    tips: "4. What you can improve",
+    tips: (n: number) => `${n}. What you can improve`,
+    sensOcc: (o: number, cur: boolean) => `Occupancy ${o}%${cur ? " (your scenario)" : ""}`,
+    sensRow: (net: string, y: string | null) => `~${net}/month${y ? ` · ${y}% net/yr` : ""}`,
+    sensNote: "Same calculation as the main estimate; only the occupancy or the fee changes. Realistic annual occupancy range: 65–75%; 55% and 85% show how sensitive the result is, not a forecast. Historical portfolio average: 6.5% – 9.4% net/yr.",
+    vat: "VAT",
     location: "Location", type: "Type", surface: "Usable area", intent: "Goal", features: "Features", photo: "AI photo score",
     sale: "Estimated sale value", sqm: "Price per sqm", rent: "Long-term rent (monthly)", hotel: "Short-term net income (monthly)", yieldL: "Annual net yield",
     scenario: (n: number, o: number) => `Scenario: ~€${n}/night, ${o}% occupancy`,
@@ -146,8 +157,17 @@ export async function generateCalculatorReportPdf(input: CalculatorReportInput):
   row(t.hotel5(input.projection.years), eur(input.projection.hotelTotal), true);
   row(t.rent5(input.projection.years), eur(input.projection.classicTotal));
 
+  const sens = input.sensitivity;
+  if (sens) {
+    const pct = (v: number | null) => (v === null ? null : sensitivityPct(v, input.language));
+    section(`4. ${SENSITIVITY_LABEL[input.language]}`);
+    sens.occupancy.forEach((r) => row(t.sensOcc(Math.round(r.occupancy * 100), r.current), t.sensRow(eur(r.netMonthly), pct(r.yieldPct)), r.current));
+    sens.packages.forEach((p) => row(`${input.language === "ro" ? p.ro : p.en} ${Math.round(p.rate * 100)}% + ${t.vat}`, t.sensRow(eur(p.netMonthly), pct(p.yieldPct))));
+    para(t.sensNote, 8.5);
+  }
+
   if (input.tips.length) {
-    section(t.tips);
+    section(t.tips(sens ? 5 : 4));
     input.tips.forEach((tip) => para(`• ${tip}`));
   }
 
