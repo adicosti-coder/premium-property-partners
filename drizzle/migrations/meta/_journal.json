@@ -1408,6 +1408,13 @@
       "when": 1797174521298,
       "tag": "0200_agency_excluded_from_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1797175073559,
+      "tag": "0201_social_posts_require_admin_mfa",
+      "breakpoints": true
     }
   ]
 }
