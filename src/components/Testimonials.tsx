@@ -305,21 +305,6 @@ const Testimonials = () => {
                 </div>
               </div>
               
-              {/* Google */}
-              <div className="flex items-center gap-3 bg-card/50 backdrop-blur-sm rounded-xl px-4 py-3 border border-border">
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 via-green-500 to-yellow-500 flex items-center justify-center text-white font-bold text-lg">G</div>
-                <div className="text-left">
-                  <div className="flex items-center gap-1">
-                    <span className="font-semibold text-foreground">4.8</span>
-                    <div className="flex">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Google Reviews</p>
-                </div>
-              </div>
             </div>
           </div>
           

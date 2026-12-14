@@ -21,13 +21,6 @@ const VerifiedReviewsBadges = () => {
       detail: isRo ? "Superhost · oaspeți verificați" : "Superhost · verified guests",
       accent: "from-[#FF385C] to-[#E61E4D]",
     },
-    {
-      platform: "Google",
-      score: "5.0",
-      scoreSuffix: "★",
-      detail: isRo ? "Recenzii locale Timișoara" : "Local Timișoara reviews",
-      accent: "from-[#4285F4] to-[#34A853]",
-    },
   ];
 
   return (
@@ -51,7 +44,7 @@ const VerifiedReviewsBadges = () => {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-4xl mx-auto">
           {badges.map((badge) => (
             <div
               key={badge.platform}
