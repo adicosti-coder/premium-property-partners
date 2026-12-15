@@ -18,7 +18,7 @@ import { LEGACY_PROPERTY_REDIRECTS } from '../src/data/legacyPropertyPaths';
 import { REMOVED_ZONE_REDIRECTS } from '../src/data/removedZonePaths';
 import { buildAggregateRating, brandAggregateRating } from '../src/lib/reviewStructuredData';
 import { ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA, LODGING_BUSINESS_SCHEMA } from '../src/lib/orgIdentity';
-import { CONTACT_HOURS, REAL_ESTATE_SINCE } from '../src/lib/businessFacts';
+import { CONTACT_HOURS, HOST_TRUST, REAL_ESTATE_SINCE } from '../src/lib/businessFacts';
 import { CALCULATOR_PAGE_INTRO } from '../src/lib/calculatorPageIntro';
 import { HOMEPAGE_SEO } from '../src/constants/homepageSeo';
 import { ANALYSIS_PRERENDER_BODY, HOMEPAGE_PRERENDER_BODY } from '../src/lib/prioritySeoContent';
@@ -97,7 +97,7 @@ const HOMEPAGE_AUTHORITY_BODY = `
   <p>Intermediem vânzări și închirieri pe termen lung în Timișoara și zona metropolitană: evaluare, pregătirea proprietății, promovare, negociere și asistență până la semnarea actelor. Comisioanele sunt comunicate înainte de începerea colaborării.</p>
 
   <h2>Administrare proprietăți în regim hotelier</h2>
-  <p>Administrăm apartamente în regim hotelier sub brandul ApArt Hotel: listare pe Booking și Airbnb, comunicarea cu oaspeții, check-in, curățenie, mentenanță și raport financiar lunar. În prezent gestionăm 13 cazări active, cu un scor consolidat de reputație de 9,7/10 raportat pe Booking.</p>
+  <p>Administrăm apartamente în regim hotelier sub brandul ApArt Hotel: listare pe Booking și Airbnb, comunicarea cu oaspeții, check-in, curățenie, mentenanță și raport financiar lunar. În prezent gestionăm ${HOST_TRUST.managedProperties} cazări active, cu un scor consolidat de reputație de 9,7/10 raportat pe Booking.</p>
 
   <h2>Contact</h2>
   <p>RealTrust Timișoara, județul Timiș, România. Telefon +40 799 069 256, e-mail info@realtrust.ro.</p>
@@ -1091,7 +1091,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
   routes.push({
     path: '/despre-noi',
     title: 'Despre RealTrust: Imobiliare & Regim Hotelier Timișoara',
-    description: 'Echipa RealTrust: experți în imobiliare și regim hotelier Timișoara. 13 cazări active administrate cu randament net estimat 6,5–9,4%. Contactează-ne acum!',
+    description: `Echipa RealTrust: experți în imobiliare și regim hotelier Timișoara. ${HOST_TRUST.managedProperties} cazări active administrate cu randament net estimat 6,5–9,4%. Contactează-ne acum!`,
     h1: 'Echipa din spatele RealTrust Timișoara',
     canonical: `${BASE_URL}/despre-noi`,
     seoBody: `
@@ -1099,7 +1099,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <h2>Despre echipa RealTrust Timișoara</h2>
       <p>RealTrust este o echipă locală din Timișoara, coordonată de Adrian Costi (Fondator & CEO), specializată în <strong>consultanță imobiliară Timișoara</strong>, administrare proprietăți și regim hotelier.</p>
       <h3>Misiune, transparență și rezultate măsurabile</h3>
-      <p>Oferim <strong>evaluare apartament Timișoara</strong> gratuită, analiză de <strong>randament chirie Timișoara</strong> versus regim hotelier, și comunicare transparentă pentru fiecare colaborare — randament net estimat 6,5–9,4% pe cele 13 cazări active administrate.</p>
+      <p>Oferim <strong>evaluare apartament Timișoara</strong> gratuită, analiză de <strong>randament chirie Timișoara</strong> versus regim hotelier, și comunicare transparentă pentru fiecare colaborare — randament net estimat 6,5–9,4% pe cele ${HOST_TRUST.managedProperties} cazări active administrate.</p>
       <h3>Cuprins pagină</h3>
       <ul>
         <li>Misiunea noastră</li>
@@ -1241,7 +1241,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
     canonical: `${BASE_URL}/autor/adrian-costi`,
     seoBody: `
       <h2>Fondator &amp; CEO RealTrust</h2>
-      <p>Adrian Costi este fondatorul și CEO-ul RealTrust (Imo Business Centrum SRL), companie imobiliară din Timișoara, activ din ${REAL_ESTATE_SINCE} în tranzacții și administrare de proprietăți în Timișoara și vestul României. Coordonează direct administrarea celor 13 cazări active din portofoliu, operate în regim hotelier sub brandul ApArt Hotel.</p>
+      <p>Adrian Costi este fondatorul și CEO-ul RealTrust (Imo Business Centrum SRL), companie imobiliară din Timișoara, activ din ${REAL_ESTATE_SINCE} în tranzacții și administrare de proprietăți în Timișoara și vestul României. Coordonează direct administrarea celor ${HOST_TRUST.managedProperties} cazări active din portofoliu, operate în regim hotelier sub brandul ApArt Hotel.</p>
     `,
     jsonLd: {
       '@context': 'https://schema.org',
@@ -1364,7 +1364,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <p>Cele mai performante micro-piețe pentru investitori în 2026: <strong>Centru / Cetate</strong> (apreciere capital + venit dual din business travel și turism), <strong>Complex Studențesc</strong> (cerere constantă în timpul anului universitar, randament net estimat 6,5–9,4%), <strong>Calea Aradului</strong> (proximitate Aeroport + Continental Automotive — chiriași business cu venituri mari) și <strong>Dumbrăvița / Ghiroda</strong> (case noi, profil familial, apreciere capital peste media orașului).</p>
 
       <h3>Investiții în regim hotelier — randament net estimat</h3>
-      <p>Modelul nostru de <strong>regim hotelier Timișoara</strong> generează randament net estimat 6,5–9,4% pe portofoliul activ (13 cazări active). Include marketing pe Booking, Airbnb și platforme directe, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară și yield management dinamic. Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) + 15–23% comision platforme. Capital necesar de la 75.000 € pentru o garsonieră în Centru sau Complex Studențesc.</p>
+      <p>Modelul nostru de <strong>regim hotelier Timișoara</strong> generează randament net estimat 6,5–9,4% pe portofoliul activ (${HOST_TRUST.managedProperties} cazări active). Include marketing pe Booking, Airbnb și platforme directe, check-in / check-out 24/7, curățenie hotelieră, mentenanță, raportare lunară și yield management dinamic. Comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) + 15–23% comision platforme. Capital necesar de la 75.000 € pentru o garsonieră în Centru sau Complex Studențesc.</p>
 
       <h3>Calculator taxe notariale și costuri tranzacție</h3>
       <p>Costurile complete pentru cumpărarea unui apartament în Timișoara includ: <strong>onorariu notarial</strong> (~1% din valoarea tranzacției, conform grilei Camerei Notarilor Timiș), <strong>impozit pe tranzacție</strong> (3% peste 450.000 RON pentru proprietăți deținute sub 3 ani de vânzător; 1% peste 3 ani — suportat de vânzător), <strong>taxe ANCPI</strong> (intabulare ~0,15% + tarife fixe), <strong>comision agenție</strong> (2% RealTrust). Exemplu: pentru un apartament de 100.000 €, costurile suplimentare ale cumpărătorului sunt aproximativ 3.500–4.500 €. Folosește <a href="${BASE_URL}/calculator-randament" tabindex="-1">calculatorul randament imobiliar (ROI)</a> pentru proiecția completă a investiției.</p>
@@ -1373,7 +1373,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
       <p>Consultanță gratuită <strong>credit ipotecar Timișoara</strong> prin parteneriatele cu BCR, BRD, Raiffeisen, ING și Banca Transilvania. Pentru investiții optime: avans 25–35%, perioadă 25–30 ani, DAE competitiv 6,5–7,5% (aprilie 2026). Te ajutăm să compari ofertele și să optimizezi structura financiară pentru maximizarea cash-flow-ului lunar.</p>
 
       <h3>Consultant imobiliar Timișoara — due diligence complet</h3>
-      <p>Ca <strong>consultant imobiliar Timișoara</strong> de top, RealTrust verifică pentru fiecare oportunitate: situația juridică (extras CF actualizat, sarcini, litigii), starea tehnică (expertiză structurală, instalații), eficiența energetică, istoricul tranzacțiilor și potențialul real de venit (analiză comparabilă cu portofoliul nostru de 13 cazări active administrate). Raportul complet de due diligence este livrat în 5–7 zile.</p>
+      <p>Ca <strong>consultant imobiliar Timișoara</strong> de top, RealTrust verifică pentru fiecare oportunitate: situația juridică (extras CF actualizat, sarcini, litigii), starea tehnică (expertiză structurală, instalații), eficiența energetică, istoricul tranzacțiilor și potențialul real de venit (analiză comparabilă cu portofoliul nostru de ${HOST_TRUST.managedProperties} cazări active administrate). Raportul complet de due diligence este livrat în 5–7 zile.</p>
 
       <h3>Ghid investitor 2026 — descarcă gratuit</h3>
       <p>Ghidul investitorului 2026 (PDF, 40 pagini) include: analiză detaliată pe cartiere, calculator de randament imobiliar cu scenarii multiple, structură fiscală optimă (PFA vs SRL), checklist due diligence, top 5 ansambluri rezidențiale recomandate și studii de caz reale din portofoliul RealTrust.</p>
@@ -1414,7 +1414,7 @@ export function buildStaticRoutes(): PrerenderRoute[] {
           {
             '@type': 'Question',
             name: 'Care este randamentul mediu al investițiilor imobiliare în Timișoara?',
-            acceptedAnswer: { '@type': 'Answer', text: 'Pentru regim hotelier administrat de RealTrust, randament estimat este 6,5–9,4% net anual pe portofoliul de 13 cazări active. Pentru chirii pe termen lung, randamentul brut este 6–7%.' },
+            acceptedAnswer: { '@type': 'Answer', text: `Pentru regim hotelier administrat de RealTrust, randament estimat este 6,5–9,4% net anual pe portofoliul de ${HOST_TRUST.managedProperties} cazări active. Pentru chirii pe termen lung, randamentul brut este 6–7%.` },
           },
           {
             '@type': 'Question',

@@ -55,7 +55,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Ce face concret o firmă de property management?",
     answer:
-      "Serviciile depind de pachet. De la Standard 20% și la Premium 25%: listare și sincronizare pe Booking, Airbnb și Expedia, tarifare dinamică, comunicare cu oaspeții, check-in și check-out, curățenie și lenjerie între sejururi, mentenanță, declarațiile lunare pentru taxa hotelieră și raportul financiar lunar către proprietar. Proprietarul rămâne decidentul: aprobă tarifele minime, intervențiile mari și perioadele în care blochează apartamentul pentru uz personal.",
+      "Serviciile depind de pachet. De la Standard 20% și la Premium 25%: listare și sincronizare pe Booking, Airbnb și Expedia, tarifare dinamică, comunicare cu oaspeții, check-in și check-out, curățenie și lenjerie între sejururi, mentenanță și raportul financiar lunar către proprietar. Proprietarul rămâne decidentul: aprobă tarifele minime, intervențiile mari și perioadele în care blochează apartamentul pentru uz personal.",
     source: { href: "/pentru-proprietari", label: "administrare apartamente în Timișoara" },
   },
   {

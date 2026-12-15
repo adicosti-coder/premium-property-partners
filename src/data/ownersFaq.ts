@@ -33,7 +33,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Ce taxe locale plătesc pentru regim hotelier în Timișoara?",
-          a: "Taxa hotelieră locală în Timișoara este de 1% din valoarea cazării, colectată de la oaspete și virată lunar la Primărie. Suplimentar: impozit pe clădire (0.1-1.3% din valoarea impozabilă), taxa de salubritate și utilități. RealTrust gestionează declarațiile lunare pentru tine — incluse în comision, fără costuri ascunse.",
+          a: "Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare; RealTrust nu o colectează și nu o virează. Suplimentar, proprietarul suportă impozitul pe clădire (0.1-1.3% din valoarea impozabilă), taxa de salubritate și utilitățile.",
         },
         {
           q: "În cât timp pot începe să generez venituri?",
@@ -41,7 +41,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Este regimul hotelier o sursă reală de venit pasiv?",
-          a: "Da. RealTrust preia integral operarea — listare și prețuri dinamice, comunicarea cu oaspeții, check-in/check-out, curățenie, lenjerie, mentenanță și declarațiile lunare. Proprietarul primește încasările nete și un raport lunar transparent, fără implicare zilnică. Randamentul net estimat este 6,5–9,4% pe an; ocuparea medie anuală asumată este 65–75%, cu 70% în calculatoare.",
+          a: "Da. RealTrust preia integral operarea — listare și prețuri dinamice, comunicarea cu oaspeții, check-in/check-out, curățenie, lenjerie, mentenanță și raportarea lunară. Proprietarul primește încasările nete și un raport lunar transparent, fără implicare zilnică. Randamentul net estimat este 6,5–9,4% pe an; ocuparea medie anuală asumată este 65–75%, cu 70% în calculatoare.",
         },
         {
           q: "Cum se calculează comisionul de administrare RealTrust?",

@@ -217,7 +217,7 @@ const PentruProprietari = () => {
       // Variant B heading — same offer, framed on safety & full management
       titleB: "Administrare apartamente și case în regim hotelier în",
       titleHighlightB: "Timișoara",
-      subtitleB: "Administrare apartamente și case în regim hotelier în Timișoara: verificăm fiecare oaspete, coordonăm curățenia și lenjeriile de la Esențial, mentenanța, taxele și rapoartele; raportare în timp real la Standard/Premium. Randament net estimat 6,5–9,4% pe an.",
+      subtitleB: "Administrare apartamente și case în regim hotelier în Timișoara: verificăm fiecare oaspete, coordonăm curățenia și lenjeriile de la Esențial, mentenanța și rapoartele; raportare în timp real la Standard/Premium. Randament net estimat 6,5–9,4% pe an.",
       socialProof: [
         "Calcul gratuit al venitului · 6,5–9,4% net estimat",
         "Perioadă inițială de lansare 90 de zile",
@@ -253,7 +253,7 @@ const PentruProprietari = () => {
       // Variant B heading — same offer, framed on safety & full management
       titleB: "Short-term rental management for apartments and houses in",
       titleHighlightB: "Timișoara",
-      subtitleB: "Short-term rental management for apartments and houses in Timișoara: we vet every guest and coordinate cleaning and linen from Essential upwards, maintenance, taxes and reporting; real-time reporting with Standard/Premium. 6.5–9.4% estimated net yearly yield.",
+      subtitleB: "Short-term rental management for apartments and houses in Timișoara: we vet every guest and coordinate cleaning and linen from Essential upwards, maintenance and reporting; real-time reporting with Standard/Premium. 6.5–9.4% estimated net yearly yield.",
       socialProof: [
         "Free income estimate · 6.5–9.4% estimated net",
         "Initial 90-day launch period",

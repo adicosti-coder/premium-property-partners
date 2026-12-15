@@ -55,7 +55,7 @@ export const CONTACT_OPENING_HOURS_SPEC = {
 export const isContactOpen = (_at: Date = new Date()) => CONTACT_HOURS.open24h;
 
 /**
- * Guest reputation shown on the homepage („9,7/10 Booking.com · 500+ recenzii
+ * Guest reputation shown on the homepage („9,7/10 Booking.com · 566 recenzii
  * verificate”). Schema.org AggregateRating for the ApArt Hotel brand uses
  * exactly these values on the same 1–10 scale as the apartment pages, so the
  * markup always matches the visible badge.
@@ -63,14 +63,14 @@ export const isContactOpen = (_at: Date = new Date()) => CONTACT_HOURS.open24h;
 export const GUEST_REPUTATION = {
   ratingValue: 9.7,
   bestRating: 10,
-  reviewCount: 500,
+  reviewCount: 566,
 } as const;
 
 /** „9,7” (ro) / “9.7” (en) — the guest score in the page language. */
 export const guestRatingLabel = (lang?: string) =>
   pick(lang, String(GUEST_REPUTATION.ratingValue).replace(".", ","), String(GUEST_REPUTATION.ratingValue));
-/** „500+” — the review count as shown next to the score. */
-export const guestReviewCountLabel = () => `${GUEST_REPUTATION.reviewCount}+`;
+/** „566” — the exact review count as shown next to the score. */
+export const guestReviewCountLabel = () => `${GUEST_REPUTATION.reviewCount}`;
 /** Guest score as written in page copy: „9,7” (Romanian) and “9.7” (English/dot form). */
 export const GUEST_SCORE_RO = guestRatingLabel("ro");
 export const GUEST_SCORE_EN = guestRatingLabel("en");

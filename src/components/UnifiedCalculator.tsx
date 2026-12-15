@@ -140,6 +140,10 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const [marketAlert, setMarketAlert] = useState(false);
   const [photoInsights, setPhotoInsights] = useState<{ score: number | null; recommendations: string[]; furnishedPreselected: boolean } | null>(null);
   const [saleBenchmark, setSaleBenchmark] = useState<SaleBenchmark>(() => gridSaleBenchmark(prefill.zone ?? "central", roomsForType(prefill.type ?? "2-camere")));
+  // Cât timp sursa definitivă €/mp se încarcă, cifrele dependente de ea
+  // (valoare vânzare, randament, scenarii) arată skeleton, nu grila provizorie
+  // care s-ar schimba vizibil la sosirea sursei (ex. Imobiliare.ro → VDI.ro).
+  const [benchmarkPending, setBenchmarkPending] = useState(true);
   const [portfolio, setPortfolio] = useState<PortfolioProperty[]>([]);
   const [finish, setFinish] = useState<Finish>("standard");
   const [url, setUrl] = useState("");
@@ -174,17 +178,23 @@ const UnifiedCalculator = ({ focused = false }: { focused?: boolean }) => {
   const months = useMemo(() => monthlyProjection(s), [s]);
   const scenarioChanged = nightlyOverride !== null || occOverride !== null;
 
-  // Prețul €/mp: anunțuri colectate → indice de referință → grila evaluării gratuite (afișată imediat).
+  // Prețul €/mp: anunțuri colectate → indice de referință → grila evaluării
+  // gratuite. Grila e doar rezervă: cât timp RPC-ul e în zbor, cardul arată
+  // skeleton; la eroare sau după 8s fără răspuns, grila devine afișată
+  // (comportamentul de fallback existent).
   useEffect(() => {
-    if (national) return;
+    if (national) { setBenchmarkPending(false); return; }
     let cancelled = false;
+    setBenchmarkPending(true);
     setSaleBenchmark(gridSaleBenchmark(zone, roomsForType(type)));
     const rpc = (supabase as { rpc?: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc;
-    if (typeof rpc !== "function") return;
+    if (typeof rpc !== "function") { setBenchmarkPending(false); return; }
+    const fallbackTimer = setTimeout(() => { if (!cancelled) setBenchmarkPending(false); }, 8000);
     Promise.resolve(rpc.call(supabase, "get_calculator_sale_benchmark", { p_zone: zone, p_rooms: roomsForType(type) }))
       .then(({ data, error }) => { if (!cancelled && !error) setSaleBenchmark(resolveSaleBenchmark(data, zone, roomsForType(type))); })
-      .catch(() => { /* grila rămâne afișată */ });
-    return () => { cancelled = true; };
+      .catch(() => { /* grila rămâne afișată */ })
+      .finally(() => { clearTimeout(fallbackTimer); if (!cancelled) setBenchmarkPending(false); });
+    return () => { cancelled = true; clearTimeout(fallbackTimer); };
   }, [zone, type, national]);
 
   // Proprietăți reale administrate (doar cazări active), pentru cardul de dovadă socială.
@@ -746,7 +756,7 @@ leadSent ? (
               <p className="text-sm text-muted-foreground">{typeLabel} · {zoneLabel} · {surfaceValid ? surfaceNum : "—"} mp · {ro ? "Parcare" : "Parking"}: {parking ? (ro ? "Da" : "Yes") : (ro ? "Nu" : "No")} · {finishLabel}</p>
               {surfaceValid ? (
                 <div className="mt-3 md:mt-4">
-                  <CalculatorEstimateCards language={ro ? "ro" : "en"} sale={sale} saleSample={saleBenchmark.sample} saleSource={saleBenchmark.source} classicRent={s.classicRent} rentNote={rentNote} netMin={s.netMin} netMax={s.netMax} netMid={s.netMid} yieldDisplay={yieldShown} />
+                  <CalculatorEstimateCards language={ro ? "ro" : "en"} sale={sale} saleSample={saleBenchmark.sample} saleSource={saleBenchmark.source} classicRent={s.classicRent} rentNote={rentNote} netMin={s.netMin} netMax={s.netMax} netMid={s.netMid} yieldDisplay={yieldShown} benchmarkPending={benchmarkPending} />
                 </div>
               ) : (
                 <p className="mt-3 md:mt-4 rounded-xl border border-border bg-background p-3 md:p-4 text-sm text-muted-foreground">{ro ? "Introdu o suprafață între 15 și 5.000 mp ca să vezi estimarea." : "Enter an area between 15 and 5,000 sqm to see the estimate."}</p>
@@ -758,9 +768,24 @@ leadSent ? (
 
             {surfaceValid && (
               <>
-                {/* Proiecție la 5 ani */}
-                <CalculatorSensitivity data={sensitivity} language={ro ? "ro" : "en"} />
-                <CalculatorFiveYear p={projection} hasSale={Boolean(sale)} language={ro ? "ro" : "en"} />
+                {/* Scenarii + proiecție la 5 ani: randamentele depind de sursa
+                    €/mp, deci așteaptă sursa definitivă, ca și cardul principal. */}
+                {benchmarkPending ? (
+                  <div className="rounded-2xl border border-border bg-background p-3 md:p-4" aria-busy="true" data-testid="calculator-scenarios-pending">
+                    <div className="h-4 w-52 animate-pulse rounded bg-muted" aria-hidden="true" />
+                    <div className="mt-3 space-y-2" aria-hidden="true">
+                      <div className="h-5 animate-pulse rounded bg-muted" />
+                      <div className="h-5 animate-pulse rounded bg-muted" />
+                      <div className="h-5 animate-pulse rounded bg-muted" />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">{ro ? "Se încarcă scenariile…" : "Loading scenarios…"}</p>
+                  </div>
+                ) : (
+                  <>
+                    <CalculatorSensitivity data={sensitivity} language={ro ? "ro" : "en"} />
+                    <CalculatorFiveYear p={projection} hasSale={Boolean(sale)} language={ro ? "ro" : "en"} />
+                  </>
+                )}
                 {s.monthlyDelta > 0 ? (
                   <p className="flex items-center gap-2 text-sm font-medium text-foreground"><TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />+{fmt(s.monthlyDelta)} €/{ro ? "lună" : "mo"} · +{fmt(s.monthlyDelta * 12)} €/{ro ? "an față de chirie" : "yr vs rent"}</p>
                 ) : (
