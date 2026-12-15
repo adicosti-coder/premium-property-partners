@@ -3,7 +3,7 @@ import { runScope, createRunState, runState, tally } from "./runScope.ts";
 import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
 import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
@@ -2265,7 +2265,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
   }
 
   // Gate: pg_cron / internal callers (x-cron-secret, service role) or admin JWT.
-  const denied = await requireInternalOrAdmin(req, corsHeaders);
+  const denied = await requireInternalOrAdminMfa(req, corsHeaders);
   if (denied) return denied;
 
   try {

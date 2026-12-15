@@ -1450,6 +1450,13 @@
       "when": 1797196320860,
       "tag": "0206_chatbot_error_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1797335944976,
+      "tag": "0207_admin_mfa_sensitive_actions",
+      "breakpoints": true
     }
   ]
 }

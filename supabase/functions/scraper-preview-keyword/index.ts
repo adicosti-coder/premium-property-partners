@@ -130,6 +130,10 @@ Deno.serve(async (req) => {
       .eq("user_id", u.user.id).eq("role", "admin").maybeSingle();
     if (!roleRow) return new Response(JSON.stringify({ success: false, error: "Admin required" }),
       { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: mfaRow } = await supabase.from("admin_mfa_sessions").select("user_id")
+      .eq("user_id", u.user.id).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
+    if (!mfaRow) return new Response(JSON.stringify({ success: false, error: "Admin verification required", code: "admin_mfa_required" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const firecrawlKey = Deno.env.get("FIRECRAWL_API_KEY");
     if (!firecrawlKey) {

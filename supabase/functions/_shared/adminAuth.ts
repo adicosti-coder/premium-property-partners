@@ -110,3 +110,39 @@ function timingSafeEqual(a: string, b: string): boolean {
   }
   return result === 0;
 }
+
+const INTERNAL_USER_ID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * Like requireAdmin, but a signed-in administrator must also hold a live
+ * email-OTP session (public.admin_mfa_sessions), mirroring has_valid_admin_mfa().
+ * Internal service calls keep passing without MFA.
+ */
+export async function requireAdminMfa(
+  req: Request,
+  corsHeaders: Record<string, string>,
+): Promise<AdminAuthResult> {
+  const auth = await requireAdmin(req, corsHeaders);
+  if (!auth.ok || auth.userId === INTERNAL_USER_ID) return auth;
+  const adminClient = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+  const { data: session } = await adminClient
+    .from("admin_mfa_sessions")
+    .select("user_id")
+    .eq("user_id", auth.userId!)
+    .gt("expires_at", new Date().toISOString())
+    .limit(1)
+    .maybeSingle();
+  if (!session) {
+    return {
+      ok: false,
+      response: new Response(JSON.stringify({ error: "Admin verification required", code: "admin_mfa_required" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }),
+    };
+  }
+  return auth;
+}

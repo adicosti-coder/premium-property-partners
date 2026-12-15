@@ -16,7 +16,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const gate = await requireAdmin(req, corsHeaders);
+  const gate = await requireAdminMfa(req, corsHeaders);
   if (!gate.ok) return gate.response!;
 
   let body: any = {};

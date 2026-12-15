@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
     .select("id, name, slug")
     .eq("id", propertyId)
     .eq("is_active", true)
+    .or("needs_review.is.null,needs_review.eq.false")
     .maybeSingle();
   if (!prop) return json({ error: "property_not_found" }, 404);
 

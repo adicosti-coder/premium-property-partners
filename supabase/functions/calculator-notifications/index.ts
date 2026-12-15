@@ -2,7 +2,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { verifyLeadReportToken } from "../_shared/leadReportToken.ts";
-import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { failedNotificationChannels } from "../_shared/calculatorEmailDelivery.ts";
 
 const schema = z.object({ lead_id: z.string().uuid(), report_token: z.string().length(64).optional(), action: z.enum(["status", "retry"]).default("status"), channel: z.enum(["email", "whatsapp"]).optional() });
@@ -14,7 +14,7 @@ Deno.serve(async req => {
   if (!parsed.success) return json({ error: "Invalid request" }, 400);
   const b = parsed.data;
   const visitor = b.action === "status" && b.report_token && await verifyLeadReportToken(b.lead_id, b.report_token);
-  if (!visitor) { const denied = await requireInternalOrAdmin(req, corsHeaders); if (denied) return denied; }
+  if (!visitor) { const denied = await requireInternalOrAdminMfa(req, corsHeaders); if (denied) return denied; }
   const url = Deno.env.get("SUPABASE_URL"); const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return json({ error: "Unavailable" }, 503);
   const sb = createClient(url, key);
