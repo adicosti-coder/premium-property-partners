@@ -1,0 +1,71 @@
+name: Teste automate
+
+# Poarta de calitate pentru fluxul hibrid: fiecare pull request spre main
+# și fiecare push pe main rulează suita de teste și build-ul, ca verdictul
+# să fie vizibil direct pe PR, fără rulări locale manuale.
+#
+# Fără deploy, fără publicare, fără acces la producție: variabilele
+# Supabase de mai jos sunt valori dummy de test, nu secrete reale, și
+# împiedică suita să atingă backend-ul real (ex. suita preCalcZones
+# importa clientul Supabase și pica fără variabile de mediu).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teste-automate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  teste-si-build:
+    name: Teste și build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Valori dummy de test, intenționat nefuncționale.
+      VITE_SUPABASE_URL: https://dummy-test.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: dummy-test-publishable-key
+      VITE_SUPABASE_ANON_KEY: dummy-test-anon-key
+      SUPABASE_URL: https://dummy-test.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: dummy-test-publishable-key
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalare dependențe
+        run: npm ci --legacy-peer-deps
+
+      # --retry rerulează de maximum 2 ori doar testele picate, pentru
+      # testele de timing instabile cunoscute (trec la rerulare). Nu șterge
+      # și nu slăbește niciun test: un eșec real pică după toate încercările,
+      # iar testele trecute la rerulare rămân vizibile în raportul vitest.
+      - name: Suita de teste
+        run: npx vitest run --retry=2
+
+      - name: Build
+        run: npm run build
+
+      - name: Rezumat
+        if: always()
+        run: |
+          {
+            echo "## Teste automate"
+            echo ""
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Eveniment: \`${{ github.event_name }}\`"
+            echo "- Verdictul detaliat e în logurile pașilor „Suita de teste” și „Build”."
+          } >> "$GITHUB_STEP_SUMMARY"
