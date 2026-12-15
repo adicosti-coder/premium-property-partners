@@ -118,7 +118,15 @@ export function sourceAllowed(label: string, query: string, disabled: string[]):
 export function parseImobiliareList(html: string, max: number): ParsedResult[] {
   const out: ParsedResult[] = [];
   const seen = new Set<string>();
-  const re = /\{"id":\d+,"url":"(\/oferta\/[^"?#]+)"([\s\S]{0,12000}?)(?=\{"id":\d+,"url":"\/oferta\/|$)/gi;
+  // Serialized cards may arrive JSON-escaped (\"id\":…,\"url\":\"\/oferta\/…\")
+  // inside a script payload; unescape once so one set of patterns covers both.
+  // Diagnostic 15 dec 2026: new listings arrived with title only (description
+  // = slug title, no price/surface/photos), i.e. the strict
+  // {"id":…,"url":"/oferta/…"} shape did not match the live payload and the
+  // link-only fallback ran. Split on card starts instead and find the
+  // /oferta/ URL anywhere inside the block, whatever the key order.
+  const text = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+  const re = /\{"id":\s*"?\d+"?([\s\S]{0,12000}?)(?=\{"id":\s*"?\d+"?|$)/gi;
   let m: RegExpExecArray | null;
   const str = (block: string, keys: string[]) => {
     for (const key of keys) {
@@ -129,15 +137,19 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
   };
   const num = (block: string, keys: string[]) => {
     for (const key of keys) {
-      const v = block.match(new RegExp(`"${key}":\s*"?([0-9][0-9.,]*)"?`, 'i'))?.[1];
+      // Flat ("price":95000) or nested ("price":{"amount":95000}).
+      const v = block.match(new RegExp(`"${key}":\s*(?:\{[^}]{0,120}?"(?:amount|value)":\s*)?"?([0-9][0-9.,]*)"?`, 'i'))?.[1];
       if (v) return v.replace(/[.,]+$/, '');
     }
     return '';
   };
-  while ((m = re.exec(html)) && out.length < max) {
-    const href = `https://www.imobiliare.ro${m[1]}`;
+  while ((m = re.exec(text)) && out.length < max) {
+    const block = m[1];
+    const path = block.match(/"url":\s*"(?:https?:\/\/(?:www\.)?imobiliare\.ro)?(\/oferta\/[^"?#]+)"/i)?.[1]
+      || block.match(/(\/oferta\/[a-z0-9][a-z0-9-]{8,}[a-z0-9])/i)?.[1];
+    if (!path) continue;
+    const href = `https://www.imobiliare.ro${path.toLowerCase()}`;
     if (seen.has(href)) continue;
-    const block = m[2];
     const sellerType = str(block, ['sellerType', 'seller_type', 'ownerType']).toLowerCase();
     if (sellerType === 'agency' || sellerType === 'developer') continue;
     seen.add(href);
@@ -147,7 +159,7 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
     const surface = num(block, ['surface', 'suprafata', 'area', 'usableArea', 'surfaceArea']);
     const rooms = num(block, ['rooms', 'camere', 'roomCount', 'numberOfRooms']);
     const location = str(block, ['location', 'zona', 'zone', 'address']);
-    const image = block.match(/https?:\\?\/\\?\/[^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?/i)?.[0]?.replace(/\\\//g, '/');
+    const image = block.match(/https?:\/\/[^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?/i)?.[0];
     const facts = [
       price && `Preț: ${price} ${currency}`,
       surface && `Suprafață: ${surface} mp`,
