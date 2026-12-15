@@ -19,6 +19,7 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { toast } from "sonner";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
+import { formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
 import {
   TrendingUp, Building, Star, ArrowRight, Download, MapPin,
   BedDouble, Bath, Users, Euro, CheckCircle2, Shield, BarChart3,
@@ -426,7 +427,7 @@ const CatalogInvestitii = () => {
                 </p>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {(saleProperties.length > 0 ? saleProperties : properties).slice(0, 6).map((prop, i) => (
-                    <PropertyCard key={i} property={prop} t={t} index={i} rangeOnly />
+                    <PropertyCard key={i} property={prop} t={t} index={i} rangeOnly language={language} />
                   ))}
                 </div>
               </section>
@@ -669,7 +670,7 @@ const CatalogInvestitii = () => {
                     </p>
                     <div className="grid md:grid-cols-2 gap-6">
                       {saleProperties.map((prop, i) => (
-                        <PropertyCard key={i} property={prop} t={t} index={i} />
+                        <PropertyCard key={i} property={prop} t={t} index={i} language={language} />
                       ))}
                     </div>
                   </div>
@@ -689,7 +690,7 @@ const CatalogInvestitii = () => {
                     </p>
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {rentalProperties.slice(0, 6).map((prop, i) => (
-                        <PropertyCard key={i} property={prop} t={t} index={i} />
+                        <PropertyCard key={i} property={prop} t={t} index={i} language={language} />
                       ))}
                     </div>
                   </div>
@@ -837,7 +838,7 @@ const CatalogInvestitii = () => {
   );
 };
 
-const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Property; t: Record<string, string>; index: number; rangeOnly?: boolean }) => {
+const PropertyCard = ({ property, t, index, rangeOnly = false, language = "ro" }: { property: Property; t: Record<string, string>; index: number; rangeOnly?: boolean; language?: "ro" | "en" }) => {
   const imageCandidates = [property.image_path, ...(property.images ?? [])]
     .map(resolvePropertyImageUrl)
     .filter((src, idx, arr): src is string => Boolean(src) && arr.indexOf(src) === idx);
@@ -850,7 +851,7 @@ const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Pro
 
   const currentImageSrc = imageIndex >= 0 ? imageCandidates[imageIndex] ?? null : null;
   const locationIsUrl = /^https?:\/\//i.test(property.location ?? "");
-  const roiNum = property.roi_percentage ? parseFloat(property.roi_percentage.replace(/[^0-9.]/g, "")) : 0;
+  const roiNum = parsePercentValue(property.roi_percentage) ?? 0;
   const isTopRated = property.booking_rating && property.booking_rating >= 9.5;
 
   const detailUrl = property.slug ? `/proprietate/${property.slug}` : null;
@@ -895,9 +896,9 @@ const PropertyCard = ({ property, t, index, rangeOnly = false }: { property: Pro
           </div>
         )}
 
-        {property.roi_percentage && !rangeOnly && (
+        {formatStoredRoi(property.roi_percentage, language) && !rangeOnly && (
           <span className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-primary/90 text-primary-foreground text-xs font-bold shadow-lg backdrop-blur-sm">
-            ROI {property.roi_percentage}
+            ROI {formatStoredRoi(property.roi_percentage, language)}
           </span>
         )}
 

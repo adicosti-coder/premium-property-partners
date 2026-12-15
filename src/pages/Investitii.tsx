@@ -43,6 +43,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { Download, HelpCircle } from "lucide-react";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
+import { annualRevenueText, formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
 import { GUEST_SCORE_RO, figuresVerifiedOnLabel } from "@/lib/businessFacts";
 
 const ROICaseStudy = lazy(() => import("@/components/ROICaseStudy"));
@@ -372,8 +373,8 @@ const Investitii = () => {
           ) : properties && properties.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {[...properties].sort((a, b) => {
-                const roiA = parseFloat(a.roi_percentage || "0");
-                const roiB = parseFloat(b.roi_percentage || "0");
+                const roiA = parsePercentValue(a.roi_percentage) ?? 0;
+                const roiB = parsePercentValue(b.roi_percentage) ?? 0;
                 return roiB - roiA;
               }).map((property) => {
                 const propertyPath = `/proprietate/${property.slug ?? property.id}`;
@@ -424,12 +425,12 @@ const Investitii = () => {
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent" />
 
                       {/* ROI Golden Overlay — top right */}
-                      {property.roi_percentage && (
+                      {formatStoredRoi(property.roi_percentage, language) && (
                         <div className="absolute top-0 right-0 overflow-hidden">
                           <div className="bg-gradient-to-bl from-amber-500 via-amber-500 to-transparent w-32 h-32 flex items-start justify-end p-3">
                             <div className="text-right">
                               <span className="text-white font-sans font-black text-2xl leading-none block">
-                                {property.roi_percentage}%
+                                {formatStoredRoi(property.roi_percentage, language)}
                               </span>
                               <span className="text-amber-100/90 text-[10px] font-bold uppercase tracking-widest">
                                 ROI
@@ -473,7 +474,7 @@ const Investitii = () => {
                                 {t.cardRevenue}
                               </td>
                               <td className="py-2.5 text-right font-sans font-bold text-amber-400 text-base">
-                                €{property.estimated_revenue}
+                                {property.estimated_revenue}
                               </td>
                             </tr>
                           )}
@@ -501,13 +502,13 @@ const Investitii = () => {
                       </table>
 
                       {/* Annual Profit Highlight */}
-                      {property.estimated_revenue && (
+                      {annualRevenueText(property.estimated_revenue, language) && (
                         <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
                           <span className="text-xs text-amber-300/80 font-medium uppercase tracking-wide">
                             {language === "ro" ? "Profit Anual Est." : "Est. Annual Profit"}
                           </span>
                           <span className="font-sans font-black text-lg text-amber-400">
-                            €{(parseFloat(property.estimated_revenue.replace(/\./g, '').replace(',', '.')) * 12).toLocaleString("ro-RO")}
+                            {annualRevenueText(property.estimated_revenue, language)}
                           </span>
                         </div>
                       )}

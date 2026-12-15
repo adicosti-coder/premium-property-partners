@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 
 interface Props {
   propertyName?: string;
@@ -177,7 +178,7 @@ const InvestmentEngineV34 = ({
       .filter(p => p.capital_necesar && p.capital_necesar > 0 && p.estimated_revenue)
       .map(p => {
         const price = p.capital_necesar!;
-        const rent = parseFloat(p.estimated_revenue!.replace(/[^0-9.]/g, "")) || 0;
+        const rent = parseEstimatedRevenue(p.estimated_revenue)?.mid ?? 0;
         if (!rent) return null;
         let monthlyGross: number;
         let mgmtFactor: number;
@@ -249,7 +250,7 @@ const InvestmentEngineV34 = ({
   const handleWhatsApp = () => {
     const name = clientName || (language === "ro" ? "Investitor" : "Investor");
     const propContext = propertyCode ? `[${propertyCode}] ` : "";
-    const yieldText = calc ? `Yield: ${calc.yieldAnual.toFixed(2)}%, CoC: ${calc.coc.toFixed(2)}%` : "";
+    const yieldText = calc ? `Yield: ${formatYieldPct(calc.yieldAnual, language, { decimals: 2 })}, CoC: ${formatYieldPct(calc.coc, language, { decimals: 2 })}` : "";
     const msg = language === "ro"
       ? `Bună Adrian! Sunt ${name}. ${propContext}Am analizat oferta RealTrust & ApArt Hotel (${yieldText}) și doresc detalii despre vizionare.`
       : `Hello Adrian! I'm ${name}. ${propContext}I analyzed the RealTrust & ApArt Hotel offer (${yieldText}) and would like viewing details.`;
@@ -390,8 +391,8 @@ const InvestmentEngineV34 = ({
 
   // AI-readable summary sentence
   const aiSummary = calc ? (language === "ro"
-    ? `Această proprietate oferă un randament net de ${calc.yieldAnual.toFixed(2)}% cu un venit net anual de ${Math.round(calc.venitNetAnual).toLocaleString()} €, cashflow lunar de ${Math.round(calc.cashflowLunar)} € și o perioadă de amortizare estimată la ${calc.venitNetAnual > 0 ? Math.ceil(budget / calc.venitNetAnual) : "N/A"} ani.`
-    : `This property offers a net yield of ${calc.yieldAnual.toFixed(2)}% with an annual net income of €${Math.round(calc.venitNetAnual).toLocaleString()}, monthly cashflow of €${Math.round(calc.cashflowLunar)}, and an estimated payback period of ${calc.venitNetAnual > 0 ? Math.ceil(budget / calc.venitNetAnual) : "N/A"} years.`
+    ? `Această proprietate oferă un randament net de ${formatYieldPct(calc.yieldAnual, "ro", { decimals: 2 })} cu un venit net anual de ${Math.round(calc.venitNetAnual).toLocaleString()} €, cashflow lunar de ${Math.round(calc.cashflowLunar)} € și o perioadă de amortizare estimată la ${calc.venitNetAnual > 0 ? Math.ceil(budget / calc.venitNetAnual) : "N/A"} ani.`
+    : `This property offers a net yield of ${formatYieldPct(calc.yieldAnual, "en", { decimals: 2 })} with an annual net income of €${Math.round(calc.venitNetAnual).toLocaleString()}, monthly cashflow of €${Math.round(calc.cashflowLunar)}, and an estimated payback period of ${calc.venitNetAnual > 0 ? Math.ceil(budget / calc.venitNetAnual) : "N/A"} years.`
   ) : null;
 
   return (
@@ -626,7 +627,7 @@ const InvestmentEngineV34 = ({
                   {t.yieldNet}
                 </div>
                 <div className={`text-3xl font-extrabold ${yieldColor(calc.yieldAnual)}`}>
-                  {calc.yieldAnual.toFixed(2)}%
+                  {formatYieldPct(calc.yieldAnual, language, { decimals: 2 })}
                 </div>
               </div>
               <div className="text-center p-5 rounded-2xl bg-card border border-border shadow-lg">
@@ -635,7 +636,7 @@ const InvestmentEngineV34 = ({
                   {t.cocReturn}
                 </div>
                 <div className="text-3xl font-extrabold text-emerald-500">
-                  {calc.coc.toFixed(2)}%
+                  {formatYieldPct(calc.coc, language, { decimals: 2 })}
                 </div>
               </div>
               <div className="text-center p-5 rounded-2xl bg-card border border-border shadow-lg">
@@ -741,7 +742,7 @@ const InvestmentEngineV34 = ({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
                         <div>{t.price}: <b>{p.price.toLocaleString()} €</b></div>
                         <div>
-                          {t.yield}: <b className="text-emerald-500">{p.yieldVal.toFixed(2)}%</b>
+                          {t.yield}: <b className="text-emerald-500">{formatYieldPct(p.yieldVal, language, { decimals: 2 })}</b>
                           {p.yieldVal >= 6.5 && (
                             <Badge variant="secondary" className="ml-1 text-[9px] bg-amber-500/20 text-amber-500 px-1.5">
                               {t.topYield}
@@ -823,7 +824,7 @@ const InvestmentEngineV34 = ({
                   <tbody>
                     <tr className="border-b border-border/50">
                       <td className="py-1.5 text-muted-foreground">{language === "ro" ? "Randament Net (ROI)" : "Net Yield (ROI)"}</td>
-                      <td className="py-1.5 text-right font-bold text-foreground">{calc!.yieldAnual.toFixed(2)}%</td>
+                      <td className="py-1.5 text-right font-bold text-foreground">{formatYieldPct(calc!.yieldAnual, language, { decimals: 2 })}</td>
                     </tr>
                     <tr className="border-b border-border/50">
                       <td className="py-1.5 text-muted-foreground">{language === "ro" ? "Venit Net Anual" : "Annual Net Income"}</td>
@@ -835,7 +836,7 @@ const InvestmentEngineV34 = ({
                     </tr>
                     <tr className="border-b border-border/50">
                       <td className="py-1.5 text-muted-foreground">{language === "ro" ? "Cash-on-Cash Return" : "Cash-on-Cash Return"}</td>
-                      <td className="py-1.5 text-right font-bold text-foreground">{calc!.coc.toFixed(2)}%</td>
+                      <td className="py-1.5 text-right font-bold text-foreground">{formatYieldPct(calc!.coc, language, { decimals: 2 })}</td>
                     </tr>
                     <tr>
                       <td className="py-1.5 text-muted-foreground">{language === "ro" ? "Amortizare estimată" : "Est. Payback Period"}</td>

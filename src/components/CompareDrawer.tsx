@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useCompare, type ComparableItem } from "@/contexts/CompareContext";
 import { X, GitCompareArrows, ChevronDown, ChevronUp, MessageCircle, Save, Share2, Link2, Mail, Facebook, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,17 +33,9 @@ const estimateMonthlyRent = (item: ComparableItem): number => {
   return map[item.rooms] ?? 350;
 };
 
-/** Parse Romanian-formatted number like "1.314,18" or "1.350 €" */
-const parseRomanianNumber = (str: string): number => {
-  const cleaned = str.replace(/[€\s]/g, "").replace(/\./g, "").replace(",", ".");
-  return parseFloat(cleaned) || 0;
-};
-
 const estimateHotelRevenue = (item: ComparableItem): number => {
-  if (item.estimatedRevenue) {
-    const parsed = parseRomanianNumber(item.estimatedRevenue);
-    if (parsed > 0 && parsed < 100000) return Math.round(parsed);
-  }
+  const parsed = parseEstimatedRevenue(item.estimatedRevenue)?.mid;
+  if (parsed) return Math.round(parsed);
   const map: Record<number, number> = { 1: 1350, 2: 1800, 3: 2250 };
   return map[item.rooms] ?? 1500;
 };
@@ -316,7 +309,7 @@ const CompareDrawer = () => {
       label: "Randament chirie clasică",
       render: (_l: ComparableItem, idx: number) => (
         <span className={cn("font-semibold", highlight(idx, roiBest))}>
-          {rois[idx].toFixed(1)}%
+          {formatYieldPct(rois[idx], "ro")}
         </span>
       ),
     },
@@ -332,7 +325,7 @@ const CompareDrawer = () => {
       label: "Randament regim hotelier",
       render: (_l: ComparableItem, idx: number) => (
         <span className={cn("font-bold text-primary", highlight(idx, hotelRoiBest))}>
-          {hotelRois[idx].toFixed(1)}%
+          {formatYieldPct(hotelRois[idx], "ro")}
         </span>
       ),
     },

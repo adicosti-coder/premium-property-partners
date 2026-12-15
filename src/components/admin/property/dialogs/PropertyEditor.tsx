@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { filterPropertyImages } from "@/utils/propertyImageFilter";
 import { supabase } from "@/lib/supabaseClient";
+import { calculateInvestmentRoi } from "@/lib/yieldDisplay";
 import {
   cleanPropertyName,
   safeHiddenNightlyPrice,
@@ -286,21 +287,16 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
     }
   }, [open, mode, propertyId, resetLocal, t.admin.error]);
 
-  // Auto-calc ROI on investitie
+  // Auto-calc ROI on investitie — politica partajată (yieldDisplay):
+  // ocupare 70%, canale 15%, utilități 120 €, Standard 20% + TVA din
+  // încasări nete, impozit ilustrativ 7%.
   const calculateROI = useCallback((fd: PropertyFormData): { roi: string; revenue: string } | null => {
-    const rate = fd.base_price_per_night ? parseFloat(fd.base_price_per_night) : 0;
-    const capital = fd.capital_necesar ? parseFloat(fd.capital_necesar) : 0;
-    if (!rate || !capital || capital <= 0) return null;
-    const occupancy = 0.75;
-    const monthlyGross = rate * 30 * occupancy;
-    const annualGross = monthlyGross * 12;
-    const netFactor = 1 - 0.2 - 0.07;
-    const annualNet = annualGross * netFactor;
-    const roi = (annualNet / capital) * 100;
-    return {
-      roi: `${roi.toFixed(1)}%`,
-      revenue: `${Math.round(monthlyGross * netFactor)}–${Math.round(monthlyGross)} €/lună`,
-    };
+    const result = calculateInvestmentRoi({
+      nightlyRate: fd.base_price_per_night ? parseFloat(fd.base_price_per_night) : null,
+      capital: fd.capital_necesar ? parseFloat(fd.capital_necesar) : null,
+    });
+    if (!result) return null;
+    return { roi: result.roiText, revenue: result.revenueText };
   }, []);
 
   useEffect(() => {
