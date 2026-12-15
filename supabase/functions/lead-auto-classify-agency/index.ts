@@ -1,11 +1,22 @@
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { autoFirstMessageSkip, isAgencyProspect, NEEDS_PHONE_TAG } from "../_shared/ownerOutreachEligibility.ts";
 import { checkAgencyClassification } from "../_shared/liteOutputChecks.ts";
+import {
+  buildEmberAgencyItems,
+  buildEmberAgencyPrompt,
+  EMBER_AGENCY_MODEL,
+  EMBER_AGENCY_SYSTEM_PROMPT,
+  parseEmberAgencyResults,
+} from "../_shared/emberAgencyPolicy.ts";
 // Lead Auto-Classify Agency — rulat de orchestrator la 20 de minute (job `lead.auto_classify_agency`).
 // 1. Anunțurile fără telefon nu consumă AI: primesc eticheta „necesita-telefon”.
 // 2. Până la 40 de anunțuri noi (≤ 14 zile, nefinalizate, inclusiv parcate) cu telefon și fără clasificare:
 //    filtrul de cuvinte (cu „fără agenții” și „Imobiliare” din titlu excluse) marchează agențiile fără AI,
-//    restul primesc scor Gemini; triggerele din baza de date setează seller_type și blocked_agency.
+//    restul primesc scor Muse Ember direct (secret MODEL_API_KEY, mod Standard, intrare
+//    anonimizată ca în testul din 2026-12-15: fără telefon/URL/nume, titlu 120, descriere 240);
+//    triggerele din baza de date setează seller_type și blocked_agency.
+//    Fără secret sau cu API refuzat, rularea se oprește curat cu eroare, fără scoruri aplicate
+//    și fără credite Lovable. Pragul de aprobare rămâne 85, propunerile de blacklist spre aprobare.
 //    Un rezultat AI suspect nu primește scor → rămâne „de verificat” + propunere de verificare.
 // 3. Cel mult 5 particulari proaspăt clasificați și eligibili sunt trimiși la `outreach-dispatch` (auto),
 //    care aplică intervalul 09:00–19:30, limita de 30 de zile pe număr și dezabonările.
@@ -13,10 +24,9 @@ import { checkAgencyClassification } from "../_shared/liteOutputChecks.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
-const MODEL = "google/gemini-3.1-flash-lite";
+const MODEL = EMBER_AGENCY_MODEL;
 const BATCH = 40;
-const MAX_BATCH = 50;
+const MAX_BATCH = 40; // tested Ember batch size
 const NEEDS_PHONE_BATCH = 500;
 const MAX_DISPATCH = 5;
 const CLOSED = "(expired,rejected,failed,posted)";
@@ -40,32 +50,50 @@ type Listing = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-async function classifyBatch(items: Listing[]): Promise<Array<{ id: string; score: number; reason: string }>> {
-  const prompt = `Ești un clasificator pentru anunțuri imobiliare din Timișoara. Pentru fiecare anunț, dă un scor 0-100 care arată cât de probabil e ca ofertantul să fie AGENȚIE imobiliară (nu proprietar direct). Semnale agenție: nume firmă, "agenție", "imobiliare", "real estate", "broker", "comision", multiple anunțuri identice, telefon de contact corporate, descriere generică/template, watermark pe imagini. Răspunde DOAR JSON în formatul: {"results":[{"id":"...","score":0-100,"reason":"max 80 char"}]}.
-
-Anunțuri:
-${items.map((i) => `- id=${i.id} | platform=${i.source_platform} | name=${i.contact_name ?? "—"} | title=${(i.title ?? "").slice(0, 120)} | desc=${(i.description ?? "").slice(0, 240)}`).join("\n")}`;
-
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function classifyBatch(
+  items: Listing[],
+  apiKey: string,
+): Promise<Array<{ id: string; score: number; reason: string }>> {
+  const batch = buildEmberAgencyItems(items);
+  const resp = await fetch("https://api.meta.ai/v1/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Lovable-API-Key": LOVABLE_API_KEY },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: MODEL,
-      messages: [{ role: "user", content: prompt }],
+      temperature: 0,
       response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: EMBER_AGENCY_SYSTEM_PROMPT },
+        { role: "user", content: buildEmberAgencyPrompt(batch) },
+      ],
     }),
+    signal: AbortSignal.timeout(120_000),
   });
-  if (!resp.ok) throw new Error(`Gateway ${resp.status}: ${await resp.text()}`);
+  if (!resp.ok) {
+    // Clean stop: no score from this batch is applied, listings stay
+    // unclassified for the next run, and no Lovable credits are consumed.
+    throw new Error(`Meta Model API ${resp.status}: ${(await resp.text()).slice(0, 500)}`);
+  }
   const data = await resp.json();
-  const content = data?.choices?.[0]?.message?.content ?? "{}";
-  const parsed = JSON.parse(content);
-  return Array.isArray(parsed?.results) ? parsed.results : [];
+  const content = data?.choices?.[0]?.message?.content ?? "";
+  const { results, missingIds, formatErrors } = parseEmberAgencyResults(content, batch);
+  if (formatErrors > 0) {
+    console.warn(
+      `ember classification format_errors=${formatErrors} missing=${missingIds.length}/${batch.length}`,
+    );
+  }
+  return results;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const denied = await requireInternalOrAdmin(req, corsHeaders);
   if (denied) return denied;
+
+  const modelApiKey = Deno.env.get("MODEL_API_KEY");
+  if (!modelApiKey) {
+    return json({ error: "MODEL_API_KEY missing", step: "config" }, 500);
+  }
 
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   const dryRun = body?.dry_run === true;
@@ -135,7 +163,7 @@ Deno.serve(async (req) => {
 
   const touched: string[] = [];
   try {
-    const results = forAi.length ? await classifyBatch(forAi) : [];
+    const results = forAi.length ? await classifyBatch(forAi, modelApiKey) : [];
     for (const r of results) {
       const src = forAi.find((p) => p.id === r.id);
       const issues = checkAgencyClassification(src, r, APPROVAL_THRESHOLD);
