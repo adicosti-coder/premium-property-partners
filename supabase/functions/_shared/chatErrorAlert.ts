@@ -4,7 +4,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendTeamEmail } from "./teamEmail.ts";
 import {
   alertHourKey, buildChatErrorAlertEmail, BURST_WINDOW_MIN, decideChatErrorAlert,
-  type ChatAlertType, type ChatErrorType,
+  type ChatAiProviderName, type ChatAlertType, type ChatErrorType,
 } from "./chatErrorAlertPolicy.ts";
 
 const ALERT_TO = "info@realtrust.ro";
@@ -13,6 +13,7 @@ export interface ChatErrorInput {
   errorType: ChatErrorType;
   httpStatus?: number | null;
   model?: string | null;
+  provider?: ChatAiProviderName | null;
   functionName: string;
   stage?: string | null;
 }
@@ -51,7 +52,7 @@ export async function recordChatError(sb: SupabaseClient, e: ChatErrorInput): Pr
 
   const { subject, html } = buildChatErrorAlertEmail({
     alertType: decision.alertType, errorType: e.errorType, httpStatus: e.httpStatus ?? null,
-    model: e.model ?? null, errorsInWindow, now,
+    model: e.model ?? null, provider: e.provider ?? null, errorsInWindow, now,
   });
   const res = await sendTeamEmail({ to: ALERT_TO, subject, html, source: "chatbot_error_alert", idempotencyKey: `chatbot-alert-${claim.id}` }, sb);
   await sb.from("chatbot_error_alerts").update({ email_sent: res.sent, email_error: res.sent ? null : (res.error ?? "unknown").slice(0, 300) }).eq("id", claim.id);

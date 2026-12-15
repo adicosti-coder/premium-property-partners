@@ -53,4 +53,33 @@ describe("alerta de erori a asistentului Andrei", () => {
     expect(html).toContain("Creditele Lovable sunt probabil epuizate");
     expect(html).toContain("Reîncărcați creditele; până atunci Andrei răspunde doar cu răspunsurile predefinite și fallback WhatsApp");
   });
+
+  it("pe Gemini direct, 400/401/403 e configurare, nu credite; 429 rămâne cotă", () => {
+    expect(classifyGatewayStatus(400, "gemini")).toBe("provider_config");
+    expect(classifyGatewayStatus(401, "gemini")).toBe("provider_config");
+    expect(classifyGatewayStatus(403, "gemini")).toBe("provider_config");
+    expect(classifyGatewayStatus(429, "gemini")).toBe("rate_limited");
+    expect(classifyGatewayStatus(402, "gemini")).toBe("gateway_other");
+    expect(classifyGatewayStatus(503, "gemini")).toBe("gateway_5xx");
+    expect(decideChatErrorAlert({ ...base, errorType: "provider_config" }))
+      .toEqual({ send: true, alertType: "provider_config", reason: "provider_config" });
+  });
+
+  it("e-mailul pentru Gemini nu spune să reîncarci creditele Lovable", () => {
+    const config = buildChatErrorAlertEmail({
+      alertType: "provider_config", errorType: "provider_config", httpStatus: 403,
+      model: "gemini-3-flash-preview", provider: "gemini", errorsInWindow: 1, now,
+    });
+    expect(config.subject).toContain("Gemini");
+    expect(config.html).toContain("GEMINI_API_KEY");
+    expect(config.html).toContain("Google Gemini (API direct)");
+    expect(config.html).not.toContain("Reîncărcați creditele");
+
+    const burst = buildChatErrorAlertEmail({
+      alertType: "error_burst", errorType: "rate_limited", httpStatus: 429,
+      model: "gemini-3-flash-preview", provider: "gemini", errorsInWindow: 3, now,
+    });
+    expect(burst.html).toContain("Google AI Studio");
+    expect(burst.html).not.toContain("credite Lovable");
+  });
 });
