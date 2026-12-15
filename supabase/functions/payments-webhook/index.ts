@@ -9,10 +9,20 @@ import { logLeadEvent } from "../_shared/leadEvents.ts";
 import { logAudit } from "../_shared/auditLog.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
 
-let _supabase: ReturnType<typeof createClient> | null = null;
+// The payments client is created with the service-role key and no generated
+// Database type. Its type has to be inferred from the real call:
+// `ReturnType<typeof createClient>` resolves to a client whose schema is
+// `never`, which makes every .insert()/.update() builder fail typecheck.
+function createPaymentsClient(url: string, key: string) {
+  return createClient(url, key);
+}
+
+type PaymentsClient = ReturnType<typeof createPaymentsClient>;
+
+let _supabase: PaymentsClient | null = null;
 function getSupabase() {
   if (!_supabase) {
-    _supabase = createClient(
+    _supabase = createPaymentsClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
