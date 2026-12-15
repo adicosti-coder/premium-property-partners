@@ -1,6 +1,6 @@
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Star, ShieldCheck } from "lucide-react";
-import { GUEST_REPUTATION } from "@/lib/businessFacts";
+import { GUEST_REPUTATION, guestRatingLabel } from "@/lib/businessFacts";
 
 const VerifiedReviewsBadges = () => {
   const { language } = useLanguage();
@@ -9,9 +9,9 @@ const VerifiedReviewsBadges = () => {
   const badges = [
     {
       platform: "Booking.com",
-      score: String(GUEST_REPUTATION.ratingValue),
+      score: guestRatingLabel(language),
       scoreSuffix: `/${GUEST_REPUTATION.bestRating}`,
-      detail: isRo ? `${GUEST_REPUTATION.reviewCount}+ recenzii verificate` : `${GUEST_REPUTATION.reviewCount}+ verified reviews`,
+      detail: isRo ? `${GUEST_REPUTATION.reviewCount} recenzii verificate` : `${GUEST_REPUTATION.reviewCount} verified reviews`,
       accent: "from-[#003580] to-[#0057b8]",
     },
     {

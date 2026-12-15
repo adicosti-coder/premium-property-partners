@@ -48,7 +48,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
             "Preluăm tot fluxul operațional de la preluarea cheilor: promovare multi-canal, tarifare dinamică, curățenie profesională la nivel de hotel, mentenanță și raportare lunară.",
           highlights: [
             "Preluare chei & setup complet",
-            "Listare pe 15+ platforme",
+            "Listare pe 10+ canale",
             "Curățenie & mentenanță incluse",
             "Tu primești doar raportul și venitul",
           ],
@@ -107,7 +107,7 @@ const WhyUs = ({ variant = "owner" }: WhyUsProps) => {
             "We take over the full operational flow from key handover: multi-channel marketing, dynamic pricing, hotel-level cleaning, maintenance, and monthly reporting.",
           highlights: [
             "Key handover & full setup",
-            "Listed on 15+ platforms",
+            "Listed on 10+ channels",
             "Cleaning & maintenance included",
             "You only receive reports and income",
           ],

@@ -53,7 +53,7 @@ const COPY = {
     saleToday: "Vânzare azi (sumă încasată)", hotel5: (y: number) => `Regim hotelier, ${y} ani (păstrezi proprietatea)`, rent5: (y: number) => `Chirie clasică, ${y} ani (păstrezi proprietatea)`,
     noSale: "evaluare individuală",
     disclaimer: "Estimări orientative, nu o garanție de venit sau o evaluare ANEVAR. Proiecția nu presupune creșteri de preț sau indexări. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; menaj separat; cifrele nu includ TVA pe comision, impozitele și reparațiile.",
-    brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} din peste ${c} de recenzii verificate`,
+    brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} din ${c} de recenzii verificate`,
   },
   en: {
     title: "Property report — sale, long-term rent and short-term rental",
@@ -72,7 +72,7 @@ const COPY = {
     saleToday: "Sell today (amount received)", hotel5: (y: number) => `Short-term rental, ${y} years (you keep the property)`, rent5: (y: number) => `Long-term rent, ${y} years (you keep the property)`,
     noSale: "individual assessment",
     disclaimer: "Indicative estimates, not an income guarantee or a certified valuation. The projection assumes no price growth or indexation. Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities do not reduce the fee base; cleaning separate; figures exclude VAT on the fee, taxes and repairs.",
-    brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} from over ${c} verified reviews`,
+    brand: (r: string, c: number) => `RealTrust & ApArt Hotel Timișoara · ${r}/${GUEST_REPUTATION.bestRating} from ${c} verified reviews`,
   },
 } as const;
 

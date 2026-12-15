@@ -101,7 +101,7 @@ export const ro = {
       { title: "Apartamentul tău e protejat", description: "• Verificare ID pentru fiecare oaspete\n• Istoric rezervări analizat\n• Acoperire pentru daune" },
       { title: "Marketing și fotografie incluse", description: "• Fotografie profesională\n• Listare multi-canal\n• Optimizare continuă a conversiei" },
       { title: "Oaspeți îngrijiți de la sosire la plecare", description: "• Self check-in 24/7\n• Comunicare bilingvă\n• Follow-up pentru recenzii bune" },
-      { title: "Vizibilitate pe 30+ canale", description: "• Booking, Airbnb, Expedia\n• Sincronizare live a calendarului\n• Fără overbooking" },
+      { title: "Vizibilitate pe 10+ canale", description: "• Booking, Airbnb, Expedia\n• Sincronizare live a calendarului\n• Fără overbooking" },
     ],
   },
   
@@ -112,7 +112,7 @@ export const ro = {
     subtitle: "De la prima discuție până la banii în cont — pași clari, termene asumate în scris, fără surprize pe drum.",
     steps: [
       { title: "Evaluare și cifre reale", description: "• Audit al apartamentului\n• Comparabile din zona ta\n• Estimare de venit pe ipoteze publice" },
-      { title: "Punem apartamentul pe piață", description: "• Fotografie profesională\n• Listare pe 30+ canale\n• Setup operațional complet" },
+      { title: "Punem apartamentul pe piață", description: "• Fotografie profesională\n• Listare pe 10+ canale\n• Setup operațional complet" },
       { title: "Operăm, tu te uiți la rapoarte", description: "• Rezervări și oaspeți gestionați\n• Mentenanță coordonată\n• Pricing ajustat săptămânal" },
       { title: "Încasezi lunar, la dată fixă", description: "• Transfer în aceeași zi a lunii\n• Raport detaliat de venituri\n• Analiză Randament și recomandări" },
     ],
@@ -190,7 +190,7 @@ export const ro = {
     verifiedReviews: "Recenzii verificate",
     happyClients: "Clienți mulțumiți",
     platformReviewsLabel: "Recenzii de pe Platforme",
-    platformReviewsTitle: "Peste 500 de recenzii verificate", // afișat din GUEST_REPUTATION (businessFacts)
+    platformReviewsTitle: "566 de recenzii verificate", // afișat din GUEST_REPUTATION (businessFacts)
     platformReviewsSubtitle: "de la oaspeții noștri pe toate platformele",
   },
   
