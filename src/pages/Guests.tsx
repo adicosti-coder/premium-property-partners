@@ -95,7 +95,7 @@ const getRatingOptions = (ratings: number[]) => {
   const uniqueRatings = Array.from(
     new Set(
       ratings
-        .filter((rating) => Number.isFinite(rating))
+        .filter((rating) => Number.isFinite(rating) && rating > 0)
         .map((rating) => Math.floor(rating * 10) / 10)
     )
   )
@@ -899,11 +899,13 @@ const hasActiveFilters = searchQuery || checkInParam || checkOutParam || request
                     <span className="text-xs font-medium text-foreground truncate">{property.location}</span>
                   </a>
 
-                  {/* Rating badge */}
-                  <div className="absolute top-4 right-14 px-2.5 py-1.5 rounded-lg bg-primary/90 backdrop-blur-sm flex items-center gap-1 z-20">
-                    <Star className="w-3.5 h-3.5 fill-primary-foreground text-primary-foreground" />
-                    <span className="text-xs font-bold text-primary-foreground">{property.rating}</span>
-                  </div>
+                  {/* Rating badge — hidden until the property has its own reviews */}
+                  {property.rating > 0 && property.reviews > 0 && (
+                    <div className="absolute top-4 right-14 px-2.5 py-1.5 rounded-lg bg-primary/90 backdrop-blur-sm flex items-center gap-1 z-20">
+                      <Star className="w-3.5 h-3.5 fill-primary-foreground text-primary-foreground" />
+                      <span className="text-xs font-bold text-primary-foreground">{property.rating}</span>
+                    </div>
+                  )}
 
                   {/* Favorite button */}
                     <button
@@ -959,7 +961,9 @@ const hasActiveFilters = searchQuery || checkInParam || checkOutParam || request
 
                   {/* Reviews */}
                   <p className="text-xs text-muted-foreground mb-4">
-                    {property.reviews} {language === 'ro' ? 'recenzii' : 'reviews'}
+                    {property.reviews > 0
+                      ? `${property.reviews} ${language === 'ro' ? 'recenzii' : 'reviews'}`
+                      : (language === 'ro' ? 'Proprietate nouă' : 'New property')}
                   </p>
 
                   {/* CTA Buttons */}

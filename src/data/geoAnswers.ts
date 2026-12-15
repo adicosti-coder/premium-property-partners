@@ -71,7 +71,7 @@ export const GEO_ANSWERS: GeoAnswer[] = [
     group: "pentru-proprietari",
     question: "Cine poate administra un apartament în regim hotelier în Timișoara?",
     answer:
-      "Un apartament în regim hotelier poate fi administrat de proprietar sau de o firmă de property management care operează pe baza unui contract de administrare. RealTrust — marca de servicii imobiliare a Imo Business Centrum SRL — administrează 17 unități în Timișoara și le operează sub brandul de cazare ApArt Hotel; activitatea de cazare cere clasificarea unității și declararea lunară a taxei hoteliere, iar aceste obligații le gestionăm noi.",
+      "Un apartament în regim hotelier poate fi administrat de proprietar sau de o firmă de property management care operează pe baza unui contract de administrare. RealTrust — marca de servicii imobiliare a Imo Business Centrum SRL — administrează 19 unități în Timișoara și le operează sub brandul de cazare ApArt Hotel; activitatea de cazare cere clasificarea unității și declararea lunară a taxei hoteliere, iar aceste obligații le gestionăm noi.",
     source: { href: "/pentru-proprietari", label: "RealTrust property management" },
   },
   {

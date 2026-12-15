@@ -190,7 +190,7 @@ export const ro = {
     verifiedReviews: "Recenzii verificate",
     happyClients: "Clienți mulțumiți",
     platformReviewsLabel: "Recenzii Booking.com",
-    platformReviewsTitle: "566 de recenzii verificate", // afișat din GUEST_REPUTATION (businessFacts)
+    platformReviewsTitle: "574 de recenzii verificate", // afișat din GUEST_REPUTATION (businessFacts)
     platformReviewsSubtitle: "de la oaspeții noștri pe Booking.com",
   },
   

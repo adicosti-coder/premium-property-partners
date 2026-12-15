@@ -8,7 +8,7 @@
 
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
-import { CONTACT_HOURS, REAL_ESTATE_SINCE, HOTEL_MANAGEMENT_SINCE } from "../src/lib/businessFacts";
+import { CONTACT_HOURS, REAL_ESTATE_SINCE, HOTEL_MANAGEMENT_SINCE, HOST_TRUST } from "../src/lib/businessFacts";
 
 const BASE_URL = "https://realtrust.ro";
 
@@ -74,7 +74,7 @@ function parseProperties(): Prop[] {
 const FAQ: Array<[string, string]> = [
   [
     "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
-    "RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.",
+    `RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de ${HOST_TRUST.managedProperties} cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.`,
   ],
   [
     "Ce este regimul hotelier?",
@@ -117,7 +117,7 @@ function build(props: Prop[]): string {
   lines.push("## Rezumat citabil");
   lines.push("");
   lines.push(
-    "RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).",
+    `RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează ${HOST_TRUST.managedProperties} cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).`,
   );
   lines.push("");
   lines.push("## Ce este RealTrust?");
@@ -171,7 +171,7 @@ function build(props: Prop[]): string {
       p.bathrooms ? `${p.bathrooms} baie/băi` : null,
       p.capacity ? `capacitate ${p.capacity} persoane` : null,
       p.pricePerNight ? `de la ${p.pricePerNight} €/noapte` : null,
-      p.rating ? `rating ${p.rating}/10` : null,
+      p.rating && Number(p.rating) > 0 ? `rating ${p.rating}/10` : null,
     ].filter(Boolean);
     lines.push(`- Locație: ${p.location}`);
     if (specs.length) lines.push(`- Specificații: ${specs.join(", ")}`);

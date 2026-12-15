@@ -8,9 +8,9 @@ if (!payload) throw new Error("Missing catalog synchronization payload");
 const rows = JSON.parse(payload) as Array<{ slug: string; pricePerNight: number; capacity: number; size: number }>;
 
 describe("approved accommodation catalog synchronization", () => {
-  it("covers all 17 accommodations exactly once without mixing their identities", () => {
-    expect(rows).toHaveLength(17);
-    expect(new Set(rows.map((row) => row.slug)).size).toBe(17);
+  it("covers all 19 accommodations exactly once without mixing their identities", () => {
+    expect(rows).toHaveLength(19);
+    expect(new Set(rows.map((row) => row.slug)).size).toBe(19);
     expect(rows.map((row) => row.slug).sort()).toEqual(getActiveProperties().map((property) => property.slug).sort());
   });
   for (const property of getActiveProperties()) {
@@ -23,5 +23,10 @@ describe("approved accommodation catalog synchronization", () => {
   }
   it("keeps the confirmed TREVI 2 rate of 85 euros per night", () => {
     expect(rows.find((row) => row.slug === "ateneo-trevi-2-deluxe-terrace-apart-hotel")?.pricePerNight).toBe(85);
+  });
+  it("stores the direct lei prices through the site EUR conversion", () => {
+    // 79.21 EUR × 5.05 = 400 lei and 64.36 EUR × 5.05 = 325 lei after rounding.
+    expect(rows.find((row) => row.slug === "prime-city-of-mara-deluxe-apartment")?.pricePerNight).toBe(79.21);
+    expect(rows.find((row) => row.slug === "central-modern-sky-terrace-apart-hotel")?.pricePerNight).toBe(64.36);
   });
 });

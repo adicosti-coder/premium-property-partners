@@ -24,7 +24,7 @@ export const MANAGEMENT_POLICY = {
   invoicePaymentWorkingDays: 5,
   yieldMin: 0.065,
   yieldMax: 0.094,
-  activeStaysFallback: 17,
+  activeStaysFallback: 19,
 } as const;
 
 export function calculateManagedIncome(input: {

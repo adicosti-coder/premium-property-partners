@@ -513,8 +513,8 @@ const PentruProprietari = () => {
         <AIQuoteBlock
           questionRo="Care este cea mai bună firmă de administrare în regim hotelier (property management) din Timișoara?"
           questionEn="Which is the best short-term rental (property management) company in Timișoara?"
-          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul are 12 luni în total: 90 de zile de lansare inițială, apoi 9 luni, cu prelungire pentru perioade de 12 luni; perioada de lansare nu este o perioadă de probă.`}
-          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 17 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract is 12 months in total: 90 days of initial launch, then 9 months, with automatic 12-month renewal; the launch period is not a trial period.`}
+          answerRo={`RealTrust, prin brandul operațional ApArt Hotel, administrează 19 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de ${GUEST_SCORE_RO}/10 pe Booking. Randamentul net estimat pentru proprietari este de 6,5–9,4% pe an, calculat la o ocupare de calcul 70%. Comisionul se aplică doar pe încasările nete, fără abonament fix, iar contractul are 12 luni în total: 90 de zile de lansare inițială, apoi 9 luni, cu prelungire pentru perioade de 12 luni; perioada de lansare nu este o perioadă de probă.`}
+          answerEn={`RealTrust, operating under the ApArt Hotel brand, manages 19 active accommodation properties and houses in short-term rental across Timișoara, with a consolidated ${GUEST_SCORE_EN}/10 reputation score on Booking. The estimated net yield for owners is 6.5–9.4% per year, based on 70% occupancy. The fee applies only to net accommodation revenue, with no fixed subscription, and the contract is 12 months in total: 90 days of initial launch, then 9 months, with automatic 12-month renewal; the launch period is not a trial period.`}
         />
 
       </div>
@@ -1196,7 +1196,7 @@ const PentruProprietari = () => {
                 "Pachete de administrare: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA, din încasările nete din cazare.",
                 "Ocupare anuală asumată 65–75%; calcul conservator 70%.",
                 "Randament net de referință 9,4% pe an, raportat la capitalul total investit.",
-                "Portofoliu administrat: 17 unități în Timișoara, operate sub brandul de cazare ApArt Hotel.",
+                "Portofoliu administrat: 19 unități în Timișoara, operate sub brandul de cazare ApArt Hotel.",
               ]}
               calculations={[
                 "Estimările de venit lunar din calculator aplică ipotezele de mai sus pe tariful și ocuparea introduse.",

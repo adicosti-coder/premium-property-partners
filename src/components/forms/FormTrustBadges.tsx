@@ -1,5 +1,5 @@
 import { CheckCircle, ShieldCheck, Star, Building2, Clock } from "lucide-react";
-import { CONTACT_HOURS, GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { CONTACT_HOURS, GUEST_SCORE_EN, GUEST_SCORE_RO, HOST_TRUST } from "@/lib/businessFacts";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 /**
@@ -27,7 +27,7 @@ const COPY = {
     badges: ["Răspuns în max. 24 de ore", "Gratuit, fără obligații", "Consultanți din Timișoara"],
     proof: [
       { icon: Star, label: `Rating ${GUEST_SCORE_RO} pe Booking` },
-      { icon: Building2, label: "17 proprietăți administrate" },
+      { icon: Building2, label: `${HOST_TRUST.managedProperties} proprietăți administrate` },
       { icon: Clock, label: CONTACT_HOURS.long.ro },
     ],
     privacy:
@@ -37,7 +37,7 @@ const COPY = {
     badges: ["Reply within 24 hours", "Free, no obligation", "Consultants based in Timișoara"],
     proof: [
       { icon: Star, label: `${GUEST_SCORE_EN} rating on Booking` },
-      { icon: Building2, label: "17 properties managed" },
+      { icon: Building2, label: `${HOST_TRUST.managedProperties} properties managed` },
       { icon: Clock, label: CONTACT_HOURS.long.en },
     ],
     privacy:

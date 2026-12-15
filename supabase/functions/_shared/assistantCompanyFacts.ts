@@ -2,6 +2,7 @@
 // Single source for the chat assistants so rating, occupancy and fees never drift
 // from the official grid (guest score comes from guestReputation.ts).
 import { GUEST_REPUTATION, guestReputationSentenceRo } from "./guestReputation.ts";
+import { MANAGEMENT_POLICY } from "./managementPolicy.ts";
 
 export const ASSISTANT_LEGAL_ENTITY = "SC Imo Business Centrum SRL";
 export const ASSISTANT_HANDOFF_PHONE = "0799 069 256";
@@ -11,7 +12,7 @@ export const ASSISTANT_NET_YIELD = { min: "6,5", max: "9,4" } as const;
 export const ASSISTANT_REAL_ESTATE_SINCE = 2000;
 export const ASSISTANT_HOTEL_MANAGEMENT_SINCE = 2016;
 
-const scoreEn = () => `${GUEST_REPUTATION.ratingValue}/${GUEST_REPUTATION.bestRating} on Booking.com from ${GUEST_REPUTATION.reviewCount}+ verified reviews`;
+const scoreEn = () => `${GUEST_REPUTATION.ratingValue}/${GUEST_REPUTATION.bestRating} on Booking.com from ${GUEST_REPUTATION.reviewCount} verified reviews`;
 
 /** Fact lines (no leading bullet) for the assistant's company section. */
 export function assistantCompanyFactLines(language: string): string[] {
@@ -21,6 +22,7 @@ export function assistantCompanyFactLines(language: string): string[] {
     return [
       `Legal entity: ${ASSISTANT_LEGAL_ENTITY} — brands RealTrust (real estate) and ApArt Hotel (short-term stays), Timișoara, Timiș county`,
       `Guest score: ${scoreEn()}`,
+      `Managed portfolio: ${MANAGEMENT_POLICY.activeStaysFallback} active accommodation properties in Timișoara`,
       `Assumed annual occupancy: ${o.min}–${o.max}% (calculators use ${o.default}%); never promise higher occupancy`,
       `Management fee (hotel regime): ${f.min}–${f.max}% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges; owner utilities do not reduce this base. Cleaning is guest-paid separately, never deducted from owner income by default. Calculator figures exclude VAT on the fee`,
       `Estimated net yield: ${ASSISTANT_NET_YIELD.min.replace(",", ".")}–${ASSISTANT_NET_YIELD.max.replace(",", ".")}% per year`,
@@ -37,6 +39,7 @@ export function assistantCompanyFactLines(language: string): string[] {
   return [
     `Entitate juridică: ${ASSISTANT_LEGAL_ENTITY} — brandurile RealTrust (imobiliare) și ApArt Hotel (cazare regim hotelier), Timișoara, jud. Timiș`,
     `Scor oaspeți: ${guestReputationSentenceRo()}`,
+    `Portofoliu administrat: ${MANAGEMENT_POLICY.activeStaysFallback} cazări active în Timișoara`,
     `Ocupare anuală asumată: ${o.min}–${o.max}% (calculatoarele folosesc ${o.default}%); nu promite niciodată o ocupare mai mare`,
     `Comision administrare regim hotelier: ${f.min}–${f.max}% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie; utilitățile sunt costuri ale proprietarului, fără reducerea bazei. Menaj suportat de oaspete separat, fără deducere implicită din venitul proprietarului. Cifrele calculatoarelor nu includ TVA pe comision`,
     `Randament net estimat: ${ASSISTANT_NET_YIELD.min}–${ASSISTANT_NET_YIELD.max}% pe an`,
