@@ -29,3 +29,17 @@ export function clearChatToken(): void {
 
 /** Răspunsul serverului când biletul lipsește sau a expirat. */
 export const CHAT_VERIFICATION_STATUS = 401;
+
+/** Încercări totale de verificare anti-robot înainte de rezerva WhatsApp. */
+export const CHAT_VERIFICATION_MAX_ATTEMPTS = 3;
+
+/**
+ * Pauza înainte de o nouă încercare după eșecul cu numărul `attempt` (1-indexat),
+ * sau null când încercările s-au epuizat. Erorile Turnstile și eșecurile trecătoare
+ * de schimb al tokenului (rețea, limită de rată) nu trebuie să închidă definitiv
+ * verificarea din prima încercare; verificarea rămâne obligatorie la fiecare încercare.
+ */
+export function chatVerificationRetryDelayMs(attempt: number): number | null {
+  if (attempt < 1 || attempt >= CHAT_VERIFICATION_MAX_ATTEMPTS) return null;
+  return attempt === 1 ? 1_000 : 3_000;
+}

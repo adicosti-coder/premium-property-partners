@@ -2,11 +2,16 @@
  * Verificarea anti-robot pentru asistentul Andrei. `gate` se randează lângă câmpul de mesaj
  * (Turnstile apare doar dacă e nevoie de interacțiune), `ensureToken()` întoarce biletul de
  * sesiune sau null dacă verificarea nu a reușit, `prepare()` pornește verificarea din timp.
+ *
+ * O eroare Turnstile sau un eșec trecător la schimbul tokenului (rețea, limită de rată
+ * pe `chat-session`, token expirat/reutilizat) nu închide definitiv verificarea:
+ * se reîncearcă limitat, cu token proaspăt la fiecare încercare. Verificarea rămâne
+ * obligatorie — fără bilet semnat de server, răspunsul AI nu pornește.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { supabase } from "@/lib/supabaseClient";
-import { clearChatToken, readChatToken, storeChatToken } from "@/lib/chatAccess";
+import { chatVerificationRetryDelayMs, clearChatToken, readChatToken, storeChatToken } from "@/lib/chatAccess";
 
 let siteKeyPromise: Promise<string | null> | null = null;
 const loadSiteKey = () => {
@@ -25,24 +30,56 @@ export function useChatAccess(language: "ro" | "en" | string = "ro") {
   const waiters = useRef<((t: string | null) => void)[]>([]);
   const widget = useRef<TurnstileInstance | null>(null);
   const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; }, []);
+  const activeRef = useRef(false);
+  const attempts = useRef(0);
+  const exchanging = useRef(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    mounted.current = false;
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+  }, []);
 
   const settle = useCallback((token: string | null) => {
     const list = waiters.current;
     waiters.current = [];
+    attempts.current = 0;
+    activeRef.current = false;
+    if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
     list.forEach((resolve) => resolve(token));
     if (mounted.current) setActive(false);
   }, []);
 
-  const start = useCallback(() => {
-    if (readChatToken()) return;
-    setActive(true);
+  const scheduleRetryRef = useRef<(reason: string) => void>(() => {});
+  const loadKey = useCallback(() => {
     void loadSiteKey().then((k) => {
-      if (!mounted.current) return;
+      if (!mounted.current || !activeRef.current) return;
       if (k) setSiteKey(k);
-      else settle(null);
+      else scheduleRetryRef.current("site_key");
     });
-  }, [settle]);
+  }, []);
+
+  const scheduleRetry = useCallback((reason: string) => {
+    attempts.current += 1;
+    const delay = chatVerificationRetryDelayMs(attempts.current);
+    console.warn("[Andrei] verificarea de securitate a eșuat", { reason, attempt: attempts.current });
+    if (delay === null || !mounted.current) { settle(null); return; }
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    retryTimer.current = setTimeout(() => {
+      retryTimer.current = null;
+      if (!mounted.current || !activeRef.current) return;
+      if (widget.current) widget.current.reset();
+      else loadKey();
+    }, delay);
+  }, [loadKey, settle]);
+  scheduleRetryRef.current = scheduleRetry;
+
+  const start = useCallback(() => {
+    if (readChatToken() || activeRef.current) return;
+    activeRef.current = true;
+    attempts.current = 0;
+    setActive(true);
+    loadKey();
+  }, [loadKey]);
 
   const ensureToken = useCallback((): Promise<string | null> => {
     const cached = readChatToken();
@@ -59,20 +96,30 @@ export function useChatAccess(language: "ro" | "en" | string = "ro") {
   }, [start]);
 
   /** După un răspuns 401: biletul a expirat, se cere unul nou la următorul mesaj. */
-  const invalidate = useCallback(() => { clearChatToken(); widget.current?.reset(); }, []);
+  const invalidate = useCallback(() => {
+    clearChatToken();
+    attempts.current = 0;
+    widget.current?.reset();
+  }, []);
 
   const onSuccess = useCallback(async (turnstileToken: string) => {
+    if (exchanging.current) return;
+    exchanging.current = true;
     try {
       const { data, error } = await supabase.functions.invoke("chat-session", { body: { turnstileToken } });
       const token = !error && typeof data?.token === "string" ? data.token : null;
-      if (token) storeChatToken(token, Number(data.expires_at) || Date.now() + 3600_000);
-      settle(token);
+      if (token) {
+        storeChatToken(token, Number(data.expires_at) || Date.now() + 3600_000);
+        settle(token);
+      } else {
+        scheduleRetry(typeof data?.error === "string" ? data.error : "chat_session");
+      }
     } catch {
-      settle(null);
+      scheduleRetry("chat_session_network");
     } finally {
-      widget.current?.reset();
+      exchanging.current = false;
     }
-  }, [settle]);
+  }, [scheduleRetry, settle]);
 
   const gate = active && siteKey ? (
     <div className="flex justify-center py-1" aria-live="polite">
@@ -80,7 +127,8 @@ export function useChatAccess(language: "ro" | "en" | string = "ro") {
         ref={widget}
         siteKey={siteKey}
         onSuccess={onSuccess}
-        onError={() => settle(null)}
+        onError={() => scheduleRetry("turnstile_error")}
+        onTimeout={() => scheduleRetry("turnstile_timeout")}
         onExpire={() => widget.current?.reset()}
         options={{ appearance: "interaction-only", size: "flexible", language: language === "en" ? "en" : "ro", action: "chat" }}
       />
