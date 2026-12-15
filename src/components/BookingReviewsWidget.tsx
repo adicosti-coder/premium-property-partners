@@ -22,8 +22,8 @@ const BookingReviewsWidget = () => {
         </h2>
         <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-10">
           {language === "ro"
-            ? `Scor verificat din peste ${GUEST_REPUTATION.reviewCount} de recenzii reale pe Booking.com`
-            : `Verified score from over ${GUEST_REPUTATION.reviewCount} real reviews on Booking.com`}
+            ? `Scor verificat din ${GUEST_REPUTATION.reviewCount} de recenzii reale pe Booking.com`
+            : `Verified score from ${GUEST_REPUTATION.reviewCount} real reviews on Booking.com`}
         </p>
 
         <div className="grid md:grid-cols-2 gap-8 items-center max-w-4xl mx-auto">

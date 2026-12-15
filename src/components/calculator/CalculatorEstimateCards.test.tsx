@@ -25,4 +25,14 @@ describe("CalculatorEstimateCards — randamentul principal plafonat la afișare
     expect(screen.queryByTestId("calculator-yield-note")).toBeNull();
     expect(screen.queryByTestId("calculator-yield-explanation")).toBeNull();
   });
+
+  it("cât sursa €/mp se încarcă, nu arată cifrele provizorii de vânzare/randament", () => {
+    render(<CalculatorEstimateCards {...(base as any)} language="ro" yieldDisplay={yieldDisplay(12.4)} benchmarkPending />);
+    expect(screen.getByTestId("calculator-sale-pending")).toBeTruthy();
+    expect(screen.getByTestId("calculator-yield-pending")).toHaveTextContent("se calculează…");
+    expect(screen.queryByTestId("calculator-yield")).toBeNull();
+    expect(document.body.textContent).not.toContain("€/mp");
+    // Venitul net lunar nu depinde de benchmark și rămâne afișat.
+    expect(document.body.textContent).toContain("923");
+  });
 });
