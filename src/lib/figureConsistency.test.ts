@@ -3,8 +3,9 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Approved figures (Adrian, 15 dec 2026): listing on 10+ channels
- * (Standard/Premium), exactly 566 verified Booking.com reviews, guest score
+ * Approved figures (Adrian, 15–16 dec 2026): listing on 10+ channels
+ * (Standard/Premium), exactly 574 verified Booking.com reviews across
+ * 19 managed properties, guest score
  * written 9,7/10 in Romanian copy and 9.7/10 in English copy, self-management
  * effort 20–40 hours/month, methodology figures verified December 2026.
  */
@@ -24,6 +25,25 @@ const REVIEW_SOURCES = [
   "src/utils/exportCalculatorReportPdf.ts",
   "src/i18n/translations.ro.ts",
   "src/i18n/translations.en.ts",
+  "supabase/functions/_shared/assistantCompanyFacts.ts",
+];
+
+const PORTFOLIO_SOURCES = [
+  "src/lib/businessFacts.ts",
+  "src/lib/managementPolicy.ts",
+  "supabase/functions/_shared/managementPolicy.ts",
+  "src/components/forms/FormTrustBadges.tsx",
+  "src/data/ownersFaq.ts",
+  "src/data/geoAnswers.ts",
+  "src/pages/AboutUs.tsx",
+  "src/pages/PentruProprietari.tsx",
+  "src/pages/Index.tsx",
+  "src/pages/AutorAdrianCosti.tsx",
+  "src/pages/ZoneInvestitiiTimisoara.tsx",
+  "src/components/home/HomeAuthorityBlocks.tsx",
+  "scripts/generate-llms.ts",
+  "public/llms.txt",
+  "public/llms-full.txt",
 ];
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf-8");
@@ -35,7 +55,8 @@ describe("approved channel, review-count and score figures", () => {
 
   it.each(REVIEW_SOURCES)("%s shows the exact review count, never peste/over/+", (file) => {
     const text = read(file);
-    expect(text).not.toMatch(/(Peste|Over|peste|over)\s(\$\{|500|566)/);
+    expect(text).not.toMatch(/(Peste|Over|peste|over)\s(\$\{|500|566|574)/);
+    expect(text).not.toMatch(/\b566\b/);
     expect(text).not.toMatch(/reviewCount\}\+/);
   });
 
@@ -47,6 +68,21 @@ describe("approved channel, review-count and score figures", () => {
       expect(text).not.toContain("GUEST_SCORE_EN");
     },
   );
+
+  it("central sources state 574 Booking reviews and 19 managed properties", () => {
+    const businessFacts = read("src/lib/businessFacts.ts");
+    expect(businessFacts).toContain("reviewCount: 574");
+    expect(businessFacts).toContain("bookingReviews: 574");
+    expect(businessFacts).toContain("managedProperties: 19");
+    expect(read("supabase/functions/_shared/guestReputation.ts")).toContain("reviewCount: 574");
+    expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 19");
+    expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 19");
+  });
+
+  it.each(PORTFOLIO_SOURCES)("%s states no stale 17-property portfolio", (file) => {
+    expect(read(file)).not.toMatch(/\b17\s+(proprietăți|apartamente|cazări|unități|properties|apartments|active)\b/);
+    expect(read(file)).not.toMatch(/administr\w*[^\n]{0,40}\b17\b/);
+  });
 
   it("Romanian guests meta writes the guest score with a comma", () => {
     const text = read("src/pages/Guests.tsx");
@@ -71,7 +107,7 @@ describe("approved hours, review scope, verified date and Romanian decimals", ()
   );
 
   it.each(["src/i18n/translations.ro.ts", "src/i18n/translations.en.ts", "src/components/Testimonials.tsx"])(
-    "%s scopes the 566 reviews to Booking.com, never all platforms",
+    "%s scopes the 574 reviews to Booking.com, never all platforms",
     (file) => {
       const text = read(file);
       expect(text).not.toMatch(/platformReviews(Label|Subtitle)[^\n]*(toate platformele|all platforms|Platforme|Platform Reviews)/);
