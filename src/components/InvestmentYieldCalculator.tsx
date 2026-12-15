@@ -8,6 +8,7 @@ import { TrendingUp, Download } from "lucide-react";
 import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildInvestmentLeadRequest } from "@/lib/calculatorLeads";
+import { formatYieldPct } from "@/lib/yieldDisplay";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ro-RO");
 
@@ -71,7 +72,7 @@ const InvestmentYieldCalculator = () => {
       `Venit Brut Lunar: ${Math.round(monthlyGross).toLocaleString()} €`,
       "Comision Standard: 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilități la proprietar; cifrele nu includ TVA pe comision.",
       "───────────────────────────────",
-      `Randament Anual (Yield): ${yieldAnual.toFixed(2)}%`,
+      `Randament Anual (Yield): ${formatYieldPct(yieldAnual, "ro", { decimals: 2 })}`,
       `Amortizare: ${aniAmortizare.toFixed(1)} ani`,
       `Profit Net Estimat: ${Math.round(venitAnual).toLocaleString()} € / an`,
     ].join("\n");
@@ -110,7 +111,7 @@ const InvestmentYieldCalculator = () => {
 
             <aside aria-live="polite" className="border-t border-border bg-muted/40 px-5 py-6 md:px-8 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-t-0">
               <p className="text-sm text-muted-foreground">{ro ? "Randament anual net" : "Net annual yield"}</p>
-              <p className="mt-1 font-serif text-5xl font-semibold tabular-nums text-primary">{yieldAnual.toFixed(2)}%</p>
+              <p className="mt-1 font-serif text-5xl font-semibold tabular-nums text-primary">{formatYieldPct(yieldAnual, language, { decimals: 2 })}</p>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border bg-card p-3">
                   <p className="text-xs text-muted-foreground">{ro ? "Amortizare" : "Payback"}</p>

@@ -25,6 +25,7 @@ import MapLocationPicker from "./MapLocationPicker";
 import { Image as ImageIcon } from "lucide-react";
 import { format } from "date-fns";
 import { ro } from "date-fns/locale";
+import { calculateInvestmentRoi } from "@/lib/yieldDisplay";
 
 interface InvestProperty {
   id: string;
@@ -446,22 +447,18 @@ export default function InvestitiiPremiumManager() {
     }
   };
 
+  // Politica partajată (yieldDisplay): ocupare 70%, canale 15%, utilități 120 €,
+  // Standard 20% + TVA din încasări nete, impozit ilustrativ 7%.
   const calculateROI = useCallback((property: InvestProperty): InvestProperty => {
-    const rate = property.base_price_per_night;
-    const capital = property.capital_necesar;
-    if (!rate || !capital || capital <= 0) return property;
-
-    const occupancy = 0.75;
-    const monthlyGross = rate * 30 * occupancy;
-    const annualGross = monthlyGross * 12;
-    const netFactor = 1 - 0.20 - 0.07;
-    const annualNet = annualGross * netFactor;
-    const roi = (annualNet / capital) * 100;
-
+    const result = calculateInvestmentRoi({
+      nightlyRate: property.base_price_per_night,
+      capital: property.capital_necesar,
+    });
+    if (!result) return property;
     return {
       ...property,
-      roi_percentage: `${roi.toFixed(1)}%`,
-      estimated_revenue: `${Math.round(monthlyGross * netFactor)}–${Math.round(monthlyGross)} €/lună`,
+      roi_percentage: result.roiText,
+      estimated_revenue: result.revenueText,
     };
   }, []);
 

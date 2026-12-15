@@ -1,5 +1,6 @@
 import { filterPropertyImages, PROPERTY_IMAGE_PLACEHOLDER } from "@/utils/propertyImageFilter";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { formatStoredRoi, formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
 import { useEffect, useState, useCallback, useRef, lazy, Suspense, useMemo } from "react";
@@ -501,9 +502,7 @@ const PropertyDetail = () => {
   }
 
   const isInvestmentListing = normalizedListingType === "investitie" || normalizedListingType === "vanzare";
-  const displayRoi = dbProperty?.roi_percentage
-    ? (dbProperty.roi_percentage.includes("%") ? dbProperty.roi_percentage : `${dbProperty.roi_percentage}%`)
-    : null;
+  const displayRoi = formatStoredRoi(dbProperty?.roi_percentage, language);
   const displayName = isInvestmentListing ? stripYieldFromPropertyTitle(property.name) : property.name;
   const displayDescription = (() => {
     let baseDescription = language === 'en'
@@ -1273,7 +1272,7 @@ const PropertyDetail = () => {
                 (() => {
                   const price = dbProperty.capital_necesar;
                   if (!price) return null;
-                  const baseRent = dbProperty.estimated_revenue ? parseFloat(dbProperty.estimated_revenue.replace(/[^0-9.]/g, "")) || 550 : 550;
+                  const baseRent = parseEstimatedRevenue(dbProperty.estimated_revenue)?.mid ?? 550;
                   const nightlyRate = dbProperty.base_price_per_night || Math.max(Math.round(baseRent / 10), 40);
                   const occupancyPct = 75;
                   const hotelMonthlyGross = nightlyRate * 30 * (occupancyPct / 100);
@@ -1323,7 +1322,7 @@ const PropertyDetail = () => {
                             {language === 'ro' ? 'Randament Net' : 'Net Yield'}
                           </p>
                           <p className={`text-xl sm:text-2xl font-extrabold ${yieldNet >= 7.5 ? 'text-[hsl(var(--success))]' : yieldNet >= 5.5 ? 'text-primary' : 'text-destructive'}`}>
-                            {yieldNet.toFixed(1)}%
+                            {formatYieldPct(yieldNet, language)}
                           </p>
                         </div>
                         <div className="bg-background/60 rounded-xl p-4 text-center border border-border">
@@ -1415,7 +1414,7 @@ const PropertyDetail = () => {
 
               {/* Calculator Investiție detaliat */}
               {!staticProperty && (normalizedListingType === 'investitie' || normalizedListingType === 'cazare') && (() => {
-                const baseRentForEngine = dbProperty?.estimated_revenue ? parseFloat(dbProperty.estimated_revenue.replace(/[^0-9.]/g, "")) || 550 : 550;
+                const baseRentForEngine = parseEstimatedRevenue(dbProperty?.estimated_revenue)?.mid ?? 550;
                 const estNightly = dbProperty?.base_price_per_night || Math.max(Math.round(baseRentForEngine / 10), 40);
                 return (
                   <Suspense fallback={null}>
@@ -1647,7 +1646,7 @@ const PropertyDetail = () => {
                             {language === 'ro' ? 'Venit lunar est.' : 'Est. monthly income'}
                           </span>
                           <span className="text-sm font-semibold text-foreground">
-                            €{dbProperty.estimated_revenue}
+                            {dbProperty.estimated_revenue}
                           </span>
                         </div>
                       )}

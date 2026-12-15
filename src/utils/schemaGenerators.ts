@@ -10,6 +10,7 @@
  */
 import { CONTACT_OPENING_HOURS_SPEC } from "@/lib/businessFacts";
 import { brandAggregateRating } from "@/lib/reviewStructuredData";
+import { parseEstimatedRevenue, parsePercentValue } from "@/lib/yieldDisplay";
 
 import {
   BRAND,
@@ -531,9 +532,9 @@ export const generateImageObjectSchemas = (property: PropertySchemaData) => {
 
 // Investment Opportunity Schema — AI/GEO optimized for LLM extraction
 export const generateInvestmentOpportunitySchema = (property: PropertySchemaData) => {
-  const roi = property.roiPercentage ? parseFloat(property.roiPercentage.replace(/[^0-9.]/g, "")) : null;
+  const roi = parsePercentValue(property.roiPercentage);
   const capital = property.capitalNecesar;
-  const revenue = property.estimatedRevenue ? parseFloat(property.estimatedRevenue.replace(/[^0-9.]/g, "")) : null;
+  const revenue = parseEstimatedRevenue(property.estimatedRevenue)?.mid ?? null;
 
   if (!roi && !capital) return null;
 

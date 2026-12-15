@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import SEOHead from "@/components/SEOHead";
 import { cn } from "@/lib/utils";
+import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
@@ -27,10 +28,8 @@ const estimateMonthlyRent = (item: ComparableItem): number => {
 };
 
 const estimateHotelRevenue = (item: ComparableItem): number => {
-  if (item.estimatedRevenue) {
-    const parsed = parseInt(item.estimatedRevenue.replace(/[^\d]/g, ""), 10);
-    if (!isNaN(parsed) && parsed > 0) return parsed;
-  }
+  const parsed = parseEstimatedRevenue(item.estimatedRevenue)?.mid;
+  if (parsed) return Math.round(parsed);
   const map: Record<number, number> = { 1: 1350, 2: 1800, 3: 2250 };
   return map[item.rooms] ?? 1500;
 };
@@ -108,9 +107,9 @@ const SharedComparison = () => {
     { label: "Etaj", render: (l: ComparableItem) => parseFloor(l.floor) },
     { label: "Camere", render: (l: ComparableItem) => `${l.rooms}` },
     { label: "Chirie clasică", render: (_l: ComparableItem, idx: number) => <span className={cn("font-semibold", highlight(idx, rentBest))}>{rents[idx]} € / lună</span> },
-    { label: "ROI clasic", render: (_l: ComparableItem, idx: number) => <span className={cn("font-semibold", highlight(idx, roiBest))}>{rois[idx].toFixed(1)}%</span> },
+    { label: "ROI clasic", render: (_l: ComparableItem, idx: number) => <span className={cn("font-semibold", highlight(idx, roiBest))}>{formatYieldPct(rois[idx], "ro")}</span> },
     { label: "Chirie regim hotelier", render: (_l: ComparableItem, idx: number) => <span className={cn("font-semibold text-primary", highlight(idx, hotelRevBest))}>{hotelRevs[idx].toLocaleString("ro-RO")} € / lună</span> },
-    { label: "ROI regim hotelier", render: (_l: ComparableItem, idx: number) => <span className={cn("font-bold text-primary", highlight(idx, hotelRoiBest))}>{hotelRois[idx].toFixed(1)}%</span> },
+    { label: "ROI regim hotelier", render: (_l: ComparableItem, idx: number) => <span className={cn("font-bold text-primary", highlight(idx, hotelRoiBest))}>{formatYieldPct(hotelRois[idx], "ro")}</span> },
     {
       label: "Recomandat",
       render: (l: ComparableItem) =>

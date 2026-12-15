@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildQuickInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { consumePendingInlineCalculator, tenYearSeries } from "@/lib/inlineCalculatorTrigger";
+import { formatYieldPct } from "@/lib/yieldDisplay";
 
 /**
  * Inline investor calculator popup, opened from the FAB menu.
@@ -94,7 +95,7 @@ const InlineCalculatorPopup = () => {
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">Randament anual</p>
-              <p className="font-serif text-4xl font-semibold tabular-nums text-primary">{yieldAnual.toFixed(2)}%</p>
+              <p className="font-serif text-4xl font-semibold tabular-nums text-primary">{formatYieldPct(yieldAnual, "ro", { decimals: 2 })}</p>
             </div>
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Amortizare</p>

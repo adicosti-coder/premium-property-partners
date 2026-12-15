@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, Sparkles, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { parsePercentValue } from "@/lib/yieldDisplay";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { getNeighborhoodScores } from "@/utils/propertyGeo";
@@ -65,7 +66,7 @@ const PropertyAIScore = ({
     let total = 0;
     const normalizedListingType = (listingType || "").toLowerCase();
     const isInvestmentListing = normalizedListingType === "investitie" || normalizedListingType === "vanzare";
-    const roiValue = roi ? Number.parseFloat(roi.replace(/[^0-9.]/g, "")) : null;
+    const roiValue = parsePercentValue(roi);
 
     // Location score (max 30)
     if (geoScores.overall >= 9.4) total += 30;

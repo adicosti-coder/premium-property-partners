@@ -1,5 +1,6 @@
 import type { PdfContext, PropertyRow } from "../pdfTypes";
 import { COLORS } from "../pdfTypes";
+import { formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
 import { drawSectionHeader, drawParagraph, drawCardShadow, drawPageFooter, getPropertyImageUrl, addNewPageIfNeeded } from "../pdfHelpers";
 
 const drawPropertyCard = (ctx: PdfContext, prop: PropertyRow, x: number, y: number, cardW: number) => {
@@ -44,7 +45,7 @@ const drawPropertyCard = (ctx: PdfContext, prop: PropertyRow, x: number, y: numb
   }
 
   // ROI badge on image
-  if (prop.roi_percentage) {
+  if (formatStoredRoi(prop.roi_percentage, isRo ? "ro" : "en")) {
     const badgeW = 32;
     const badgeH = 10;
     doc.setFillColor(...COLORS.green);
@@ -52,11 +53,11 @@ const drawPropertyCard = (ctx: PdfContext, prop: PropertyRow, x: number, y: numb
     doc.setFontSize(8);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...COLORS.white);
-    doc.text(`ROI ${prop.roi_percentage}`, x + cardW - badgeW - 2, y + 13);
+    doc.text(`ROI ${formatStoredRoi(prop.roi_percentage, isRo ? "ro" : "en")}`, x + cardW - badgeW - 2, y + 13);
   }
 
   // Urgency badge for high-ROI properties
-  const roiNum = prop.roi_percentage ? parseFloat(prop.roi_percentage.replace(/[^0-9.]/g, "")) : 0;
+  const roiNum = parsePercentValue(prop.roi_percentage) ?? 0;
   if (roiNum >= 8) {
     const urgBadgeW = 38;
     const urgBadgeH = 9;

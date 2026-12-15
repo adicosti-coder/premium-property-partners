@@ -6,6 +6,7 @@ import type { NeighborhoodProperty } from "@/hooks/useNeighborhoodProperties";
 import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import { useCompare, type ComparableItem } from "@/contexts/CompareContext";
 import { cn } from "@/lib/utils";
+import { formatStoredRoi } from "@/lib/yieldDisplay";
 
 function getImageUrl(property: NeighborhoodProperty): string | null {
   const propertyImages = [...(property.property_images ?? [])]
@@ -64,7 +65,7 @@ export default function RealPropertyCard({ property }: { property: NeighborhoodP
   const floorLabel = parseFloor(property.floor);
   const price = property.capital_necesar || (property.price_per_sqm && property.size ? property.price_per_sqm * property.size : null);
   const isInvestment = property.listing_type === "investitie";
-  const roi = property.roi_percentage;
+  const roi = formatStoredRoi(property.roi_percentage);
   const detailUrl = property.slug ? `/proprietate/${property.slug}` : `/proprietate/${property.id}`;
 
   const { add, remove, has } = useCompare();
