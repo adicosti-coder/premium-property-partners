@@ -1,11 +1,18 @@
 // Cine poate primi mesaje automate de prospectare pe WhatsApp.
-// Regula (22 nov 2026): agențiile sunt blocate complet (status `blocked_agency`,
-// fără outreach și fără răspuns automat); trimiterea automată pleacă DOAR către
-// proprietari particulari confirmați (`seller_type = privat`) cu scor > 60.
+// Regula (22 nov 2026, prag actualizat 16 dec 2026): agențiile sunt blocate
+// complet (status `blocked_agency`, fără outreach și fără răspuns automat);
+// scorul de suspiciune de agenție blochează mesajele DOAR de la
+// AGENCY_BLOCK_THRESHOLD în sus — sub prag, anunțul clasificat nu e marcat
+// agenție pentru fluxul de mesaje (triggerul SQL îl pune `privat`), iar de la
+// prag în sus blacklistul e doar propunere spre aprobare, niciodată automat.
+// Trimiterea automată pleacă DOAR către proprietari particulari
+// (`seller_type = privat`) cu scor > 60.
 // Fișier pur (fără Deno/Supabase), folosit de funcții, de panoul admin și de teste.
 // Oglinda SQL: `public.prospect_is_agency` (aceiași termeni, aceeași eliminare a negațiilor).
 
 export const OUTREACH_MIN_SCORE = 60;
+/** Pragul unic de blocare pe scorul de agenție (decizie Adrian, 16 dec 2026). */
+export const AGENCY_BLOCK_THRESHOLD = 85;
 export const BLOCKED_AGENCY_STATUS = "blocked_agency";
 
 /** Surse de prim contact / reluare la rece din coada WhatsApp (nu răspunsuri cerute de proprietar). */
@@ -67,7 +74,7 @@ export function isAgencyProspect(p: OutreachProspect | null | undefined): boolea
   if (!p) return false;
   const seller = normalizeAgencyText(p.seller_type);
   if (seller === "agentie" || seller === "agency") return true;
-  if (Number(p.agency_suspicion_score ?? 0) >= 70) return true;
+  if (Number(p.agency_suspicion_score ?? 0) >= AGENCY_BLOCK_THRESHOLD) return true;
   if (normalizeAgencyText(p.owner_sentiment) === "agentie") return true;
   if (AGENCY_TYPES.has(normalizeAgencyText(p.prospect_type))) return true;
   if ((p.tags ?? []).some((tag) => hasAgencyKeyword(tag))) return true;

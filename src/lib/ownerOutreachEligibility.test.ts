@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  autoOutreachBlockReason, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE,
+  AGENCY_BLOCK_THRESHOLD, autoOutreachBlockReason, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE,
 } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 
 const owner = { seller_type: "privat", lead_score: 75, contact_name: "Maria Popescu", title: "Apartament 2 camere Iosefin, proprietar" };
@@ -17,7 +17,7 @@ describe("blocarea agențiilor", () => {
     expect(isAgencyProspect({ ...owner, prospect_type: "agency" })).toBe(true);
     expect(isAgencyProspect({ ...owner, owner_sentiment: "agentie" })).toBe(true);
     expect(isAgencyProspect({ ...owner, tags: ["agentie"] })).toBe(true);
-    expect(isAgencyProspect({ ...owner, agency_suspicion_score: 70 })).toBe(true);
+    expect(isAgencyProspect({ ...owner, agency_suspicion_score: AGENCY_BLOCK_THRESHOLD })).toBe(true);
   });
 
   it("nu blochează proprietarii care refuză agențiile sau portalul imobiliare.ro", () => {
@@ -45,6 +45,15 @@ describe("trimiterea automată", () => {
   it("proprietarul neconfirmat nu primește mesaj automat", () => {
     expect(autoOutreachBlockReason({ ...owner, seller_type: "de_verificat" })).toBe("not_private");
   });
+  it("scorul de agenție sub 85 nu blochează mesajele, de la 85 în sus da (decizie 16 dec 2026)", () => {
+    expect(AGENCY_BLOCK_THRESHOLD).toBe(85);
+    for (const score of [50, 70, 80, 84]) {
+      expect(isAgencyProspect({ ...owner, agency_suspicion_score: score })).toBe(false);
+      expect(autoOutreachBlockReason({ ...owner, agency_suspicion_score: score })).toBeNull();
+    }
+    expect(isAgencyProspect({ ...owner, agency_suspicion_score: 85 })).toBe(true);
+    expect(autoOutreachBlockReason({ ...owner, agency_suspicion_score: 85 })).toBe("blocked_agency");
+  });
   it("agenția e blocată chiar și cu scor mare", () => {
     expect(autoOutreachBlockReason({ ...owner, contact_name: "Imobiliare Vest SRL", lead_score: 95 })).toBe("blocked_agency");
     expect(autoOutreachBlockReason({ ...owner, outreach_status: "blocked_agency" })).toBe("blocked_agency");
@@ -68,6 +77,12 @@ describe("Primul mesaj automat după clasificarea periodică", () => {
   it("pleacă doar la particular, scor > 60, telefon mobil valid, anunț ≤ 14 zile", () => {
     expect(AUTO_OUTREACH_MAX_AGE_DAYS).toBe(14);
     expect(autoFirstMessageSkip(base, now)).toBeNull();
+  });
+  it("primul mesaj: scor de agenție 50/70/80/84 nu blochează, 85 blochează", () => {
+    for (const score of [50, 70, 80, 84]) {
+      expect(autoFirstMessageSkip({ ...base, agency_suspicion_score: score }, now)).toBeNull();
+    }
+    expect(autoFirstMessageSkip({ ...base, agency_suspicion_score: 85 }, now)).toBe("blocked_agency");
   });
   it("blochează agențiile, neconfirmații și scorul ≤ 60", () => {
     expect(autoFirstMessageSkip({ ...base, contact_name: "Casa Imobiliare SRL" }, now)).toBe("blocked_agency");

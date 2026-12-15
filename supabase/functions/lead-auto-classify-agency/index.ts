@@ -1,5 +1,5 @@
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { autoFirstMessageSkip, isAgencyProspect, NEEDS_PHONE_TAG } from "../_shared/ownerOutreachEligibility.ts";
+import { AGENCY_BLOCK_THRESHOLD, autoFirstMessageSkip, isAgencyProspect, NEEDS_PHONE_TAG } from "../_shared/ownerOutreachEligibility.ts";
 import { checkAgencyClassification } from "../_shared/liteOutputChecks.ts";
 import {
   buildEmberAgencyItems,
@@ -16,7 +16,9 @@ import {
 //    anonimizată ca în testul din 2026-12-15: fără telefon/URL/nume, titlu 120, descriere 240);
 //    triggerele din baza de date setează seller_type și blocked_agency.
 //    Fără secret sau cu API refuzat, rularea se oprește curat cu eroare, fără scoruri aplicate
-//    și fără credite Lovable. Pragul de aprobare rămâne 85, propunerile de blacklist spre aprobare.
+//    și fără credite Lovable. Sub pragul de 85 mesajele nu se blochează și anunțul nu e
+//    marcat agenție pentru fluxul de mesaje; de la 85 în sus, blacklistul e doar propunere
+//    spre aprobare, niciodată automat (decizie Adrian, 16 dec 2026).
 //    Un rezultat AI suspect nu primește scor → rămâne „de verificat” + propunere de verificare.
 // 3. Cel mult 5 particulari proaspăt clasificați și eligibili sunt trimiși la `outreach-dispatch` (auto),
 //    care aplică intervalul 09:00–19:30, limita de 30 de zile pe număr și dezabonările.
@@ -30,8 +32,10 @@ const MAX_BATCH = 40; // tested Ember batch size
 const NEEDS_PHONE_BATCH = 500;
 const MAX_DISPATCH = 5;
 const CLOSED = "(expired,rejected,failed,posted)";
-const KEYWORD_AGENCY_SCORE = 80;
-const APPROVAL_THRESHOLD = 85;
+// Semnele deterministe de agenție (nume/titlu/etichete) blochează la prag, fără AI
+// și fără propunere de blacklist; scorul AI sub prag nu blochează nimic.
+const KEYWORD_AGENCY_SCORE = AGENCY_BLOCK_THRESHOLD;
+const APPROVAL_THRESHOLD = AGENCY_BLOCK_THRESHOLD;
 
 type Listing = {
   id: string;
