@@ -22,7 +22,7 @@ import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import BackToTop from "@/components/BackToTop";
 import PageSummary from "@/components/PageSummary";
-import { GUEST_SCORE_EN } from "@/lib/businessFacts";
+import { GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
 
 const formatBookingDate = (date: string) => {
   const parsed = new Date(`${date}T00:00:00`);
@@ -492,7 +492,7 @@ const hasActiveFilters = searchQuery || checkInParam || checkOutParam || request
   const seoContent = {
     ro: {
       title: "Cazare Regim Hotelier Timișoara | ApArt Hotel — de la 250 RON",
-      description: `Apartamente regim hotelier în Timișoara — Cetate, Iosefin, Fabric, Dumbrăvița. Check-in digital 24/7, Wi-Fi, parcare. ${GUEST_SCORE_EN}/10 Booking. Rezervă direct.`
+      description: `Apartamente regim hotelier în Timișoara — Cetate, Iosefin, Fabric, Dumbrăvița. Check-in digital 24/7, Wi-Fi, parcare. ${GUEST_SCORE_RO}/10 Booking. Rezervă direct.`
     },
     en: {
       title: "Short-Term Accommodation Timișoara | ApArt Hotel — from 250 RON",

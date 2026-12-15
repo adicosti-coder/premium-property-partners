@@ -12,6 +12,8 @@ const CHANNEL_SOURCES = [
   "src/i18n/translations.en.ts",
   "src/components/WhyUs.tsx",
   "src/components/OwnerHowItWorks.tsx",
+  "src/components/owners/OwnerCaseStudies.tsx",
+  "src/components/owners/BeforeAfterTransformations.tsx",
   "public/i18n/en-phrases.json",
 ];
 
@@ -26,14 +28,28 @@ const REVIEW_SOURCES = [
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf-8");
 
 describe("approved channel, review-count and score figures", () => {
-  it.each(CHANNEL_SOURCES)("%s states no 15+/30+ channels or platforms", (file) => {
-    expect(read(file)).not.toMatch(/\b(15|30)\+\s?(canale|platforme|channels|platforms)\b/);
+  it.each(CHANNEL_SOURCES)("%s states no 12/15+/30+ channels or platforms", (file) => {
+    expect(read(file)).not.toMatch(/\b(12|15|30)\+?\s?(canale|platforme|channels|platforms)\b/);
   });
 
   it.each(REVIEW_SOURCES)("%s shows the exact review count, never peste/over/+", (file) => {
     const text = read(file);
     expect(text).not.toMatch(/(Peste|Over|peste|over)\s(\$\{|500|566)/);
     expect(text).not.toMatch(/reviewCount\}\+/);
+  });
+
+  it.each(["src/components/Testimonials.tsx", "src/components/ExternalTrustSeals.tsx"])(
+    "%s writes the guest score in the page language, never dot-form in Romanian",
+    (file) => {
+      const text = read(file);
+      expect(text).toContain("guestRatingLabel(language)");
+      expect(text).not.toContain("GUEST_SCORE_EN");
+    },
+  );
+
+  it("Romanian guests meta writes the guest score with a comma", () => {
+    const text = read("src/pages/Guests.tsx");
+    expect(text).toContain("${GUEST_SCORE_RO}/10 Booking. Rezervă direct.");
   });
 
   it("Romanian SEO block writes the guest score with a comma", () => {
