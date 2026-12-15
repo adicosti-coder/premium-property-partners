@@ -44,7 +44,7 @@ import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { Download, HelpCircle } from "lucide-react";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
 import { annualRevenueText, formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
-import { GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { GUEST_SCORE_RO, figuresVerifiedOnLabel } from "@/lib/businessFacts";
 
 const ROICaseStudy = lazy(() => import("@/components/ROICaseStudy"));
 const InvestmentEngineV34 = lazy(() => import("@/components/InvestmentEngineV34"));
@@ -723,7 +723,7 @@ const Investitii = () => {
                 "Exemplu: 120.000 € capital investit × 6,5–9,4% ≈ 7.800–11.280 € net pe an (~650–940 €/lună). Este un scenariu, nu un venit garantat.",
                 "Simulările din calculatorul de randament aplică aceleași ipoteze pe datele introduse de utilizator.",
               ]}
-              verifiedOn="5 septembrie 2026"
+              verifiedOn={figuresVerifiedOnLabel()}
             />
           </div>
         </section>
