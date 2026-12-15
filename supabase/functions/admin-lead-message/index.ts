@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
         templateName: "andrei-message",
         recipientEmail: lead.email,
         idempotencyKey: `andrei-msg-${leadId}-${crypto.randomUUID()}`,
-        templateData: { name: lead.name && !/^Lead din/i.test(lead.name) ? lead.name : undefined, message: effectiveContent },
+        templateData: { name: lead.name && !/^Lead din/i.test(lead.name) ? lead.name : undefined, message: emailMessage! },
       },
     });
     if (error) return json({ error: "email_failed" }, 502);
