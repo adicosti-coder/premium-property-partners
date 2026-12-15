@@ -247,6 +247,7 @@ export type Database = {
           code: string
           created_at: string
           expires_at: string
+          failed_attempts: number
           id: string
           used: boolean
           user_id: string
@@ -256,6 +257,7 @@ export type Database = {
           code: string
           created_at?: string
           expires_at: string
+          failed_attempts?: number
           id?: string
           used?: boolean
           user_id: string
@@ -264,6 +266,7 @@ export type Database = {
           code?: string
           created_at?: string
           expires_at?: string
+          failed_attempts?: number
           id?: string
           used?: boolean
           user_id?: string
@@ -13840,6 +13843,10 @@ export type Database = {
       cleanup_old_tracking_data: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      consume_admin_otp: {
+        Args: { _code: string; _user_id: string }
+        Returns: string
       }
       decide_property_sale_offer: {
         Args: { _decision: string; _offer_id: string }

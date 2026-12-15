@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkRateLimit, getClientIp, rateLimitExceededResponse } from "../_shared/rateLimiter.ts";
+import { consumeGuestGuideEmail } from "../_shared/guestGuideGrant.ts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
@@ -30,6 +32,15 @@ serve(async (req) => {
 
     const emailLimit = checkRateLimit(`guest-guide:email:${normalizedEmail}`, { maxRequests: 2, windowMs: 3_600_000 });
     if (!emailLimit.allowed) return rateLimitExceededResponse(emailLimit.resetAt, corsHeaders);
+
+    // Only an address whose guide request just passed the anti-robot check gets the email (one per request).
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    if (!(await consumeGuestGuideEmail(admin, normalizedEmail))) {
+      return new Response(
+        JSON.stringify({ error: "verification_required" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     if (!resendApiKey) {

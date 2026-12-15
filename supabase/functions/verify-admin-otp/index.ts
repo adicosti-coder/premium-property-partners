@@ -48,29 +48,19 @@ serve(async (req) => {
 
 
 
-    // Find valid OTP
-    const { data: otpRecord, error: otpError } = await supabaseAdmin
-      .from("admin_otp_codes")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("code", code)
-      .eq("used", false)
-      .gte("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
+    // One atomic check: only the newest unused code counts, and it is burned
+    // after 5 wrong guesses, so a stolen session cannot enumerate the 6 digits.
+    const { data: outcome, error: otpError } = await supabaseAdmin.rpc("consume_admin_otp", {
+      _user_id: user.id,
+      _code: code,
+    });
+    if (otpError) console.error("verify-admin-otp: code check failed", otpError.code);
 
-    if (otpError || !otpRecord) {
-      return new Response(JSON.stringify({ valid: false }), {
+    if (otpError || outcome !== "valid") {
+      return new Response(JSON.stringify({ valid: false, locked: outcome === "locked" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    // Mark OTP as used
-    await supabaseAdmin
-      .from("admin_otp_codes")
-      .update({ used: true })
-      .eq("id", otpRecord.id);
 
     // Persist MFA verification server-side (source of truth for AdminMFAGuard).
     // 4 hours matches SESSION_DURATION_MS on the client.

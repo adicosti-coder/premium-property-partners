@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, securityHeaders } from "../_shared/securityHeaders.ts";
 import { applyRateLimit } from "../_shared/rateLimiter.ts";
+import { grantGuestGuideEmail } from "../_shared/guestGuideGrant.ts";
 
 Deno.serve(async (req) => {
   const cors = getCorsHeaders(req);
@@ -40,6 +41,7 @@ Deno.serve(async (req) => {
     }
 
     // Verify CAPTCHA server-side if provided
+    let captchaVerified = false;
     if (captchaToken) {
       let captchaValid = false;
 
@@ -74,12 +76,18 @@ Deno.serve(async (req) => {
           headers: { ...cors, ...securityHeaders, "Content-Type": "application/json" },
         });
       }
+      captchaVerified = true;
     }
 
     // Insert using service role
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // The guide email is sent only for a request that passed the anti-robot check.
+    if (captchaVerified && formType === "guest_guide_lead_magnet") {
+      await grantGuestGuideEmail(supabase, email);
+    }
 
     const { error } = await supabase
       .from("newsletter_subscribers")
