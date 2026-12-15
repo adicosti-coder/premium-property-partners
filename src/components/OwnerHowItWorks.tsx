@@ -553,7 +553,7 @@ const OwnerHowItWorks = () => {
                       ))}
                     </div>
                     <p className="mt-1.5 text-[10px] text-muted-foreground">
-                      1 € ≈ {RON_RATE} lei
+                      1 € ≈ {language === "en" ? RON_RATE : String(RON_RATE).replace(".", ",")} lei
                     </p>
                   </div>
                 </div>

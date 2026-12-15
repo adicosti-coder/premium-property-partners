@@ -96,3 +96,11 @@ export const hostTrustSentence = (lang?: string) => {
   );
 };
 export const hostTrustUpdatedLabel = (lang?: string) => pick(lang, HOST_TRUST.updated.ro, HOST_TRUST.updated.en);
+
+/**
+ * Month the figures shown with the methodology/provenance box were last
+ * verified. Keep in step with HOST_TRUST.updated above.
+ */
+export const FIGURES_VERIFIED_ON = { ro: "decembrie 2026", en: "December 2026" } as const;
+export const figuresVerifiedOnLabel = (lang?: string) =>
+  pick(lang, FIGURES_VERIFIED_ON.ro, FIGURES_VERIFIED_ON.en);

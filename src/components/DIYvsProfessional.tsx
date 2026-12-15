@@ -15,7 +15,7 @@ const DIYvsProfessional = () => {
         title: "Administrare Proprie",
         subtitle: "Tu faci totul",
         timeLabel: "Timp investit / lună",
-        timeValue: "40-60 ore",
+        timeValue: "20–40 ore",
         items: [
           { text: "Răspunzi la mesaje 24/7", negative: true },
           { text: "Organizezi curățenia singur", negative: true },
@@ -50,7 +50,7 @@ const DIYvsProfessional = () => {
         title: "Self Management",
         subtitle: "You do everything",
         timeLabel: "Time invested / month",
-        timeValue: "40-60 hours",
+        timeValue: "20–40 hours",
         items: [
           { text: "Answer messages 24/7", negative: true },
           { text: "Organize cleaning yourself", negative: true },

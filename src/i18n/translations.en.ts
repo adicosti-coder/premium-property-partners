@@ -190,9 +190,9 @@ export const en: Translations = {
     avgRating: "Average rating",
     verifiedReviews: "Verified reviews",
     happyClients: "Happy clients",
-    platformReviewsLabel: "Platform Reviews",
+    platformReviewsLabel: "Booking.com Reviews",
     platformReviewsTitle: "566 verified reviews", // rendered from GUEST_REPUTATION (businessFacts)
-    platformReviewsSubtitle: "from our guests across all platforms",
+    platformReviewsSubtitle: "from our guests on Booking.com",
   },
   
   // Cleaning Standards

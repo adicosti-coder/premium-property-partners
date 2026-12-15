@@ -120,7 +120,7 @@ const data: Record<string, NeighborhoodData> = {
         },
         {
           q: "Ce facilități atrag oaspeții în zona Iulius Town?",
-          a: "Mall-ul integrat, accesul rapid la birourile UBC, parcurile, restaurantele și apropierea de aeroport. Ratingurile Booking pentru proprietățile RealTrust din zonă sunt 9.5+.",
+          a: "Mall-ul integrat, accesul rapid la birourile UBC, parcurile, restaurantele și apropierea de aeroport. Ratingurile Booking pentru proprietățile RealTrust din zonă sunt 9,5+.",
         },
       ],
       en: [

@@ -65,7 +65,7 @@ import ContextualLinks from "@/components/seo/ContextualLinks";
 import GeoAnswers from "@/components/seo/GeoAnswers";
 import DataProvenance from "@/components/seo/DataProvenance";
 import { CLUSTER_LINKS } from "@/lib/internalLinking";
-import { GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
+import { GUEST_SCORE_EN, GUEST_SCORE_RO, figuresVerifiedOnLabel } from "@/lib/businessFacts";
 const ROICaseStudySection = lazy(() => import("@/components/ROICaseStudySection"));
 const PhotoPropertyAnalysis = lazy(() => import("@/components/PhotoPropertyAnalysis"));
 const PreCalcMiniForm = lazy(() => import("@/components/owners/PreCalcMiniForm"));
@@ -1202,7 +1202,7 @@ const PentruProprietari = () => {
                 "Estimările de venit lunar din calculator aplică ipotezele de mai sus pe tariful și ocuparea introduse.",
                 "Comparația regim hotelier vs. chirie clasică pornește de la un venit brut de aproximativ 1,6× chiria clasică pentru apartamente comparabile.",
               ]}
-              verifiedOn="5 septembrie 2026"
+              verifiedOn={figuresVerifiedOnLabel()}
             />
           </div>
         </section>

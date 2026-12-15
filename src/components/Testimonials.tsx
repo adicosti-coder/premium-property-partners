@@ -265,13 +265,13 @@ const Testimonials = () => {
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 rounded-2xl p-10 lg:p-12 border border-primary/20 mb-10">
             <div className="text-center mb-8">
               <p className="text-primary uppercase tracking-widest text-xs font-semibold mb-3">
-                {t.testimonials.platformReviewsLabel || 'Recenzii de pe Platforme'}
+                {t.testimonials.platformReviewsLabel || 'Recenzii Booking.com'}
               </p>
               <h3 className="text-2xl md:text-3xl lg:text-4xl heading-premium text-foreground">
                 {language === 'en' ? `${GUEST_REPUTATION.reviewCount} verified reviews` : `${GUEST_REPUTATION.reviewCount} de recenzii verificate`}
               </h3>
               <p className="text-foreground/60 dark:text-muted-foreground text-sm mt-3 text-premium">
-                {t.testimonials.platformReviewsSubtitle || 'de la oaspeții noștri pe toate platformele'}
+                {t.testimonials.platformReviewsSubtitle || 'de la oaspeții noștri pe Booking.com'}
               </p>
             </div>
             
