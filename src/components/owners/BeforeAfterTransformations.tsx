@@ -55,7 +55,7 @@ const BeforeAfterTransformations = () => {
             afterLabel: "Regim hotelier (net/lună)",
             after: "1.130 €",
             upliftPct: 135,
-            work: "Reamenajare ușoară (textile, iluminat, zonă de lucru), fotografii profesionale, listare pe 12 canale, prețuri dinamice.",
+            work: "Reamenajare ușoară (textile, iluminat, zonă de lucru), fotografii profesionale, listare pe 10+ canale, prețuri dinamice.",
             timeline: "9 zile",
           },
           {
@@ -108,7 +108,7 @@ const BeforeAfterTransformations = () => {
             afterLabel: "Short-term rental (net/month)",
             after: "€1,130",
             upliftPct: 135,
-            work: "Light restyling (textiles, lighting, work corner), professional photos, listing on 12 channels, dynamic pricing.",
+            work: "Light restyling (textiles, lighting, work corner), professional photos, listing on 10+ channels, dynamic pricing.",
             timeline: "9 days",
           },
           {

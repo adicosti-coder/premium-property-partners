@@ -38,7 +38,7 @@ const OwnerCaseStudies = () => {
             after: "760 €/lună",
             metric: "Ocupare 78%",
             execution:
-              "Conversie completă în regim hotelier: pat dublu real + canapea extensibilă, kit de bucătărie, self check-in cu keybox, fotografii profesionale și listare pe 12 canale cu titluri optimizate.",
+              "Conversie completă în regim hotelier: pat dublu real + canapea extensibilă, kit de bucătărie, self check-in cu keybox, fotografii profesionale și listare pe 10+ canale cu titluri optimizate.",
             objective:
               "Venit net lunar dublat față de chiria clasică, fără perioade de gol între chiriași.",
           },
@@ -92,7 +92,7 @@ const OwnerCaseStudies = () => {
             after: "€760/month",
             metric: "78% occupancy",
             execution:
-              "Full conversion to hotel-style operation: real double bed plus sofa bed, complete kitchen kit, self check-in with keybox, professional photos and listings on 12 channels with optimised titles.",
+              "Full conversion to hotel-style operation: real double bed plus sofa bed, complete kitchen kit, self check-in with keybox, professional photos and listings on 10+ channels with optimised titles.",
             objective:
               "Net monthly income doubled versus a classic long-term rent, with no vacancy gaps between tenants.",
           },
