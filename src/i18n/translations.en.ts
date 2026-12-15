@@ -102,7 +102,7 @@ export const en: Translations = {
       { title: "Verified guests with insurance cover", description: "• ID verification\n• Booking history\n• Damage cover" },
       { title: "Marketing and photography included", description: "• Professional photos\n• Multi-channel listing\n• Conversion optimization" },
       { title: "Digital concierge throughout the stay", description: "• Self check-in\n• Bilingual communication\n• Post-stay follow-up" },
-      { title: "Distribution across 30+ channels", description: "• Booking, Airbnb, Expedia\n• Live sync\n• No overbooking" },
+      { title: "Distribution across 10+ channels", description: "• Booking, Airbnb, Expedia\n• Live sync\n• No overbooking" },
     ],
   },
   
@@ -191,7 +191,7 @@ export const en: Translations = {
     verifiedReviews: "Verified reviews",
     happyClients: "Happy clients",
     platformReviewsLabel: "Platform Reviews",
-    platformReviewsTitle: "Over 500 verified reviews", // rendered from GUEST_REPUTATION (businessFacts)
+    platformReviewsTitle: "566 verified reviews", // rendered from GUEST_REPUTATION (businessFacts)
     platformReviewsSubtitle: "from our guests across all platforms",
   },
   

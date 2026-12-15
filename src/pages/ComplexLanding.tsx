@@ -76,7 +76,7 @@ const complexesData: Record<string, ComplexData> = {
     advantages: [
       { ro: "Poziție ultracentral lângă Parcul Central și Catedrala Mitropolitană", en: "Ultra-central position near Central Park and the Metropolitan Cathedral" },
       { ro: "Design modern cu finisaje premium și parcare subterană — atracție pentru turiști business", en: "Modern design with premium finishes and underground parking — attractive for business tourists" },
-      { ro: "Scor excelent pe Booking.com cu recenzii de 9.7+ — cerere ridicată tot anul", en: "Excellent Booking.com score with 9.7+ reviews — high demand year-round" },
+      { ro: "Scor excelent pe Booking.com cu recenzii de 9,7+ — cerere ridicată tot anul", en: "Excellent Booking.com score with 9.7+ reviews — high demand year-round" },
     ],
   },
   "green-forest": {
@@ -124,7 +124,7 @@ const complexesData: Record<string, ComplexData> = {
 
     advantages: [
       { ro: "Poziție ultracentral pe strada principală — la 2 minute de Piața Victoriei", en: "Ultra-central position on the main street — 2 minutes from Victory Square" },
-      { ro: "Cel mai bine cotat complex din portofoliu cu rating 9.8 pe Booking.com", en: "Best rated complex in portfolio with 9.8 rating on Booking.com" },
+      { ro: "Cel mai bine cotat complex din portofoliu cu rating 9,8 pe Booking.com", en: "Best rated complex in portfolio with 9.8 rating on Booking.com" },
       { ro: "Cerere constantă din partea turiștilor culturali și business travelers", en: "Constant demand from cultural tourists and business travelers" },
     ],
   },
@@ -246,7 +246,7 @@ const ComplexLanding = () => {
     { label: "ROI", value: complex.roi },
     { label: isRo ? "Venit mediu/lună" : "Avg income/month", value: complex.avgIncome },
     { label: isRo ? "Ocupare medie" : "Avg occupancy", value: complex.occupancy },
-    { label: "Rating Booking", value: complex.rating },
+    { label: "Rating Booking", value: isRo ? complex.rating.replace(".", ",") : complex.rating },
   ];
 
   return (

@@ -268,7 +268,7 @@ const Testimonials = () => {
                 {t.testimonials.platformReviewsLabel || 'Recenzii de pe Platforme'}
               </p>
               <h3 className="text-2xl md:text-3xl lg:text-4xl heading-premium text-foreground">
-                {language === 'en' ? `Over ${GUEST_REPUTATION.reviewCount} verified reviews` : `Peste ${GUEST_REPUTATION.reviewCount} de recenzii verificate`}
+                {language === 'en' ? `${GUEST_REPUTATION.reviewCount} verified reviews` : `${GUEST_REPUTATION.reviewCount} de recenzii verificate`}
               </h3>
               <p className="text-foreground/60 dark:text-muted-foreground text-sm mt-3 text-premium">
                 {t.testimonials.platformReviewsSubtitle || 'de la oaspeții noștri pe toate platformele'}

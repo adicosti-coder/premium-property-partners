@@ -105,7 +105,7 @@ const OwnerHowItWorks = () => {
           icon: Cog,
           number: "02",
           title: "Onboarding complet, gestionat de noi",
-          description: "Fotografii profesionale, listare pe 30+ canale, self check-in digital, pricing dinamic și toate procedurile hoteliere — pregătite la cheie de echipa noastră.",
+          description: "Fotografii profesionale, listare pe 10+ canale, self check-in digital, pricing dinamic și toate procedurile hoteliere — pregătite la cheie de echipa noastră.",
           detail: "Live în 3-5 zile",
         },
         {
@@ -184,7 +184,7 @@ const OwnerHowItWorks = () => {
           icon: Cog,
           number: "02",
           title: "Full onboarding, handled by us",
-          description: "Professional photography, listing on 30+ channels, digital self check-in, dynamic pricing and all hotel-grade procedures — set up turnkey by our team.",
+          description: "Professional photography, listing on 10+ channels, digital self check-in, dynamic pricing and all hotel-grade procedures — set up turnkey by our team.",
           detail: "Live in 3-5 days",
         },
         {
