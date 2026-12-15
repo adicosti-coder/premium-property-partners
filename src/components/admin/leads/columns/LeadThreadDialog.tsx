@@ -8,6 +8,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Channel = "chat" | "email" | "note";
+type EmailTemplate = "followup" | "evaluation" | "viewing";
+const EMAIL_TEMPLATES: { id: EmailTemplate; label: string }[] = [
+  { id: "followup", label: "Reluare contact" },
+  { id: "evaluation", label: "Evaluare proprietate" },
+  { id: "viewing", label: "Vizionare" },
+];
 interface Item { id: string; who: string; text: string; at: string }
 
 export const LeadThreadDialog = ({ lead }: { lead: { id: string; name: string; email?: string | null } }) => {
@@ -16,6 +22,7 @@ export const LeadThreadDialog = ({ lead }: { lead: { id: string; name: string; e
   const [hasChat, setHasChat] = useState(false);
   const [channel, setChannel] = useState<Channel>("chat");
   const [content, setContent] = useState("");
+  const [emailTemplate, setEmailTemplate] = useState<EmailTemplate>("followup");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -39,9 +46,16 @@ export const LeadThreadDialog = ({ lead }: { lead: { id: string; name: string; e
   useEffect(() => { if (open && !hasChat && channel === "chat") setChannel(lead.email ? "email" : "note"); }, [hasChat, open]);
 
   const send = async () => {
-    if (!content.trim()) return;
+    if (channel !== "email" && !content.trim()) return;
     setBusy(true);
-    const { data, error } = await supabase.functions.invoke("admin-lead-message", { body: { leadId: lead.id, channel, content } });
+    const { data, error } = await supabase.functions.invoke("admin-lead-message", {
+      body: {
+        leadId: lead.id,
+        channel,
+        content: channel === "email" ? undefined : content,
+        emailTemplate: channel === "email" ? emailTemplate : undefined,
+      },
+    });
     setBusy(false);
     if (error || data?.error) {
       toast.error(data?.message || "Mesajul nu a putut fi trimis");
@@ -80,8 +94,19 @@ export const LeadThreadDialog = ({ lead }: { lead: { id: string; name: string; e
               <SelectItem value="note">Notă internă</SelectItem>
             </SelectContent>
           </Select>
-          <Textarea value={content} onChange={(e) => setContent(e.target.value)} maxLength={2000} rows={3} placeholder="Scrie mesajul ca Andrei…" />
-          <Button onClick={send} disabled={busy || !content.trim()} className="w-full">
+          {channel === "email" ? (
+            <Select value={emailTemplate} onValueChange={(v) => setEmailTemplate(v as EmailTemplate)}>
+              <SelectTrigger aria-label="Șablon e-mail"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {EMAIL_TEMPLATES.map((template) => (
+                  <SelectItem key={template.id} value={template.id}>{template.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Textarea value={content} onChange={(e) => setContent(e.target.value)} maxLength={2000} rows={3} placeholder="Scrie mesajul ca Andrei…" />
+          )}
+          <Button onClick={send} disabled={busy || (channel !== "email" && !content.trim())} className="w-full">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Trimite"}
           </Button>
         </div>

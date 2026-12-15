@@ -13,6 +13,10 @@ test("ROI and quick-estimate forms keep their attribution when saved securely", 
   }
 });
 
+test("legacy callback source is normalized to a regular contact request, never a priority source", () => {
+  expect(normalizeLeadSource("apel_2_minute")).toBe("pagina_contact");
+});
+
 test("unknown lead sources still fall back safely", () => {
   expect(normalizeLeadSource("unknown_source")).toBe("calculator");
   expect(normalizeLeadSource(null)).toBe("calculator");

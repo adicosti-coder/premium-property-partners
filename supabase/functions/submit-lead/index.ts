@@ -174,7 +174,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     let captchaVerified = false;
     // Submissions that trigger outbound WhatsApp/e-mail must pass Turnstile (fail-closed).
-    const sendsOutbound = calculator || source === "apel_2_minute";
+    const sendsOutbound = calculator || source === "pagina_contact";
     if (sendsOutbound && !body.captcha_token) {
       return new Response(JSON.stringify({ error: "CAPTCHA required" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -336,18 +336,10 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
-    // --- Cerere contact WhatsApp (pagina Contact): Hot Lead + alertă internă + e-mail vizitator ---
-    if (source === "apel_2_minute") {
+    // --- Cerere contact WhatsApp: fără auto-promovare la Hot Lead dintr-un câmp public. ---
+    // Alerta internă generică este trimisă mai sus; aici rămâne doar confirmarea vizitatorului.
+    if (source === "pagina_contact") {
       try {
-        if (!mergedIntoExisting) await supabase.from("leads").update({ lead_grade: "hot", engagement_status: "hot_lead", lead_score: 90 }).eq("id", leadId);
-        await supabase.functions.invoke("send-transactional-email", {
-          headers: { "x-webhook-secret": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
-          body: {
-            templateName: "chat-lead-alert",
-            idempotencyKey: `contact-callback-alert-${leadId}`,
-            templateData: { source: "contact", message: String(body.message ?? "").slice(0, 500), phone: whatsappNumber, email: email || undefined, page: "/contact" },
-          },
-        });
         // A visitor-chosen inbox is mailed only after a verified CAPTCHA.
         if (email && captchaVerified) {
           await supabase.functions.invoke("send-transactional-email", {

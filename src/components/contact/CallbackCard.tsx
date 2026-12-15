@@ -37,7 +37,7 @@ const CallbackCard = () => {
           message: `Cerere contact WhatsApp · interval: ${slot}`,
           property_type: "cerere_rapida",
           property_area: 0,
-          source: "apel_2_minute",
+          source: "pagina_contact",
           captcha_token: captcha,
         },
       });

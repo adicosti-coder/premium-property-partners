@@ -1464,6 +1464,13 @@
       "when": 1797359767839,
       "tag": "0208_mfa_owner_listings_otp_attempts_appointment_status",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1797372849917,
+      "tag": "0209_require_admin_mfa_for_publish_consents",
+      "breakpoints": true
     }
   ]
 }

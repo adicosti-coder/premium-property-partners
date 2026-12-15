@@ -1,7 +1,8 @@
 // Admin: send a message for a lead via chat (visitor's chat window), e-mail, or internal note.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
+import { resolveAdminLeadEmailMessage } from "./emailTemplates.ts";
 
 Deno.serve(async (req) => {
   const cors = getCorsHeaders(req);
@@ -9,7 +10,7 @@ Deno.serve(async (req) => {
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-  const auth = await requireAdmin(req, cors);
+  const auth = await requireAdminMfa(req, cors);
   if (!auth.ok) return auth.response!;
 
   const body = await req.json().catch(() => ({}));
@@ -17,8 +18,12 @@ Deno.serve(async (req) => {
   const conversationId = String(body.conversationId ?? "");
   const channel = String(body.channel ?? "");
   const content = String(body.content ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 2000);
+  const emailMessage = resolveAdminLeadEmailMessage(body.emailTemplate);
   const uuid = /^[0-9a-f-]{36}$/i;
-  if (!["chat", "email", "note"].includes(channel) || !content) return json({ error: "invalid_input" }, 400);
+  if (!["chat", "email", "note"].includes(channel)) return json({ error: "invalid_input" }, 400);
+  if (channel === "email" && !emailMessage) return json({ error: "invalid_email_template" }, 400);
+  if (channel !== "email" && !content) return json({ error: "invalid_input" }, 400);
+  const effectiveContent = channel === "email" ? emailMessage! : content;
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   // Reply straight into a chat conversation (Inbox), even without a lead attached
   if (channel === "chat" && uuid.test(conversationId)) {
@@ -53,15 +58,15 @@ Deno.serve(async (req) => {
         templateName: "andrei-message",
         recipientEmail: lead.email,
         idempotencyKey: `andrei-msg-${leadId}-${crypto.randomUUID()}`,
-        templateData: { name: lead.name && !/^Lead din/i.test(lead.name) ? lead.name : undefined, message: content },
+        templateData: { name: lead.name && !/^Lead din/i.test(lead.name) ? lead.name : undefined, message: effectiveContent },
       },
     });
     if (error) return json({ error: "email_failed" }, 502);
   }
 
   const label = channel === "chat" ? "💬 Chat (Andrei)" : channel === "email" ? "✉️ E-mail trimis" : "📝 Notă";
-  await sb.from("lead_notes").insert({ lead_id: leadId, content: `${label}: ${content}`, created_by: createdBy });
-  if (channel !== "note") await advanceStage(sb, leadId, content);
+  await sb.from("lead_notes").insert({ lead_id: leadId, content: `${label}: ${effectiveContent}`, created_by: createdBy });
+  if (channel !== "note") await advanceStage(sb, leadId, effectiveContent);
   return json({ ok: true });
 });
 
