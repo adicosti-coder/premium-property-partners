@@ -9,27 +9,31 @@ import { verifyTicket } from "../_shared/signedTicket.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
 import { recordChatError } from "../_shared/chatErrorAlert.ts";
 import { classifyGatewayStatus, classifyThrown, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
+import { chatAiVisitorError, resolveChatAiConfig, type ChatAiConfig } from "../_shared/chatAiProvider.ts";
 
 // Monitorizare pasivă: înregistrează eșecurile serviciului AI și alertează echipa.
 // Nu schimbă răspunsul către vizitator și nu stochează nimic din conversație.
-const CHAT_MODEL_LABEL = "google/gemini-3-flash-preview";
-function reportChatError(errorType: ChatErrorType, httpStatus: number | null, stage: string) {
+// Furnizorul (Lovable gateway sau Google Gemini direct) se alege din variabile
+// de mediu prin _shared/chatAiProvider.ts; implicitul sigur rămâne Lovable.
+function reportChatError(errorType: ChatErrorType, httpStatus: number | null, stage: string, ai: ChatAiConfig) {
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const p = recordChatError(sb, { errorType, httpStatus, model: CHAT_MODEL_LABEL, functionName: "ai-chatbot-stream", stage })
-      .catch((e) => console.error("[chat-error-alert]", (e as Error)?.message));
+    const p = recordChatError(sb, {
+      errorType, httpStatus, model: ai.model, provider: ai.provider,
+      functionName: "ai-chatbot-stream", stage,
+    }).catch((e) => console.error("[chat-error-alert]", (e as Error)?.message));
     (globalThis as any).EdgeRuntime?.waitUntil?.(p);
   } catch (e) { console.error("[chat-error-alert]", (e as Error)?.message); }
 }
-/** Same fetch as before; failures and slow answers are only recorded, never altered. */
-async function monitoredGatewayFetch(stage: string, init: RequestInit): Promise<Response> {
-  const slow = setTimeout(() => reportChatError("timeout", null, stage), SLOW_CALL_MS);
+/** Same fetch as before, to the configured provider; failures are only recorded, never altered. */
+async function monitoredAiFetch(stage: string, ai: ChatAiConfig, init: RequestInit): Promise<Response> {
+  const slow = setTimeout(() => reportChatError("timeout", null, stage, ai), SLOW_CALL_MS);
   try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", init);
-    if (!res.ok) reportChatError(classifyGatewayStatus(res.status), res.status, stage);
+    const res = await fetch(ai.endpoint, init);
+    if (!res.ok) reportChatError(classifyGatewayStatus(res.status, ai.provider), res.status, stage, ai);
     return res;
   } catch (err) {
-    reportChatError(classifyThrown(err), null, stage);
+    reportChatError(classifyThrown(err), null, stage, ai);
     throw err;
   } finally {
     clearTimeout(slow);
@@ -405,11 +409,20 @@ serve(async (req) => {
     const followupRecipient = resolveChatFollowupRecipient(message, authUser);
     notifyChatLead(message, sessionId, pageContext, conversationHistory, followupRecipient).catch(console.error);
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
+    // Gemini direct is opt-in (AI_CHAT_PROVIDER=gemini + GEMINI_API_KEY secret);
+    // without the secret the Lovable gateway keeps serving, exactly as before.
+    const ai = resolveChatAiConfig({
+      AI_CHAT_PROVIDER: Deno.env.get("AI_CHAT_PROVIDER"),
+      GEMINI_API_KEY: Deno.env.get("GEMINI_API_KEY"),
+      LOVABLE_API_KEY: Deno.env.get("LOVABLE_API_KEY"),
+    });
+    if (!ai.apiKey) {
       return new Response(JSON.stringify({ error: "config_error" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+    if (ai.fellBackToLovable) {
+      console.warn("[chatbot] AI_CHAT_PROVIDER=gemini but GEMINI_API_KEY is missing; using the Lovable gateway");
     }
 
     let systemPrompt = await buildSystemPrompt(language, page);
@@ -515,14 +528,14 @@ When you complete a full property analysis, include a structured report at the e
         }],
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     } else {
-      initialResponse = await monitoredGatewayFetch("initial", {
+      initialResponse = await monitoredAiFetch("initial", ai, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${ai.apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: ai.model,
         messages,
         max_tokens: allImages.length > 1 ? 2000 : 1000,
         temperature: 0.7,
@@ -534,8 +547,8 @@ When you complete a full property analysis, include a structured report at the e
 
     if (!initialResponse.ok) {
       const status = initialResponse.status;
-      console.error(`AI gateway error: ${status}`);
-      const errKey = status === 429 ? "ai_rate_limit" : status === 402 ? "payment_required" : "ai_error";
+      console.error(`AI provider error (${ai.provider}): ${status}`);
+      const errKey = chatAiVisitorError(ai.provider, status);
       return new Response(JSON.stringify({ error: errKey }), {
         status: status >= 400 && status < 500 ? status : 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -583,14 +596,14 @@ When you complete a full property analysis, include a structured report at the e
         });
       }
 
-      const streamResponse = await monitoredGatewayFetch("final_stream", {
+      const streamResponse = await monitoredAiFetch("final_stream", ai, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${ai.apiKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: ai.model,
           messages: finalMessages,
           max_tokens: 1200,
           temperature: 0.7,

@@ -2,14 +2,18 @@
 // No Deno/DB imports: tested from src/lib/chatErrorAlertPolicy.test.ts.
 
 export type ChatErrorType =
-  | "credits_exhausted" // gateway 402
-  | "rate_limited" // gateway 429
+  | "credits_exhausted" // Lovable gateway 402
+  | "provider_config" // Gemini direct: 400/401/403, usually a bad or restricted API key
+  | "rate_limited" // 429 on either route (Google: quota / spend cap)
   | "gateway_5xx"
-  | "gateway_other" // any other non-OK gateway status
+  | "gateway_other" // any other non-OK provider status
   | "timeout"
   | "network";
 
-export type ChatAlertType = "credits_exhausted" | "error_burst";
+export type ChatAlertType = "credits_exhausted" | "provider_config" | "error_burst";
+
+/** Which route Andrei called: the Lovable gateway or Google Gemini directly. */
+export type ChatAiProviderName = "gemini" | "lovable";
 
 export const BURST_THRESHOLD = 3;
 export const BURST_WINDOW_MIN = 30;
@@ -18,9 +22,15 @@ export const ALERT_DAILY_CAP = 6;
 /** A gateway call still unanswered after this long is recorded as a timeout (the call itself is not cut). */
 export const SLOW_CALL_MS = 60_000;
 
-export function classifyGatewayStatus(status: number): ChatErrorType {
-  if (status === 402) return "credits_exhausted";
+export function classifyGatewayStatus(status: number, provider: ChatAiProviderName = "lovable"): ChatErrorType {
   if (status === 429) return "rate_limited";
+  if (provider === "gemini") {
+    // Google has no 402: quota/billing exhaustion arrives as 429, and
+    // 400/401/403 almost always mean the API key or its restrictions.
+    if (status === 400 || status === 401 || status === 403) return "provider_config";
+  } else if (status === 402) {
+    return "credits_exhausted";
+  }
   if (status >= 500) return "gateway_5xx";
   return "gateway_other";
 }
@@ -45,20 +55,25 @@ export interface AlertDecisionInput {
 export interface AlertDecision {
   send: boolean;
   alertType: ChatAlertType | null;
-  reason: "credits_402" | "burst" | "below_threshold" | "cooldown" | "daily_cap";
+  reason: "credits_402" | "provider_config" | "burst" | "below_threshold" | "cooldown" | "daily_cap";
 }
 
 export function decideChatErrorAlert(i: AlertDecisionInput): AlertDecision {
   const alertType: ChatAlertType | null = i.errorType === "credits_exhausted"
     ? "credits_exhausted"
-    : i.errorsInWindow >= BURST_THRESHOLD ? "error_burst" : null;
+    : i.errorType === "provider_config"
+      ? "provider_config"
+      : i.errorsInWindow >= BURST_THRESHOLD ? "error_burst" : null;
   if (!alertType) return { send: false, alertType: null, reason: "below_threshold" };
   const last = i.lastAlertAt[alertType];
   if (last && i.now.getTime() - last.getTime() < ALERT_COOLDOWN_MIN * 60_000) {
     return { send: false, alertType, reason: "cooldown" };
   }
   if (i.alertsLast24h >= ALERT_DAILY_CAP) return { send: false, alertType, reason: "daily_cap" };
-  return { send: true, alertType, reason: alertType === "credits_exhausted" ? "credits_402" : "burst" };
+  return {
+    send: true, alertType,
+    reason: alertType === "credits_exhausted" ? "credits_402" : alertType === "provider_config" ? "provider_config" : "burst",
+  };
 }
 
 /** Concurrency guard: one row per alert type and clock hour (UTC). */
@@ -66,6 +81,7 @@ export const alertHourKey = (alertType: ChatAlertType, now: Date) => `${alertTyp
 
 const TYPE_LABEL: Record<ChatErrorType, string> = {
   credits_exhausted: "credite epuizate (402)",
+  provider_config: "cheie API respinsă de furnizor (400/401/403)",
   rate_limited: "prea multe cereri (429)",
   gateway_5xx: "eroare a serviciului AI (5xx)",
   gateway_other: "cerere respinsă de serviciul AI",
@@ -78,6 +94,8 @@ export interface AlertEmailInput {
   errorType: ChatErrorType;
   httpStatus: number | null;
   model: string | null;
+  /** Route Andrei called; absent means the historical Lovable gateway. */
+  provider?: ChatAiProviderName | null;
   errorsInWindow: number;
   now: Date;
 }
@@ -85,20 +103,35 @@ export interface AlertEmailInput {
 export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string; html: string } {
   const when = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short" }).format(i.now);
   const credits = i.alertType === "credits_exhausted";
+  const config = i.alertType === "provider_config";
+  const gemini = i.provider === "gemini";
+  const providerLabel = gemini ? "Google Gemini (API direct)" : "Lovable AI Gateway";
   const subject = credits
     ? "Andrei (asistent site): credite Lovable epuizate — eroare 402"
-    : `Andrei (asistent site): ${i.errorsInWindow} erori în ${BURST_WINDOW_MIN} de minute`;
+    : config
+      ? "Andrei (asistent site): cheia Gemini API a fost respinsă — verificați configurarea"
+      : `Andrei (asistent site): ${i.errorsInWindow} erori în ${BURST_WINDOW_MIN} de minute`;
   const what = credits
     ? "Asistentul Andrei de pe realtrust.ro a primit răspunsul 402 de la serviciul AI."
-    : `Asistentul Andrei de pe realtrust.ro a înregistrat ${i.errorsInWindow} erori în ultimele ${BURST_WINDOW_MIN} de minute. Ultima: ${TYPE_LABEL[i.errorType]}.`;
+    : config
+      ? `Asistentul Andrei de pe realtrust.ro a primit răspunsul ${i.httpStatus ?? "4xx"} de la Google Gemini API.`
+      : `Asistentul Andrei de pe realtrust.ro a înregistrat ${i.errorsInWindow} erori în ultimele ${BURST_WINDOW_MIN} de minute. Ultima: ${TYPE_LABEL[i.errorType]}.`;
   const cause = credits
     ? "Creditele Lovable sunt probabil epuizate."
-    : i.errorType === "rate_limited"
-      ? "Probabil prea multe cereri într-un timp scurt către serviciul AI."
-      : "Probabil o problemă temporară a serviciului AI (indisponibilitate sau răspuns întârziat).";
+    : config
+      ? "Probabil cheia GEMINI_API_KEY este invalidă, restricționată sau facturarea/plafonul din Google AI Studio blochează apelurile."
+      : i.errorType === "rate_limited"
+        ? gemini
+          ? "Probabil cota sau plafonul lunar de cheltuială din Google AI Studio a fost atins, ori prea multe cereri într-un timp scurt."
+          : "Probabil prea multe cereri într-un timp scurt către serviciul AI."
+        : "Probabil o problemă temporară a serviciului AI (indisponibilitate sau răspuns întârziat).";
   const action = credits
     ? "Reîncărcați creditele; până atunci Andrei răspunde doar cu răspunsurile predefinite și fallback WhatsApp."
-    : "Verificați chatul pe site peste câteva minute. Dacă erorile continuă, verificați soldul de credite Lovable; până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp.";
+    : config
+      ? "Verificați cheia GEMINI_API_KEY și plafonul din Google AI Studio; la nevoie comutați AI_CHAT_PROVIDER înapoi pe lovable și redeployați funcția. Până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp."
+      : gemini
+        ? "Verificați chatul pe site peste câteva minute. Dacă erorile continuă, verificați cota și plafonul de cheltuială din Google AI Studio; până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp."
+        : "Verificați chatul pe site peste câteva minute. Dacă erorile continuă, verificați soldul de credite Lovable; până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp.";
   const row = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${k}</td><td style="padding:4px 0"><strong>${v}</strong></td></tr>`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;background:#ffffff;padding:16px">
 <h2 style="margin:0 0 12px">${subject}</h2>
@@ -106,7 +139,7 @@ export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string;
 <p><strong>Cauza probabilă:</strong> ${cause}</p>
 <p><strong>Acțiune recomandată:</strong> ${action}</p>
 <table style="border-collapse:collapse;margin-top:8px">
-${row("Ora (România)", when)}${row("Tip eroare", TYPE_LABEL[i.errorType])}${row("Status HTTP", i.httpStatus ? String(i.httpStatus) : "—")}${row("Model", i.model ?? "—")}${row(`Erori în ${BURST_WINDOW_MIN} min`, String(i.errorsInWindow))}
+${row("Ora (România)", when)}${row("Tip eroare", TYPE_LABEL[i.errorType])}${row("Status HTTP", i.httpStatus ? String(i.httpStatus) : "—")}${row("Furnizor", providerLabel)}${row("Model", i.model ?? "—")}${row(`Erori în ${BURST_WINDOW_MIN} min`, String(i.errorsInWindow))}
 </table>
 <p style="color:#666;font-size:13px;margin-top:16px">Cel mult o alertă pe oră pentru același tip și cel mult ${ALERT_DAILY_CAP} pe zi. Alerta nu conține date despre vizitatori sau conversații.</p>
 </div>`;
