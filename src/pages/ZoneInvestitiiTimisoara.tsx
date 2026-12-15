@@ -11,6 +11,7 @@ import GeoAnswers from "@/components/seo/GeoAnswers";
 import DataProvenance from "@/components/seo/DataProvenance";
 import { CLUSTER_LINKS } from "@/lib/internalLinking";
 import { neighborhoods } from "@/data/neighborhoods";
+import { figuresVerifiedOnLabel } from "@/lib/businessFacts";
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
 
@@ -393,7 +394,7 @@ const ZoneInvestitiiTimisoara = () => {
             calculations={[
               "Compararea zonelor se face pe strategie (chirie clasică vs. regim hotelier), nu pe un scor unic.",
             ]}
-            verifiedOn="5 septembrie 2026"
+            verifiedOn={figuresVerifiedOnLabel()}
           />
 
           <ContextualLinks

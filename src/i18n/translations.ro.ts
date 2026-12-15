@@ -189,9 +189,9 @@ export const ro = {
     avgRating: "Rating mediu",
     verifiedReviews: "Recenzii verificate",
     happyClients: "Clienți mulțumiți",
-    platformReviewsLabel: "Recenzii de pe Platforme",
+    platformReviewsLabel: "Recenzii Booking.com",
     platformReviewsTitle: "566 de recenzii verificate", // afișat din GUEST_REPUTATION (businessFacts)
-    platformReviewsSubtitle: "de la oaspeții noștri pe toate platformele",
+    platformReviewsSubtitle: "de la oaspeții noștri pe Booking.com",
   },
   
   // Cleaning Standards

@@ -10,6 +10,7 @@ import ContextualLinks from "@/components/seo/ContextualLinks";
 import GeoAnswers from "@/components/seo/GeoAnswers";
 import DataProvenance from "@/components/seo/DataProvenance";
 import { Button } from "@/components/ui/button";
+import { figuresVerifiedOnLabel } from "@/lib/businessFacts";
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
 
@@ -279,7 +280,7 @@ const GhidEvaluareApartament = () => {
               "Randament net = venit net anual / capital total investit (preț + taxe + renovare + mobilare) × 100.",
               "Estimările de valoare sunt comerciale; nu înlocuiesc un raport de evaluare autorizat ANEVAR.",
             ]}
-            verifiedOn="5 septembrie 2026"
+            verifiedOn={figuresVerifiedOnLabel()}
           />
 
           <ContextualLinks

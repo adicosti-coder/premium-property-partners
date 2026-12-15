@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Approved figures (Adrian, 15 dec 2026): listing on 10+ channels
- * (Standard/Premium), exactly 566 verified reviews, guest score written
- * 9,7/10 in Romanian copy and 9.7/10 in English copy.
+ * (Standard/Premium), exactly 566 verified Booking.com reviews, guest score
+ * written 9,7/10 in Romanian copy and 9.7/10 in English copy, self-management
+ * effort 20–40 hours/month, methodology figures verified December 2026.
  */
 const CHANNEL_SOURCES = [
   "src/i18n/translations.ro.ts",
@@ -56,5 +57,55 @@ describe("approved channel, review-count and score figures", () => {
     const text = read("src/components/SEOLocalEntitiesBlock.tsx");
     expect(text).toContain("rating ${GUEST_SCORE_RO}/10 pe Booking");
     expect(text).not.toContain("GUEST_SCORE_EN");
+  });
+});
+
+describe("approved hours, review scope, verified date and Romanian decimals", () => {
+  it.each(["src/components/DIYvsProfessional.tsx", "src/components/owners/OwnerCompetitorComparison.tsx"])(
+    "%s states self-management effort as 20–40 hours, never 40-60",
+    (file) => {
+      const text = read(file);
+      expect(text).not.toMatch(/40[-–]60\s?(ore|hours)/);
+      expect(text).toMatch(/20–40\s?(ore|hours)/);
+    },
+  );
+
+  it.each(["src/i18n/translations.ro.ts", "src/i18n/translations.en.ts", "src/components/Testimonials.tsx"])(
+    "%s scopes the 566 reviews to Booking.com, never all platforms",
+    (file) => {
+      const text = read(file);
+      expect(text).not.toMatch(/platformReviews(Label|Subtitle)[^\n]*(toate platformele|all platforms|Platforme|Platform Reviews)/);
+      expect(text).not.toContain("pe toate platformele'");
+    },
+  );
+
+  it.each([
+    "src/pages/PentruProprietari.tsx",
+    "src/pages/Investitii.tsx",
+    "src/pages/ZoneInvestitiiTimisoara.tsx",
+    "src/pages/GhidEvaluareApartament.tsx",
+  ])("%s takes the methodology verified date from businessFacts, never September 2026", (file) => {
+    const text = read(file);
+    expect(text).not.toContain("5 septembrie 2026");
+    expect(text).toContain("verifiedOn={figuresVerifiedOnLabel()}");
+  });
+
+  it("businessFacts keeps the verified month in step with the trust update", () => {
+    const text = read("src/lib/businessFacts.ts");
+    expect(text).toContain('FIGURES_VERIFIED_ON = { ro: "decembrie 2026", en: "December 2026" }');
+    expect(text).toContain('updated: { ro: "actualizat decembrie 2026", en: "updated December 2026" }');
+  });
+
+  it("Romanian guide and cluster copy write 9,5+ with a comma", () => {
+    expect(read("src/components/owners/OwnerGuideHub.tsx")).toContain("recenzii 9,5+");
+    expect(read("src/components/owners/OwnerGuideHub.tsx")).not.toContain("recenzii 9.5+");
+    expect(read("src/pages/NeighborhoodCluster.tsx")).toContain("sunt 9,5+.");
+    expect(read("src/pages/NeighborhoodCluster.tsx")).not.toContain("sunt 9.5+.");
+  });
+
+  it("Romanian exchange-rate note writes 4,97 lei with a comma", () => {
+    const text = read("src/components/OwnerHowItWorks.tsx");
+    expect(text).not.toContain("≈ {RON_RATE} lei");
+    expect(text).toContain('String(RON_RATE).replace(".", ",")');
   });
 });

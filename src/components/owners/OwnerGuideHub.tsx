@@ -25,7 +25,7 @@ const OwnerGuideHub = () => {
         },
         {
           title: "Ghid de amenajare pentru randament maxim",
-          desc: "Cum amenajezi un apartament în regim hotelier ca să atragi recenzii 9.5+ și o ocupare anuală stabilă de 65–75%.",
+          desc: "Cum amenajezi un apartament în regim hotelier ca să atragi recenzii 9,5+ și o ocupare anuală stabilă de 65–75%.",
           to: "/blog?category=amenajare",
         },
         {
