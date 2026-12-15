@@ -4,6 +4,7 @@ import {
   isKnownBlockedHost,
   keywordScore,
   searchBudgetForHost,
+  shouldHydrateDetail,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
 import { parseImobiliareList } from "../../supabase/functions/scrape-prospects/portalParsers";
@@ -64,5 +65,33 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
     expect(rows[0].markdown).toContain("![](https://img.imobiliare.ro/foto1.jpg)");
     expect(rows[1].markdown).toContain("Preț: 450 EUR");
     expect(rows[1].markdown).toContain("Suprafață: 32 mp");
+  });
+
+  it("imobiliare.ro escaped/reordered cards still carry price, surface and image", () => {
+    const html = [
+      '{\\"id\\":444,\\"title\\":\\"Apartament 2 camere Girocului\\",\\"price\\":{\\"amount\\":88000,\\"currency\\":\\"EUR\\"},\\"surface\\":{\\"value\\":51},\\"rooms\\":2,\\"sellerType\\":\\"private\\",\\"url\\":\\"\\/oferta\\/apartament-2-camere-girocului-444555666\\",\\"image\\":\\"https:\\/\\/img.imobiliare.ro\\/foto2.jpg\\"}',
+      '{"id":"555","price":120000,"url":"https://www.imobiliare.ro/oferta/apartament-3-camere-centru-555666777","title":"Centru","surface":70,"rooms":3,"sellerType":"developer"}',
+    ].join("");
+    const rows = parseImobiliareList(html, 10);
+    expect(rows.map((r) => r.url)).toEqual([
+      "https://www.imobiliare.ro/oferta/apartament-2-camere-girocului-444555666",
+    ]);
+    expect(rows[0].markdown).toContain("Preț: 88000 EUR");
+    expect(rows[0].markdown).toContain("Suprafață: 51 mp");
+    expect(rows[0].markdown).toContain("![](https://img.imobiliare.ro/foto2.jpg)");
+  });
+
+  it("detail hydration: blocked-host incomplete listings survive the soft time guard", () => {
+    const base = { needsDetails: true, maxRuntimeMs: 42_000, hydratedThisQuery: 0 };
+    // Inside the soft guard: hydrate as before, any host.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 20_000, url: "https://www.publi24.ro/anunturi/x" })).toBe(true);
+    // After the soft guard (search ate the budget): imobiliare.ro still hydrates.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(true);
+    // Other hosts keep the old guard.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, url: "https://www.publi24.ro/anunturi/x" })).toBe(false);
+    // Caps still bind: per-query limit and hard ceiling.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, hydratedThisQuery: 2, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 70_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+    expect(shouldHydrateDetail({ ...base, needsDetails: false, elapsedMs: 1_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
   });
 });

@@ -82,3 +82,30 @@ export function describeFailureReason(
   if (last.status === 0) return `${label}: Timeout / fără răspuns`;
   return `${label}: HTTP ${last.status}`;
 }
+
+/**
+ * Detail-page hydration gate. Diagnostic 15 dec 2026 (18:00 run): the two
+ * new imobiliare.ro listings were saved incomplete (no price/surface/phone/
+ * photos) and no detail request was ever attempted for them — the soft time
+ * guard (runtime − 10 s) had already closed because the Firecrawl stealth
+ * search itself can take ~30 s of the 42 s run budget, while the detail
+ * budget (5/run) was almost untouched. The AI enrichment worker cannot
+ * complete them afterwards: it only picks confirmed owners that are active
+ * (prospect_type='proprietar' AND is_active), and incomplete listings are
+ * parked inactive as 'necunoscut'. Completion must happen at ingest, so a
+ * new incomplete listing from a known blocked host may still hydrate after
+ * the soft guard, bounded by the per-query cap and the detail budget; the
+ * insert then happens even if the runtime guard trips on the next result.
+ */
+export function shouldHydrateDetail(opts: {
+  needsDetails: boolean;
+  elapsedMs: number;
+  maxRuntimeMs: number;
+  hydratedThisQuery: number;
+  url: string;
+}): boolean {
+  if (!opts.needsDetails) return false;
+  if (opts.hydratedThisQuery >= 2) return false;
+  if (opts.elapsedMs < opts.maxRuntimeMs - 10_000) return true;
+  return isKnownBlockedHost(opts.url) && opts.elapsedMs < opts.maxRuntimeMs + 20_000;
+}

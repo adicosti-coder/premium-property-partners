@@ -5,7 +5,7 @@ import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
-import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, sortKeywords } from "./collectorPolicy.ts";
+import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -2927,7 +2927,13 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
             if (scanMode === 'firecrawl' && canHydratePhone) {
               extracted.contactPhone = phoneFromSearchPayload || await hydratePhoneFromListingUrl(url, firecrawlKey);
-            } else if ((canHydratePhone && !phoneFromSearchPayload) || (needsDetails && timeLeft && hydratedDetails < 2)) {
+            } else if ((canHydratePhone && !phoneFromSearchPayload) || shouldHydrateDetail({
+              needsDetails,
+              elapsedMs: Date.now() - scanStartedAt,
+              maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
+              hydratedThisQuery: hydratedDetails,
+              url,
+            })) {
               hydratedDetails++;
               const d = await freeHydrateDetailsFromUrl(url);
               extracted.contactPhone = phoneFromSearchPayload || d.phone;
@@ -2940,6 +2946,13 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 if (!extracted.images.includes(img[1])) extracted.images.push(img[1]);
               }
             } else {
+              if (needsDetails) {
+                console.log(JSON.stringify({
+                  kind: 'detail_hydration_skipped', url,
+                  elapsed_ms: Date.now() - scanStartedAt,
+                  hydrated_this_query: hydratedDetails,
+                }));
+              }
               extracted.contactPhone = phoneFromSearchPayload;
             }
 
