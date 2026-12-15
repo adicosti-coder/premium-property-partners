@@ -4,7 +4,8 @@ import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
+import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -648,10 +649,11 @@ async function proxyFetchHtml(
     console.warn(JSON.stringify({ kind: 'proxy_apify_missing_token' }));
   }
 
-  // Rezervă fără proxy: citire directă cu antete de browser. OLX/Storia au
-  // datele în HTML-ul brut; funcționează când actorul Apify e refuzat (403)
-  // sau nu e configurat.
-  {
+  // Rezervă fără proxy: citire directă cu antete de browser. Sări peste ea
+  // pentru gazdele cunoscute ca blocate (imobiliare.ro/OLX): cererea directă
+  // din datacenter expiră previzibil și consuma 25s din bugetul rulării
+  // înainte de Firecrawl (diagnostic 14–15 dec 2026).
+  if (!isKnownBlockedHost(url)) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -737,20 +739,25 @@ async function proxyFetchHtml(
 
 function resetProxyBudget(opts?: { maxSearchPages?: number; maxDetailPages?: number }) {
   runState().budget.searchPages = 0;
+  runState().budget.searchByHost = {};
   runState().budget.detailPages = 0;
   if (opts?.maxSearchPages !== undefined) runState().budget.maxSearchPages = opts.maxSearchPages;
   if (opts?.maxDetailPages !== undefined) runState().budget.maxDetailPages = opts.maxDetailPages;
 }
 
-function canSpendProxy(kind: 'search' | 'detail'): boolean {
-  return kind === 'search'
-    ? runState().budget.searchPages < runState().budget.maxSearchPages
-    : runState().budget.detailPages < runState().budget.maxDetailPages;
+function canSpendProxy(kind: 'search' | 'detail', url?: string): boolean {
+  if (kind === 'detail') return runState().budget.detailPages < runState().budget.maxDetailPages;
+  if (runState().budget.searchPages >= runState().budget.maxSearchPages) return false;
+  // Per-host cap: one portal must not starve the others in the same run.
+  const host = url ? hostOf(url) : '';
+  return !host || (runState().budget.searchByHost[host] ?? 0) < searchBudgetForHost(host);
 }
 
-function spendProxy(kind: 'search' | 'detail') {
-  if (kind === 'search') runState().budget.searchPages++;
-  else runState().budget.detailPages++;
+function spendProxy(kind: 'search' | 'detail', url?: string) {
+  if (kind === 'search') {
+    runState().budget.searchPages++;
+    if (url) { const host = hostOf(url); runState().budget.searchByHost[host] = (runState().budget.searchByHost[host] ?? 0) + 1; }
+  } else runState().budget.detailPages++;
 }
 
 /**
@@ -801,12 +808,17 @@ async function fetchHtmlUnblockable(
   url: string,
   timeoutMs = 6000,
   referer?: string,
-  opts: { alwaysProxy?: boolean; budget?: 'search' | 'detail'; raw?: boolean } = {},
+  opts: { alwaysProxy?: boolean; budget?: 'search' | 'detail'; raw?: boolean; proxyTimeoutMs?: number } = {},
 ): Promise<{ ok: boolean; status: number; html: string; unblocked: boolean }> {
   const res = await fetchHtmlUnblockableInner(url, timeoutMs, referer, opts);
   try {
     const host = new URL(url).hostname.replace(/^www\./, '');
-    runState().lastFetch[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !res.ok && res.status === 0 };
+    const prev = runState().lastFetch[host];
+    // A budget-exhausted non-request must not erase a real earlier result
+    // for the same host (it made successful OLX runs report "Timeout").
+    if (!(res.budgetExhausted && prev && (prev.ok || prev.status !== 0))) {
+      runState().lastFetch[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !!res.budgetExhausted };
+    }
   } catch { /* ignore */ }
   return res;
 }
@@ -816,36 +828,31 @@ async function fetchHtmlUnblockable(
 /** Raport pe platformă: câte căutări, câte carduri și ultima eroare explicită. */
 
 
-export function describePlatformFailure(label: string, last?: { status: number; ok: boolean; len: number }): string {
-  if (!last) return `${label}: nicio cerere trimisă (buget proxy epuizat sau eroare înainte de rețea)`;
-  if (last.ok && last.len > 0) return `${label}: Selector not found — pagina s-a încărcat (${last.len} caractere) dar nu am găsit carduri de anunț`;
-  if (last.status === 403 || last.status === 503) return `${label}: Cloudflare/anti-bot blocked (HTTP ${last.status}), proxy-ul nu a reușit`;
-  if (last.status === 402) return `${label}: Cloudflare/anti-bot blocked, iar serviciul proxy de rezervă nu mai are credite (HTTP 402)`;
-  if (last.status === 429) return `${label}: Rate limited (HTTP 429), proxy-ul nu a reușit`;
-  if (last.status === 0) return `${label}: Timeout / fără răspuns (sau buget proxy epuizat)`;
-  return `${label}: HTTP ${last.status}`;
+export function describePlatformFailure(label: string, last?: { status: number; ok: boolean; len: number; budget?: boolean }): string {
+  return describeFailureReason(label, last);
 }
 
 async function fetchHtmlUnblockableInner(
   url: string,
   timeoutMs: number,
   referer: string | undefined,
-  opts: { alwaysProxy?: boolean; budget?: 'search' | 'detail'; raw?: boolean },
-): Promise<{ ok: boolean; status: number; html: string; unblocked: boolean }> {
-  if (!opts.alwaysProxy) {
+  opts: { alwaysProxy?: boolean; budget?: 'search' | 'detail'; raw?: boolean; proxyTimeoutMs?: number },
+): Promise<{ ok: boolean; status: number; html: string; unblocked: boolean; budgetExhausted?: boolean }> {
+  // Known Cloudflare-blocked hosts: skip the doomed direct fetch entirely.
+  if (!opts.alwaysProxy && !isKnownBlockedHost(url)) {
     const direct = await fetchHtml(url, timeoutMs, referer);
     if (direct.ok && direct.html) return { ...direct, unblocked: false };
     const blocked = [0, 403, 429, 503].includes(direct.status);
     if (!blocked) return { ...direct, unblocked: false };
   }
   const budget = opts.budget;
-  if (budget && !canSpendProxy(budget)) {
+  if (budget && !canSpendProxy(budget, url)) {
     console.log(JSON.stringify({ kind: 'proxy_budget_exhausted', url, budget, spent: runState().budget }));
     logProxyCall({ provider: 'none', kind: budget, url, ok: false, status: 0, budgetExhausted: true });
-    return { ok: false, status: 0, html: '', unblocked: false };
+    return { ok: false, status: 0, html: '', unblocked: false, budgetExhausted: true };
   }
-  if (budget) spendProxy(budget);
-  const viaProxy = await proxyFetchHtml(url, 25000, { raw: opts.raw });
+  if (budget) spendProxy(budget, url);
+  const viaProxy = await proxyFetchHtml(url, opts.proxyTimeoutMs ?? 25000, { raw: opts.raw });
   logProxyCall({
     provider: viaProxy.via,
     kind: budget ?? 'other',
@@ -1211,9 +1218,16 @@ async function olxApiSearch(query: string, max: number): Promise<FreeResult[]> {
 
 async function directOlxSearch(query: string, max: number): Promise<FreeResult[]> {
   // Prima opțiune: feed-ul oficial OLX (date complete, un singur apel proxy).
+  const offersBefore = runState().olxFeed.offers;
   const viaApi = await olxApiSearch(query, max);
   if (viaApi.length > 0) return viaApi;
   if (runState().apify.stopped) return [];
+  // API-ul a răspuns, dar toate ofertele erau firme/agenții (94% din volum):
+  // rezerva HTML ar consuma buget proxy și ar eticheta rularea „Timeout”
+  // deși Apify a reușit. Filtrul de vânzător privat pe API a fost respins
+  // cu 400 de fluxul de oferte (notă veche din proiect), deci filtrăm aici,
+  // pe câmpul business/partner, ca până acum.
+  if (runState().olxFeed.offers > offersBefore) return [];
   const clean = simplifyForFreeEngine(query, 5);
   if (!clean) return [];
   const slug = clean.replace(/\s+/g, '-').toLowerCase();
@@ -1282,7 +1296,7 @@ async function directOlxSearch(query: string, max: number): Promise<FreeResult[]
       candidates: candidates.length, anchors: anchorTitles.size, htmlLen: html.length,
     }));
     // Rezervă: doar dacă termenul țintit nu a adus nimic util.
-    if (i === urls.length - 1 && out.length < 2 && canSpendProxy('search')) {
+    if (i === urls.length - 1 && out.length < 2 && canSpendProxy('search', url)) {
       if (url === targetedUrl) urls.push(genericUrl);
       // Ultima rezervă: toată categoria imobiliare Timișoara, doar proprietari.
       else if (url === genericUrl) urls.push('https://www.olx.ro/imobiliare/timisoara/?search%5Bprivate_business%5D=private&search%5Border%5D=created_at:desc');
@@ -1352,36 +1366,24 @@ async function directImobiliareSearch(query: string, max: number): Promise<FreeR
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchirieri' : 'vanzare';
   const category = intent.house ? 'case-vile' : intent.land ? 'terenuri' : 'apartamente';
-  // imobiliare.ro nu permite query params arbitrari pe URL public; folosim categoriile + persoane-fizice.
-  const urls = [
-    `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica`,
-    `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica&pagina=2`,
-  ];
-  const out: FreeResult[] = [];
-  const seen = new Set<string>();
-  for (const url of urls) {
-    if (out.length >= max) break;
-    const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.imobiliare.ro/', { budget: 'search' });
-    if (!ok || !html) continue;
-    // Formatul actual folosește /oferta/...-<id numeric>, inclusiv în JSON-ul
-    // serializat al paginii. Vechiul parser accepta doar sufixul -X..., deci 0 rezultate.
-    const re = /\{"id":\d+,"url":"(\/oferta\/[^"?#]+)"([\s\S]{0,12000}?)(?=\{"id":\d+,"url":"\/oferta\/|$)/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) && out.length < max) {
-      const href = `https://www.imobiliare.ro${m[1]}`;
-      const block = m[2];
-      const pick = (key: string) => decodeBasicHtml(block.match(new RegExp(`"${key}":"([^"]*)"`, 'i'))?.[1] || '');
-      const sellerType = pick('sellerType').toLowerCase();
-      if (sellerType === 'agency' || sellerType === 'developer') continue;
-      const title = pick('title') || titleFromListingUrl(href) || '';
-      const markdown = `${title} ${pick('descriptionPreview')} ${pick('location')} ${pick('price')}`.trim();
-      pushUniqueResult(out, seen, { url: href, title, description: markdown, markdown, ownerList: true }, max);
-    }
-    if (out.length === 0) {
-      const found = parseImobiliareOfferLinks(html, max);
-      console.log(JSON.stringify({ kind: 'imobiliare_link_fallback', url, offers: found.length, len: html.length }));
-      for (const r of found) pushUniqueResult(out, seen, { ...r, ownerList: true }, max);
-    }
+  // O singură pagină per căutare (cuvântul-cheie „pagina N” alege pagina, ca
+  // la Storia/Publi24): două pagini secvențiale prin proxy depășeau bugetul
+  // de 42s al rulării și a doua murea pe buget, raportată ca timeout.
+  // imobiliare.ro nu permite query params arbitrari pe URL public; folosim
+  // categoriile + persoane-fizice. Gazdă blocată Cloudflare → direct pe
+  // proxy, cu timeout realist pentru Firecrawl stealth.
+  const page = pageFromQuery(query);
+  const url = `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica${page > 1 ? `&pagina=${page}` : ''}`;
+  const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.imobiliare.ro/', {
+    budget: 'search',
+    proxyTimeoutMs: 30000,
+  });
+  if (!ok || !html) return [];
+  const out = parseImobiliareList(html, max).map((r) => ({ ...r, ownerList: true }));
+  if (out.length === 0) {
+    const found = parseImobiliareOfferLinks(html, max);
+    console.log(JSON.stringify({ kind: 'imobiliare_link_fallback', url, offers: found.length, len: html.length }));
+    return found.map((r) => ({ ...r, ownerList: true }));
   }
   return out;
 }
@@ -1741,10 +1743,16 @@ async function freeHydrateDetailsFromUrl(url: string): Promise<{
   const empty = { phone: null, price: null, currency: 'EUR', size: null, rooms: null, text: null };
   try {
     const referer = (() => { try { return new URL(url).origin + '/'; } catch { return undefined; } })();
-    const { ok, html } = await fetchHtmlUnblockable(url, 4500, referer);
+    const { ok, html } = await fetchHtmlUnblockable(url, 4500, referer, { budget: 'detail', proxyTimeoutMs: 20000 });
     if (!ok || !html) return empty;
     const phones = extractPhonesFromPayload('', html, html, null);
-    const text = htmlToText(html).substring(0, 6000);
+    // Pozele din pagina de detaliu (og:image + <img>) intră ca markdown,
+    // ca extractFromMarkdown să le salveze în images.
+    const imgs = [...new Set([
+      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1],
+      ...[...html.matchAll(/<img[^>]+(?:data-src|src)=["'](https?:\/\/[^"']+\.(?:jpe?g|png|webp)[^"']*)["']/gi)].map((x) => x[1]),
+    ].filter((x): x is string => !!x))].slice(0, 8).map((u) => `![](${u})`).join(' ');
+    const text = `${htmlToText(html).substring(0, 6000)}\n${imgs}`;
     const ex = extractFromMarkdown(text, '', url);
     return {
       phone: phones[0] ?? null,
@@ -2277,10 +2285,11 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     // Real Firecrawl balance (free endpoint): lifts the 402 pause and raises the <500 alert.
     let fcBalance: Record<string, unknown> | null = null;
 
-    // Buget de apeluri prin proxy pe rulare: puține pagini de căutare (scumpe,
-    // rezultate repetitive) și mai multe pagini de anunț (aduc preț/telefon).
-    // ~35 Firecrawl credits per run (stealth = 5/page) × 4 cron runs ≈ 4.200/month, under the 5.000 Hobby plan.
-    resetProxyBudget({ maxSearchPages: 2, maxDetailPages: 5 });
+    // Buget de apeluri prin proxy pe rulare, cu plafon per gazdă
+    // (collectorPolicy): OLX (Apify, fără credite Firecrawl) primește mai
+    // multe căutări; creditele Firecrawl rămân plafonate în DB prin
+    // firecrawl_reserve_credits (plan Hobby 5.000/lună, pauză la 402).
+    resetProxyBudget({ maxSearchPages: MAX_SEARCH_PAGES_PER_RUN, maxDetailPages: MAX_DETAIL_PAGES_PER_RUN });
     runState().client = supabase;
 
     // Parse optional params
@@ -2496,20 +2505,9 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       // Sort: proven winners first, but rotate away from keywords that already
       // produced URLs in the last few hours. Otherwise every manual rerun hits
       // the same Storia/OLX URLs and returns 0 *new* listings.
-      usable.sort((a: any, b: any) => {
-        const scoreKeyword = (k: any) => {
-          const success = k.success_count ?? 0;
-          const zeros = k.consecutive_zero ?? 0;
-          const last = k.last_success_at ? new Date(k.last_success_at).getTime() : 0;
-          const hoursSinceSuccess = last ? (Date.now() - last) / 3_600_000 : 999;
-          const recentPenalty = hoursSinceSuccess < 8 ? 20 : hoursSinceSuccess < 24 ? 8 : 0;
-          return success - zeros - recentPenalty;
-        };
-        const sa = scoreKeyword(a);
-        const sb = scoreKeyword(b);
-        const attempted = (k: any) => Math.max(Date.parse(k.last_success_at ?? '') || 0, Date.parse(k.last_zero_at ?? '') || 0);
-        return attempted(a) - attempted(b) || sb - sa;
-      });
+      // Proven keywords lead their platform queue (collectorPolicy.keywordScore).
+      const sortedUsable = sortKeywords(usable);
+      usable.length = 0; usable.push(...sortedUsable);
       queries = (usable.length > 0)
         ? usable.map((k: any) => ({
             platform: k.platform,
@@ -2938,6 +2936,9 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               detailSize = d.size;
               detailText = d.text;
               if (!extracted.rooms && d.rooms) extracted.rooms = d.rooms;
+              for (const img of (d.text || '').matchAll(/!\[\]\((https?:[^)]+)\)/g)) {
+                if (!extracted.images.includes(img[1])) extracted.images.push(img[1]);
+              }
             } else {
               extracted.contactPhone = phoneFromSearchPayload;
             }

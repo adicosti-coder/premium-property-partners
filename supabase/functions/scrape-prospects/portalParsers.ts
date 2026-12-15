@@ -108,3 +108,55 @@ export function querySource(label: string, query: string): string {
 export function sourceAllowed(label: string, query: string, disabled: string[]): boolean {
   return !disabled.includes(querySource(label, query));
 }
+
+/**
+ * imobiliare.ro serialized list cards: {"id":…,"url":"/oferta/…", …}.
+ * Extract price/surface/rooms/image from the card block itself so listings
+ * arrive complete without a detail-page request per card. Agency/developer
+ * cards are dropped here (owners-only rule, also enforced downstream).
+ */
+export function parseImobiliareList(html: string, max: number): ParsedResult[] {
+  const out: ParsedResult[] = [];
+  const seen = new Set<string>();
+  const re = /\{"id":\d+,"url":"(\/oferta\/[^"?#]+)"([\s\S]{0,12000}?)(?=\{"id":\d+,"url":"\/oferta\/|$)/gi;
+  let m: RegExpExecArray | null;
+  const str = (block: string, keys: string[]) => {
+    for (const key of keys) {
+      const v = block.match(new RegExp(`"${key}":"([^"]*)"`, 'i'))?.[1];
+      if (v) return decode(v);
+    }
+    return '';
+  };
+  const num = (block: string, keys: string[]) => {
+    for (const key of keys) {
+      const v = block.match(new RegExp(`"${key}":\s*"?([0-9][0-9.,]*)"?`, 'i'))?.[1];
+      if (v) return v.replace(/[.,]+$/, '');
+    }
+    return '';
+  };
+  while ((m = re.exec(html)) && out.length < max) {
+    const href = `https://www.imobiliare.ro${m[1]}`;
+    if (seen.has(href)) continue;
+    const block = m[2];
+    const sellerType = str(block, ['sellerType', 'seller_type', 'ownerType']).toLowerCase();
+    if (sellerType === 'agency' || sellerType === 'developer') continue;
+    seen.add(href);
+    const title = str(block, ['title']) || slugTitle(href);
+    const price = num(block, ['price', 'pret', 'priceValue', 'amount']);
+    const currency = /ron|lei/i.test(str(block, ['currency', 'moneda'])) ? 'RON' : 'EUR';
+    const surface = num(block, ['surface', 'suprafata', 'area', 'usableArea', 'surfaceArea']);
+    const rooms = num(block, ['rooms', 'camere', 'roomCount', 'numberOfRooms']);
+    const location = str(block, ['location', 'zona', 'zone', 'address']);
+    const image = block.match(/https?:\\?\/\\?\/[^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?/i)?.[0]?.replace(/\\\//g, '/');
+    const facts = [
+      price && `Preț: ${price} ${currency}`,
+      surface && `Suprafață: ${surface} mp`,
+      rooms && `${rooms} camere`,
+      location && `Locație: ${location}`,
+    ].filter(Boolean).join(' · ');
+    const markdown = [title, str(block, ['descriptionPreview', 'description']), facts, image ? `![](${image})` : '']
+      .filter(Boolean).join('\n');
+    out.push({ url: href, title: title.slice(0, TITLE_MAX), markdown });
+  }
+  return out;
+}
