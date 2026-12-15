@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { clearChatToken, readChatToken, storeChatToken } from "./chatAccess";
+import { chatVerificationRetryDelayMs, clearChatToken, readChatToken, storeChatToken } from "./chatAccess";
 
 beforeAll(() => {
   (globalThis as { Deno?: unknown }).Deno = { env: { get: (k: string) => (k === "SIGNED_TICKET_SECRET" ? "test-secret" : undefined) } };
@@ -35,5 +35,14 @@ describe("bilete semnate pe server", () => {
     const expired = await issueTicket("chat-session", -1);
     expect(await verifyTicket("chat-session", expired!.ticket)).toBe(false);
     expect(await verifyTicket("chat-session", undefined)).toBe(false);
+  });
+});
+
+describe("reîncercarea verificării anti-robot", () => {
+  it("reîncearcă limitat, cu pauză crescătoare, apoi renunță", () => {
+    expect(chatVerificationRetryDelayMs(1)).toBe(1_000);
+    expect(chatVerificationRetryDelayMs(2)).toBe(3_000);
+    expect(chatVerificationRetryDelayMs(3)).toBeNull();
+    expect(chatVerificationRetryDelayMs(0)).toBeNull();
   });
 });
