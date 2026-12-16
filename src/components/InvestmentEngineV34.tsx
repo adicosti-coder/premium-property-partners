@@ -151,7 +151,7 @@ const InvestmentEngineV34 = ({
     return {
       chirieEfectiva, rata, venitNetAnual, cashflowLunar, cashflowAnual,
       yieldAnual, coc, safety, breakEvenRent,
-      valViitoare, avereTotala, profitExit10, wealthData, invInitiala,
+      avereTotala, profitExit10, wealthData, invInitiala,
     };
   }, [budget, chirie, nightlyRate, occupancyPct, advance, interest, strategy, occupancy, taxRate]);
 
