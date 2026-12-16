@@ -1,18 +1,17 @@
-import { deferPastPaint } from "@/lib/deferPastPaint";
+import { CHAT_LOAD_EVENTS, scheduleChatLoad } from "@/lib/chatLoadPolicy";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 const AIChatbot = lazy(() => import("@/components/AIChatbot"));
 
-const INTERACTION_EVENTS = ["pointerdown", "touchstart", "keydown", "scroll", "pointermove"] as const;
-
 /**
  * Single global floating assistant (Andrei), hidden in admin.
  *
- * The chat bundle loads only after the visitor's first interaction (or when
- * another part of the page asks to open the chat), so it never competes with
- * the first paint. A chat opened through `open-ai-chatbot` before the bundle
- * was ready opens as soon as it mounts.
+ * The chat bundle loads at browser idle time after the visitor's first
+ * deliberate interaction (tap or key), never during that interaction and
+ * never on scroll or pointer movement, so it cannot compete with the
+ * response to a tap and inflate INP. A chat opened through
+ * `open-ai-chatbot` loads immediately and opens as soon as it mounts.
  */
 const GlobalChatAssistant = () => {
   const { pathname } = useLocation();
@@ -21,13 +20,15 @@ const GlobalChatAssistant = () => {
 
   useEffect(() => {
     if (ready) return;
-    const activate = () => deferPastPaint(() => setReady(true));
+    let cancelLoad: (() => void) | undefined;
+    const activate = () => { cancelLoad ??= scheduleChatLoad(() => setReady(true)); };
     const openRequested = () => { setOpenOnMount(true); setReady(true); };
-    INTERACTION_EVENTS.forEach((e) => window.addEventListener(e, activate, { once: true, passive: true }));
+    CHAT_LOAD_EVENTS.forEach((e) => window.addEventListener(e, activate, { once: true, passive: true }));
     window.addEventListener("open-ai-chatbot", openRequested);
     return () => {
-      INTERACTION_EVENTS.forEach((e) => window.removeEventListener(e, activate));
+      CHAT_LOAD_EVENTS.forEach((e) => window.removeEventListener(e, activate));
       window.removeEventListener("open-ai-chatbot", openRequested);
+      cancelLoad?.();
     };
   }, [ready]);
 

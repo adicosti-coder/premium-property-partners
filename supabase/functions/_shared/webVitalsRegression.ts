@@ -15,8 +15,13 @@ export const CWV_THRESHOLDS: Record<MonitoredMetric, { good: number; poor: numbe
   INP: { good: 200, poor: 500 },
 };
 
-/** Fewer readings than this are too little data to judge a window. */
-export const MIN_SAMPLES = 30;
+/**
+ * Fewer readings than this in the recent window are too little data to
+ * alert on: at p75 a few dozen visits let a handful of slow interactions
+ * on weak phones swing the indicator (INP alerted at 228 ms on 36 visits
+ * on 2026-12-16), so small-sample oscillation must stay silent.
+ */
+export const MIN_SAMPLES = 100;
 /** Recent window compared against the baseline that precedes it. */
 export const CURRENT_WINDOW_DAYS = 3;
 export const BASELINE_WINDOW_DAYS = 14;
@@ -55,7 +60,8 @@ export interface RegressionVerdict {
 
 /**
  * Decides whether the recent window is a regression worth alerting on.
- * - too few recent readings → no verdict;
+ * - fewer than MIN_SAMPLES recent readings → no verdict, however bad p75
+ *   looks, because the sample is too small to distinguish signal from noise;
  * - recent p75 still "good" → never alert;
  * - with a usable baseline: alert when p75 is ≥20% and a meaningful absolute
  *   amount worse, or when it newly crossed into "poor";
