@@ -26,6 +26,7 @@ import { template as hotLeadFollowup } from './hot-lead-followup.tsx'
 import { template as chatLeadAlert } from './chat-lead-alert.tsx'
 import { template as andreiMessage } from './andrei-message.tsx'
 import { template as chatConversationSummary } from './chat-conversation-summary.tsx'
+import { template as automationAnomalyNotifier } from './automation-anomaly-notifier.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'welcome': welcomeEmail,
@@ -45,4 +46,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'chat-lead-alert': chatLeadAlert,
   'andrei-message': andreiMessage,
   'chat-conversation-summary': chatConversationSummary,
+  'automation-anomaly-notifier': automationAnomalyNotifier,
 }
