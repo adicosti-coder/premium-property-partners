@@ -47,6 +47,6 @@ describe("SEO alert cause breakdown", () => {
     });
     expect(plan.summary).toContain("Soft 404: 2");
     expect(plan.steps.join(" ")).toContain("404 real");
-    expect(plan.steps.join(" ")).toContain("noindex intenționat");
+    expect(plan.steps.join(" ")).toContain("noindex e intenționat");
   });
 });
