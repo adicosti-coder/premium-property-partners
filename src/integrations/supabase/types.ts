@@ -1909,6 +1909,7 @@ export type Database = {
           id: string
           model: string | null
           occurred_at: string
+          provider_error_detail: string | null
           stage: string | null
         }
         ComputedFields: never
@@ -1919,6 +1920,7 @@ export type Database = {
           id?: string
           model?: string | null
           occurred_at?: string
+          provider_error_detail?: string | null
           stage?: string | null
         }
         Update: {
@@ -1928,6 +1930,7 @@ export type Database = {
           id?: string
           model?: string | null
           occurred_at?: string
+          provider_error_detail?: string | null
           stage?: string | null
         }
         Relationships: []

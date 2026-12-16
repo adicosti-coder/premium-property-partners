@@ -1478,6 +1478,13 @@
       "when": 1797378717051,
       "tag": "0210_agency_block_threshold_85",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1797381472889,
+      "tag": "0211_add_chatbot_provider_error_detail",
+      "breakpoints": true
     }
   ]
 }
