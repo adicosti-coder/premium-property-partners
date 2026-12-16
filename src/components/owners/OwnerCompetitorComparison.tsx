@@ -89,7 +89,7 @@ const OwnerCompetitorComparison = () => {
           },
           {
             label: "Foto profesional și texte anunț",
-            realtrust: { text: "Incluse, fără cost inițial", mark: "yes" },
+            realtrust: { text: "50% proprietar / 50% RealTrust, la toate pachetele", mark: "yes" },
             diy: { text: "300–600 € investiție proprie", mark: "no" },
             agency: { text: "De obicei foto simplu, făcut pe telefon", mark: "partial" },
           },
@@ -187,7 +187,7 @@ const OwnerCompetitorComparison = () => {
           },
           {
             label: "Professional photos and listing copy",
-            realtrust: { text: "Included, no upfront cost", mark: "yes" },
+            realtrust: { text: "50% owner / 50% RealTrust, at every package", mark: "yes" },
             diy: { text: "€300–600 out of your own pocket", mark: "no" },
             agency: { text: "Usually basic phone photos", mark: "partial" },
           },
