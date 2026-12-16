@@ -59,7 +59,13 @@ export function keywordScore(k: KeywordRow, now = Date.now()): number {
   const recentPenalty = hoursSinceSuccess < 8 ? 20 : hoursSinceSuccess < 24 ? 8 : 0;
   const attempted = Math.max(lastSuccess || 0, k.last_zero_at ? Date.parse(k.last_zero_at) || 0 : 0);
   const staleBonus = attempted && now - attempted > 24 * 3_600_000 ? 3 : 0;
-  return success - zeros * 2 - recentPenalty + staleBonus;
+  // Diagnostic 16 dec 2026: success_count is cumulative and unbounded
+  // (Storia winners at 500+, OLX at 269–287), so the 20-point recent
+  // penalty never rotated them out — every run re-read the same first
+  // page and saved 0 new (Storia 30 updated, Anuntul/OLX likewise).
+  // Cap the success reward so recency actually rotates the queue.
+  const successReward = Math.min(success, 25);
+  return successReward - zeros * 2 - recentPenalty + staleBonus;
 }
 
 export function sortKeywords<T extends KeywordRow>(rows: T[], now = Date.now()): T[] {

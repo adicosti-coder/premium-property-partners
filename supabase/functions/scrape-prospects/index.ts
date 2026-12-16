@@ -4,7 +4,7 @@ import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
 import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -683,7 +683,7 @@ async function proxyFetchHtml(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const resp = await firecrawlFetch('https://api.firecrawl.dev/v2/scrape', {
+    const scrapeOnce = (maxAge: number) => firecrawlFetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { Authorization: `Bearer ${fcKey}`, 'Content-Type': 'application/json' },
@@ -694,10 +694,19 @@ async function proxyFetchHtml(
         proxy: 'stealth',
         blockAds: true,
         waitFor: opts?.raw ? 0 : 1500,
-        maxAge: 900000,
+        maxAge,
         location: { country: 'RO', languages: ['ro-RO'] },
       }),
     });
+    let resp = await scrapeOnce(900000);
+    // Diagnostic 16 dec 2026: imobiliare.ro search died on a single
+    // Firecrawl HTTP 500 at 06:00 while neighbouring runs read 15 cards.
+    // One retry without cache on transient 5xx/429, same budget slot.
+    if (!resp.ok && [429, 500, 502, 503, 504].includes(resp.status)) {
+      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_retry', url, status: resp.status }));
+      await resp.text().catch(() => '');
+      resp = await scrapeOnce(0);
+    }
     if (!resp.ok) {
       const body = await resp.text().catch(() => '');
       console.warn(JSON.stringify({ kind: 'proxy_firecrawl_failed', url, status: resp.status, body: body.slice(0, 200) }));
@@ -1459,13 +1468,13 @@ async function directHomezzSearch(query: string, max: number): Promise<FreeResul
   return out;
 }
 
-/** Anuntul.ro — rubrica națională filtrată cu ?q=timisoara; anunțurile din București (ex. „Bd. Timișoara”) sunt eliminate. */
+/** Anuntul.ro — lista pe județ/oraș; ?q=timisoara prindea mai ales Bd. Timișoara din București (diagnostic 16 dec 2026: 0 noi, aceleași carduri). */
 async function directAnuntulSearch(query: string, max: number): Promise<FreeResult[]> {
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchirieri' : 'vanzari';
   const out: FreeResult[] = [];
   const seen = new Set<string>();
-  for (const url of [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/?q=timisoara`]) {
+  for (const url of [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/toate/judetul-timis/timisoara`]) {
     const { ok, html } = await fetchHtml(url, 5500, 'https://www.anuntul.ro/');
     if (!ok || !html) continue;
     out.push(...parseAnuntulList(html, max, seen).map((r) => ({ ...r, ownerReview: true })));
@@ -1754,13 +1763,17 @@ async function freeHydrateDetailsFromUrl(url: string): Promise<{
     ].filter((x): x is string => !!x))].slice(0, 8).map((u) => `![](${u})`).join(' ');
     const text = `${htmlToText(html).substring(0, 6000)}\n${imgs}`;
     const ex = extractFromMarkdown(text, '', url);
+    // Serialized payload fields survive where visible text does not
+    // (imobiliare.ro detail pages keep price/surface/phone in JSON).
+    const facts = parseDetailFacts(html);
+    const factImgs = facts.images.filter((u) => !imgs.includes(u)).map((u) => `![](${u})`).join(' ');
     return {
-      phone: phones[0] ?? null,
-      price: ex.price,
-      currency: ex.currency,
-      size: ex.size,
-      rooms: ex.rooms,
-      text,
+      phone: phones[0] ?? facts.phone,
+      price: ex.price ?? facts.price,
+      currency: ex.price ? ex.currency : facts.currency,
+      size: ex.size ?? facts.size,
+      rooms: ex.rooms ?? facts.rooms,
+      text: factImgs ? `${text}\n${factImgs}` : text,
     };
   } catch { return empty; }
 }
