@@ -36,6 +36,28 @@ export function classifyGatewayStatus(status: number, provider: ChatAiProviderNa
   return "gateway_other";
 }
 
+/** Cap for the stored provider error body: enough for the cause, never the whole payload. */
+export const PROVIDER_ERROR_DETAIL_MAX = 500;
+
+/**
+ * Provider error body, safe to store and e-mail: whitespace collapsed,
+ * API-key-shaped tokens redacted, truncated. Null when nothing usable.
+ * The body is the provider's own error text, never visitor/conversation data.
+ */
+export function sanitizeProviderErrorDetail(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[cheie redactată]")
+    .replace(/\b(sk|key)-[0-9A-Za-z_-]{10,}/gi, "[cheie redactată]")
+    .replace(/Bearer\s+[0-9A-Za-z._-]+/gi, "Bearer [redactat]")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return null;
+  return cleaned.length > PROVIDER_ERROR_DETAIL_MAX
+    ? `${cleaned.slice(0, PROVIDER_ERROR_DETAIL_MAX)}…`
+    : cleaned;
+}
+
 export function classifyThrown(err: unknown): ChatErrorType {
   const e = err as { name?: string; message?: string } | null;
   const text = `${e?.name ?? ""} ${e?.message ?? ""}`;
@@ -97,6 +119,8 @@ export interface AlertEmailInput {
   model: string | null;
   /** Route Andrei called; absent means the historical Lovable gateway. */
   provider?: ChatAiProviderName | null;
+  /** Sanitized provider error body, when captured. */
+  providerErrorDetail?: string | null;
   errorsInWindow: number;
   now: Date;
 }
@@ -140,11 +164,15 @@ export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string;
         ? "Verificați chatul pe site peste câteva minute. Dacă erorile continuă, verificați cota și plafonul de cheltuială din Google AI Studio; până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp."
         : "Verificați chatul pe site peste câteva minute. Dacă erorile continuă, verificați soldul de credite Lovable; până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp.";
   const row = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${k}</td><td style="padding:4px 0"><strong>${v}</strong></td></tr>`;
+  const detail = i.providerErrorDetail
+    ? `<p><strong>Detaliu furnizor:</strong> ${i.providerErrorDetail.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`
+    : "";
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;background:#ffffff;padding:16px">
 <h2 style="margin:0 0 12px">${subject}</h2>
 <p><strong>Ce s-a întâmplat:</strong> ${what}</p>
 <p><strong>Cauza probabilă:</strong> ${cause}</p>
 <p><strong>Acțiune recomandată:</strong> ${action}</p>
+${detail}
 <table style="border-collapse:collapse;margin-top:8px">
 ${row("Ora (România)", when)}${row("Tip eroare", TYPE_LABEL[i.errorType])}${row("Status HTTP", i.httpStatus ? String(i.httpStatus) : "—")}${row("Furnizor", providerLabel)}${row("Model", i.model ?? "—")}${row(`Erori în ${BURST_WINDOW_MIN} min`, String(i.errorsInWindow))}
 </table>

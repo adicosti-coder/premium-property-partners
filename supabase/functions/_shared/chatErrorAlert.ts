@@ -16,6 +16,8 @@ export interface ChatErrorInput {
   provider?: ChatAiProviderName | null;
   functionName: string;
   stage?: string | null;
+  /** Sanitized provider error body, when captured. */
+  providerErrorDetail?: string | null;
 }
 
 export async function recordChatError(sb: SupabaseClient, e: ChatErrorInput): Promise<void> {
@@ -23,6 +25,7 @@ export async function recordChatError(sb: SupabaseClient, e: ChatErrorInput): Pr
   const { error: insErr } = await sb.from("chatbot_error_events").insert({
     error_type: e.errorType, http_status: e.httpStatus ?? null, model: e.model ?? null,
     function_name: e.functionName, stage: e.stage ?? null,
+    provider_error_detail: e.providerErrorDetail ?? null,
   });
   if (insErr) { console.error("[chat-error-alert] event insert failed:", insErr.message); return; }
 
@@ -52,7 +55,8 @@ export async function recordChatError(sb: SupabaseClient, e: ChatErrorInput): Pr
 
   const { subject, html } = buildChatErrorAlertEmail({
     alertType: decision.alertType, errorType: e.errorType, httpStatus: e.httpStatus ?? null,
-    model: e.model ?? null, provider: e.provider ?? null, errorsInWindow, now,
+    model: e.model ?? null, provider: e.provider ?? null,
+    providerErrorDetail: e.providerErrorDetail ?? null, errorsInWindow, now,
   });
   const res = await sendTeamEmail({ to: ALERT_TO, subject, html, source: "chatbot_error_alert", idempotencyKey: `chatbot-alert-${claim.id}` }, sb);
   await sb.from("chatbot_error_alerts").update({ email_sent: res.sent, email_error: res.sent ? null : (res.error ?? "unknown").slice(0, 300) }).eq("id", claim.id);
