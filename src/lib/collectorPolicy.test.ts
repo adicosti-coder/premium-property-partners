@@ -7,7 +7,7 @@ import {
   shouldHydrateDetail,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
-import { parseImobiliareList } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { parseDetailFacts, parseImobiliareList } from "../../supabase/functions/scrape-prospects/portalParsers";
 
 describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
   it("known Cloudflare-blocked hosts skip the doomed direct fetch", () => {
@@ -93,5 +93,28 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
     expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, hydratedThisQuery: 2, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
     expect(shouldHydrateDetail({ ...base, elapsedMs: 70_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
     expect(shouldHydrateDetail({ ...base, needsDetails: false, elapsedMs: 1_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+  });
+
+  it("cumulative success counts cannot pin the same keywords forever (16 dec 2026)", () => {
+    const now = Date.parse("2026-12-16T06:00:00Z");
+    const rows = [
+      { keyword: "storia-winner-recent", platform: "Storia.ro", success_count: 541, consecutive_zero: 0, last_success_at: "2026-12-16T04:00:00Z" },
+      { keyword: "storia-stale", platform: "Storia.ro", success_count: 12, consecutive_zero: 0, last_success_at: "2026-12-13T04:00:00Z" },
+      { keyword: "olx-winner-recent", platform: "OLX", success_count: 287, consecutive_zero: 0, last_success_at: "2026-12-16T04:00:00Z" },
+    ];
+    // Recent mega-winners rotate behind a stale proven keyword.
+    expect(sortKeywords(rows, now)[0].keyword).toBe("storia-stale");
+    expect(keywordScore(rows[0], now)).toBeLessThan(keywordScore(rows[1], now));
+  });
+
+  it("detail facts come from the serialized payload, not only visible text", () => {
+    const html = '<script type="application/ld+json">{"@type":"Offer","price":95000,"priceCurrency":"EUR","itemOffered":{"floorSize":{"value":54},"numberOfRooms":2}}</script>'
+      + '{\\"phone\\":\\"0722 123 456\\",\\"image\\":\\"https:\\/\\/img.imobiliare.ro\\/detail1.jpg\\"}';
+    const facts = parseDetailFacts(html);
+    expect(facts.price).toBe(95000);
+    expect(facts.size).toBe(54);
+    expect(facts.rooms).toBe(2);
+    expect(facts.phone).toBe("0722123456");
+    expect(facts.images).toContain("https://img.imobiliare.ro/detail1.jpg");
   });
 });
