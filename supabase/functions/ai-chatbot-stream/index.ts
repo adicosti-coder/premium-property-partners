@@ -10,6 +10,7 @@ import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts"
 import { recordChatError } from "../_shared/chatErrorAlert.ts";
 import { classifyGatewayStatus, classifyThrown, sanitizeProviderErrorDetail, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
 import { chatAiVisitorError, resolveChatAiConfig, type ChatAiConfig } from "../_shared/chatAiProvider.ts";
+import { buildToolFollowupMessages } from "../_shared/chatToolCallPolicy.ts";
 
 // Monitorizare pasivă: înregistrează eșecurile serviciului AI și alertează echipa.
 // Nu schimbă răspunsul către vizitator și nu stochează nimic din conversație.
@@ -590,11 +591,11 @@ When you complete a full property analysis, include a structured report at the e
 
       // ─── Step 3: Stream final response with tool results ──
 
-      const finalMessages = [
-        ...messages,
-        choice.message,
-        ...toolResults,
-      ];
+      // Gemini 3 cere thought_signature înapoi pe apelul de unealtă
+      // (extra_content.google.thought_signature); apelul forțat de server
+      // nu are semnătură, deci rezultatul lui călătorește ca date, fără
+      // parte functionCall. Ruta Lovable rămâne neschimbată.
+      const finalMessages = buildToolFollowupMessages(messages, choice.message, toolResults, ai.provider);
       if (forceInvestmentListings) {
         finalMessages.splice(1, 0, {
           role: "system",
