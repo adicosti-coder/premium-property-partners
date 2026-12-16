@@ -172,3 +172,48 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
   }
   return out;
 }
+
+/**
+ * Detail-page facts from the serialized JSON payload (JSON-LD / Next data).
+ * Diagnostic 16 dec 2026: hydration stripped every <script> before
+ * extracting, so price/surface/phone/photos — which live in the serialized
+ * payload on imobiliare.ro — never reached the extractor and new listings
+ * were saved title-only. Read the payload fields directly instead.
+ */
+export interface DetailFacts {
+  price: number | null;
+  currency: string;
+  size: number | null;
+  rooms: number | null;
+  phone: string | null;
+  images: string[];
+}
+export function parseDetailFacts(html: string): DetailFacts {
+  const text = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+  const num = (keys: string[]): number | null => {
+    for (const key of keys) {
+      const v = text.match(new RegExp(`"${key}":\\s*(?:\\{[^}]{0,120}?"(?:amount|value)":\\s*)?"?([0-9][0-9.,]*)"?`, 'i'))?.[1];
+      if (v) {
+        const n = Number(v.replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+    }
+    return null;
+  };
+  const currency = /"currency":\s*"(RON|LEI)"/i.test(text) ? 'RON' : 'EUR';
+  const phoneRaw = text.match(/"(?:phone|telefon|phoneNumber|contactPhone)":\s*"(\+?[\d\s.-]{9,16})"/i)?.[1] ?? '';
+  const digits = phoneRaw.replace(/\D/g, '');
+  const phone = /^07\d{8}$/.test(digits) ? digits
+    : /^407\d{8}$/.test(digits) ? `0${digits.slice(2)}` : null;
+  const images = [...new Set(
+    [...text.matchAll(/https?:\/\/[^"'\s\\]+\.(?:jpe?g|png|webp)(?:\?[^"'\s\\]*)?/gi)].map((x) => x[0]),
+  )].slice(0, 8);
+  return {
+    price: num(['price', 'pret', 'priceValue']),
+    currency,
+    size: num(['surface', 'suprafata', 'usableArea', 'surfaceArea', 'floorSize']),
+    rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms']),
+    phone,
+    images,
+  };
+}

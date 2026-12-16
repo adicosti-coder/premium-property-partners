@@ -19,6 +19,7 @@ import SeoAlertSettingsCard from "@/components/admin/SeoAlertSettingsCard";
 import SitemapStatusBadge from "@/components/admin/SitemapStatusBadge";
 import { buildRemediationPlan, extractAlertUrls } from "@/lib/seoAlertRemediation";
 import { realIndexingIssues } from "../../../supabase/functions/_shared/gscIndexingClassification";
+import { indexingBreakdown, isSnapshotStale } from "../../../supabase/functions/_shared/seoAlertBreakdown";
 
 interface SeoAlert {
   id: string;
@@ -37,6 +38,7 @@ export const SeoAlertsPanel = () => {
   const qc = useQueryClient();
   const [minHits, setMinHits] = useState(5);
   const [detail, setDetail] = useState<SeoAlert | null>(null);
+  const [showResolved, setShowResolved] = useState(false);
 
   const { data: alerts, isLoading } = useQuery({
     queryKey: ["seo-alerts"],
@@ -137,13 +139,16 @@ export const SeoAlertsPanel = () => {
       if (!data) return null;
       const checked = Number(data.checked_pages ?? 0);
       // Correct canonical alternates (e.g. /anunturi?tranzactie=vanzare) are not problems.
-      const notIndexed = Array.isArray(data.issues)
-        ? realIndexingIssues(data.issues as Array<Record<string, string>>).length
-        : Number(data.issues_count ?? 0);
+      const real = Array.isArray(data.issues)
+        ? realIndexingIssues(data.issues as Array<Record<string, string>>)
+        : [];
+      const notIndexed = Array.isArray(data.issues) ? real.length : Number(data.issues_count ?? 0);
       return {
         checked,
         notIndexed,
         indexed: Math.max(checked - notIndexed, 0),
+        breakdown: indexingBreakdown(real),
+        stale: isSnapshotStale(data.created_at as string),
         at: data.created_at as string,
       };
     },
@@ -167,7 +172,7 @@ export const SeoAlertsPanel = () => {
             </Badge>
           </CardTitle>
           <CardDescription>
-            Detectează automat erorile de indexare Google și URL-urile 404 accesate frecvent. Rulează zilnic
+            Detectează erorile de indexare Google defalcate pe cauze (soft 404, noindex…), datele vechi și URL-urile 404 frecvente. Rulează zilnic
             și trimite e-mail administratorului la alerte noi.
           </CardDescription>
           {coverage && (
@@ -183,6 +188,12 @@ export const SeoAlertsPanel = () => {
               <span className="text-xs text-muted-foreground">
                 din {coverage.checked} verificate · {new Date(coverage.at).toLocaleString("ro-RO")}
               </span>
+              {coverage.breakdown.map((b) => (
+                <Badge key={b.cause} variant="secondary">{b.label}: {b.count}</Badge>
+              ))}
+              {coverage.stale && (
+                <Badge variant="destructive">Date vechi (peste 48h) — rulează verificarea de indexare</Badge>
+              )}
             </div>
           )}
         </CardHeader>
@@ -191,7 +202,7 @@ export const SeoAlertsPanel = () => {
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
               <label htmlFor="seo-alert-min-hits" className="text-xs text-muted-foreground">
-                Prag 404 (accesări / 24h)
+                Prag 404 (accesări în total, văzut în 24h)
               </label>
               <Input
                 id="seo-alert-min-hits"
@@ -212,6 +223,13 @@ export const SeoAlertsPanel = () => {
             >
               {runScan.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
               Verifică acum
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowResolved((v) => !v)}
+              aria-label={showResolved ? "Arată doar alertele active" : "Arată și alertele rezolvate"}
+            >
+              {showResolved ? "Doar active" : "Arată rezolvate"}
             </Button>
             <Button
               variant="outline"
@@ -237,7 +255,7 @@ export const SeoAlertsPanel = () => {
             </p>
           ) : (
             <ul className="space-y-2">
-              {(alerts ?? []).map((a) => (
+              {(alerts ?? []).filter((a) => showResolved || !a.resolved_at).map((a) => (
                 <li
                   key={a.id}
                   className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
@@ -252,7 +270,7 @@ export const SeoAlertsPanel = () => {
                       <span className="font-medium break-all">{a.title}</span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {a.alert_type === "indexing" ? "Indexare" : "404"} ·{" "}
+                      {a.alert_type === "indexing" ? "Indexare" : a.alert_type === "stale_data" ? "Date vechi" : "404"} ·{" "}
                       {new Date(a.created_at).toLocaleString("ro-RO")} ·{" "}
                       {a.notified_at ? "e-mail trimis" : "fără e-mail"} ·{" "}
                       {a.webhook_sent_at ? "webhook trimis" : "fără webhook"}
@@ -302,7 +320,7 @@ export const SeoAlertsPanel = () => {
             <DialogTitle className="break-all">{detail?.title}</DialogTitle>
             <DialogDescription>
               {detail
-                ? `${detail.alert_type === "indexing" ? "Eroare de indexare" : "URL 404"} · severitate ${
+                ? `${detail.alert_type === "indexing" ? "Eroare de indexare" : detail.alert_type === "stale_data" ? "Date de indexare vechi" : "URL 404"} · severitate ${
                     detail.severity
                   } · ${new Date(detail.created_at).toLocaleString("ro-RO")}`
                 : ""}

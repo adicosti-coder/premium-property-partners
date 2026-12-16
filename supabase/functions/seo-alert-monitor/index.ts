@@ -8,6 +8,7 @@ import { isInternalCall } from "../_shared/cronAuth.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
 import { isRedirectCoverage, realIndexingIssues } from "../_shared/gscIndexingClassification.ts";
 import { traceRedirect, type FetchLike } from "../_shared/redirectTrace.ts";
+import { indexingAlertKey, indexingBreakdown, isSnapshotStale, snapshotAgeHours } from "../_shared/seoAlertBreakdown.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ const ALERT_EMAIL = "adicosti@gmail.com";
 const DEDUPE_WINDOW_H = 24;
 
 interface NewAlert {
-  alert_type: "indexing" | "not_found";
+  alert_type: "indexing" | "not_found" | "stale_data";
   alert_key: string;
   title: string;
   severity: "warning" | "error";
@@ -110,15 +111,29 @@ Deno.serve(async (req: Request) => {
     snapshot_at: snap?.created_at ?? null,
   };
 
-  if (snap && issuesCount >= minIndexingIssues) {
+  const breakdown = indexingBreakdown(snapIssues);
+  if (isSnapshotStale(snap?.created_at)) {
+    candidates.push({
+      alert_type: "stale_data",
+      alert_key: "indexing-snapshot-stale",
+      title: snap
+        ? `Date de indexare vechi: ultimul snapshot are ${Math.round(snapshotAgeHours(snap.created_at) ?? 0)} ore`
+        : "Nu există niciun snapshot de indexare Google",
+      severity: "warning",
+      details: { ...indexingSummary, stale_hours: snapshotAgeHours(snap?.created_at) },
+    });
+  } else if (snap && issuesCount >= minIndexingIssues) {
     candidates.push({
       alert_type: "indexing",
-      alert_key: `snapshot:${snap.id}`,
-      title: `${issuesCount} pagini neindexate din ${checkedPages} verificate în Google`,
+      // Stable across snapshots: the same causes+counts never re-alert daily.
+      alert_key: indexingAlertKey(breakdown),
+      title: `${issuesCount} pagini neindexate din ${checkedPages} verificate` +
+        (breakdown.length ? ` (${breakdown.map((b) => `${b.label}: ${b.count}`).join(", ")})` : ""),
       severity: "error",
       details: {
         ...indexingSummary,
         issues_count: issuesCount,
+        breakdown,
         issues: snapIssues,
       },
     });
@@ -138,23 +153,28 @@ Deno.serve(async (req: Request) => {
     candidates.push({
       alert_type: "not_found",
       alert_key: `404:${row.path}`,
-      title: `404 frecvent: ${row.path} (${row.hits} accesări)`,
+      title: `404 frecvent: ${row.path} (${row.hits} accesări în total, văzut în ultimele 24h)`,
       severity: "warning",
-      details: { path: row.path, hits: row.hits, referrer: row.referrer, last_seen_at: row.last_seen_at },
+      details: { path: row.path, hits_total: row.hits, referrer: row.referrer, last_seen_at: row.last_seen_at },
     });
   }
 
-  // Dedupe: skip anything already raised in the last 24h.
+  // Dedupe: an open alert with the same identity blocks re-raising at any age;
+  // a resolved one blocks for 7 days, so daily runs stop spamming the same issue.
+  const resolvedSince = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const created: NewAlert[] = [];
   for (const c of candidates) {
     const { data: existing } = await admin
       .from("seo_alerts")
-      .select("id")
+      .select("id, resolved_at")
       .eq("alert_type", c.alert_type)
       .eq("alert_key", c.alert_key)
-      .gte("created_at", since)
-      .limit(1);
-    if (existing && existing.length > 0) continue;
+      .order("created_at", { ascending: false })
+      .limit(5);
+    const blocked = (existing ?? []).some(
+      (e) => !e.resolved_at || e.resolved_at >= resolvedSince,
+    );
+    if (blocked) continue;
     const { error } = await admin.from("seo_alerts").insert({ ...c, notified_at: null });
     if (!error) created.push(c);
   }
@@ -183,6 +203,7 @@ Deno.serve(async (req: Request) => {
       await admin
         .from("seo_alerts")
         .update({ notified_at: new Date().toISOString() })
+        .in("alert_key", created.map((c) => c.alert_key))
         .is("notified_at", null)
         .gte("created_at", since);
     }
@@ -227,6 +248,7 @@ Deno.serve(async (req: Request) => {
       await admin
         .from("seo_alerts")
         .update({ webhook_sent_at: new Date().toISOString() })
+        .in("alert_key", created.map((c) => c.alert_key))
         .is("webhook_sent_at", null)
         .gte("created_at", since);
     }
@@ -263,7 +285,7 @@ Deno.serve(async (req: Request) => {
     reindexed,
     threshold,
     min_indexing_issues: minIndexingIssues,
-    indexing: indexingSummary,
+    indexing: { ...indexingSummary, breakdown, stale: isSnapshotStale(snap?.created_at) },
   });
 
 });

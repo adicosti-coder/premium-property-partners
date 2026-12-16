@@ -54,10 +54,10 @@ export const buildRemediationPlan = (alert: SeoAlertLike): RemediationPlan => {
 
   if (alert.alert_type === "not_found") {
     const path = typeof d.path === "string" ? d.path : "URL-ul raportat";
-    const hits = Number(d.hits ?? 0);
+    const hits = Number(d.hits_total ?? d.hits ?? 0);
     const referrer = typeof d.referrer === "string" && d.referrer ? d.referrer : null;
     return {
-      summary: `Ruta ${path} a returnat 404 de ${hits || "mai multe"} ori în ultimele 24h.`,
+      summary: `Ruta ${path} a returnat 404 de ${hits || "mai multe"} ori în total și a fost văzută din nou în ultimele 24h.`,
       cause: referrer
         ? `Traficul vine preponderent din ${referrer} — probabil un link intern sau extern rămas către o rută veche.`
         : "Cel mai probabil un link vechi indexat de Google sau o rută redenumită fără redirect.",
@@ -77,21 +77,49 @@ export const buildRemediationPlan = (alert: SeoAlertLike): RemediationPlan => {
     };
   }
 
+  if (alert.alert_type === "stale_data") {
+    return {
+      summary: "Datele de indexare sunt vechi sau lipsesc, deci panoul nu poate spune dacă paginile sunt indexate.",
+      cause: "Verificarea Google (snapshot-ul de indexare) nu a mai rulat sau a eșuat.",
+      steps: [
+        "Rulează verificarea de indexare din Admin → SEO AI și confirmă că apare un snapshot nou.",
+        "Dacă eșuează, verifică jurnalul funcției seo-indexing-alerts și accesul la Search Console.",
+        "Nu marca alertele de indexare ca rezolvate pe baza datelor vechi.",
+      ],
+      impact: "Impact mediu: fără date proaspete, problemele reale de indexare rămân invizibile.",
+    };
+  }
+
   if (alert.alert_type === "indexing") {
     const issues = Number(d.issues_count ?? 0);
     const checked = Number(d.checked_pages ?? 0);
+    const breakdown = Array.isArray(d.breakdown)
+      ? (d.breakdown as Array<{ cause?: string; label?: string; count?: number }>)
+      : [];
+    const causes = new Set(breakdown.map((b) => b.cause));
+    const steps: string[] = [];
+    if (causes.has("soft_404")) steps.push(
+      "Soft 404: pagina răspunde 200 dar Google o vede goală sau inexistentă — fă-o să răspundă 404 real dacă nu există, sau adaugă conținut unic și linkuri interne dacă trebuie indexată.");
+    if (causes.has("noindex")) steps.push(
+      "Noindex: verifică fiecare URL — dacă noindex e intenționat (admin, filtre, pagini subțiri) lasă-l; dacă a rămas din greșeală, scoate meta robots noindex și retrimite la indexare.");
+    if (causes.has("blocked_robots")) steps.push(
+      "Robots.txt: scoate blocarea doar pentru paginile publice care trebuie indexate.");
+    if (causes.has("redirect")) steps.push(
+      "Redirect: verifică lanțul — maximum 2 hopuri, fără buclă, destinație 200 indexabilă cu canonical propriu.");
+    if (causes.has("server_error")) steps.push(
+      "Eroare server: verifică jurnalul funcției care servește pagina și repară 5xx înainte de reindexare.");
+    if (causes.has("crawled_not_indexed") || causes.has("discovered_not_indexed")) steps.push(
+      "Necrawlate/neindexate: întărește linkurile interne către pagini, confirmă prezența în sitemap și conținutul unic; nu forța reindexarea repetată.");
+    steps.push(
+      "Verifică tagul canonical: trebuie să indice URL-ul propriu, pe https://realtrust.ro.",
+      "Trimite URL-urile reparate la reindexare (butonul de mai jos), apoi reverifică după 48–72h.");
     return {
-      summary: `${issues} din ${checked || "N/A"} pagini verificate au probleme de indexare în Google.`,
-      cause:
-        "Cauze frecvente: pagini blocate în robots.txt, canonical greșit, noindex rămas activ, conținut duplicat sau pagini prea noi (descoperite dar neindexate).",
-      steps: [
-        "Verifică în /admin → SEO → Indexare ce status raportează fiecare URL.",
-        "Confirmă că paginile afectate nu sunt blocate în robots.txt și nu au meta noindex.",
-        "Verifică tagul canonical: trebuie să indice URL-ul propriu, pe https://realtrust.ro.",
-        "Asigură-te că URL-urile apar în sitemap.xml (Purge Sitemap Cache dacă sitemap-ul e vechi).",
-        "Trimite URL-urile afectate la reindexare (IndexNow + resubmit sitemap).",
-        "Reverifică statusul după 48–72h; Google are nevoie de timp pentru recrawl.",
-      ],
+      summary: `${issues} din ${checked || "N/A"} pagini verificate au probleme de indexare` +
+        (breakdown.length ? ` — ${breakdown.map((b) => `${b.label}: ${b.count}`).join(", ")}.` : "."),
+      cause: breakdown.length
+        ? "Cauzele sunt cele raportate de Google, defalcate mai sus; fiecare cere altă reparație."
+        : "Snapshot vechi, fără defalcare pe cauze — rulează o verificare nouă pentru diagnostic exact.",
+      steps,
       impact:
         "Impact ridicat: paginile neindexate nu pot genera trafic organic, indiferent de calitatea conținutului.",
     };
