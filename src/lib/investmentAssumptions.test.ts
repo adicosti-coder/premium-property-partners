@@ -18,7 +18,7 @@ describe("investmentAssumptions — ipoteze comune, o singură definiție", () =
 
   it("rata și soldul creditului pe 25 de ani", () => {
     // 75.000 €, 6,5%/an, 300 de luni
-    expect(monthlyLoanPayment(75_000, 6.5)).toBeCloseTo(506.35, 1);
+    expect(monthlyLoanPayment(75_000, 6.5)).toBeCloseTo(506.41, 1);
     expect(remainingLoanBalance(75_000, 6.5, 0)).toBeCloseTo(75_000, 0);
     expect(remainingLoanBalance(75_000, 6.5, 300)).toBeCloseTo(0, 0);
     expect(remainingLoanBalance(75_000, 6.5, 120)).toBeGreaterThan(50_000);
