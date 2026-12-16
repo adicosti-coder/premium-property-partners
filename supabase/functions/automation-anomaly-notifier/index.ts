@@ -150,7 +150,13 @@ Deno.serve(async (req) => {
         info: info.length,
       };
       for (const recipientEmail of recipients) {
+        // send-transactional-email recunoaște apelul intern doar prin
+        // x-webhook-secret (= cheia de serviciu) sau x-cron-secret
+        // (_shared/cronAuth.ts:isInternalCall); Authorization-ul pus automat
+        // de functions.invoke nu ajunge, apelul cădea pe verificarea de
+        // administrator și era respins (HTTP 500 la reactivare, 16 dec 2026).
         const { error: sendErr } = await supabase.functions.invoke("send-transactional-email", {
+          headers: { "x-webhook-secret": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" },
           body: {
             templateName: "automation-anomaly-notifier",
             recipientEmail,
