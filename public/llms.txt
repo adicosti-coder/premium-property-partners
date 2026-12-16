@@ -38,7 +38,7 @@ Lista completă cu specificații, facilități și linkuri de rezervare: [/llms-
 
 - Comision procentual din încasările nete de cazare; fără abonament lunar fix.
 - Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Ocupare estimată folosită în calcule: 70%.
-- Perioadă de probă 90 de zile cu ieșire fără penalizări; politică de daune pe 3 niveluri.
+- Contract de 12 luni în total: perioadă inițială de lansare 90 de zile (nu perioadă de probă), apoi 9 luni. Ieșire în primele 90 de zile fără vina RealTrust: 250 € + TVA, recuperare a costurilor de lansare; după 90 de zile, ieșire gratuită cu preaviz scris de 30 de zile. Politică de daune pe 3 niveluri.
 
 ## Contact
 

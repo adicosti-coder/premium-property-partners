@@ -51,7 +51,7 @@ const CalculatorROI = () => {
     },
     {
       question: "În cât timp se amortizează o investiție imobiliară?",
-      answer: "La un randament net între 6,5% și 9,4%, recuperarea capitalului propriu se face în aproximativ 10-15 ani. Dacă proprietatea se apreciază cu 5-8% pe an, randamentul total (yield + apreciere) ajunge la 11-17% pe an, în funcție de zonă.",
+      answer: "La un randament net între 6,5% și 9,4%, recuperarea capitalului propriu se face în aproximativ 10–15 ani. Aprecierea proprietății, dacă există, este un câștig de capital separat și nu este inclusă în randamentul net estimat.",
     },
     {
       question: "Ce costuri operaționale sunt incluse în calcul?",
@@ -194,7 +194,7 @@ const CalculatorROI = () => {
                 <h2 className="text-2xl font-serif font-semibold text-foreground">Costuri operaționale (mentenanță, utilități)</h2>
               </div>
               <p className="text-muted-foreground">
-                Pentru regim hotelier intră în calcul: curățenie (~15 €/check-out), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision. Menajul este suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Impozitele personale și reparațiile necesită calcul separat.
+                Pentru regim hotelier intră în calcul: curățenie și lenjerie coordonate și suportate de oaspete separat, în afara încasărilor din cazare și a bazei comisionului (fără tarif fix public), consumabile (săpun, hârtie, cafea), utilități incluse (curent, gaz, apă, internet — 100-180 €/lună), mentenanță preventivă și fond de reparații. Calculatorul instant include canale estimate 15%, utilități estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului; cifrele nu includ TVA pe comision. Menajul este suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului. Impozitele personale și reparațiile necesită calcul separat.
               </p>
             </div>
 
@@ -204,7 +204,7 @@ const CalculatorROI = () => {
                 <h2 className="text-2xl font-serif font-semibold text-foreground">Taxe și impozite — proprietate Timișoara</h2>
               </div>
               <p className="text-muted-foreground">
-                Impozit anual pe clădire în Timișoara: 0,08-0,2% din valoarea impozabilă (80-160 €/an pentru un apartament de 80.000€). Pentru regim hotelier se adaugă: impozit pe venit (10% pe norma de venit sau pe venit real), CASS (10%) și taxă turistică municipală (1 €/persoană/noapte). Echipa noastră se ocupă de declarațiile fiscale și raportările PNTS.
+                Impozit anual pe clădire în Timișoara: 0,08-0,2% din valoarea impozabilă (80-160 €/an pentru un apartament de 80.000€). Pentru regim hotelier se adaugă: impozit pe venit (10% pe norma de venit sau pe venit real), CASS (10%) și taxa de ședere (taxa de promovare turistică). Declarațiile fiscale și taxa de ședere revin proprietarului, ca operator al structurii de cazare; RealTrust nu le colectează și nu le virează, cu excepția sumelor colectate și virate direct de platformele de rezervări.
               </p>
             </div>
 
@@ -227,7 +227,7 @@ const CalculatorROI = () => {
                 <strong>Cash flow lunar</strong> = încasări nete (ce virează efectiv Booking/Airbnb) − management − utilități proprietar − mentenanță − rată credit (dacă există) − taxe. Managementul se calculează înainte de scăderea utilităților; cifrele calculatorului nu includ TVA pe comision.
               </p>
               <p className="text-muted-foreground">
-                <strong>Amortizarea investiției:</strong> la un randament net între 6,5% și 9,4%, recuperarea capitalului se face în aproximativ 10-15 ani. Adăugând aprecierea proprietății (5-8% pe an în Timișoara), randamentul total ajunge la 11-17% pe an.
+                <strong>Amortizarea investiției:</strong> la un randament net între 6,5% și 9,4%, recuperarea capitalului se face în aproximativ 10–15 ani. Aprecierea proprietății, dacă există, este un câștig de capital separat și nu este inclusă în randamentul net estimat.
               </p>
             </div>
 
