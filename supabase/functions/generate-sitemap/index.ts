@@ -54,9 +54,8 @@ serve(async (req: Request) => {
     // Static pages with priorities
     const staticPages = [
       { url: "", priority: "1.0", changefreq: "daily" },
-      { url: "/oaspeti", priority: "0.9", changefreq: "daily" },
       { url: "/pentru-proprietari", priority: "0.9", changefreq: "weekly" },
-      { url: "/proprietari-timisoara", priority: "0.8", changefreq: "weekly" },
+      // /proprietari-timisoara ships noindex (ads landing) — never list it.
       { url: "/ansambluri-rezidentiale", priority: "0.9", changefreq: "weekly" },
       { url: "/servicii-imobiliare", priority: "0.9", changefreq: "weekly" },
       { url: "/anunturi", priority: "0.9", changefreq: "daily" },
@@ -87,6 +86,11 @@ serve(async (req: Request) => {
       { url: "/zone-investitii-timisoara", priority: "0.8", changefreq: "weekly" },
       { url: "/ghid-evaluare-apartament-timisoara", priority: "0.8", changefreq: "monthly" },
       { url: "/autor/adrian-costi", priority: "0.5", changefreq: "monthly" },
+      { url: "/analiza-roi-apartament", priority: "0.8", changefreq: "weekly" },
+      { url: "/conditii-proprietari", priority: "0.7", changefreq: "monthly" },
+      { url: "/harta-preturi", priority: "0.7", changefreq: "monthly" },
+      { url: "/investitori", priority: "0.7", changefreq: "monthly" },
+      { url: "/cartier/iulius-town", priority: "0.7", changefreq: "monthly" },
       { url: "/imobiliare-timisoara/zona-girocului", priority: "0.8", changefreq: "monthly" },
       { url: "/imobiliare-timisoara/zona-aradului", priority: "0.8", changefreq: "monthly" },
       { url: "/imobiliare-timisoara/circumvalatiunii", priority: "0.8", changefreq: "monthly" },

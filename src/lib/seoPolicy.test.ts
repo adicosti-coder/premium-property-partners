@@ -4,6 +4,7 @@ import staticSitemap from "../../public/sitemap-static.xml?raw";
 import dynamicSitemap from "../../public/sitemap-dynamic.xml?raw";
 import { ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA } from "./orgIdentity";
 import { TRANSLATED_STATIC_PATHS } from "./seoLanguagePolicy";
+import robotsTxt from "../../public/robots.txt?raw";
 describe("approved SEO policy", () => {
   it("uses confirmed legal identity for the agency and separate lodging entity", () => {
     expect(REAL_ESTATE_AGENT_SCHEMA.name).toBe("RealTrust");
@@ -45,5 +46,43 @@ describe("approved SEO policy", () => {
         }
       }
     }
+  });
+  it("sitemaps never submit noindex or redirect-only pages", () => {
+    for (const xml of [staticSitemap, dynamicSitemap]) {
+      for (const path of [
+        "/proprietari-timisoara",
+        "/studiu-de-caz-exemplu",
+        "/termeni-si-conditii",
+        "/politica-confidentialitate",
+        "/oaspeti",
+        "/pentru-oaspeti",
+        "/proprietati",
+        "/apartamente",
+        "/calculator-roi",
+      ]) {
+        expect(xml).not.toContain(`<loc>https://realtrust.ro${path}</loc>`);
+      }
+    }
+  });
+  it("sitemap-static.xml lists the indexable owner and guide pages", () => {
+    for (const path of [
+      "/analiza-roi-apartament",
+      "/conditii-proprietari",
+      "/harta-preturi",
+      "/investitori",
+      "/cartier/iulius-town",
+      "/pentru-proprietari",
+      "/preturi",
+      "/calculator-randament",
+      "/cartiere",
+    ]) {
+      expect(staticSitemap).toContain(`<loc>https://realtrust.ro${path}</loc>`);
+    }
+  });
+  it("robots.txt keeps private and token routes out of every crawler group", () => {
+    for (const path of ["/admin", "/portal-proprietar", "/contract/", "/analiza/", "/guide/", "/status-lead"]) {
+      expect(robotsTxt).toContain(`Disallow: ${path}`);
+    }
+    expect(robotsTxt).toContain("Sitemap: https://realtrust.ro/sitemap.xml");
   });
 });

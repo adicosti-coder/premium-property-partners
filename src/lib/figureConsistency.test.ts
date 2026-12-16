@@ -89,10 +89,13 @@ describe("approved channel, review-count and score figures", () => {
     expect(text).toContain("${GUEST_SCORE_RO}/10 Booking. Rezervă direct.");
   });
 
-  it("Romanian SEO block writes the guest score with a comma", () => {
-    const text = read("src/components/SEOLocalEntitiesBlock.tsx");
-    expect(text).toContain("rating ${GUEST_SCORE_RO}/10 pe Booking");
-    expect(text).not.toContain("GUEST_SCORE_EN");
+  it("homepage renders no hidden SEO keyword block", () => {
+    const index = read("src/pages/Index.tsx");
+    expect(index).not.toContain("SEOLocalEntitiesBlock");
+    const stub = read("src/components/SEOLocalEntitiesBlock.tsx");
+    expect(stub).not.toContain("sr-only");
+    expect(stub).not.toContain("aria-hidden");
+    expect(stub).not.toMatch(/1,5–2%|35–50/);
   });
 });
 
