@@ -9,6 +9,7 @@ import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolic
 import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { formatYieldPct } from "@/lib/yieldDisplay";
+import { INVESTMENT_ASSUMPTIONS, clampPct } from "@/lib/investmentAssumptions";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ro-RO");
 
@@ -36,8 +37,8 @@ const InvestmentYieldCalculator = () => {
   // Formula dedicată (neschimbată): canale 15%, utilități 120 €, administrare 20%, impozit ilustrativ 7%.
   const investitieTotala = pret + renovare;
   const monthlyGross = nightlyRate * 30 * (occupancyPct / 100);
-  const managed = calculateManagedIncome({ gross: monthlyGross, channelFees: monthlyGross * .15, utilities: 120 });
-  const venitAnual = managed.ownerIncome * 12 * .93;
+  const managed = calculateManagedIncome({ gross: monthlyGross, channelFees: monthlyGross * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly });
+  const venitAnual = managed.ownerIncome * 12 * (1 - INVESTMENT_ASSUMPTIONS.hotelTaxRate);
   const yieldAnual = investitieTotala > 0 ? (venitAnual / investitieTotala) * 100 : 0;
   const aniAmortizare = venitAnual > 0 ? investitieTotala / venitAnual : 0;
 
@@ -46,7 +47,7 @@ const InvestmentYieldCalculator = () => {
     [ro ? "Comisioane platforme (15%)" : "Channel fees (15%)", managed.channelFees * 12, true],
     [ro ? "Utilități estimate" : "Estimated utilities", managed.utilities * 12, true],
     [ro ? "Standard 20% + TVA din încasări nete" : "Standard 20% + VAT of net receipts", managed.managementFee * 12, true],
-    [ro ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)", managed.ownerIncome * 12 * .07, true],
+    [ro ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)", managed.ownerIncome * 12 * INVESTMENT_ASSUMPTIONS.hotelTaxRate, true],
   ] as const;
 
   const years = useMemo(() => Array.from({ length: 10 }, (_, i) => venitAnual * (i + 1)), [venitAnual]);
@@ -105,7 +106,7 @@ const InvestmentYieldCalculator = () => {
               <Field id="calc-pret" label={ro ? "Preț achiziție" : "Purchase price"} value={pret} onChange={setPret} min={30000} max={400000} step={1000} suffix="€" />
               <Field id="calc-renovare" label={ro ? "Mobilare / renovare" : "Furnishing / renovation"} value={renovare} onChange={setRenovare} min={0} max={60000} step={500} suffix="€" />
               <Field id="calc-nightly" label={ro ? "Tarif mediu pe noapte" : "Average nightly rate"} value={nightlyRate} onChange={setNightlyRate} min={20} max={250} step={1} suffix="€" />
-              <Field id="calc-occupancy" label={ro ? "Grad de ocupare" : "Occupancy rate"} value={occupancyPct} onChange={(n) => setOccupancyPct(Math.min(100, Math.max(0, n)))} min={0} max={100} step={1} suffix="%" />
+              <Field id="calc-occupancy" label={ro ? "Grad de ocupare" : "Occupancy rate"} value={occupancyPct} onChange={(n) => setOccupancyPct(clampPct(n))} min={0} max={100} step={1} suffix="%" />
               <p className="text-xs text-muted-foreground">{ro ? "Ipoteze: canale 15%, utilități proprietar 120 €/lună, Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), fără deducerea utilităților din baza comisionului. Cifrele nu includ TVA pe comision; menaj separat, impozit ilustrativ 7%." : "Assumptions: channel fees 15%, owner utilities €120/month, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout). Utilities do not reduce the fee base. Figures exclude VAT on the fee; cleaning separate, illustrative tax 7%."}</p>
             </div>
 
@@ -115,7 +116,7 @@ const InvestmentYieldCalculator = () => {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border bg-card p-3">
                   <p className="text-xs text-muted-foreground">{ro ? "Amortizare" : "Payback"}</p>
-                  <p className="text-lg font-semibold tabular-nums text-foreground">{aniAmortizare.toFixed(1)} {ro ? "ani" : "yrs"}</p>
+                  <p className="text-lg font-semibold tabular-nums text-foreground">{ro ? aniAmortizare.toFixed(1).replace(".", ",") : aniAmortizare.toFixed(1)} {ro ? "ani" : "yrs"}</p>
                 </div>
                 <div className="rounded-xl border border-border bg-card p-3">
                   <p className="text-xs text-muted-foreground">{ro ? "Profit net / an" : "Net profit / yr"}</p>
