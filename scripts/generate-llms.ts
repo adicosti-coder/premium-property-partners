@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { CONTACT_HOURS, REAL_ESTATE_SINCE, HOTEL_MANAGEMENT_SINCE, HOST_TRUST } from "../src/lib/businessFacts";
+import { OWNER_DIRECT_ANSWERS } from "../src/data/ownerDirectAnswers";
 
 const BASE_URL = "https://realtrust.ro";
 
@@ -159,7 +160,10 @@ function build(props: Prop[]): string {
   lines.push("- Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Menaj suportat de oaspete separat, în afara încasărilor din cazare și a bazei comisionului.");
   lines.push("- Ocupare anuală asumată 65–75%; calcul conservator 70%.");
   lines.push("- Randament net estimat 6,5–9,4%/an, fără garanție.");
-  lines.push("- Contract standard 12 luni, probă/reziliere 90 zile, preaviz 30 zile; politică daune 3 niveluri.");
+  lines.push("- Contract 12 luni în total: perioadă inițială de lansare 90 de zile (nu perioadă de probă), apoi 9 luni; ieșire în primele 90 de zile fără vina RealTrust 250 € + TVA, după 90 de zile gratuită cu preaviz scris de 30 de zile; politică daune 3 niveluri.");
+  lines.push("- Pachete: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Fotografii profesionale 50% proprietar / 50% RealTrust, la toate pachetele.");
+  lines.push("- Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar; RealTrust nu o colectează și nu o virează, cu excepția sumelor colectate direct de platforme.");
+  lines.push(`- Scor de gazdă 9,7/10 pe Booking.com, din ${HOST_TRUST.bookingReviews} de recenzii; Superhost pe Airbnb.`);
   lines.push("");
   lines.push(`## Portofoliu (${props.length} unități în regim hotelier, Timișoara)`);
   lines.push("");
@@ -179,6 +183,14 @@ function build(props: Prop[]): string {
     if (p.amenities.length) lines.push(`- Facilități: ${p.amenities.join(", ")}`);
     lines.push(`- Pagină: ${BASE_URL}/proprietate/${p.slug}`);
     if (p.bookingUrl) lines.push(`- Rezervare: ${p.bookingUrl}`);
+    lines.push("");
+  }
+  lines.push("## Răspunsuri directe pentru proprietari");
+  lines.push("");
+  for (const item of OWNER_DIRECT_ANSWERS.ro) {
+    lines.push(`### ${item.q}`);
+    lines.push(item.a);
+    lines.push(`Detalii: ${BASE_URL}${item.link}`);
     lines.push("");
   }
   lines.push("## Întrebări frecvente");

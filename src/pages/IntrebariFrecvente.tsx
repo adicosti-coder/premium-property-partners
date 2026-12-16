@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/accordion";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { OWNERS_FAQ_DATA } from "@/data/ownersFaq";
+import { OWNER_DIRECT_ANSWERS } from "@/data/ownerDirectAnswers";
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
 
@@ -31,7 +32,7 @@ const EXTRA_FAQ = {
     },
     {
       q: "Cât randament (ROI) pot obține realist în Timișoara?",
-      a: "Referința noastră este 6,5–9,4% net pe an, ca estimare, calculată la o ocupare de aproximativ 75% și după Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) și costurile reale de operare. Un apartament de 2 camere bine poziționat în Cetate, Iosefin sau lângă Iulius Town se apropie de această cifră; poți verifica scenariul tău în calculatorul de randament.",
+      a: "Referința noastră este 6,5–9,4% net pe an, ca estimare, calculată la o ocupare medie anuală asumată de 65–75% (70% în calculatoare) și după Property Management RealTrust (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) și costurile reale de operare. Un apartament de 2 camere bine poziționat în Cetate, Iosefin sau lângă Iulius Town se apropie de această cifră; poți verifica scenariul tău în calculatorul de randament.",
     },
     {
       q: "Ce este Property Management RealTrust și ce include?",
@@ -39,11 +40,11 @@ const EXTRA_FAQ = {
     },
     {
       q: "Cât este comisionul de administrare?",
-      a: "Property Management RealTrust: comision de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de tipul apartamentului și de volumul de muncă. Nu există abonament fix — se aplică doar pe venitul net realizat, deci dacă apartamentul nu produce, nu plătești administrare. Restul costurilor reale le discutăm deschis, cu cifre pe apartamentul tău.",
+      a: "Property Management RealTrust: comision de administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Nu există abonament fix — se aplică doar pe venitul net realizat, deci dacă apartamentul nu produce, nu plătești administrare. Restul costurilor reale le discutăm deschis, cu cifre pe apartamentul tău.",
     },
     {
       q: "Care este profitul net pe lună pentru apartamentul meu?",
-      a: "Profitul net se calculează simplu: venit brut (tariful pe noapte × ocupare medie de 75%), minus Property Management RealTrust 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) și costurile reale de operare. Rezultatul se încadrează între 6,5% și 9,4% net pe an din valoarea apartamentului, ca estimare. Îți trimitem calculul exact pentru apartamentul tău, cu preț, venit brut și profit net lunar, fără nicio obligație.",
+      a: "Profitul net se calculează simplu: venit brut (tariful pe noapte × ocupare medie anuală asumată de 65–75% (70% în calculatoare)), minus Property Management RealTrust 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) și costurile reale de operare. Rezultatul se încadrează între 6,5% și 9,4% net pe an din valoarea apartamentului, ca estimare. Îți trimitem calculul exact pentru apartamentul tău, cu preț, venit brut și profit net lunar, fără nicio obligație.",
     },
     {
       q: "Cum se desfășoară o vizită la apartament?",
@@ -69,19 +70,19 @@ const EXTRA_FAQ = {
     },
     {
       q: "What randament can I realistically expect in Timișoara?",
-      a: "Our benchmark is 6.5–9.4% net per year, as an estimate, based on roughly 75% occupancy and after RealTrust Property Management (15–25% + VAT of net receipts (actual Booking/Airbnb payout)) and real operating costs. A well-located 2-room apartment in Cetate, Iosefin or near Iulius Town approaches that figure; check your own scenario in the yield calculator.",
+      a: "Our benchmark is 6.5–9.4% net per year, as an estimate, based on an assumed average annual occupancy of 65–75% (70% in the calculators) and after RealTrust Property Management (15–25% + VAT of net receipts (actual Booking/Airbnb payout)) and real operating costs. A well-located 2-room apartment in Cetate, Iosefin or near Iulius Town approaches that figure; check your own scenario in the yield calculator.",
     },
     {
       q: "What is RealTrust Property Management and what does it include?",
-      a: "We handle everything: multi-channel listing (Booking, Airbnb, Expedia), dynamic pricing, Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support, smart-lock self check-in, cleaning and linen, maintenance, monthly hotel-tax filings and a detailed financial report. You get the net income and the report, not the phone calls.",
+      a: "We handle everything: multi-channel listing (Booking, Airbnb, Expedia), dynamic pricing, Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support, smart-lock self check-in, cleaning and linen, maintenance and a detailed financial report. The tourist tax is declared and paid exclusively by the owner. You get the net income and the report, not the phone calls.",
     },
     {
       q: "How much is the management fee?",
-      a: "RealTrust Property Management: 15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the apartment and the workload (calculated on net income: actual Booking/Airbnb payout). There is no fixed subscription — it applies only to realised net revenue, so no revenue means no management fee. Other real costs we discuss openly, with figures for your apartment.",
+      a: "RealTrust Property Management: 15–25% + VAT of net receipts (actual Booking/Airbnb payout), depending on the package: Starter 15%, Essential 18%, Standard 20%, Premium 25%, all + VAT. There is no fixed subscription — it applies only to realised net revenue, so no revenue means no management fee. Other real costs we discuss openly, with figures for your apartment.",
     },
     {
       q: "What is the monthly net profit for my apartment?",
-      a: "Net profit is simple: gross revenue (nightly rate × 75% average occupancy) minus RealTrust Property Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout) and real operating costs. The result falls between 6.5% and 9.4% net per year of the apartment's value, as an estimate. We send the exact calculation for your apartment — price, gross revenue and monthly net profit — with no obligation.",
+      a: "Net profit is simple: gross revenue (nightly rate × assumed average annual occupancy of 65–75% (70% in the calculators)) minus RealTrust Property Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout) and real operating costs. The result falls between 6.5% and 9.4% net per year of the apartment's value, as an estimate. We send the exact calculation for your apartment — price, gross revenue and monthly net profit — with no obligation.",
     },
     {
       q: "How does a viewing work?",
@@ -119,6 +120,7 @@ const COPY = {
     call: "Sună acum",
     whatsapp: "Scrie pe WhatsApp",
     email: "Trimite e-mail",
+    directTitle: "Răspunsuri directe pentru proprietari",
     ownersLink: "Vezi serviciile de administrare",
     calcLink: "Calculează randamentul imobiliar",
   },
@@ -137,6 +139,7 @@ const COPY = {
     call: "Call now",
     whatsapp: "Message on WhatsApp",
     email: "Send email",
+    directTitle: "Direct answers for owners",
     ownersLink: "See management services",
     calcLink: "Calculate your yield",
   },
@@ -147,6 +150,7 @@ const IntrebariFrecvente = () => {
   const lang = language === "en" ? "en" : "ro";
   const copy = COPY[lang];
 
+  const directAnswers = OWNER_DIRECT_ANSWERS[lang];
   const items = [...EXTRA_FAQ[lang], ...OWNERS_FAQ_DATA[lang].items];
 
   const faqSchema = {
@@ -156,7 +160,7 @@ const IntrebariFrecvente = () => {
     url: `${BASE_URL}/intrebari-frecvente`,
     name: copy.h1,
     inLanguage: lang === "ro" ? "ro-RO" : "en",
-    mainEntity: items.map((item) => ({
+    mainEntity: [...directAnswers, ...items].map((item) => ({
       "@type": "Question",
       name: item.q,
       acceptedAnswer: { "@type": "Answer", text: item.a },
@@ -191,6 +195,19 @@ const IntrebariFrecvente = () => {
             </h1>
             <p className="text-muted-foreground text-lg text-premium">{copy.intro}</p>
           </header>
+
+          <section className="max-w-3xl mx-auto mb-14" aria-label={copy.directTitle}>
+            <h2 className="text-2xl md:text-3xl heading-premium text-foreground mb-6 text-center">{copy.directTitle}</h2>
+            <div className="space-y-4">
+              {directAnswers.map((item) => (
+                <article key={item.id} id={item.id} className="bg-card border border-border rounded-xl px-6 py-5 scroll-mt-28">
+                  <h3 className="heading-premium text-foreground text-base md:text-lg mb-2">{item.q}</h3>
+                  <p className="text-foreground/70 dark:text-muted-foreground text-premium text-base">{item.a}</p>
+                  <Link to={item.link} className="inline-block mt-3 text-primary hover:underline text-sm">{item.linkLabel}</Link>
+                </article>
+              ))}
+            </div>
+          </section>
 
           <section className="max-w-3xl mx-auto" aria-label={copy.badge}>
             <Accordion type="single" collapsible className="space-y-4">

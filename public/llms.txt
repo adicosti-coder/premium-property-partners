@@ -40,6 +40,29 @@ Lista completă cu specificații, facilități și linkuri de rezervare: [/llms-
 - Property Management RealTrust: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Ocupare estimată folosită în calcule: 70%.
 - Contract de 12 luni în total: perioadă inițială de lansare 90 de zile (nu perioadă de probă), apoi 9 luni. Ieșire în primele 90 de zile fără vina RealTrust: 250 € + TVA, recuperare a costurilor de lansare; după 90 de zile, ieșire gratuită cu preaviz scris de 30 de zile. Politică de daune pe 3 niveluri.
 
+## Răspunsuri directe pentru proprietari
+
+### Cât costă administrarea în regim hotelier în Timișoara?
+La RealTrust, administrarea în regim hotelier în Timișoara costă între 15% și 25% + TVA, în funcție de pachet: Starter 15%, Esențial 18%, Standard 20%, Premium 25%, toate + TVA. Nu există abonament lunar fix: comisionul se aplică doar pe încasările nete din cazare, deci într-o lună fără rezervări nu plătești administrare.
+
+### Ce include fiecare pachet?
+Starter 15% + TVA include listarea pe Booking și Airbnb, comunicarea cu oaspeții și raportul lunar, fără coordonarea curățeniei și lenjeriilor. Esențial 18% + TVA adaugă coordonarea curățeniei și lenjeriilor, suportate de oaspete. Standard 20% + TVA adaugă prețuri dinamice, self check-in cu smart lock, listare pe 10+ canale și rapoarte în timp real, iar Premium 25% + TVA adaugă manager dedicat și încasarea în cont colector; la toate pachetele, fotografiile profesionale se plătesc 50% de proprietar și 50% de RealTrust, niciodată incluse integral în comision.
+
+### Cum se calculează comisionul?
+Comisionul se calculează procentual din încasările nete din cazare: sumele efectiv încasate după comisioanele platformelor de rezervare, fără TVA pe cazare și fără taxa de curățenie plătită de oaspete. Utilitățile, costuri ale proprietarului, nu reduc baza comisionului.
+
+### Când poate ieși proprietarul?
+Contractul este de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. În primele 90 de zile, ieșirea fără vina RealTrust costă 250 € + TVA, sumă fixă de recuperare a costurilor de lansare, nu penalitate; după 90 de zile, ieșirea este gratuită, cu preaviz scris de 30 de zile.
+
+### Cine plătește curățenia, utilitățile și taxa de ședere?
+Curățenia și lenjeria sunt suportate de oaspete, ca taxă separată, în afara bazei comisionului; coordonarea lor e inclusă de la pachetul Esențial în sus, nu la Starter. Utilitățile le plătește proprietarul. Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare; RealTrust nu o colectează și nu o virează.
+
+### Ce randament pot obține, cu ce ipoteze?
+Randamentul net estimat este 6,5–9,4% pe an, ca estimare, nu garanție, calculat la o ocupare medie anuală asumată de 65–75% (70% în calculatoare), după comisionul de administrare și costurile reale de operare. Rezultatul depinde de zonă, dotări și preț de achiziție; scenariul pentru apartamentul tău se verifică în calculatorul de randament.
+
+### Administrare proprie sau firmă?
+Singur, economisești comisionul, dar administrarea unui apartament în regim hotelier ia 20–40 de ore pe lună: mesaje, check-in, curățenie, prețuri. Cu RealTrust, care administrează 19 proprietăți în Timișoara, cu scor de gazdă 9,7/10 pe Booking.com din 574 de recenzii și Superhost pe Airbnb, operarea zilnică e preluată integral, în funcție de pachet, iar tu primești raportul și încasările.
+
 ## Contact
 
 - Telefon / WhatsApp: +40 799 069 256

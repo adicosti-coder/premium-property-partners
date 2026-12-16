@@ -184,13 +184,13 @@ const guarantees = {
     { icon: "💰", title: "Fără costuri ascunse", desc: "Comision 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului, fără reducerea bazei comisionului. Menaj separat." },
     { icon: "📊", title: "Transparență totală", desc: "Încasare la proprietar la Starter, Esențial și Standard; cont colector la Premium. Rapoarte în timp real la Standard și Premium." },
     { icon: "📋", title: "Contract clar", desc: "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile." },
-    { icon: "🏆", title: "Garantăm performanța", desc: "Dacă nu atingem obiectivele agreate, reducem comisionul automat." },
+    { icon: "🏆", title: "Performanță urmărită lunar", desc: "Urmărim ocuparea, tariful mediu și încasările în raportul lunar, fără promisiuni de venit garantat." },
   ],
   en: [
     { icon: "💰", title: "No hidden costs", desc: "15–25% + VAT of net accommodation receipts (actual Booking/Airbnb payout), excluding cleaning and linen fees. Owner-paid utilities do not reduce the commission base. Cleaning is separate." },
     { icon: "📊", title: "Total transparency", desc: "Owner collects with Starter, Essential and Standard; collector account with Premium. Real-time reports with Standard and Premium." },
     { icon: "📋", title: "Clear contract", desc: "12-month contract in total: the first 90 days are the initial launch period, followed by 9 months, with automatic renewal for 12-month periods. The launch period is not a trial period. 30 days' written notice." },
-    { icon: "🏆", title: "We guarantee performance", desc: "If we don't reach agreed goals, we automatically reduce the commission." },
+    { icon: "🏆", title: "Performance tracked monthly", desc: "We track occupancy, average rate and receipts in the monthly report, with no guaranteed-income promises." },
   ],
 };
 
