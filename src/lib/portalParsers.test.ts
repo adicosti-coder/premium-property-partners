@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, parsePubli24Cards, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -29,6 +29,39 @@ describe("continuous collector list parsers", () => {
       <a href="/anunturi-imobiliare-vanzari/">Vanzari</a>`;
     const r = parseAnuntulList(html, 10);
     expect(r.map((x) => x.url)).toEqual(["https://www.anuntul.ro/anunt-inchiriere-apartament-2-camere-timisoara-proprietar-eeyZ6K"]);
+  });
+
+  it("Anuntul: card price/photo/surface outside the anchor reach markdown (16 dec 2026)", () => {
+    const html = `<div class="card"><img src="https://stor0.anuntul.ro/media/foto/landscape/2026/11/5/452120581.png">
+      <span>169.900 €</span>
+      <a href="/anunt-vanzare-apartament-4-camere-timisoara-modern-xYz123">Apartament 4 camere decomandat zona Modern Timisoara</a>
+      <p>Suprafata 97 mp An 1994 Decomandat Etaj 7 din 8</p></div>
+      <div class="card"><img src="https://stor0.anuntul.ro/media/foto/landscape/2026/12/11/452326196.jpg">
+      <span>68.000 €</span>
+      <a href="/anunt-vanzare-garsoniera-timisoara-chisoda-aBc456">Garsoniera tip penthouse zona centrala Chisoda</a>
+      <p>Suprafata 40 mp An 2019</p></div>`;
+    const r = parseAnuntulList(html, 10);
+    expect(r).toHaveLength(2);
+    expect(r[0].markdown).toContain('Preț: 169.900 €');
+    expect(r[0].markdown).toContain('Suprafață: 97 mp');
+    expect(r[0].markdown).toContain('![](https://stor0.anuntul.ro/media/foto/landscape/2026/11/5/452120581.png)');
+    expect(r[1].markdown).toContain('Preț: 68.000 €');
+    expect(r[1].markdown).not.toContain('169.900');
+  });
+
+  it("Publi24: surface is the m2 after the pipe, not EUR/m2 (16 dec 2026)", () => {
+    const html = `<div class="article-item">
+      <a href="https://www.publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/apartament-4-camere-elisabetin/abc123.html"><img src="https://s3.publi24.ro/vertical-ro-x/top/20260912/1106/foto.webp" alt="Apartament 4 camere zona Elisabetin"></a>
+      <h2 class="article-title">Apartament 4 camere zona Elisabetin</h2>
+      <p class="article-description">suprafata utila de 120 mp</p>
+      <p class="article-short-info">1 625 EUR/m2 | 120 m2</p>
+      <p class="article-location">Balcescu, Timisoara, Timis</p>
+      <span class="article-price">195 000 EUR</span></div>`;
+    const r = parsePubli24Cards(html);
+    expect(r).toHaveLength(1);
+    expect(r[0].markdown).toContain('Preț: 195 000 EUR');
+    expect(r[0].markdown).toContain('Suprafață: 120 mp');
+    expect(r[0].markdown).toContain('![](https://s3.publi24.ro/vertical-ro-x/top/20260912/1106/foto.webp)');
   });
 
   it("imobiliare.ro fallback: individual /oferta/ links only, deduplicated, JSON-escaped included", () => {
