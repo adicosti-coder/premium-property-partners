@@ -145,3 +145,56 @@ describe("approved hours, review scope, verified date and Romanian decimals", ()
     expect(text).toContain('String(RON_RATE).replace(".", ",")');
   });
 });
+
+describe("approved contract and package wording on secondary surfaces", () => {
+  it.each(["public/llms.txt", "public/llms-full.txt", "scripts/generate-llms.ts"])(
+    "%s states launch terms, never trial period or penalty-free exit",
+    (file) => {
+      const text = read(file);
+      expect(text).not.toContain("perioadă de probă de 90 de zile cu ieșire fără penalizări");
+      expect(text).not.toContain("Perioadă de probă 90 de zile cu ieșire fără penalizări");
+      expect(text).toContain("250 € + TVA");
+      expect(text).toContain("30 de zile");
+    },
+  );
+
+  it("pricing SEO states all four packages and the correct commission base example", () => {
+    const text = read("src/lib/lowScorePageSeo.ts");
+    expect(text).toContain("Starter 15%, Esențial 18%, Standard 20% și Premium 25%, toate + TVA");
+    expect(text).not.toContain("comisioanele canalelor și utilitățile sunt de 250");
+    expect(text).toContain("utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului");
+  });
+
+  it("contract generator states 12 months in total, never fermă plus 12 months", () => {
+    const text = read("supabase/functions/contract-create/index.ts");
+    expect(text).toContain("Contractul este de 12 luni în total");
+    expect(text).not.toContain("90 de zile, fermă, urmată de 12 luni");
+  });
+
+  it("yield calculator SEO leaves tax declarations and stay tax with the owner", () => {
+    const text = read("src/pages/CalculatorROI.tsx");
+    expect(text).not.toContain("Echipa noastră se ocupă de declarațiile fiscale");
+    expect(text).not.toContain("11-17%");
+    expect(text).not.toContain("~15 €/check-out");
+    expect(text).toContain("taxa de ședere (taxa de promovare turistică)");
+    expect(text).toContain("RealTrust nu le colectează și nu le virează");
+  });
+
+  it("investment cards label annualised revenue as revenue, never profit", () => {
+    const text = read("src/pages/Investitii.tsx");
+    expect(text).toContain("Venit anual estimat");
+    expect(text).not.toContain("Profit Anual Est.");
+    expect(text).not.toContain("Est. Annual Profit");
+  });
+
+  it.each(["src/i18n/translations.ro.ts", "src/i18n/translations.en.ts"])(
+    "%s qualifies photography and 10+ channels by package",
+    (file) => {
+      const text = read(file);
+      expect(text).not.toContain("Marketing și fotografie incluse");
+      expect(text).not.toContain("Marketing and photography included");
+      expect(text).toMatch(/50% (proprietar \/ 50% RealTrust|owner \/ 50% RealTrust)/);
+      expect(text).toMatch(/10\+ (canale|channels) \(Standard (și|and) Premium\)/);
+    },
+  );
+});

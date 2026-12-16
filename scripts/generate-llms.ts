@@ -94,7 +94,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Există un contract minim sau clauză de ieșire?",
-    "Da. Contractul include o perioadă de probă de 90 de zile cu ieșire fără penalizări și un preaviz clar. Politica de daune este structurată pe trei niveluri, cu responsabilități explicite.",
+    "Da. Contractul este de 12 luni în total: primele 90 de zile sunt perioada inițială de lansare (nu perioadă de probă), apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. La ieșirea în primele 90 de zile fără vina RealTrust se datorează 250 € + TVA, ca recuperare a costurilor de lansare, nu ca penalitate; după 90 de zile, ieșirea este gratuită, cu preaviz scris de 30 de zile. Politica de daune este structurată pe trei niveluri, cu responsabilități explicite.",
   ],
   [
     "În ce zone din Timișoara administrați proprietăți?",

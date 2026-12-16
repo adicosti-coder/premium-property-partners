@@ -99,9 +99,9 @@ export const ro = {
       { title: "Transparență totală pe bani", description: "• Dashboard deschis oricând\n• RevPAR, ADR, ocupare\n• P&L lunar, linie cu linie" },
       { title: "Standard hotelier, nu improvizație", description: "• Echipă proprie, dedicată\n• Curățenie verificată după fiecare plecare\n• Mentenanță preventivă inclusă" },
       { title: "Apartamentul tău e protejat", description: "• Verificare ID pentru fiecare oaspete\n• Istoric rezervări analizat\n• Acoperire pentru daune" },
-      { title: "Marketing și fotografie incluse", description: "• Fotografie profesională\n• Listare multi-canal\n• Optimizare continuă a conversiei" },
-      { title: "Oaspeți îngrijiți de la sosire la plecare", description: "• Self check-in 24/7\n• Comunicare bilingvă\n• Follow-up pentru recenzii bune" },
-      { title: "Vizibilitate pe 10+ canale", description: "• Booking, Airbnb, Expedia\n• Sincronizare live a calendarului\n• Fără overbooking" },
+      { title: "Marketing și fotografie profesională", description: "• Fotografie profesională plătită 50% proprietar / 50% RealTrust, la toate pachetele\n• Listare pe canale, în funcție de pachet\n• Optimizare continuă a conversiei" },
+      { title: "Oaspeți îngrijiți de la sosire la plecare", description: "• Self check-in cu smart lock la Standard și Premium\n• Comunicare bilingvă\n• Follow-up pentru recenzii bune" },
+      { title: "Vizibilitate pe 10+ canale (Standard și Premium)", description: "• Booking, Airbnb, Expedia\n• Starter și Esențial: canale de bază Booking/Airbnb\n• Sincronizare live a calendarului, fără overbooking" },
     ],
   },
   

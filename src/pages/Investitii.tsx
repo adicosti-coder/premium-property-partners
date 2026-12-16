@@ -501,11 +501,11 @@ const Investitii = () => {
                         </tbody>
                       </table>
 
-                      {/* Annual Profit Highlight */}
+                      {/* Annual Revenue Highlight */}
                       {annualRevenueText(property.estimated_revenue, language) && (
                         <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
                           <span className="text-xs text-amber-300/80 font-medium uppercase tracking-wide">
-                            {language === "ro" ? "Profit Anual Est." : "Est. Annual Profit"}
+                            {language === "ro" ? "Venit anual estimat" : "Est. Annual Revenue"}
                           </span>
                           <span className="font-sans font-black text-lg text-amber-400">
                             {annualRevenueText(property.estimated_revenue, language)}

@@ -302,7 +302,7 @@ export const LOW_SCORE_PAGE_SEO: Record<string, LowScorePageSeo> = {
     body: [
       sec("Cum se calculează comisionul de administrare",
         "Comisionul RealTrust pentru administrarea în regim hotelier este de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), nu din venitul brut. Venitul net înseamnă încasările efectiv virate de Booking/Airbnb. Menajul este separat și apare distinct în raport.",
-        "Pachetele sunt Starter 15%, Esențial 18% și Standard 20%, în funcție de serviciile incluse."),
+        "Pachetele sunt Starter 15%, Esențial 18%, Standard 20% și Premium 25%, toate + TVA, în funcție de serviciile incluse."),
       localTimisoara("Prețul de administrare este același în toate cartierele; diferă venitul estimat, pentru că cererea diferă între zone."),
       sec("Ce include fiecare pachet",
         "Toate pachetele includ publicarea pe canale, comunicarea cu oaspeții și raportarea lunară. Pachetele superioare adaugă optimizarea prețurilor, coordonarea mentenanței și servicii suplimentare pentru proprietar.",
@@ -311,7 +311,7 @@ export const LOW_SCORE_PAGE_SEO: Record<string, LowScorePageSeo> = {
         "Contract de 12 luni în total: primele 90 de zile perioadă inițială de lansare, apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Preaviz scris 30 de zile. Nu există costuri ascunse: fiecare cost apare în raportul lunar.",
         `Condițiile complete sunt în pagina ${a("/conditii-proprietari", "condiții pentru proprietari")}.`),
       sec("Exemplu de calcul",
-        "Dacă într-o lună încasările brute sunt de 1.000 de euro, iar comisioanele canalelor și utilitățile sunt de 250 de euro, venitul net este 750 de euro. La un comision de 18%, administrarea este 135 de euro, iar menajul se adaugă separat. Exemplul este ilustrativ; cifrele reale depind de proprietate.",
+        "Dacă într-o lună încasările brute sunt de 1.000 de euro, iar comisioanele canalelor sunt de 150 de euro, încasările nete virate de Booking/Airbnb sunt 850 de euro. La un comision Esențial de 18% + TVA, administrarea este 153 de euro + TVA, calculată pe încasările nete; utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului, iar menajul este suportat de oaspete separat. Exemplul este ilustrativ; cifrele reale depind de proprietate.",
         "Estimările noastre folosesc un randament net de 6,5–9,4% pe an și o ocupare anuală de 65–75%, cu 70% implicit."),
       sec("Alte servicii și comisioane",
         "Pentru vânzare comisionul este 2–4%, iar pentru închiriere pe termen lung 50–100% din prima chirie. Publicarea și analiza inițială sunt gratuite și fără exclusivitate.",

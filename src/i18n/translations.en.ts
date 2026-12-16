@@ -100,9 +100,9 @@ export const en: Translations = {
       { title: "Clear financial reporting", description: "• Dashboard available anytime\n• RevPAR, ADR, occupancy\n• Detailed monthly P&L" },
       { title: "End-to-end hotel-grade operations", description: "• Dedicated team\n• Hotel-grade cleaning\n• Maintenance handled" },
       { title: "Verified guests with insurance cover", description: "• ID verification\n• Booking history\n• Damage cover" },
-      { title: "Marketing and photography included", description: "• Professional photos\n• Multi-channel listing\n• Conversion optimization" },
-      { title: "Digital concierge throughout the stay", description: "• Self check-in\n• Bilingual communication\n• Post-stay follow-up" },
-      { title: "Distribution across 10+ channels", description: "• Booking, Airbnb, Expedia\n• Live sync\n• No overbooking" },
+      { title: "Marketing and professional photography", description: "• Professional photos paid 50% owner / 50% RealTrust, on all packages\n• Channel listing depends on the package\n• Conversion optimization" },
+      { title: "Digital concierge throughout the stay", description: "• Self check-in with smart lock on Standard and Premium\n• Bilingual communication\n• Post-stay follow-up" },
+      { title: "Distribution across 10+ channels (Standard and Premium)", description: "• Booking, Airbnb, Expedia\n• Starter and Essential: basic Booking/Airbnb channels\n• Live sync, no overbooking" },
     ],
   },
   
