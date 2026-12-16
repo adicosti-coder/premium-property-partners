@@ -19,6 +19,7 @@ import {
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
+import { INVESTMENT_ASSUMPTIONS, clampNonNegative, clampPct, exitProfit, investmentAssumptionsText, monthlyLoanPayment, netWealthAfterYears } from "@/lib/investmentAssumptions";
 
 interface Props {
   propertyName?: string;
@@ -73,9 +74,9 @@ const InvestmentEngineV34 = ({
   const budget = budgetStr === "" ? NaN : parseFloat(budgetStr);
   const chirie = chirieStr === "" ? NaN : parseFloat(chirieStr);
   const nightlyRate = nightlyRateStr === "" ? NaN : parseFloat(nightlyRateStr);
-  const occupancyPct = occupancyPctStr === "" ? 70 : parseFloat(occupancyPctStr);
-  const advance = advanceStr === "" ? 0 : parseFloat(advanceStr);
-  const interest = interestStr === "" ? 0 : parseFloat(interestStr);
+  const occupancyPct = clampPct(occupancyPctStr === "" ? 70 : parseFloat(occupancyPctStr), 70);
+  const advance = clampPct(advanceStr === "" ? 0 : parseFloat(advanceStr));
+  const interest = clampNonNegative(interestStr === "" ? 0 : parseFloat(interestStr));
 
   // Fetch DB properties for recommendations
   useEffect(() => {
@@ -95,7 +96,7 @@ const InvestmentEngineV34 = ({
     if (isNaN(budget) || budget < 1000) return null;
 
     const tax = parseFloat(taxRate);
-    const invTotal = budget * 1.02;
+    const invTotal = budget * (1 + INVESTMENT_ASSUMPTIONS.acquisitionCostRate);
 
     let chirieEfectiva: number;
     let managementFactor: number;
@@ -111,23 +112,20 @@ const InvestmentEngineV34 = ({
       if (isNaN(chirie) || chirie < 10) return null;
       const occMonths = parseInt(occupancy);
       chirieEfectiva = chirie;
-      managementFactor = 0.05;
+      managementFactor = INVESTMENT_ASSUMPTIONS.classicCostRate;
       venitBrutAnual = chirieEfectiva * occMonths;
     }
 
     const venitDupaManagement = strategy === "hotel"
-      ? calculateManagedIncome({ gross: venitBrutAnual, channelFees: venitBrutAnual * .15, utilities: 120 * 12, commissionRate: managementFactor }).ownerIncome
+      ? calculateManagedIncome({ gross: venitBrutAnual, channelFees: venitBrutAnual * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: managementFactor }).ownerIncome
       : venitBrutAnual * (1 - managementFactor);
     const venitNetAnual = venitDupaManagement * (1 - tax);
 
     // Credit
     const avansBani = budget * (advance / 100);
-    const invInitiala = avansBani + (budget * 0.02);
+    const invInitiala = avansBani + (budget * INVESTMENT_ASSUMPTIONS.acquisitionCostRate);
     const credit = budget - avansBani;
-    const r = (interest / 100) / 12;
-    const rata = credit > 0
-      ? (r > 0 ? (credit * (r * Math.pow(1 + r, 300)) / (Math.pow(1 + r, 300) - 1)) : (credit / 300))
-      : 0;
+    const rata = monthlyLoanPayment(credit, interest);
     const rataAnuala = rata * 12;
 
     // KPIs
@@ -136,21 +134,19 @@ const InvestmentEngineV34 = ({
     const cashflowLunar = cashflowAnual / 12;
     const coc = invInitiala > 0 ? (cashflowAnual / invInitiala) * 100 : 0;
     const safety = rataAnuala > 0 ? ((venitNetAnual / rataAnuala) - 1) * 100 : 100;
-    const breakEvenRent = rataAnuala > 0 ? Math.round(rataAnuala / 12 / 0.7) : 0;
+    // Pragul de acoperire: venitul net lunar trebuie să acopere rata; fără factor ascuns.
+    const breakEvenRent = Math.round(rata);
 
     // 15-year wealth projection
+    // Avere netă: capital propriu (valoare apreciată minus soldul creditului)
+    // plus cashflow cumulat; profitul la ieșire scade capitalul investit inițial.
+    const wealthInput = { price: budget, loanPrincipal: credit, annualInterestPct: interest, annualCashflow: cashflowAnual };
     const wealthData: { year: string; value: number }[] = [];
     for (let i = 1; i <= 15; i++) {
-      const eq = budget * Math.pow(1.04, i);
-      const cash = cashflowAnual * i;
-      wealthData.push({ year: `${i}`, value: Math.round(eq + cash) });
+      wealthData.push({ year: `${i}`, value: Math.round(netWealthAfterYears({ ...wealthInput, years: i })) });
     }
-
-    const val10 = budget * Math.pow(1.04, 10);
-    const profitExit10 = (val10 - budget) + (cashflowAnual * 10);
-
-    const valViitoare = budget * Math.pow(1.04, 15);
-    const avereTotala = valViitoare + (cashflowAnual * 15);
+    const profitExit10 = exitProfit({ ...wealthInput, years: 10, initialCashInvested: invInitiala });
+    const avereTotala = netWealthAfterYears({ ...wealthInput, years: 15 });
 
     return {
       chirieEfectiva, rata, venitNetAnual, cashflowLunar, cashflowAnual,
@@ -171,7 +167,6 @@ const InvestmentEngineV34 = ({
   // Ranked properties from DB
   const rankedProperties = useMemo((): RankedProperty[] => {
     if (hideRecommendations || !dbProperties.length) return [];
-    const r = (interest / 100) / 12;
     const tax = parseFloat(taxRate);
 
     return dbProperties
@@ -183,32 +178,28 @@ const InvestmentEngineV34 = ({
         let monthlyGross: number;
         let mgmtFactor: number;
         if (strategy === "hotel") {
-          // Estimate nightly rate from classic rent, then apply hotel formula
-          const estNightly = Math.max(rent / 10, 40);
-          monthlyGross = estNightly * 30 * (occupancyPct / 100);
+          // estimated_revenue e venitul lunar brut estimat în regim hotelier;
+          // nu se mai transformă în tarif/noapte inventat (rent / 10).
+          monthlyGross = rent;
           mgmtFactor = 0.20;
         } else {
           const occMonths = parseInt(occupancy);
           monthlyGross = rent;
-          mgmtFactor = 0.05;
+          mgmtFactor = INVESTMENT_ASSUMPTIONS.classicCostRate;
           const brut = rent * occMonths;
           const net = brut * (1 - mgmtFactor) * (1 - tax);
           const creditP = price * (1 - advance / 100);
-          const pmt = creditP > 0
-            ? (r > 0 ? creditP * (r * Math.pow(1 + r, 300)) / (Math.pow(1 + r, 300) - 1) : creditP / 300)
-            : 0;
+          const pmt = monthlyLoanPayment(creditP, interest);
           const netM = (net / 12) - pmt;
-          const yv = (net / (price * 1.02)) * 100;
+          const yv = (net / (price * (1 + INVESTMENT_ASSUMPTIONS.acquisitionCostRate))) * 100;
           return { name: p.name, price, yieldVal: yv, netMonthly: netM };
         }
         const brut = monthlyGross * 12;
-        const net = calculateManagedIncome({ gross: brut, channelFees: brut * .15, utilities: 120 * 12, commissionRate: mgmtFactor }).ownerIncome * (1 - tax);
+        const net = calculateManagedIncome({ gross: brut, channelFees: brut * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: mgmtFactor }).ownerIncome * (1 - tax);
         const creditP = price * (1 - advance / 100);
-        const pmt = creditP > 0
-          ? (r > 0 ? creditP * (r * Math.pow(1 + r, 300)) / (Math.pow(1 + r, 300) - 1) : creditP / 300)
-          : 0;
+        const pmt = monthlyLoanPayment(creditP, interest);
         const netM = (net / 12) - pmt;
-        const yv = (net / (price * 1.02)) * 100;
+        const yv = (net / (price * (1 + INVESTMENT_ASSUMPTIONS.acquisitionCostRate))) * 100;
         return { name: p.name, price, yieldVal: yv, netMonthly: netM };
       })
       .filter(Boolean)
@@ -294,7 +285,7 @@ const InvestmentEngineV34 = ({
     totalWealth: "Avere Totală în 15 ani",
     cashflow: "Cashflow Lunar Net",
     breakEven: "Break-even",
-    breakEvenMsg: "min. {val} € chirie/lună",
+    breakEvenMsg: "min. {val} € venit net/lună ca să acopere rata",
     exitProfit: "Profit Net la Revânzare (10 ani)",
     wealthChart: "Evoluție Avere 15 Ani (Cash + Equity)",
     breakEvenCard: "Break-Even & Cashflow",
@@ -355,7 +346,7 @@ const InvestmentEngineV34 = ({
     totalWealth: "Total Wealth in 15 yrs",
     cashflow: "Monthly Net Cashflow",
     breakEven: "Break-even",
-    breakEvenMsg: "min. {val} € rent/month",
+    breakEvenMsg: "min. €{val} net income/month to cover the payment",
     exitProfit: "Net Profit at Resale (10 yrs)",
     wealthChart: "Wealth Evolution 15 Years (Cash + Equity)",
     breakEvenCard: "Break-Even & Cashflow",
@@ -615,7 +606,7 @@ const InvestmentEngineV34 = ({
           </div>
         </div>
 
-        {strategy === "hotel" && <p className="mb-4 text-sm text-muted-foreground">Canale estimate 15%, utilități estimate 120 €/lună, administrare 20% din net. Menaj separat suportat de oaspete. Impozitul afișat este o ipoteză, de verificat cu contabilul.</p>}
+        <p className="mb-4 text-sm text-muted-foreground">{investmentAssumptionsText[language === "ro" ? "ro" : "en"]}</p>
         {/* Results */}
         {calc && (
           <>
