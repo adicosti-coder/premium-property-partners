@@ -6,6 +6,7 @@
  * photos 50/50; tourist tax exclusively with the owner; yield stays the
  * published 6,5–9,4% range (no cap extension).
  */
+import { GUEST_SCORE_RO, GUEST_SCORE_EN, HOST_TRUST } from "../lib/businessFacts";
 
 export interface OwnerDirectAnswer {
   id: string;
@@ -62,7 +63,7 @@ export const OWNER_DIRECT_ANSWERS: Record<"ro" | "en", OwnerDirectAnswer[]> = {
     {
       id: "propriu-sau-firma",
       q: "Administrare proprie sau firmă?",
-      a: "Singur, economisești comisionul, dar administrarea unui apartament în regim hotelier ia 20–40 de ore pe lună: mesaje, check-in, curățenie, prețuri. Cu RealTrust, care administrează 19 proprietăți în Timișoara, cu scor de gazdă 9,7/10 pe Booking.com din 574 de recenzii și Superhost pe Airbnb, operarea zilnică e preluată integral, în funcție de pachet, iar tu primești raportul și încasările.",
+      a: `Singur, economisești comisionul, dar administrarea unui apartament în regim hotelier ia 20–40 de ore pe lună: mesaje, check-in, curățenie, prețuri. Cu RealTrust, care administrează ${HOST_TRUST.managedProperties} proprietăți în Timișoara, cu scor de gazdă ${GUEST_SCORE_RO}/10 pe Booking.com din ${HOST_TRUST.bookingReviews} de recenzii și Superhost pe Airbnb, operarea zilnică e preluată integral, în funcție de pachet, iar tu primești raportul și încasările.`,
       link: "/pentru-proprietari",
       linkLabel: "Servicii pentru proprietari",
     },
@@ -113,7 +114,7 @@ export const OWNER_DIRECT_ANSWERS: Record<"ro" | "en", OwnerDirectAnswer[]> = {
     {
       id: "propriu-sau-firma",
       q: "Manage it yourself or hire a firm?",
-      a: "On your own you save the fee, but running a short-term rental apartment takes 20–40 hours a month: messages, check-in, cleaning, pricing. With RealTrust, which manages 19 properties in Timișoara, with a Booking.com host score of 9.7/10 from 574 reviews and Airbnb Superhost status, day-to-day operation is handled for you, depending on the package, and you receive the report and the receipts.",
+      a: `On your own you save the fee, but running a short-term rental apartment takes 20–40 hours a month: messages, check-in, cleaning, pricing. With RealTrust, which manages ${HOST_TRUST.managedProperties} properties in Timișoara, with a Booking.com host score of ${GUEST_SCORE_EN}/10 from ${HOST_TRUST.bookingReviews} reviews and Airbnb Superhost status, day-to-day operation is handled for you, depending on the package, and you receive the report and the receipts.`,
       link: "/pentru-proprietari",
       linkLabel: "Services for owners",
     },
