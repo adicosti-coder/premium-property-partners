@@ -2,7 +2,7 @@
 // No Deno/DB imports: tested from src/lib/chatErrorAlertPolicy.test.ts.
 
 export type ChatErrorType =
-  | "credits_exhausted" // Lovable gateway 402
+  | "credits_exhausted" // 402 on either route: Lovable credits, or Gemini prepaid balance exhausted
   | "provider_config" // Gemini direct: 400/401/403, usually a bad or restricted API key
   | "rate_limited" // 429 on either route (Google: quota / spend cap)
   | "gateway_5xx"
@@ -24,12 +24,13 @@ export const SLOW_CALL_MS = 60_000;
 
 export function classifyGatewayStatus(status: number, provider: ChatAiProviderName = "lovable"): ChatErrorType {
   if (status === 429) return "rate_limited";
+  // 402 means the money ran out on either route: Lovable credits, or the
+  // Gemini project's prepaid balance (seen live 2026-12-16, project linked
+  // to a billing account with zero balance). Alert immediately.
+  if (status === 402) return "credits_exhausted";
   if (provider === "gemini") {
-    // Google has no 402: quota/billing exhaustion arrives as 429, and
     // 400/401/403 almost always mean the API key or its restrictions.
     if (status === 400 || status === 401 || status === 403) return "provider_config";
-  } else if (status === 402) {
-    return "credits_exhausted";
   }
   if (status >= 500) return "gateway_5xx";
   return "gateway_other";
@@ -107,7 +108,9 @@ export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string;
   const gemini = i.provider === "gemini";
   const providerLabel = gemini ? "Google Gemini (API direct)" : "Lovable AI Gateway";
   const subject = credits
-    ? "Andrei (asistent site): credite Lovable epuizate — eroare 402"
+    ? gemini
+      ? "Andrei (asistent site): sold Gemini epuizat — eroare 402"
+      : "Andrei (asistent site): credite Lovable epuizate — eroare 402"
     : config
       ? "Andrei (asistent site): cheia Gemini API a fost respinsă — verificați configurarea"
       : `Andrei (asistent site): ${i.errorsInWindow} erori în ${BURST_WINDOW_MIN} de minute`;
@@ -117,7 +120,9 @@ export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string;
       ? `Asistentul Andrei de pe realtrust.ro a primit răspunsul ${i.httpStatus ?? "4xx"} de la Google Gemini API.`
       : `Asistentul Andrei de pe realtrust.ro a înregistrat ${i.errorsInWindow} erori în ultimele ${BURST_WINDOW_MIN} de minute. Ultima: ${TYPE_LABEL[i.errorType]}.`;
   const cause = credits
-    ? "Creditele Lovable sunt probabil epuizate."
+    ? gemini
+      ? "Soldul preplătit al proiectului Gemini este probabil epuizat, ori proiectul cheii este legat de un cont de facturare cu sold zero."
+      : "Creditele Lovable sunt probabil epuizate."
     : config
       ? "Probabil cheia GEMINI_API_KEY este invalidă, restricționată sau facturarea/plafonul din Google AI Studio blochează apelurile."
       : i.errorType === "rate_limited"
@@ -126,7 +131,9 @@ export function buildChatErrorAlertEmail(i: AlertEmailInput): { subject: string;
           : "Probabil prea multe cereri într-un timp scurt către serviciul AI."
         : "Probabil o problemă temporară a serviciului AI (indisponibilitate sau răspuns întârziat).";
   const action = credits
-    ? "Reîncărcați creditele; până atunci Andrei răspunde doar cu răspunsurile predefinite și fallback WhatsApp."
+    ? gemini
+      ? "Verificați în Google AI Studio proiectul cheii GEMINI_API_KEY: folosiți un proiect fără facturare legată, pentru nivelul gratuit, sau alimentați soldul. Până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp."
+      : "Reîncărcați creditele; până atunci Andrei răspunde doar cu răspunsurile predefinite și fallback WhatsApp."
     : config
       ? "Verificați cheia GEMINI_API_KEY și plafonul din Google AI Studio; la nevoie comutați AI_CHAT_PROVIDER înapoi pe lovable și redeployați funcția. Până la remediere vizitatorii primesc răspunsurile predefinite și fallback WhatsApp."
       : gemini

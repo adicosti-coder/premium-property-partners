@@ -59,10 +59,23 @@ describe("alerta de erori a asistentului Andrei", () => {
     expect(classifyGatewayStatus(401, "gemini")).toBe("provider_config");
     expect(classifyGatewayStatus(403, "gemini")).toBe("provider_config");
     expect(classifyGatewayStatus(429, "gemini")).toBe("rate_limited");
-    expect(classifyGatewayStatus(402, "gemini")).toBe("gateway_other");
+    expect(classifyGatewayStatus(402, "gemini")).toBe("credits_exhausted");
     expect(classifyGatewayStatus(503, "gemini")).toBe("gateway_5xx");
     expect(decideChatErrorAlert({ ...base, errorType: "provider_config" }))
       .toEqual({ send: true, alertType: "provider_config", reason: "provider_config" });
+  });
+
+  it("402 pe Gemini alertează imediat, ca eroare de facturare", () => {
+    const errorType = classifyGatewayStatus(402, "gemini");
+    expect(decideChatErrorAlert({ ...base, errorType }))
+      .toEqual({ send: true, alertType: "credits_exhausted", reason: "credits_402" });
+    const { subject, html } = buildChatErrorAlertEmail({
+      alertType: "credits_exhausted", errorType, httpStatus: 402,
+      model: "gemini-3-flash-preview", provider: "gemini", errorsInWindow: 1, now,
+    });
+    expect(subject).toContain("402");
+    expect(html).toContain("Soldul preplătit al proiectului Gemini");
+    expect(html).not.toContain("Creditele Lovable sunt probabil epuizate");
   });
 
   it("e-mailul pentru Gemini nu spune să reîncarci creditele Lovable", () => {
