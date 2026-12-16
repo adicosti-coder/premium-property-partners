@@ -11,7 +11,6 @@ const SEODualCTASection = lazy(() => import("@/components/SEODualCTASection").th
 const ServicesH2Strip = lazy(() => import("@/components/ServicesH2Strip").then(m => ({ default: m.ServicesH2Strip })));
 const SEOConsultingStrip = lazy(() => import("@/components/SEOConsultingStrip").then(m => ({ default: m.SEOConsultingStrip })));
 const LocalLandmarksStrip = lazy(() => import("@/components/LocalLandmarksStrip").then(m => ({ default: m.LocalLandmarksStrip })));
-import SEOLocalEntitiesBlock from "@/components/SEOLocalEntitiesBlock";
 import { generateHomepageSchemas, generateSpeakableSchema } from "@/utils/schemaGenerators";
 
 const StatsCounters = lazy(() => import("@/components/StatsCounters"));
@@ -338,9 +337,6 @@ const Index = () => {
         <HomeSocialProofStrip />
         {/* Factual, link-rich intro right under the H1 */}
         <HomeIntro />
-        {/* SEO-only block (sr-only) — rendered after the visual hero so crawlers
-            still see the semantic content without causing the page to start with H2. */}
-        <SEOLocalEntitiesBlock />
         <PageSummary
           summaryRo="RealTrust este o companie de servicii imobiliare și property management din Timișoara. Intermediem vânzări și închirieri pe termen lung, consiliem investitorii la achiziția de proprietăți pentru randament și administrăm apartamente în regim hotelier sub brandul ApArt Hotel. Lucrăm cu proprietari, investitori și cumpărători din oraș și din zona metropolitană, pe bază de contract scris, cu comisioane comunicate în avans și raportare lunară. Proprietățile din portofoliul nostru atrag un randament net estimat între 6,5% și 9,4% pe an, în funcție de gradul de ocupare, locație și amenajare."
           summaryEn="RealTrust is a real estate and property management company based in Timișoara, Romania. We broker sales and long-term rentals, advise investors buying property for yield, and manage short-stay apartments under our ApArt Hotel brand. We work with owners, investors and buyers across the city and its metropolitan area, under written contracts, with fees stated in advance and monthly reporting. Properties in our portfolio attract an estimated net yield between 6.5% and 9.4% per year, depending on occupancy, location and furnishing."

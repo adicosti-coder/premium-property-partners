@@ -213,7 +213,57 @@ const REDIRECT_ONLY_PATHS = new Set([
   "/pentru-oaspeti",
   "/complexe",
   "/proprietati",
+  "/apartamente",
+  "/calculator-roi",
+  "/servicii-imobiliare-timisoara",
+  "/imobiliare-timisoara",
+  "/investiti",
+  "/recomanda",
+  "/proprietari",
+  "/faq",
+  "/legal/politica-de-confidentialitate",
+  "/legal/termeni-si-conditii",
 ]);
+
+/**
+ * Pages that ship `noindex` on purpose (ads landing, placeholder template,
+ * legal pages, private utility screens). Listing a noindex URL in the sitemap
+ * is exactly what Search Console reports as "Excluded by 'noindex' tag" for a
+ * submitted URL, so they are filtered here whatever the edge function sends.
+ */
+const NOINDEX_PATHS = new Set([
+  "/proprietari-timisoara",
+  "/studiu-de-caz-exemplu",
+  "/termeni-si-conditii",
+  "/politica-confidentialitate",
+  "/favorite",
+  "/favorites",
+  "/programare-confirmata",
+  "/multumim",
+  "/multumire",
+  "/succes-calcul",
+  "/status-lead",
+  "/unsubscribe",
+]);
+
+/**
+ * Indexable public pages the edge function does not list yet. Emitted from
+ * here so the published sitemap is complete even before the edge function is
+ * redeployed; deduplication by <loc> keeps one entry when both list a page.
+ */
+const EXTRA_STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
+  { path: "/analiza-roi-apartament", priority: "0.8", changefreq: "weekly" },
+  { path: "/conditii-proprietari", priority: "0.7", changefreq: "monthly" },
+  { path: "/harta-preturi", priority: "0.7", changefreq: "monthly" },
+  { path: "/investitori", priority: "0.7", changefreq: "monthly" },
+  { path: "/cartier/iulius-town", priority: "0.7", changefreq: "monthly" },
+];
+
+const extraStaticBlocks = (): string[] =>
+  EXTRA_STATIC_PAGES.map(
+    ({ path, priority, changefreq }) =>
+      `  <url>\n    <loc>${BASE_URL}${path}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+  );
 
 /**
  * Rejects any URL that is not a valid, public, canonical page: missing or
@@ -223,7 +273,7 @@ const isListable = (block: string, publicSlugs: Set<string> | null): boolean => 
   const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "";
   const path = loc.slice(BASE_URL.length).split("?")[0] || "/";
 
-  if (REDIRECT_ONLY_PATHS.has(path)) return false;
+  if (REDIRECT_ONLY_PATHS.has(path) || NOINDEX_PATHS.has(path)) return false;
 
   const segments = path.split("/").filter(Boolean);
   if (segments.some((s) => INVALID_SEGMENTS.has(s.toLowerCase()))) {
@@ -288,7 +338,7 @@ const writeIfNotEmpty = (file: string, blocks: string[], label: string) => {
 };
 
 const main = async () => {
-  const raw: string[] = [...neighborhoodBlocks()];
+  const raw: string[] = [...neighborhoodBlocks(), ...extraStaticBlocks()];
 
   for (const source of SOURCES) {
     try {

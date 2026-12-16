@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO } from "@/lib/businessFacts";
 import { lazy, Suspense } from "react";
 import Header from "@/components/Header";
@@ -32,7 +32,6 @@ interface ZoneData {
   highlightsEn: string[];
   avgPrice: string;
   occupancy: string;
-  rating: string;
   seoTitle: string;
   seoTitleEn: string;
   seoDescription: string;
@@ -68,7 +67,6 @@ const zones: Record<string, ZoneData> = {
     ],
     avgPrice: "€65-95",
     occupancy: "65–75%",
-    rating: "4.9",
     seoTitle: "Cazare Regim Hotelier Centrul Istoric Timișoara — lângă Piața Victoriei",
     seoTitleEn: "Hotel-Regime Accommodation Old Town Timișoara — near Victory Square",
     seoDescription: `Cazare regim hotelier în Centrul Istoric Timișoara, la 2 min de Piața Victoriei. Apartamente premium gestionate profesional, check-in inteligent, scor ${GUEST_SCORE_RO}/10 pe Booking.com.`,
@@ -102,13 +100,12 @@ const zones: Record<string, ZoneData> = {
     ],
     avgPrice: "€55-80",
     occupancy: "65–75%",
-    rating: "4.8",
     seoTitle: "Cazare Regim Hotelier lângă Iulius Town Timișoara",
     seoTitleEn: "Hotel-Regime Accommodation near Iulius Town Timișoara",
-    seoDescription: "Cazare regim hotelier lângă Iulius Town Mall Timișoara — apartamente moderne, smart lock, rating 4.8/5. Ideal business & familii.",
-    seoDescriptionEn: "Hotel-regime accommodation near Iulius Town Mall Timișoara — modern apartments, smart lock, 4.8/5 rating. Ideal for business & families.",
-    summaryRo: "Cazare regim hotelier lângă Iulius Town Timișoara: apartamente noi în complexe rezidențiale premium, smart lock, rating 4.8/5, ocupare anuală asumată 65–75%. Ideal business și familii.",
-    summaryEn: "Hotel-regime accommodation near Iulius Town Timișoara: new apartments in premium residential complexes, smart lock, 4.8/5 rating, 65–75% assumed annual occupancy.",
+    seoDescription: `Cazare regim hotelier lângă Iulius Town Mall Timișoara — apartamente moderne, smart lock, scor ${GUEST_SCORE_RO}/10 pe Booking.com. Ideal business & familii.`,
+    seoDescriptionEn: `Hotel-regime accommodation near Iulius Town Mall Timișoara — modern apartments, smart lock, ${GUEST_SCORE_EN}/10 Booking.com score. Ideal for business & families.`,
+    summaryRo: `Cazare regim hotelier lângă Iulius Town Timișoara: apartamente noi în complexe rezidențiale premium, smart lock, scor ${GUEST_SCORE_RO}/10 pe Booking.com, ocupare anuală asumată 65–75%. Ideal business și familii.`,
+    summaryEn: `Hotel-regime accommodation near Iulius Town Timișoara: new apartments in premium residential complexes, smart lock, ${GUEST_SCORE_EN}/10 Booking.com score, 65–75% assumed annual occupancy.`,
   },
   fabric: {
     slug: "fabric",
@@ -136,7 +133,6 @@ const zones: Record<string, ZoneData> = {
     ],
     avgPrice: "€45-70",
     occupancy: "65–75%",
-    rating: "4.7",
     seoTitle: "Cazare Regim Hotelier Fabric & Aradului Timișoara",
     seoTitleEn: "Hotel-Regime Accommodation Fabric & Aradului Timișoara",
     seoDescription: "Cazare regim hotelier în Fabric Timișoara — apartamente renovate lângă Calea Aradului, randament net estimat 6,5–9,4%, prețuri accesibile, potențial maxim de creștere.",
@@ -149,13 +145,14 @@ const zones: Record<string, ZoneData> = {
 const ZoneLanding = () => {
   const { zone } = useParams<{ zone: string }>();
   const { language } = useLanguage();
-  const data = zones[zone || ""] || zones.centru;
+  const data = zones[zone || ""];
+  if (!data) return <Navigate to="/cartiere" replace />;
 
   const t = {
     ro: {
       avgPrice: "Preț mediu/noapte",
       occupancy: "Ocupare medie",
-      rating: "Rating",
+      rating: "Scor Booking.com",
       cta: "Vezi Apartamentele Disponibile",
       ctaOwner: "Vreau să Listez Proprietatea",
       whyZone: "De ce",
@@ -164,7 +161,7 @@ const ZoneLanding = () => {
     en: {
       avgPrice: "Avg price/night",
       occupancy: "Avg occupancy",
-      rating: "Rating",
+      rating: "Booking.com score",
       cta: "View Available Apartments",
       ctaOwner: "I Want to List My Property",
       whyZone: "Why",
@@ -242,7 +239,7 @@ const ZoneLanding = () => {
                 {[
                   { label: text.avgPrice, value: data.avgPrice, icon: <TrendingUp className="w-4 h-4" /> },
                   { label: text.occupancy, value: data.occupancy, icon: <Star className="w-4 h-4" /> },
-                  { label: text.rating, value: `${data.rating}/5 ⭐`, icon: <Shield className="w-4 h-4" /> },
+                  { label: text.rating, value: `${language === "en" ? GUEST_SCORE_EN : GUEST_SCORE_RO}/10 ⭐`, icon: <Shield className="w-4 h-4" /> },
                 ].map((stat, i) => (
                   <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-border">
                     <div className="text-primary">{stat.icon}</div>
