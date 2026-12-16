@@ -130,62 +130,43 @@ Deno.serve(async (req) => {
   const warnings = anomalies.filter((a) => a.severity === "warning");
   const info = anomalies.filter((a) => a.severity === "info");
 
-  const fmtRow = (a: typeof anomalies[number]) => `
-    <tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;font-family:monospace;font-size:12px;">${a.metric}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;">
-        <span style="background:${a.severity === "critical" ? "#fee" : a.severity === "warning" ? "#ffeacc" : "#eef"};color:${a.severity === "critical" ? "#a00" : a.severity === "warning" ? "#a06000" : "#246"};padding:2px 8px;border-radius:4px;font-size:11px;text-transform:uppercase;">${a.severity}</span>
-      </td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;font-size:12px;">${a.observed ?? "—"} ${a.baseline ? `(vs ${a.baseline})` : ""}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee;font-size:11px;color:#666;">${new Date(a.created_at).toLocaleString("ro-RO")}</td>
-    </tr>`;
-
-  const html = `
-    <div style="font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;">
-      <h2 style="color:#0c2340;margin:0 0 8px;">🚨 Anomalii automatizări — ${anomalies.length} noi</h2>
-      <p style="color:#666;font-size:13px;margin:0 0 16px;">
-        ${critical.length} critice · ${warnings.length} warning · ${info.length} info
-      </p>
-      <table style="width:100%;border-collapse:collapse;border:1px solid #eee;">
-        <thead style="background:#f8f9fb;">
-          <tr>
-            <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:#666;">Metric</th>
-            <th style="text-align:center;padding:8px 10px;font-size:11px;text-transform:uppercase;color:#666;">Severitate</th>
-            <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:#666;">Observat</th>
-            <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:#666;">Când</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${critical.map(fmtRow).join("")}
-          ${warnings.map(fmtRow).join("")}
-          ${info.map(fmtRow).join("")}
-        </tbody>
-      </table>
-      <p style="margin-top:20px;font-size:12px;color:#666;">
-        Vezi detalii complete: <a href="https://realtrust.ro/admin">Automation Control Center</a>.
-      </p>
-    </div>`;
-
   let sent = 0;
   if (!dryRun && recipients.length > 0) {
     try {
-      const { error: sendErr } = await supabase.functions.invoke("send-transactional-email", {
-        body: {
-          to: recipients,
-          subject: `🚨 ${anomalies.length} anomalii automatizări (${critical.length} critice)`,
-          html,
-          template_name: "automation_anomaly_notifier",
-          idempotency_key: `anomaly-${new Date().toISOString().slice(0, 13)}`,
-          purpose: "transactional",
-        },
-      });
-      if (sendErr) throw sendErr;
+      // Contractul real al send-transactional-email: templateName înregistrat
+      // în registry, recipientEmail per destinatar și templateData. Vechiul
+      // payload to/subject/html cu template_name inexistent dădea 404 -> 500
+      // și a dezactivat jobul pe 14 decembrie.
+      const templateData = {
+        anomalies: anomalies.map((a) => ({
+          metric: a.metric,
+          severity: a.severity,
+          observed: a.observed,
+          baseline: a.baseline,
+          created_at: a.created_at,
+        })),
+        critical: critical.length,
+        warnings: warnings.length,
+        info: info.length,
+      };
+      for (const recipientEmail of recipients) {
+        const { error: sendErr } = await supabase.functions.invoke("send-transactional-email", {
+          body: {
+            templateName: "automation-anomaly-notifier",
+            recipientEmail,
+            templateData,
+            idempotencyKey: `anomaly-${new Date().toISOString().slice(0, 13)}-${recipientEmail}`,
+            purpose: "transactional",
+          },
+        });
+        if (sendErr) throw sendErr;
+        sent += 1;
+      }
       await postAlertWebhook(supabase, {
         event: "automation_anomalies", count: anomalies.length, critical: critical.length,
         items: anomalies.slice(0, 20).map((a) => ({ metric: a.metric, severity: a.severity, observed: a.observed, context: a.context, created_at: a.created_at })),
       });
-      sent = recipients.length;
-      // mark as notified
+      // Marchează notificate doar după trimitere reușită la toți destinatarii.
       const ids = anomalies.map((a) => a.id);
       await supabase.from("automation_anomalies").update({ notified: true }).in("id", ids);
     } catch (e) {
