@@ -98,7 +98,7 @@ export const SeoAlertSettingsCard = () => {
           <>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1">
-                <Label htmlFor="seo-min-404">Minim accesări 404 (24h)</Label>
+                <Label htmlFor="seo-min-404">Minim accesări 404 în total (văzut în 24h)</Label>
                 <Input
                   id="seo-min-404"
                   type="number"

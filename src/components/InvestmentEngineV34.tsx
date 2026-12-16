@@ -818,7 +818,11 @@ const InvestmentEngineV34 = ({
                 <p>{aiSummary}</p>
                 {/* Hidden structured data for search engines */}
                 <meta itemProp="name" content={`${language === "ro" ? "Analiză Investiție" : "Investment Analysis"} — ${propertyName || (language === "ro" ? "Regim Hotelier Timișoara" : "Hotel Regime Timișoara")}`} />
-                <meta itemProp="creator" content="RealTrust & ApArt Hotel Timișoara" />
+                <span itemProp="creator" itemScope itemType="https://schema.org/Organization" className="hidden">
+                  <meta itemProp="name" content="Imo Business Centrum SRL" />
+                  <meta itemProp="url" content="https://realtrust.ro" />
+                </span>
+                <meta itemProp="license" content="https://creativecommons.org/licenses/by-nc-nd/4.0/" />
                 <table className="w-full mt-3 text-xs" itemProp="mainEntity" itemScope itemType="https://schema.org/Table">
                   <caption className="sr-only">{language === "ro" ? "Indicatori financiari" : "Financial Metrics"}</caption>
                   <tbody>
