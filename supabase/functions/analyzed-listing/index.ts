@@ -1,5 +1,6 @@
 // analyzed-listing — cache + history for /analiza-anunt.
-// action "lookup": returns a saved analysis of the same URL from the last 48h.
+// action "lookup": returns the caller's own saved analysis of the same URL from the last 48h
+//   (needs the signed lookup ticket issued to that visitor by "save" — never another visitor's result).
 // action "save": stores a new analysis and emits an admin event (Make webhook).
 // action "pdf": counts a download only with the signed ticket returned by lookup/save.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -12,6 +13,12 @@ import { issueTicket, verifyTicket } from "../_shared/signedTicket.ts";
 const PDF_TICKET = "analyzed-listing-pdf";
 const pdfTicketFor = async (id: string | undefined | null) =>
   id ? (await issueTicket(PDF_TICKET, 86_400_000, id))?.ticket ?? null : null;
+// Reafișarea unei analize salvate e permisă doar vizitatorului care a salvat-o:
+// "save" întoarce un bilet semnat legat de id-ul rândului, valabil cât cache-ul (48h).
+const LOOKUP_TICKET = "analyzed-listing-lookup";
+const CACHE_HOURS = 48;
+const lookupTicketFor = async (id: string | undefined | null) =>
+  id ? (await issueTicket(LOOKUP_TICKET, CACHE_HOURS * 3600_000, id))?.ticket ?? null : null;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -23,7 +30,6 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 const URL_RE = /^https:\/\/(www\.)?[^/\s]*(storia|olx|publi24|imobiliare)\.ro\//i;
-const CACHE_HOURS = 48;
 
 const normUrl = (raw: string) => {
   try {
@@ -78,11 +84,15 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   if (body?.action === "lookup") {
+    const id = String(body?.id || "");
+    if (!UUID_RE.test(id) || !(await verifyTicket(LOOKUP_TICKET, body?.lookup_ticket, id))) {
+      return json({ ok: true, hit: false });
+    }
     const since = new Date(Date.now() - CACHE_HOURS * 3600_000).toISOString();
     const { data } = await sb.from("analyzed_listings")
       .select("id, extracted_data, market_result, created_at")
-      .eq("url", url).eq("channel", "web").gte("created_at", since)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .eq("id", id).eq("url", url).eq("channel", "web").gte("created_at", since)
+      .maybeSingle();
     if (!data) return json({ ok: true, hit: false });
     return json({ ok: true, hit: true, analysis: pickPublic(data.extracted_data), market: data.market_result, created_at: data.created_at, id: data.id, pdf_ticket: await pdfTicketFor(data.id) });
   }
@@ -113,5 +123,8 @@ Deno.serve(async (req) => {
     calculated_score: score, ...negotiation, created_at: row?.created_at,
   }, sb).catch((e) => console.warn("relay failed", (e as Error).message));
 
-  return json({ ok: true, id: row?.id, pdf_ticket: await pdfTicketFor(row?.id) });
+  return json({
+    ok: true, id: row?.id, pdf_ticket: await pdfTicketFor(row?.id),
+    lookup_ticket: channel === "web" ? await lookupTicketFor(row?.id) : null,
+  });
 });

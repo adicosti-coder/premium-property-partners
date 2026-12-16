@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { getAnalysisLookup, rememberAnalysisLookup } from "@/lib/analysisLookupCache";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
 import { toast } from "sonner";
 import { Loader2, Search, FileDown, MessageCircle, TrendingDown, Target, Hotel, Gauge } from "lucide-react";
@@ -116,11 +117,13 @@ const AnalizaAnunt = ({ prefill }: { prefill?: AnalizaPrefill } = {}) => {
       let a: ListingAnalysis;
       let m: any = {};
       // Cache: același link analizat în ultimele 48h → afișăm direct rezultatul salvat.
-      const cRes = await fetch(fnUrl("analyzed-listing"), {
+      // Doar analiza făcută din acest browser poate fi reafișată (bilet semnat primit la salvare).
+      const own = getAnalysisLookup(url);
+      const cRes = own ? await fetch(fnUrl("analyzed-listing"), {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ action: "lookup", url: url.trim() }),
-      }).catch(() => null);
+        body: JSON.stringify({ action: "lookup", url: url.trim(), id: own.id, lookup_ticket: own.ticket }),
+      }).catch(() => null) : null;
       const c = cRes?.ok ? await cRes.json().catch(() => null) : null;
       if (c?.hit && c.analysis) {
         pdfTicketRef.current = c.id && c.pdf_ticket ? { id: c.id, ticket: c.pdf_ticket } : null;
@@ -156,13 +159,17 @@ const AnalizaAnunt = ({ prefill }: { prefill?: AnalizaPrefill } = {}) => {
         } else {
           setMarket(m as Market);
         }
+        const savedUrl = url.trim();
         fetch(fnUrl("analyzed-listing"), {
           method: "POST",
           headers: headers(),
           body: JSON.stringify({ action: "save", url: url.trim(), phone: phone.trim() || null, analysis: a, market: m?.ok ? m : null }),
         })
           .then((r) => (r.ok ? r.json() : null))
-          .then((d) => { pdfTicketRef.current = d?.id && d?.pdf_ticket ? { id: d.id, ticket: d.pdf_ticket } : null; })
+          .then((d) => {
+            pdfTicketRef.current = d?.id && d?.pdf_ticket ? { id: d.id, ticket: d.pdf_ticket } : null;
+            rememberAnalysisLookup(savedUrl, d?.id, d?.lookup_ticket);
+          })
           .catch(() => undefined);
       }
 
