@@ -64,7 +64,7 @@ export function keywordScore(k: KeywordRow, now = Date.now()): number {
   // penalty never rotated them out — every run re-read the same first
   // page and saved 0 new (Storia 30 updated, Anuntul/OLX likewise).
   // Cap the success reward so recency actually rotates the queue.
-  const successReward = Math.min(success, 20);
+  const successReward = Math.min(success, 25);
   return successReward - zeros * 2 - recentPenalty + staleBonus;
 }
 
