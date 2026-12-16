@@ -293,6 +293,8 @@ const App = () => (
                       <Route key={from} path={from} element={<LegacyPropertyRedirect to={to} />} />
                     ))}
                     <Route path="/investitii" element={<RouteSuspense><Investitii /></RouteSuspense>} />
+                    {/* Mistyped without the final i (seen 2026-12-16) — redirect instead of 404. */}
+                    <Route path="/investiti" element={<RedirectWithQuery to="/investitii" />} />
                     <Route path="/rezerva-direct" element={<RouteSuspense><WhyBookDirect /></RouteSuspense>} />
                     <Route path="/autentificare-proprietar" element={<RouteSuspense><OwnerAuth /></RouteSuspense>} />
                     <Route path="/portal-proprietar" element={<RouteSuspense><OwnerDashboard /></RouteSuspense>} />
