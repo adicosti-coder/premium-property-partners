@@ -8,19 +8,19 @@ import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { verifyTicket } from "../_shared/signedTicket.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
 import { recordChatError } from "../_shared/chatErrorAlert.ts";
-import { classifyGatewayStatus, classifyThrown, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
+import { classifyGatewayStatus, classifyThrown, sanitizeProviderErrorDetail, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
 import { chatAiVisitorError, resolveChatAiConfig, type ChatAiConfig } from "../_shared/chatAiProvider.ts";
 
 // Monitorizare pasivă: înregistrează eșecurile serviciului AI și alertează echipa.
 // Nu schimbă răspunsul către vizitator și nu stochează nimic din conversație.
 // Furnizorul (Lovable gateway sau Google Gemini direct) se alege din variabile
 // de mediu prin _shared/chatAiProvider.ts; implicitul sigur rămâne Lovable.
-function reportChatError(errorType: ChatErrorType, httpStatus: number | null, stage: string, ai: ChatAiConfig) {
+function reportChatError(errorType: ChatErrorType, httpStatus: number | null, stage: string, ai: ChatAiConfig, providerErrorDetail?: string | null) {
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const p = recordChatError(sb, {
       errorType, httpStatus, model: ai.model, provider: ai.provider,
-      functionName: "ai-chatbot-stream", stage,
+      functionName: "ai-chatbot-stream", stage, providerErrorDetail: providerErrorDetail ?? null,
     }).catch((e) => console.error("[chat-error-alert]", (e as Error)?.message));
     (globalThis as any).EdgeRuntime?.waitUntil?.(p);
   } catch (e) { console.error("[chat-error-alert]", (e as Error)?.message); }
@@ -30,7 +30,15 @@ async function monitoredAiFetch(stage: string, ai: ChatAiConfig, init: RequestIn
   const slow = setTimeout(() => reportChatError("timeout", null, stage, ai), SLOW_CALL_MS);
   try {
     const res = await fetch(ai.endpoint, init);
-    if (!res.ok) reportChatError(classifyGatewayStatus(res.status, ai.provider), res.status, stage, ai);
+    if (!res.ok) {
+      // Capture the provider's own error body from a clone, so the visitor
+      // response is untouched and the next failure has its cause written down.
+      const errorType = classifyGatewayStatus(res.status, ai.provider);
+      const status = res.status;
+      res.clone().text()
+        .then((body) => reportChatError(errorType, status, stage, ai, sanitizeProviderErrorDetail(body)))
+        .catch(() => reportChatError(errorType, status, stage, ai));
+    }
     return res;
   } catch (err) {
     reportChatError(classifyThrown(err), null, stage, ai);

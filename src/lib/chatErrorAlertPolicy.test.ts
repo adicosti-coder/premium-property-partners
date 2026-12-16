@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ALERT_DAILY_CAP, buildChatErrorAlertEmail, classifyGatewayStatus, classifyThrown, decideChatErrorAlert,
+  PROVIDER_ERROR_DETAIL_MAX, sanitizeProviderErrorDetail,
 } from "../../supabase/functions/_shared/chatErrorAlertPolicy";
 
 const now = new Date("2026-12-13T21:30:00Z");
@@ -94,5 +95,23 @@ describe("alerta de erori a asistentului Andrei", () => {
     });
     expect(burst.html).toContain("Google AI Studio");
     expect(burst.html).not.toContain("credite Lovable");
+  });
+  it("corpul erorii furnizorului e trunchiat, fără chei, și ajunge în e-mail", () => {
+    const body = JSON.stringify({ error: { message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" } });
+    expect(sanitizeProviderErrorDetail(body)).toContain("API key not valid");
+    expect(sanitizeProviderErrorDetail("  \n ")).toBeNull();
+    expect(sanitizeProviderErrorDetail(null)).toBeNull();
+    const withKey = sanitizeProviderErrorDetail("key AIzaSyD1234567890abcdefghij rejected");
+    expect(withKey).not.toContain("AIzaSyD1234567890abcdefghij");
+    expect(withKey).toContain("[cheie redactată]");
+    const long = sanitizeProviderErrorDetail("x".repeat(2000));
+    expect(long!.length).toBeLessThanOrEqual(PROVIDER_ERROR_DETAIL_MAX + 1);
+    const { html } = buildChatErrorAlertEmail({
+      alertType: "provider_config", errorType: "provider_config", httpStatus: 400,
+      model: "gemini-3-flash-preview", provider: "gemini", errorsInWindow: 1, now,
+      providerErrorDetail: sanitizeProviderErrorDetail(body),
+    });
+    expect(html).toContain("Detaliu furnizor");
+    expect(html).toContain("API key not valid");
   });
 });
