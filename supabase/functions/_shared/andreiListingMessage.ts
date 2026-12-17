@@ -23,10 +23,16 @@
 // 15/18/20/25% + TVA, randament până la 9,4% net), fără garanții, fără
 // fotografii „gratuite/incluse”, fără linkuri sau date de contact generate.
 // Orice încălcare aruncă textul modelului și folosește rezerva deterministă.
+// Suprafața suspectă pentru numărul de camere (545 mp la 2 camere, virgula
+// pierdută la colectare) nu intră în prompt, rezervă sau parametru
+// (`_shared/listingSurface.ts`); faptul se omite, mesajul nu se blochează.
 // Fișier pur (fără Deno/Supabase), folosit de funcții și de teste.
 
 import { assistantCompanyFactLines } from "./assistantCompanyFacts.ts";
 import { ownerOutreachZone } from "./waOwnerOutreachTemplate.ts";
+import { formatSurfaceSqm, plausibleSurfaceSqm, suspiciousSurface } from "./listingSurface.ts";
+
+export { suspiciousSurface } from "./listingSurface.ts";
 
 export const ANDREI_MESSAGE_MODEL = "gemini-3.6-flash";
 export const ANDREI_MESSAGE_MAX_IMAGES = 4;
@@ -90,14 +96,20 @@ export function scrubListingText(s: unknown, max: number): string {
 
 /** Faptele anunțului, anonimizate: fără telefon, nume de contact sau URL sursă. */
 export function listingFactsText(p: ListingForAndreiMessage): string {
+  // Suprafața suspectă nu ajunge la model nici prin titlu/descriere, ca să
+  // nu o repete în mesajul de continuare („545 mp” în loc de 54,5).
+  const suspect = suspiciousSurface(p.rooms, p.size);
+  const scrubSurface = (t: string) => suspect && p.size
+    ? t.replace(new RegExp(`\\b${p.size}\\s*(?:mp|m2|m²)\\b`, "gi"), " ")
+    : t;
   const lines = [
-    p.title ? `Titlu: ${scrubListingText(p.title, 160)}` : null,
+    p.title ? `Titlu: ${scrubSurface(scrubListingText(p.title, 160))}` : null,
     `Zonă: ${ownerOutreachZone(p)}`,
     p.rooms ? `Camere: ${p.rooms}` : null,
-    p.size ? `Suprafață: ${p.size} mp` : null,
+    plausibleSurfaceSqm(p.rooms, p.size) ? `Suprafață: ${formatSurfaceSqm(plausibleSurfaceSqm(p.rooms, p.size)!)}` : null,
     p.price ? `Preț cerut: ${p.price} ${p.currency ?? "EUR"}` : null,
     p.category ? `Tip anunț: ${clean(p.category, 40)}` : null,
-    p.description ? `Descriere: ${scrubListingText(p.description, 1200)}` : null,
+    p.description ? `Descriere: ${scrubSurface(scrubListingText(p.description, 1200))}` : null,
   ].filter(Boolean);
   return lines.join("\n");
 }
@@ -180,7 +192,7 @@ export function fallbackAndreiListingMessage(p: ListingForAndreiMessage): Andrei
   const zone = ownerOutreachZone(p);
   const facts = [
     p.rooms ? `${p.rooms} ${Number(p.rooms) === 1 ? "cameră" : "camere"}` : null,
-    p.size ? `${p.size} mp` : null,
+    plausibleSurfaceSqm(p.rooms, p.size) ? formatSurfaceSqm(plausibleSurfaceSqm(p.rooms, p.size)!) : null,
   ].filter(Boolean).join(", ");
   const observation = "apartament potrivit pentru prezentare către clienții noștri";
   const continuation =
@@ -200,7 +212,7 @@ export function personalizedTemplateZone(p: ListingForAndreiMessage, observation
   const zone = ownerOutreachZone(p);
   const facts = [
     p.rooms ? `${p.rooms} ${Number(p.rooms) === 1 ? "cameră" : "camere"}` : null,
-    p.size ? `${p.size} mp` : null,
+    plausibleSurfaceSqm(p.rooms, p.size) ? formatSurfaceSqm(plausibleSurfaceSqm(p.rooms, p.size)!) : null,
   ].filter(Boolean).join(", ");
   const obs = clean(observation, ANDREI_OBSERVATION_MAX).replace(/[.;]+$/, "");
   const detail = [facts, obs].filter(Boolean).join("; ");

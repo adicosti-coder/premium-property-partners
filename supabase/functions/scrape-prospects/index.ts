@@ -4,7 +4,7 @@ import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, querySource, sourceAllowed } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -2175,10 +2175,9 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
     }
   }
 
-  // Size extraction
-  let size: number | null = null;
-  const sizeMatch = text.match(/(\d+)\s*mp/i) || text.match(/(\d+)\s*m²/i) || text.match(/suprafață[:\s]*(\d+)/i);
-  if (sizeMatch) size = parseInt(sizeMatch[1]);
+  // Size extraction — zecimala se păstrează („54,5 mp” → 54.5, niciodată
+  // 545 cu virgula pierdută sau 5 din coada zecimalei; diagnostic 17 dec 2026).
+  const size: number | null = parseSurfaceSqm(text);
 
   // Rooms
   let rooms: number | null = null;

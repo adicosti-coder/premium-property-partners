@@ -79,6 +79,17 @@ describe("andreiListingMessage", () => {
     expect(msg.continuation).not.toMatch(/garant|%/);
   });
 
+  it("suprafața suspectă (545 mp la 2 camere) nu intră în mesaj", () => {
+    const suspect = { ...listing, zone: "Torontalului", location: "Torontalului", size: 545 };
+    expect(personalizedTemplateZone(suspect, "living luminos cu balcon"))
+      .toBe("Torontalului (2 camere; living luminos cu balcon)");
+    expect(fallbackAndreiListingMessage(suspect).continuation).not.toContain("545");
+    expect(listingFactsText(suspect)).not.toContain("545 mp");
+    // Suprafața reală, cu virgulă românească, intră normal.
+    expect(personalizedTemplateZone({ ...suspect, size: 54.5 }, null))
+      .toBe("Torontalului (2 camere, 54,5 mp)");
+  });
+
   it("parametrul șablonului Meta e personalizat factual, în limite", () => {
     expect(personalizedTemplateZone(listing, "living luminos cu balcon"))
       .toBe("Iosefin (2 camere, 55 mp; living luminos cu balcon)");

@@ -27,7 +27,7 @@ import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
 import { WA_OWNER_OUTREACH_TEMPLATE, WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl } from "../_shared/waOwnerOutreachTemplate.ts";
 import {
   ANDREI_MESSAGE_MODEL, andreiListingMessagePrompt, fallbackAndreiListingMessage,
-  listingImageUrls, parseAndreiListingMessage, personalizedTemplateZone,
+  listingImageUrls, parseAndreiListingMessage, personalizedTemplateZone, suspiciousSurface,
   type AndreiListingMessage,
 } from "../_shared/andreiListingMessage.ts";
 import { fetchWithSizeCap, isUrlAllowed } from "../_shared/urlGuard.ts";
@@ -182,11 +182,15 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     preview_url: ownerOutreachPreviewUrl(p),
   };
 
+  // Suprafața suspectă pentru camere (545 mp la 2 camere) nu intră în mesaj
+  // (garda din andreiListingMessage), dar e semnalată pentru corectare în coadă.
+  const surfaceSuspect = suspiciousSurface(p.rooms, p.size);
   const winOpen = automationWindowOpen(new Date());
   const enabled = await isOwnerOutreachAutomationEnabled(sb);
   if (opts.dryRun) {
-    return { status: 200, body: { ok: true, dry_run: true, payload, automation_enabled: enabled, window_open: winOpen, next_send_at: nextAutomationSendAt(new Date()).toISOString() } };
+    return { status: 200, body: { ok: true, dry_run: true, payload, surface_suspect: surfaceSuspect, automation_enabled: enabled, window_open: winOpen, next_send_at: nextAutomationSendAt(new Date()).toISOString() } };
   }
+  if (surfaceSuspect) console.warn(`[outreach-dispatch] ${surfaceSuspect} (anunț ${id}) — omisă din mesaj, de corectat în coadă`);
   // Comutator fail-closed: fără activarea explicită a lui Adrian nimic nu pleacă
   // (numărul lui de test rămâne calea de verificare din Admin).
   if (!enabled && !isTestPhone(phone)) return { status: 200, body: { ok: false, skipped: ["automation_disabled"] } };
