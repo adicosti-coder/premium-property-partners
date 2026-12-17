@@ -123,8 +123,9 @@ export function andreiListingMessagePrompt(p: ListingForAndreiMessage, imageCoun
       : "Nu ai poze; observația vine doar din textul anunțului. Nu inventa nimic ce nu scrie.",
     "REGULI STRICTE:",
     `- „observatie”: maximum ${ANDREI_OBSERVATION_MAX} de caractere, o singură frază scurtă, FĂRĂ cifre, procente, sume sau prețuri (faptele numerice le adăugăm noi determinist). Exemplu bun: „living luminos cu balcon și bucătărie deschisă, gata de primit oaspeți”.`,
-    `- „mesaj_continuare”: maximum ${ANDREI_CONTINUATION_MAX} de caractere, mesajul pe care îl trimiți proprietarului după ce răspunde la primul nostru mesaj. Structură: mulțumire scurtă, observația concretă despre apartamentul lui, un singur beneficiu relevant pentru tipul anunțului, apoi o singură întrebare ușoară cu două variante, dintre care una e pasul mic (trimit analiza/simularea gratuită aici). Fără markdown, fără liste, fără linkuri, fără număr de telefon.`,
-    "- Beneficiul, după tipul anunțului: la vânzare, prezentare gratuită pe realtrust.ro cu prețul și detaliile aprobate de proprietar, fără exclusivitate și fără obligații; la închiriere, dovada aprobată (19 cazări administrate în Timișoara, 9,7/10 pe Booking.com din 574 de recenzii) sau randamentul net estimat, cel mult „până la 9,4% net”, niciodată garantat. Nu amesteca cele două oferte în același mesaj.",
+    `- „mesaj_continuare”: maximum ${ANDREI_CONTINUATION_MAX} de caractere, mesajul pe care îl trimiți proprietarului după ce răspunde la primul nostru mesaj. Psihologia preluării, în ordine: mulțumire scurtă, observația concretă despre apartamentul lui, controlul rămâne la el (prețul/chiria și detaliile aprobate de el, corecturi oricând), risc zero (0 lei la listare, fără exclusivitate, retragere oricând cu un mesaj), timp economisit (filtrăm noi cererile), apoi o singură întrebare ușoară cu două variante: „Publicăm varianta din previzualizare sau doriți o corectură înainte?”. Fără markdown, fără liste, fără linkuri, fără număr de telefon.`,
+    "- O singură ofertă, indiferent de tipul anunțului: preluarea gratuită pe realtrust.ro, exact cu prețul (vânzare) sau chiria (închiriere) și detaliile din anunțul proprietarului. NU propune regim hotelier, administrare, vânzare asistată sau alt serviciu în acest mesaj; alternativa vine separat, după o zi-două de la preluare, doar dacă proprietarul întreabă el.",
+    "- Obiecțiile previzibile se dezamorsează într-o frază, fără defensivă: cost („0 lei la listare”), exclusivitate („anunțul rămâne activ oriunde doriți”), control („publicăm doar varianta aprobată de dumneavoastră”), încredere („agenție imobiliară cu peste 25 de ani de activitate în Timișoara”), timp („filtrăm noi cererile, primiți doar clienții relevanți”). Dovada în etapa preluării e vechimea agenției, NU cazările administrate sau scorul Booking.",
     "- Interzis: clienți, cumpărători, chiriași sau investitori existenți care ar căuta exact acest apartament ori această zonă; presiune sau urgență („doar azi”, „ultima șansă”); ticul „Înțeleg perfect”; superlative („cel mai bun”, „nr. 1”); repetarea cuvântului „gratuit” de mai multe ori.",
     "- Cifrele permise sunt DOAR cele aprobate de mai jos. Randamentul se spune cel mult „până la 9,4% net”, niciodată mai mult și niciodată garantat. Nu promite ocupare, venit, cumpărători existenți sau termene. Fotografiile profesionale sunt 50/50, niciodată gratuite sau incluse.",
     "- Nu menționa că ai analizat pozele cu inteligență artificială și nu copia textul anunțului.",
@@ -164,6 +165,10 @@ export function andreiMessageGuard(observation: string, continuation: string): s
   // Clienți/cumpărători/investitori existenți pentru acest apartament: afirmație neverificată.
   if (/(clienti|cumparatori|chiriasi|investitori)\b[^.]{0,60}\b(cauta|interesati|verificati|calificati|potriviti)\b/.test(t)) return "existing_buyers_claim";
   if (/inteleg perfect/.test(t)) return "empathy_tic";
+  // Etapa preluării: dovada e vechimea agenției, nu cazările/Booking (decizie Adrian).
+  if (/19 cazari|booking/.test(t)) return "takeover_stage_proof";
+  // Alternativa de regim hotelier nu intră în continuarea de preluare.
+  if (/regim hotelier|administrare in regim/.test(t)) return "hotelier_too_early";
   if (/doar azi|ultima sansa|grabiti|nu ratati/.test(t)) return "pressure";
   if (/(fotografi\w*|poze\w*)(?:\s+\w+){0,3}\s+(gratuite|incluse|gratis|gratuita|inclusa)\b/.test(t)) return "free_photos";
   if (/direct5|asigurare de 3|3\.000\.000|3000000/.test(t)) return "removed_claim";
@@ -202,15 +207,15 @@ export function fallbackAndreiListingMessage(p: ListingForAndreiMessage): Andrei
   ].filter(Boolean).join(", ");
   const observation = "apartament potrivit pentru prezentare pe realtrust.ro";
   const ref = `Apartamentul dumneavoastră${facts ? ` de ${facts}` : ""} din ${zone}`;
-  // O singură ofertă, după tipul anunțului; pasul mic e analiza/simularea
-  // gratuită, fără obligații (lecția aprobată de Adrian, 17 dec 2026).
-  const continuation = /vanzare|sale/i.test(String(p.category ?? ""))
-    ? `Mulțumim pentru răspuns! ${ref} poate fi prezentat gratuit pe realtrust.ro, ` +
-      "exact cu prețul și detaliile aprobate de dumneavoastră, fără exclusivitate și fără obligații. " +
-      "Vă trimit analiza gratuită aici sau preferați să vă sune un coleg?"
-    : `Mulțumim pentru răspuns! ${ref} ar putea funcționa în regim hotelier: administrăm 19 cazări în Timișoara, ` +
-      "cu scor 9,7/10 pe Booking.com din 574 de recenzii, iar randamentul net estimat ajunge până la 9,4% pe an, fără garanție. " +
-      "Vă trimit simularea gratuită aici sau preferați o discuție scurtă cu un coleg?";
+  // O singură ofertă, indiferent de tip: preluarea pe realtrust.ro, cu
+  // controlul la proprietar, risc zero și timp economisit. Alternativa de
+  // regim hotelier vine separat, după o zi-două de la preluare (Adrian).
+  const priceWord = /vanzare|sale/i.test(String(p.category ?? "")) ? "prețul" : "chiria";
+  const continuation =
+    `Mulțumim pentru răspuns! ${ref} îl putem prelua gratuit pe realtrust.ro, exact cu ${priceWord} și detaliile ` +
+    "aprobate de dumneavoastră: 0 lei la listare, fără exclusivitate, retragere oricând cu un mesaj aici, " +
+    "iar noi filtrăm cererile ca să primiți doar clienții relevanți. " +
+    "Publicăm varianta din previzualizare sau doriți o corectură înainte?";
   return { observation, continuation: clean(continuation, ANDREI_CONTINUATION_MAX), fromModel: false };
 }
 

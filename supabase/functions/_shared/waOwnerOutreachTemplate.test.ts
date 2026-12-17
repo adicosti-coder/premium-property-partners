@@ -100,13 +100,13 @@ describe("răspunsuri automate după mesajul cu butoane", () => {
       expect(s.fee).toBe(true);
       expect(ownerOutreachObjectionReply(s)).toBe(OWNER_OUTREACH_FEE_REPLY);
     }
-    expect(OWNER_OUTREACH_FEE_REPLY).toBe("Comisionul pentru dumneavoastră este fix 0 lei. Promovarea și prezentarea către clienții noștri este complet gratuită pentru proprietar.");
+    expect(OWNER_OUTREACH_FEE_REPLY).toContain("0 lei la listare și 0% comision");
     expect(ownerOutreachReplySignals("pret servicii?").customNotes).toBe(false);
   });
   it("întrebările despre administrare nu primesc „0 lei”", () => {
     expect(ownerOutreachReplySignals("Cât e comisionul la administrare în regim hotelier?").fee).toBe(false);
   });
-  it("studenți / stricăciuni / garanție / siguranță → oferta ApArt Hotel", () => {
+  it("studenți / stricăciuni / garanție / siguranță → filtrare și decizia proprietarului", () => {
     for (const t of ["Nu vreau studenți", "mi-e frică de stricăciuni", "aveți garanție?", "e o problemă de siguranță"]) {
       expect(ownerOutreachObjectionReply(ownerOutreachReplySignals(t))).toBe(OWNER_OUTREACH_SAFETY_REPLY);
     }
