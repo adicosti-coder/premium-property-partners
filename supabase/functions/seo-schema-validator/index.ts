@@ -3,6 +3,7 @@
 // in seo_schema_validations and updates seo_overrides.last_validation_status.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeSeoSchemaUrl, validateSeoSchemaNode } from "../_shared/seoSchemaValidation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,8 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const BASE_URL = "https://www.realtrust.ro";
+// Domeniul canonic e fără www: www răspunde 301, iar verdictul „HTTP 301”
+// era salvat ca schemă invalidă. Vezi _shared/seoSchemaValidation.ts.
 
 interface ErrorLocation {
   block_index: number;
@@ -40,74 +42,6 @@ interface ValidationResult {
   schema_types: string[];
   error_locations: ErrorLocation[];
   raw_blocks: RawBlock[];
-}
-
-const REQUIRED_FIELDS: Record<string, string[]> = {
-  Article: ["headline", "author", "datePublished"],
-  BlogPosting: ["headline", "author", "datePublished"],
-  Product: ["name", "image"],
-  Organization: ["name", "url"],
-  LocalBusiness: ["name", "address"],
-  Apartment: ["name", "address"],
-  RealEstateListing: ["name", "url"],
-  Person: ["name"],
-  WebPage: ["name"],
-  WebSite: ["name", "url"],
-  BreadcrumbList: ["itemListElement"],
-  FAQPage: ["mainEntity"],
-  Question: ["name", "acceptedAnswer"],
-  Event: ["name", "startDate", "location"],
-  Review: ["author", "reviewBody"],
-  AggregateRating: ["ratingValue", "reviewCount"],
-};
-
-interface NodeIssue { message: string; severity: "error" | "warning"; field_path: string }
-
-function validateNode(node: any, parent = ""): { issues: NodeIssue[]; types: string[] } {
-  const issues: NodeIssue[] = [];
-  const types: string[] = [];
-  if (!node || typeof node !== "object") return { issues, types };
-  if (Array.isArray(node)) {
-    node.forEach((it, i) => {
-      const r = validateNode(it, `${parent}[${i}]`);
-      issues.push(...r.issues); types.push(...r.types);
-    });
-    return { issues, types };
-  }
-  const t = node["@type"];
-  const typeList = Array.isArray(t) ? t : (t ? [t] : []);
-  types.push(...typeList);
-  for (const tt of typeList) {
-    const required = REQUIRED_FIELDS[tt];
-    if (required) {
-      for (const f of required) {
-        if (node[f] === undefined || node[f] === null || node[f] === "") {
-          issues.push({
-            message: `${tt}: lipsește câmpul obligatoriu "${f}"`,
-            severity: "error",
-            field_path: parent ? `${parent}.${f}` : f,
-          });
-        }
-      }
-    }
-  }
-  if (typeList.length === 0 && !node["@graph"]) {
-    issues.push({ message: `${parent || "root"}: lipsă @type`, severity: "warning", field_path: parent || "@type" });
-  }
-  if (node["@graph"] && Array.isArray(node["@graph"])) {
-    node["@graph"].forEach((g: any, i: number) => {
-      const r = validateNode(g, `@graph[${i}]`);
-      issues.push(...r.issues); types.push(...r.types);
-    });
-  }
-  for (const [k, v] of Object.entries(node)) {
-    if (k.startsWith("@")) continue;
-    if (v && typeof v === "object") {
-      const r = validateNode(v, parent ? `${parent}.${k}` : k);
-      issues.push(...r.issues); types.push(...r.types);
-    }
-  }
-  return { issues, types };
 }
 
 // Find the line/column inside a pretty-printed JSON string for a given dotted path.
@@ -170,7 +104,7 @@ async function validateUrl(url: string): Promise<ValidationResult> {
       try {
         const obj = JSON.parse(raw);
         const pretty = JSON.stringify(obj, null, 2);
-        const { issues, types } = validateNode(obj, "");
+        const { issues, types } = validateSeoSchemaNode(obj, "");
         rawBlocks.push({ index: i, source: pretty, parsed: obj, types: [...new Set(types)] });
         for (const iss of issues) {
           const loc = locateFieldInJson(pretty, iss.field_path);
@@ -228,14 +162,8 @@ serve(async (req) => {
     const { url_path, override_id, history_id } = await req.json();
     if (!url_path) return json({ error: "url_path required" }, 400);
     if (typeof url_path !== "string") return json({ error: "url_path invalid" }, 400);
-    let fullUrl: string;
-    try {
-      const parsed = new URL(url_path, BASE_URL);
-      if (parsed.protocol !== "https:" || !["www.realtrust.ro", "realtrust.ro"].includes(parsed.hostname)) {
-        return json({ error: "Only realtrust.ro URLs allowed" }, 400);
-      }
-      fullUrl = parsed.toString();
-    } catch { return json({ error: "url_path invalid" }, 400); }
+    const fullUrl = normalizeSeoSchemaUrl(url_path);
+    if (!fullUrl) return json({ error: "Only realtrust.ro URLs allowed" }, 400);
 
     const result = await validateUrl(fullUrl);
     const inserted = await sb.from("seo_schema_validations").insert({
