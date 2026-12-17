@@ -1,3 +1,4 @@
+import { classifySchemaVerdict } from "@/lib/seoOptimizerPolicy";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
@@ -158,9 +159,13 @@ export const SEOSchemaGeneratorPanel = ({ history, overrides }: Props) => {
   }, [latestAudits, overrideMap, validationMap]);
 
   const stats = useMemo(() => {
-    const s = { total: rows.length, missing: 0, invalid: 0, warnings: 0, valid: 0, unknown: 0, stale: 0 };
+    const s = { total: rows.length, missing: 0, invalid: 0, warnings: 0, valid: 0, unknown: 0, stale: 0, staleInvalid: 0 };
     rows.forEach((r) => {
-      s[r.state] = (s[r.state] || 0) + 1;
+      // Verdictul vechi nu e problemă actuală dovedită: se numără separat,
+      // ca „de revalidat”, nu ca invalid.
+      const verdict = classifySchemaVerdict(r.state, r.validation?.validated_at);
+      if (verdict === "de-revalidat") s.staleInvalid++;
+      else s[r.state] = (s[r.state] || 0) + 1;
       if (r.stale) s.stale++;
     });
     return s;
@@ -185,7 +190,7 @@ export const SEOSchemaGeneratorPanel = ({ history, overrides }: Props) => {
   }, [rows, filter, search]);
 
   const candidatesMissing = rows.filter((r) => r.state === "missing");
-  const candidatesInvalid = rows.filter((r) => r.state === "invalid" || r.state === "warnings");
+  const candidatesInvalid = rows.filter((r) => (r.state === "invalid" && !r.stale) || r.state === "warnings");
 
   const generateOne = async (audit: AuditRow) => {
     const { data, error } = await supabase.functions.invoke("seo-auto-fix", {
@@ -324,7 +329,8 @@ export const SEOSchemaGeneratorPanel = ({ history, overrides }: Props) => {
           <Layers className="w-5 h-5 text-purple-600" />
           Smart Schema Generator
           <Badge variant="outline">{stats.total - stats.missing}/{stats.total} cu schema</Badge>
-          {stats.invalid > 0 && <Badge variant="destructive">{stats.invalid} invalide</Badge>}
+          {stats.invalid > 0 && <Badge variant="destructive">{stats.invalid} invalide (validate recent)</Badge>}
+          {stats.staleInvalid > 0 && <Badge variant="outline" className="border-blue-500 text-blue-700">{stats.staleInvalid} de revalidat</Badge>}
           {stats.warnings > 0 && <Badge className="bg-amber-500 hover:bg-amber-500">{stats.warnings} avertismente</Badge>}
           {stats.stale > 0 && <Badge variant="outline" className="border-blue-500 text-blue-700">{stats.stale} vechi</Badge>}
         </CardTitle>

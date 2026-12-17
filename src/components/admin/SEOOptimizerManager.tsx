@@ -704,6 +704,15 @@ const SEOOptimizerManager = () => {
 
   return (
     <div className="space-y-6">
+      {/* 1. Decizii: alertele de indexare/404 întâi. „Active” = nerezolvate;
+          cele vechi pot descrie probleme deja dispărute — verifică data. */}
+      <section aria-label="Decizii SEO" className="space-y-3">
+        <h2 className="text-base font-semibold">1. Decizii — alerte de indexare și 404</h2>
+        <SeoAlertsPanel />
+      </section>
+
+      {/* 2. Starea reală + audit */}
+      <h2 className="text-base font-semibold">2. Starea paginilor urmărite și audit</h2>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -711,11 +720,8 @@ const SEOOptimizerManager = () => {
             SEO AI Optimizer
           </CardTitle>
           <CardDescription>
-            Scanează orice pagină din site și primește scor SEO, sugestii de keyword-uri, meta description și oportunități de optimizare generate de AI.
+            Scor intern de audit (nu Google): sugestii de keyword-uri, meta description și oportunități generate de AI. Nimic nu se aplică automat fără aprobarea ta.
           </CardDescription>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <GlobalCanonicalFixButton />
-          </div>
           <div className="pt-3">
             <RobotsCacheStatus />
           </div>
@@ -921,32 +927,7 @@ const SEOOptimizerManager = () => {
         </CardContent>
       </Card>
 
-      {/* Below-fold panels: skip rendering work until scrolled near, so taps on the grid stay fast. */}
-      <div className="space-y-6 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_520px]">
-      <SEOPremiumPlusPanel history={history as any} overrides={overrides as any} />
-
-      <SEOAutoPilot history={history as any} overrides={overrides as any} />
-
-
-      <SEOQuickWinsPanel history={history} overrides={overrides as any} />
-
-      <SEOSchemaGeneratorPanel history={history} overrides={overrides as any} />
-
-      <SEORedeployPanel overrides={overrides as any} />
-
-      <SeoAlertsPanel />
-
-      <SEOCannibalizationPanel history={history as any} />
-
-      <SEOReauditSchedulerPanel history={history as any} />
-
-      <SEOCompetitorGapPanel />
-
-      <SEOTrafficROIPanel />
-
-      <SEOAutoLinkingPanel history={history as any} />
-      </div>
-
+      <h2 className="text-base font-semibold">3. Rezultat audit selectat</h2>
       {selectedAudit && (
         <Card>
           <CardHeader>
@@ -1429,6 +1410,41 @@ const SEOOptimizerManager = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* 4. Unelte de verificare, apoi 5. automatizări îngrădite */}
+      <h2 className="text-base font-semibold">4. Unelte de verificare</h2>
+      <div className="space-y-6 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_520px]">
+      <SEOSchemaGeneratorPanel history={history} overrides={overrides as any} />
+
+      <SEOCannibalizationPanel history={history as any} />
+
+      <SEOTrafficROIPanel />
+
+      <SEOCompetitorGapPanel />
+
+      <SEOReauditSchedulerPanel history={history as any} />
+
+      <SEOQuickWinsPanel history={history} overrides={overrides as any} />
+
+      <SEORedeployPanel overrides={overrides as any} />
+      </div>
+
+      <h2 className="text-base font-semibold">5. Automatizări — pornesc doar cu aprobarea ta, în sesiunea curentă</h2>
+      <p className="text-sm text-muted-foreground">
+        Aplicările în masă rescriu title/meta/keywords pe pagini publice. Auto-Pilotul și
+        auto-apply-ul de linkuri nu mai repornesc singure la redeschiderea paginii.
+      </p>
+      <div className="space-y-6 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-size:auto_520px]">
+      <SEOPremiumPlusPanel history={history as any} overrides={overrides as any} />
+
+      <SEOAutoPilot history={history as any} overrides={overrides as any} />
+
+      <SEOAutoLinkingPanel history={history as any} />
+
+      <div className="flex flex-wrap gap-2">
+        <GlobalCanonicalFixButton />
+      </div>
+      </div>
 
       <Card>
         <CardHeader>

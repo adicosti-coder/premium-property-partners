@@ -58,7 +58,7 @@ export const SEOCannibalizationPanel = ({ history }: Props) => {
           url_path: urlToPath(loserUrl),
           canonical_url: toCanonical(winnerUrl),
           override_conflicts: false,
-          notes: "Cannibalization resolver: 301-style canonical to higher-score page",
+          notes: "Cannibalization resolver: canonical to higher-score page",
         },
       });
       if (error) throw error;
@@ -156,7 +156,7 @@ export const SEOCannibalizationPanel = ({ history }: Props) => {
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed max-w-md">
-                Pagini ce concurează pe aceleași keyword-uri. Consolidează prin canonical 301 către scorul mai mare.
+                Pagini ce concurează pe aceleași keyword-uri. Consolidează prin canonical (nu redirect 301) către scorul mai mare. Scor intern din titluri, fără date Search Console.
               </CardDescription>
             </div>
           </div>
@@ -307,7 +307,7 @@ export const SEOCannibalizationPanel = ({ history }: Props) => {
                       <div className="flex items-center justify-center -my-1">
                         <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted/50">
                           <ArrowRight className="w-3 h-3 text-muted-foreground rotate-90" />
-                          <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">301 redirect</span>
+                          <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">canonical</span>
                         </div>
                       </div>
 
@@ -371,7 +371,7 @@ export const SEOCannibalizationPanel = ({ history }: Props) => {
                           }}
                         >
                           {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
-                          Aplică canonical 301
+                          Aplică canonical
                         </Button>
                       </div>
                     </div>

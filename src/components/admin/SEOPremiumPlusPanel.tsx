@@ -541,7 +541,7 @@ export const SEOPremiumPlusPanel = ({ history, overrides }: Props) => {
                 </Button>
               )}
               <Button
-                onClick={runPriorityAll}
+                onClick={() => { if (confirm(`Aplici automat title/meta/keywords pe ${priorityTargets.length} pagini publice, fără revizuire per pagină?`)) runPriorityAll(); }}
                 disabled={priorityRunning || priorityTargets.length === 0}
                 className="gap-2 bg-gradient-to-r from-rose-500 to-rose-700 hover:from-rose-600 hover:to-rose-800 shadow-lg shadow-rose-500/30"
               >
