@@ -22,7 +22,7 @@ import { getBlogCoverImage } from "@/utils/blogImageMap";
 import { User } from "@supabase/supabase-js";
 import SEOHead from "@/components/SEOHead";
 import { generateBlogCollectionSchema, generateBreadcrumbSchema } from "@/utils/schemaGenerators";
-import { AUTHOR_REF, ORGANIZATION_REF, REAL_ESTATE_AGENT_SCHEMA } from "@/lib/orgIdentity";
+import { AUTHOR_BYLINE_EN, AUTHOR_BYLINE_RO, AUTHOR_REF, ORGANIZATION_REF, REAL_ESTATE_AGENT_SCHEMA } from "@/lib/orgIdentity";
 import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import BackToTop from "@/components/BackToTop";
@@ -384,6 +384,13 @@ const Blog = () => {
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               {t.subtitle}
+            </p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {language === "en" ? "Articles signed by " : "Articole semnate de "}
+              <Link to="/autor/adrian-costi" className="font-medium text-foreground underline decoration-primary/40 underline-offset-4 hover:text-primary">
+                {language === "en" ? AUTHOR_BYLINE_EN : AUTHOR_BYLINE_RO}
+              </Link>
+              {language === "en" ? ", published by RealTrust." : ", publicate de RealTrust."}
             </p>
           </div>
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTHOR_BYLINE_EN,
+  AUTHOR_BYLINE_RO,
   AUTHOR_ID,
   AUTHOR_NAME,
   AUTHOR_REF,
@@ -121,6 +123,27 @@ describe("blog author schema", () => {
     }
     expect(blog?.seoBody).toContain("Adrian Costi, fondator RealTrust");
     expect(blog?.seoBody).toContain("publicate de RealTrust");
+  });
+
+  it("visible /blog hero carries the signature, not only the collapsed guide", () => {
+    // Regression: the signature lived only inside PageSeoGuide's closed
+    // <details>, so visitors (and text extraction) never saw it on /blog.
+    expect(AUTHOR_BYLINE_RO).toBe("Adrian Costi, fondator RealTrust");
+    expect(AUTHOR_BYLINE_EN).toContain("Adrian Costi");
+    const blogPage = Object.values(
+      import.meta.glob("/src/pages/Blog.tsx", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+    )[0] as string;
+    expect(blogPage).toContain("AUTHOR_BYLINE_RO");
+    expect(blogPage).toContain('to="/autor/adrian-costi"');
+    expect(blogPage).toContain("publicate de RealTrust");
+    // Hero byline renders before the collapsed guide at the page bottom.
+    const heroByline = blogPage.indexOf("Articole semnate de");
+    expect(heroByline).toBeGreaterThan(blogPage.indexOf("{t.subtitle}"));
+    expect(heroByline).toBeLessThan(blogPage.indexOf("<PageSeoGuide"));
   });
 
   it("visible /blog guide (prerender + PageSeoGuide) carries the same signature", () => {
