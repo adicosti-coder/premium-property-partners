@@ -62,6 +62,9 @@ describe("andreiListingMessage", () => {
     expect(bad("Vă garantăm ocuparea tot anul.")).toBeNull();
     expect(bad("Fotografiile profesionale sunt gratuite la noi.")).toBeNull();
     expect(bad("Comisionul e doar 10% + TVA.")).toBeNull();
+    expect(bad("Avem clienți calificați care caută exact în această zonă.")).toBeNull();
+    expect(bad("Înțeleg perfect, vă trimit simularea.")).toBeNull();
+    expect(bad("Doar azi vă putem ajuta, nu ratați ocazia.")).toBeNull();
     expect(bad("Detalii pe https://exemplu.ro sau la 0724000000.")).toBeNull();
     expect(parseAndreiListingMessage(JSON.stringify({
       observatie: "apartament de 3 camere cu balcon",
@@ -76,7 +79,19 @@ describe("andreiListingMessage", () => {
     expect(msg.fromModel).toBe(false);
     expect(msg.continuation).toContain("2 camere, 55 mp");
     expect(msg.continuation).toContain("Iosefin");
+    expect(msg.continuation).toContain("prezentat gratuit pe realtrust.ro");
+    expect(msg.continuation).toContain("fără exclusivitate și fără obligații");
+    expect(msg.continuation).toContain("analiza gratuită");
     expect(msg.continuation).not.toMatch(/garant|%/);
+  });
+
+  it("rezerva pentru închiriere aduce dovada aprobată, fără garanție", () => {
+    const msg = fallbackAndreiListingMessage({ ...listing, category: "inchiriere" });
+    expect(msg.continuation).toContain("19 cazări");
+    expect(msg.continuation).toContain("9,7/10 pe Booking.com din 574 de recenzii");
+    expect(msg.continuation).toContain("până la 9,4%");
+    expect(msg.continuation).toContain("simularea gratuită");
+    expect(msg.continuation.length).toBeLessThanOrEqual(420);
   });
 
   it("suprafața suspectă (545 mp la 2 camere) nu intră în mesaj", () => {

@@ -21,6 +21,42 @@ export const WA_OWNER_OUTREACH_BODY =
 /** Subsol: cererea de acord rămâne explicită și retragerea e anunțată de la început. */
 export const WA_OWNER_OUTREACH_FOOTER = "Răspundeți DA pentru publicare sau NU. Retragere: RETRAG";
 
+/**
+ * Propunere de șablon v2 (Adrian, 17 dec 2026) — NU se trimite încă.
+ * Diferențe față de v1: fără afirmația neverificată „clienți calificați și
+ * investitori care caută exact în această zonă”, dovada aprobată (19 cazări,
+ * 9,7/10 pe Booking.com din 574 de recenzii), proprietarul aprobă prețul și
+ * detaliile, retragere oricând, analiza declarată gratuită și fără obligații.
+ * Activarea cere, în ordine: aprobarea lui Adrian, crearea și aprobarea
+ * șablonului la Meta, abia apoi comutarea trimiterii pe v2 (cu actualizarea
+ * recunoașterii acordului, care azi acceptă doar v1). Butoanele rămân
+ * identice cu v1, ca recunoașterea răspunsurilor să nu se schimbe.
+ */
+export const WA_OWNER_OUTREACH_TEMPLATE_V2 = "outreach_proprietar_butoane_v2";
+export const WA_OWNER_OUTREACH_BODY_V2 =
+  "Bună ziua! Sunt Andrei de la RealTrust Timișoara. Am văzut apartamentul dumneavoastră din {{1}}.\n\n" +
+  "Îl putem prezenta gratuit pe realtrust.ro, exact cu prețul și detaliile aprobate de dumneavoastră: 0 lei, 0% comision pentru proprietar, fără exclusivitate. Vă puteți retrage oricând, cu un mesaj aici.\n\n" +
+  "Administrăm 19 cazări în Timișoara, cu scor 9,7/10 pe Booking.com din 574 de recenzii. Analiza gratuită a anunțului dumneavoastră, fără obligații: {{2}}\n\n" +
+  "Apăsați DA dacă sunteți de acord cu publicarea sau cereți calculul pentru regim hotelier.";
+export const WA_OWNER_OUTREACH_FOOTER_V2 = "Fără exclusivitate. Retragere oricând: RETRAG";
+export const WA_OWNER_OUTREACH_COMPONENTS_V2 = [
+  {
+    type: "BODY",
+    text: WA_OWNER_OUTREACH_BODY_V2,
+    example: { body_text: [["Iosefin (2 camere, 55 mp; living luminos cu balcon)", "https://realtrust.ro/e/k7m2qx9a"]] },
+  },
+  { type: "FOOTER", text: WA_OWNER_OUTREACH_FOOTER_V2 },
+  {
+    type: "BUTTONS",
+    buttons: [
+      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.consent },
+      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.hotelCalc },
+      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.decline },
+    ],
+  },
+];
+
+
 export function ownerOutreachZone(p?: { zone?: string | null; location?: string | null } | null): string {
   const z = String(p?.zone || p?.location || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
   return (z || "Timișoara").slice(0, 60);
@@ -121,11 +157,11 @@ export const OWNER_CONSENT_UNVERIFIED_ACK =
 
 /** Răspuns fix la întrebările despre cost / comision (doar pentru promovarea gratuită). */
 export const OWNER_OUTREACH_FEE_REPLY =
-  "Comisionul pentru dumneavoastră este fix 0 lei. Promovarea și prezentarea către clienții noștri este complet gratuită pentru proprietar.";
+  "Pentru promovarea anunțului nu plătiți nimic: 0 lei și 0% comision, fără exclusivitate. Comision există doar dacă alegeți separat administrarea în regim hotelier: 15–25% + TVA, doar din încasările nete din cazare.";
 
 /** Răspuns la obiecțiile despre chiriași / siguranță: propunem ApArt Hotel. */
 export const OWNER_OUTREACH_SAFETY_REPLY =
-  "Înțelegem perfect. Prin ApArt Hotel oferim administrare completă, menaj profesionist și protecția proprietății. Vă putem trimite o simulare de Regim Hotelier?";
+  "Preocuparea e legitimă. În regim hotelier rezervările vin prin platforme (Booking.com, Airbnb), cu reguli ale casei, iar curățenia și lenjeria sunt coordonate după fiecare sejur. Vă trimit o simulare gratuită, fără obligații, ca să vedeți cifrele?";
 
 /** Confirmare când proprietarul trimite corecturi și nu există alt răspuns pregătit. */
 export const OWNER_CUSTOM_NOTES_ACK =
