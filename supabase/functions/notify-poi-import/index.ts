@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { isAllowedPushEndpoint } from "../_shared/pushEndpoint.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +28,11 @@ async function sendPushNotification(
   vapidPublicKey: string,
   vapidPrivateKey: string
 ): Promise<boolean> {
+  // The endpoint is written by the subscriber: send only to real browser push services.
+  if (!isAllowedPushEndpoint(subscription.endpoint)) {
+    console.warn('Push skipped: endpoint is not a browser push service');
+    return false;
+  }
   try {
     const webPush = await import("https://esm.sh/web-push@3.6.7");
     

@@ -10,6 +10,13 @@ import {
 import { uploadImagesForProperty } from "./storage.ts";
 import { cleanListingUrl, directFetchHtml, parseStructuredHtml } from "./directFetch.ts";
 import { assertSafePublicUrl } from "../_shared/ssrfGuard.ts";
+import { isApprovedListingImportUrl } from "../_shared/listingImportHosts.ts";
+
+/** Each fetched address, redirects included: public and on an approved portal. */
+async function assertApprovedListingUrl(raw: string): Promise<URL> {
+  if (!isApprovedListingImportUrl(raw)) throw new Error("URL not allowed");
+  return assertSafePublicUrl(raw);
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -102,6 +109,13 @@ Deno.serve(async (req) => {
     // Only public web addresses: refuse internal networks, loopback, cloud
     // metadata, credentials in the URL and non-standard ports.
     if (mode !== 'save') {
+      // The server reads only approved listing portals, never a destination picked per request.
+      if (!isApprovedListingImportUrl(cleanUrl)) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Importul automat citește doar portalurile de anunțuri aprobate (OLX, Storia, Imobiliare.ro, Publi24, Anuntul.ro, Romimo, Realoria, Booking, Airbnb). Pentru altă sursă, adaugă anunțul manual.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       try {
         await assertSafePublicUrl(cleanUrl);
       } catch {
@@ -207,7 +221,7 @@ Deno.serve(async (req) => {
     let pageLinks: string[] = [];
     let structured: Record<string, any> = {};
     let attempts = 0;
-    const directHtml = await directFetchHtml(cleanUrl);
+    const directHtml = await directFetchHtml(cleanUrl, 12000, { validate: assertApprovedListingUrl });
     if (directHtml) {
       const parsed = htmlToTextAndLinks(directHtml, cleanUrl);
       structured = parseStructuredHtml(directHtml);

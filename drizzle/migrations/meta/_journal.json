@@ -1541,6 +1541,13 @@
       "when": 1797527651563,
       "tag": "0219_lectii_andrei_aprobate",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1797529059474,
+      "tag": "0220_push_endpoint_allowlist",
+      "breakpoints": true
     }
   ]
 }

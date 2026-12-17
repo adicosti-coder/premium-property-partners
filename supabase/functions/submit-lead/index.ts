@@ -226,49 +226,18 @@ const handler = async (req: Request): Promise<Response> => {
     // No .single(): when leads_dedupe_upsert merges into an existing lead the
     // insert returns 0 rows, and .single() would make the API roll back that merge.
 
-    let leadId: string | null = insertedLead?.[0]?.id ?? null;
-    // True when the submission was merged into an existing lead (same phone/email).
-    // The caller cannot prove that contact is theirs, so it gets no id or token for it.
-    let mergedIntoExisting = false;
+    const leadId: string | null = insertedLead?.[0]?.id ?? null;
 
     if (error || !leadId) {
       if (submissionId && error?.code === "23505") { const cached = await replay(); if (cached) return cached; }
-      // PGRST116 = 0 rows: the leads_dedupe_upsert trigger found an existing
-      // lead (same phone/email), updated it and skipped the insert. That is a
-      // SUCCESS for the visitor — recover the existing lead id and continue.
-      if (!error) {
-        // Same number in every stored format (0723…, 723…, 40723…, +40723…, 0040723…).
-        let d = whatsappNumber.replace(/\D/g, "").replace(/^00/, "");
-        if (/^0\d{9}$/.test(d)) d = `40${d.slice(1)}`;
-        else if (/^\d{9}$/.test(d)) d = `40${d}`;
-        const national = d.startsWith("40") ? d.slice(2) : d;
-        const variants = [...new Set([whatsappNumber, d, `+${d}`, `00${d}`, `0${national}`, national].filter(Boolean))];
-        // Double-quote values: a bare "+" in a PostgREST filter is decoded as a space.
-        const q = (v: string) => `"${v.replace(/"/g, "")}"`;
-        const orParts = [
-          ...variants.map((v) => `whatsapp_number.eq.${q(v)}`),
-          ...(email ? [`email.ilike.${q(email.toLowerCase())}`] : []),
-        ];
-        if (orParts.length) {
-          const { data: existing, error: lookupErr } = await supabase
-            .from("leads")
-            .select("id")
-            .or(orParts.join(","))
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          if (lookupErr) console.error("dedupe lookup failed:", lookupErr);
-          leadId = existing?.id ?? null;
-          mergedIntoExisting = !!leadId;
-        }
-      }
-      if (!leadId) {
-        console.error("Error inserting lead:", error);
-        return new Response(JSON.stringify({ error: "Failed to save lead" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      // Every accepted request is saved as its own row. The submitted phone or
+      // e-mail is never looked up in stored leads here, so the answer cannot
+      // reveal whether a contact is already known.
+      console.error("Error inserting lead:", error);
+      return new Response(JSON.stringify({ error: "Failed to save lead" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // --- Mirror into prospect_listings for the Unified Pipeline (best-effort) ---
@@ -358,7 +327,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Start on the server too: closing the browser after save must not lose WhatsApp.
-    if (calculator && leadId && !mergedIntoExisting) {
+    if (calculator && leadId) {
       const work = supabase.functions.invoke("handle-lead-whatsapp", {
         headers: { "x-webhook-secret": supabaseServiceKey },
         body: { nume: name, telefon: whatsappNumber, zona: simulationData?.location ?? simulationData?.zone ?? "Timișoara", venit_estimat_min: 0, venit_estimat_max: 0, calculator_kind: simulationData?.calculator_kind ?? "unified", lead_id: leadId },
@@ -367,9 +336,7 @@ const handler = async (req: Request): Promise<Response> => {
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
       else await work;
     }
-    const payload = mergedIntoExisting
-      ? { success: true }
-      : { success: true, leadId, reportToken: await createLeadReportToken(leadId) };
+    const payload = { success: true, leadId, reportToken: await createLeadReportToken(leadId) };
     await idem.finish(payload);
 
     return new Response(JSON.stringify(payload), {
