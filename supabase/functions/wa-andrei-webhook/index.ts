@@ -6,7 +6,7 @@ import { verifyWhatsAppSubscription } from "../_shared/waWebhookVerification.ts"
 import { extractWaLeadDetails, waEngagementBonus, gradeForScore, waSimulationFields } from "../_shared/waLeadExtract.ts";
 import { canonicalWaPhone, phoneVariants, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.ts";
 import {
-  isHotelCalcRequest, looksLikeOwnerQuestion, ownerOutreachConsentCheck, OWNER_CONSENT_UNVERIFIED_ACK, WA_OWNER_OUTREACH_TEMPLATE,
+  isHotelCalcRequest, looksLikeOwnerQuestion, ownerOutreachConsentCheck, OWNER_CONSENT_UNVERIFIED_ACK, isOwnerOutreachTemplate,
   ownerOutreachReplySignals, ownerOutreachObjectionReply, OWNER_CUSTOM_NOTES_ACK, OWNER_LISTING_CLOSED_ACK,
 } from "../_shared/waOwnerOutreachTemplate.ts";
 import { recordOwnerConsent } from "../_shared/ownerConsentApproval.ts";
@@ -476,7 +476,7 @@ Deno.serve(async (req) => {
             .limit(1)
             .maybeSingle();
           consentRow = data ?? null;
-          pendingConsent = !!consentRow && (!!outboundCount || consentRow.request_template === WA_OWNER_OUTREACH_TEMPLATE);
+          pendingConsent = !!consentRow && (!!outboundCount || isOwnerOutreachTemplate(consentRow.request_template));
         } catch (e) {
           console.error("[wa-webhook] pending consent check failed:", e);
         }
@@ -579,8 +579,8 @@ Deno.serve(async (req) => {
         // Acordul proprietarului pentru preluarea anunțului pe realtrust.ro
         // („CONFIRM” sau vechiul „DA PUBLIC”) sau retragerea acordului („RETRAG”) — are prioritate
         // față de orice alt răspuns automat și declanșează publicarea/retragerea.
-        // Fluxul cu butoane: acord valid DOAR cu șablonul outreach_proprietar_butoane_v1
-        // confirmat de Make + butonul „DA, activează gratuit” / DA / Puteți publica / E în regulă.
+        // Fluxul cu butoane: acord valid DOAR cu un șablon recunoscut confirmat
+        // (v1 sau preluare vânzare/închiriere) + butonul DA / DA / Puteți publica / E în regulă.
         const outreachConsent = ownerOutreachConsentCheck(text, consentRow?.request_template);
         let publishIntent = detectPublishIntent(text, { pendingConsent });
         if (outreachConsent.status === "valid") publishIntent = "consent";
@@ -619,7 +619,7 @@ Deno.serve(async (req) => {
               supabaseUrl,
               serviceKey,
               ...(outreachConsent.status === "valid" && publishIntent === "consent"
-                ? { consentId: consentRow?.id ?? null, trigger: outreachConsent.trigger, requestTemplate: WA_OWNER_OUTREACH_TEMPLATE }
+                ? { consentId: consentRow?.id ?? null, trigger: outreachConsent.trigger, requestTemplate: consentRow?.request_template ?? undefined }
                 : {}),
             });
             if (publishIntent === "revoke") {
@@ -641,9 +641,9 @@ Deno.serve(async (req) => {
           quick = { kind: "publish_consent_reconfirm", text: PUBLISH_CONSENT_RECONFIRM_TEXT };
         }
 
-        // Mesajul cu butoane (outreach_proprietar_butoane_v1): retragere / vândut,
+        // Mesajul cu butoane (v1 sau preluare): retragere / vândut,
         // răspunsuri fixe la cost și obiecții, corecturi → has_custom_notes + alertă admin.
-        const inOutreachFlow = consentRow?.request_template === WA_OWNER_OUTREACH_TEMPLATE;
+        const inOutreachFlow = isOwnerOutreachTemplate(consentRow?.request_template);
         const outreachSignals = (inOutreachFlow || ownerCtx) ? ownerOutreachReplySignals(text) : null;
         let customNotesAlerted = false;
         if (outreachSignals?.optOut) {
@@ -717,7 +717,7 @@ Deno.serve(async (req) => {
         // (cel mult una la 24h pe număr); Andrei răspunde în continuare automat.
         if (
           !customNotesAlerted &&
-          (ownerCtx || consentRow?.request_template === WA_OWNER_OUTREACH_TEMPLATE) && looksLikeOwnerQuestion(text) &&
+          (ownerCtx || isOwnerOutreachTemplate(consentRow?.request_template)) && looksLikeOwnerQuestion(text) &&
           !(quick && (OWNER_HANDOVER_KINDS.has(quick.kind) || /^(publish_|quick_no|quick_stop)/.test(quick.kind)))
         ) {
           try {

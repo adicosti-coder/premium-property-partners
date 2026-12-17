@@ -19,7 +19,7 @@ import {
   automationWindowOpen, bucharestDayStartUtc, dailyCapReached,
   isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
 } from "../_shared/ownerOutreachAutomation.ts";
-import { WA_OWNER_OUTREACH_TEMPLATE } from "../_shared/waOwnerOutreachTemplate.ts";
+import { WA_OWNER_OUTREACH_TEMPLATE, isOwnerOutreachTemplate } from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -720,11 +720,11 @@ Deno.serve(async (req) => {
               await supabase.from("wa_publish_consents").insert({
                 phone_normalized: item.phone_normalized, prospect_listing_id: item.prospect_listing_id,
                 status: "requested", requested_at: new Date().toISOString(), source: "whatsapp",
-                notes: "outreach_buttons", request_template: WA_OWNER_OUTREACH_TEMPLATE,
+                notes: "outreach_buttons", request_template: isOwnerOutreachTemplate(selectedTemplate) ? selectedTemplate : WA_OWNER_OUTREACH_TEMPLATE,
               });
             } else if (existingConsent.status === "requested") {
               await supabase.from("wa_publish_consents")
-                .update({ request_template: WA_OWNER_OUTREACH_TEMPLATE, requested_at: new Date().toISOString() })
+                .update({ request_template: isOwnerOutreachTemplate(selectedTemplate) ? selectedTemplate : WA_OWNER_OUTREACH_TEMPLATE, requested_at: new Date().toISOString() })
                 .eq("id", existingConsent.id).eq("status", "requested");
             }
           }

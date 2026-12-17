@@ -22,40 +22,90 @@ export const WA_OWNER_OUTREACH_BODY =
 export const WA_OWNER_OUTREACH_FOOTER = "Răspundeți DA pentru publicare sau NU. Retragere: RETRAG";
 
 /**
- * Propunere de șablon v2 (Adrian, 17 dec 2026) — NU se trimite încă.
- * Diferențe față de v1: fără afirmația neverificată „clienți calificați și
- * investitori care caută exact în această zonă”, dovada aprobată (19 cazări,
- * 9,7/10 pe Booking.com din 574 de recenzii), proprietarul aprobă prețul și
- * detaliile, retragere oricând, analiza declarată gratuită și fără obligații.
- * Activarea cere, în ordine: aprobarea lui Adrian, crearea și aprobarea
- * șablonului la Meta, abia apoi comutarea trimiterii pe v2 (cu actualizarea
- * recunoașterii acordului, care azi acceptă doar v1). Butoanele rămân
- * identice cu v1, ca recunoașterea răspunsurilor să nu se schimbe.
+ * Șabloanele noi de preluare (forma finală aprobată de Adrian, 17 dec 2026) —
+ * NU se trimit încă. Ordinea aprobată: întâi acordul de preluare a anunțului
+ * pe realtrust.ro, alternativa de regim hotelier vine separat, după o
+ * zi-două; de aceea butonul de calcul hotelier dispare din primul mesaj.
+ * Dovada e vechimea agenției, nu cazările administrate (decizie Adrian).
+ * Activarea cere, în ordine: crearea și aprobarea ambelor șabloane la Meta
+ * (`wa-create-owner-outreach-template` cu { templates: "preluare" }), abia
+ * apoi comutarea trimiterii în `outreach-dispatch` pe
+ * `ownerOutreachTemplateForCategory`, cu decizia lui Adrian. Recunoașterea
+ * acordului acceptă deja noile șabloane, alături de v1, ca răspunsurile la
+ * mesajele vechi să rămână valide după comutare.
  */
-export const WA_OWNER_OUTREACH_TEMPLATE_V2 = "outreach_proprietar_butoane_v2";
-export const WA_OWNER_OUTREACH_BODY_V2 =
-  "Bună ziua! Sunt Andrei de la RealTrust Timișoara. Am văzut apartamentul dumneavoastră din {{1}}.\n\n" +
-  "Îl putem prezenta gratuit pe realtrust.ro, exact cu prețul și detaliile aprobate de dumneavoastră: 0 lei, 0% comision pentru proprietar, fără exclusivitate. Vă puteți retrage oricând, cu un mesaj aici.\n\n" +
-  "Administrăm 19 cazări în Timișoara, cu scor 9,7/10 pe Booking.com din 574 de recenzii. Analiza gratuită a anunțului dumneavoastră, fără obligații: {{2}}\n\n" +
-  "Apăsați DA dacă sunteți de acord cu publicarea sau cereți calculul pentru regim hotelier.";
-export const WA_OWNER_OUTREACH_FOOTER_V2 = "Fără exclusivitate. Retragere oricând: RETRAG";
-export const WA_OWNER_OUTREACH_COMPONENTS_V2 = [
+export const WA_OWNER_TAKEOVER_TEMPLATE_SALE = "outreach_preluare_vanzare_v1";
+export const WA_OWNER_TAKEOVER_TEMPLATE_RENT = "outreach_preluare_inchiriere_v1";
+
+/** Butoanele șabloanelor de preluare (Meta: maximum 25 de caractere pe buton). */
+export const OWNER_TAKEOVER_BUTTONS = {
+  consent: "DA, publicați gratuit",
+  question: "Am o întrebare",
+  decline: "Nu doresc",
+} as const;
+
+/** Forma finală aprobată de Adrian pentru vânzare, cuvintele lui exacte. */
+export const WA_OWNER_TAKEOVER_BODY_SALE =
+  "Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. " +
+  "Am văzut apartamentul din {{1}} la vânzare și vrem să îl preluăm pentru a-l prezenta clienților noștri, " +
+  "exact cu prețul și detaliile din anunțul dumneavoastră. Cu retragerea oricând printr-un mesaj aici, " +
+  "0 lei la listare, iar noi filtrăm toate cererile, ca să primiți doar clienții relevanți. " +
+  "Vedeți aici previzualizarea: {{2}}. Îl putem publica în forma asta?";
+
+/** Aceeași formă pentru închiriere: „la închiriere”, chiria în loc de preț. */
+export const WA_OWNER_TAKEOVER_BODY_RENT =
+  "Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. " +
+  "Am văzut apartamentul din {{1}} la închiriere și vrem să îl preluăm pentru a-l prezenta clienților noștri, " +
+  "exact cu chiria și detaliile din anunțul dumneavoastră. Cu retragerea oricând printr-un mesaj aici, " +
+  "0 lei la listare, iar noi filtrăm toate cererile, ca să primiți doar clienții relevanți. " +
+  "Vedeți aici previzualizarea: {{2}}. Îl putem publica în forma asta?";
+
+/** Subsol: retragerea anunțată de la început (Meta: maximum 60 de caractere). */
+export const WA_OWNER_TAKEOVER_FOOTER = "Retragere oricând: RETRAG";
+
+const takeoverComponents = (body: string) => [
   {
     type: "BODY",
-    text: WA_OWNER_OUTREACH_BODY_V2,
+    text: body,
     example: { body_text: [["Iosefin (2 camere, 55 mp; living luminos cu balcon)", "https://realtrust.ro/e/k7m2qx9a"]] },
   },
-  { type: "FOOTER", text: WA_OWNER_OUTREACH_FOOTER_V2 },
+  { type: "FOOTER", text: WA_OWNER_TAKEOVER_FOOTER },
   {
     type: "BUTTONS",
     buttons: [
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.consent },
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.hotelCalc },
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.decline },
+      { type: "QUICK_REPLY", text: OWNER_TAKEOVER_BUTTONS.consent },
+      { type: "QUICK_REPLY", text: OWNER_TAKEOVER_BUTTONS.question },
+      { type: "QUICK_REPLY", text: OWNER_TAKEOVER_BUTTONS.decline },
     ],
   },
 ];
 
+export const WA_OWNER_TAKEOVER_COMPONENTS_SALE = takeoverComponents(WA_OWNER_TAKEOVER_BODY_SALE);
+export const WA_OWNER_TAKEOVER_COMPONENTS_RENT = takeoverComponents(WA_OWNER_TAKEOVER_BODY_RENT);
+
+/** Șabloanele de preluare, gata de creat la Meta (categorie MARKETING, limba ro). */
+export const WA_OWNER_TAKEOVER_TEMPLATES = [
+  { name: WA_OWNER_TAKEOVER_TEMPLATE_SALE, body: WA_OWNER_TAKEOVER_BODY_SALE, components: WA_OWNER_TAKEOVER_COMPONENTS_SALE },
+  { name: WA_OWNER_TAKEOVER_TEMPLATE_RENT, body: WA_OWNER_TAKEOVER_BODY_RENT, components: WA_OWNER_TAKEOVER_COMPONENTS_RENT },
+] as const;
+
+/** Șablonul de preluare potrivit tipului de anunț (pentru comutarea trimiterii). */
+export function ownerOutreachTemplateForCategory(category?: string | null): string {
+  return /vanzare|sale/i.test(String(category ?? ""))
+    ? WA_OWNER_TAKEOVER_TEMPLATE_SALE
+    : WA_OWNER_TAKEOVER_TEMPLATE_RENT;
+}
+
+/** Toate șabloanele primului mesaj cu butoane recunoscute la răspuns: v1 + preluare. */
+export const OWNER_OUTREACH_TEMPLATE_NAMES: readonly string[] = [
+  WA_OWNER_OUTREACH_TEMPLATE,
+  WA_OWNER_TAKEOVER_TEMPLATE_SALE,
+  WA_OWNER_TAKEOVER_TEMPLATE_RENT,
+];
+
+export function isOwnerOutreachTemplate(name?: string | null): boolean {
+  return !!name && OWNER_OUTREACH_TEMPLATE_NAMES.includes(name);
+}
 
 export function ownerOutreachZone(p?: { zone?: string | null; location?: string | null } | null): string {
   const z = String(p?.zone || p?.location || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
@@ -119,11 +169,11 @@ export function looksLikeOwnerQuestion(raw: string): boolean {
 const OUTREACH_AFFIRMATIVE_RE =
   /^(?:da+|da,?\s+(?:puteti|se\s+poate)(?:\s+(?:sa\s+)?(?:il\s+)?publica(?:ti)?)?|pute?ti(?:\s+sa)?\s+(?:il\s+)?publica(?:ti)?|(?:e|este)\s+in\s+regula|in\s+regula)(?:[\s!.,]+(?:multumesc|mersi|va\s+multumesc))?[\s!.,]*$/;
 
-/** „button” = butonul „DA, activează gratuit”; „text” = DA / Puteți publica / E în regulă scris. */
+/** „button” = butonul DA (v1 sau preluare); „text” = DA / Puteți publica / E în regulă scris. */
 export function ownerOutreachConsentReply(raw: string): "button" | "text" | null {
   const t = norm(raw);
   if (!t) return null;
-  if (t === norm(OWNER_OUTREACH_BUTTONS.consent)) return "button";
+  if (t === norm(OWNER_OUTREACH_BUTTONS.consent) || t === norm(OWNER_TAKEOVER_BUTTONS.consent)) return "button";
   return OUTREACH_AFFIRMATIVE_RE.test(t) ? "text" : null;
 }
 
@@ -133,15 +183,16 @@ export type OwnerOutreachConsentCheck =
   | { status: "not_applicable" };
 
 /**
- * Acordul din fluxul cu butoane este valid DOAR dacă Make a confirmat trimiterea
- * șablonului `outreach_proprietar_butoane_v1` (salvat în `request_template`) și
- * proprietarul a apăsat „DA, activează gratuit” sau a scris DA / Puteți publica / E în regulă.
+ * Acordul din fluxul cu butoane este valid DOAR dacă trimiterea unui șablon
+ * recunoscut (v1 sau preluare vânzare/închiriere) e confirmată în
+ * `request_template` și proprietarul a apăsat butonul DA sau a scris
+ * DA / Puteți publica / E în regulă.
  * Butonul fără confirmarea șablonului nu este acord; textul fără șablon rămâne pe regulile vechi.
  */
 export function ownerOutreachConsentCheck(raw: string, requestTemplate?: string | null): OwnerOutreachConsentCheck {
   const reply = ownerOutreachConsentReply(raw);
   if (!reply) return { status: "not_applicable" };
-  if (requestTemplate === WA_OWNER_OUTREACH_TEMPLATE) {
+  if (isOwnerOutreachTemplate(requestTemplate)) {
     return { status: "valid", trigger: reply === "button" ? "outreach_button" : "outreach_text" };
   }
   return reply === "button" ? { status: "missing_template" } : { status: "not_applicable" };
