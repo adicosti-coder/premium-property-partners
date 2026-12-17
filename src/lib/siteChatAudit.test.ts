@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   auditSiteChatConversation,
+  chatbotErrorSignal,
   countLowRatings,
   siteChatSignalCodes,
   SITE_CHAT_AUDIT_RULES,
@@ -54,6 +55,29 @@ describe("audit chat site", () => {
     expect(siteChatSignalCodes({ low_rating: 2, chatbot_error: 3, fee_conflict: 1 }))
       .toEqual(expect.arrayContaining(["low_rating", "chatbot_error", "fee_conflict"]));
     expect(siteChatSignalCodes({})).toEqual([]);
+  });
+
+  it("erorile vechi, deja reparate, nu generează propunere", () => {
+    // Cazul real din 17 dec 2026: 8 erori din 15–16 dec, cauze reparate
+    // pe 16 dec, zero după — semnal inactiv la 17 dec seara.
+    const now = Date.parse("2026-12-17T18:00:00Z");
+    const stale = Array.from({ length: 8 }, (_, i) => ({
+      occurred_at: new Date(Date.parse("2026-12-16T00:38:30Z") - i * 3600000).toISOString(),
+    }));
+    const signal = chatbotErrorSignal(stale, now);
+    expect(signal.total).toBe(8);
+    expect(signal.active).toBe(false);
+  });
+
+  it("erorile repetate și recente generează propunere", () => {
+    const now = Date.parse("2026-12-17T18:00:00Z");
+    const recent = [1, 5, 30].map((h) => ({
+      occurred_at: new Date(now - h * 3600000).toISOString(),
+    }));
+    expect(chatbotErrorSignal(recent, now).active).toBe(true);
+    expect(chatbotErrorSignal(recent.slice(0, 2), now).active).toBe(false);
+    expect(chatbotErrorSignal([{ occurred_at: "nu-i dată" }, {}], now))
+      .toEqual({ total: 0, latest: null, active: false });
   });
 
   it("toate lecțiile auditului trec garda lecțiilor aprobate", () => {

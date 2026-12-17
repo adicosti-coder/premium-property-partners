@@ -5,6 +5,7 @@
 // chatbotului (chatbot_error_events) intră în același audit.
 import {
   auditSiteChatConversation,
+  chatbotErrorSignal,
   countLowRatings,
   siteChatSignalCodes,
   SITE_CHAT_AUDIT_RULES,
@@ -35,13 +36,18 @@ export async function gatherSiteChatAudit(db: any, since: string) {
   const counts: Partial<Record<SiteChatAuditCode, number>> = {};
   for (const f of findings) counts[f.code] = (counts[f.code] ?? 0) + 1;
   counts.low_rating = countLowRatings(ratings ?? []);
-  counts.chatbot_error = errors?.length ?? 0;
+  // Erorile vechi, deja reparate, nu generează propunere: semnalul e
+  // activ doar dacă cea mai recentă eroare e din ultimele 24 de ore.
+  const errorSignal = chatbotErrorSignal(errors ?? [], Date.now());
+  counts.chatbot_error = errorSignal.active ? errorSignal.total : 0;
   return {
     conversations: conversations?.length ?? 0,
     findings,
     counts,
     ratings: ratings?.length ?? 0,
-    errors: errors?.length ?? 0,
+    errors: errorSignal.total,
+    errors_latest: errorSignal.latest,
+    errors_active: errorSignal.active,
   };
 }
 
@@ -62,7 +68,7 @@ export async function analyzeSiteChat(db: any) {
     const detail = code === "low_rating"
       ? `${signals} note mici (≤2) din ${audit.ratings} note ale vizitatorilor`
       : code === "chatbot_error"
-        ? `${signals} erori ale chatbotului`
+        ? `${signals} erori ale chatbotului, cea mai recentă la ${audit.errors_latest ?? "dată necunoscută"}`
         : `${signals} semnale în ${ids.length} conversații din ${audit.conversations} inspectate`;
     rows.push({ kind: "insight", title: `Chat site · ${rule.label}`, confidence: null,
       rationale: "Semnal determinist din conversații reale de pe site; verifică discuțiile înainte de aprobarea regulii. Nu reprezintă un scor AI.",
