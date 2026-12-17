@@ -1,7 +1,7 @@
 // Automatizarea mesajelor către proprietari (decizie Adrian, 17 dec 2026).
 //
 // Reguli aprobate: doar proprietari verificați (`privat`, scor > 60),
-// anunțuri complete cu telefon mobil, agențiile excluse (prag 85, vezi
+// anunțuri complete pentru mesaj (telefon mobil, preț, suprafață, camere; fără fotografii/zonă, decizie Adrian 17 dec 2026), agențiile excluse (prag 85, vezi
 // `ownerOutreachEligibility.ts`), maximum 10 mesaje pe zi, o singură dată
 // per proprietar (vreodată, nu doar 30 de zile), trimitere doar
 // 09:00–19:00 ora României, oprire la primul răspuns (worker-ul anulează
@@ -105,15 +105,18 @@ export type CompleteListing = AutoOutreachCandidate & {
   images?: unknown;
 };
 
-/** Anunț complet pentru mesaj automat: telefon mobil, preț, suprafață, camere, zonă, fotografii. */
+/**
+ * Anunț complet pentru mesaj automat: telefon mobil, preț, suprafață, camere.
+ * Fotografiile și zona nu mai sunt cerute (decizie Adrian, 17 dec 2026):
+ * nu sunt necesare pentru un prim mesaj, iar șablonul cade pe „Timișoara"
+ * când zona lipsește (`ownerOutreachZone`).
+ */
 export function isCompleteListing(p: CompleteListing | null | undefined): boolean {
   if (!p) return false;
   if (!validOutreachMobile(p.phone_normalized || p.contact_phone)) return false;
   if (!(Number(p.price ?? 0) > 0)) return false;
   if (!(Number(p.size ?? 0) > 0)) return false;
-  if (!(Number(p.rooms ?? 0) > 0)) return false;
-  if (!String(p.zone || p.location || "").trim()) return false;
-  return Array.isArray(p.images) && p.images.length > 0;
+  return Number(p.rooms ?? 0) > 0;
 }
 
 export type AutomationSkip = ReturnType<typeof autoFirstMessageSkip> | "incomplete";
