@@ -39,6 +39,9 @@ export const AUTHOR_ID = `${SITE_ORIGIN}/despre-noi#adrian-costi`;
 export const AUTHOR_URL = `${SITE_ORIGIN}/autor/adrian-costi`;
 export const AUTHOR_NAME = "Adrian Costi";
 export const AUTHOR_JOB_TITLE = "Fondator & CEO RealTrust";
+/** Visible byline on /blog and articles — must match the schema author. */
+export const AUTHOR_BYLINE_RO = "Adrian Costi, fondator RealTrust";
+export const AUTHOR_BYLINE_EN = "Adrian Costi, founder of RealTrust";
 
 /** Lightweight author reference for BlogPosting/Article schemas. */
 export const AUTHOR_REF = {
