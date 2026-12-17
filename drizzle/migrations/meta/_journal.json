@@ -1520,6 +1520,13 @@
       "when": 1797517629955,
       "tag": "0216_automatizare_mesaje_proprietari",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1797522448731,
+      "tag": "0217_verificare_proprietari_ember",
+      "breakpoints": true
     }
   ]
 }
