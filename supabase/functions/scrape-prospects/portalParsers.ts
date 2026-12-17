@@ -81,9 +81,17 @@ export function parseAnuntulList(html: string, max: number, seen = new Set<strin
     const start = Math.max(i > 0 ? (matches[i - 1].index ?? 0) + matches[i - 1][0].length : 0, (m.index ?? 0) - 2500);
     const end = Math.min(i + 1 < matches.length ? (matches[i + 1].index ?? html.length) : html.length, (m.index ?? 0) + m[0].length + 2500);
     const card = html.slice(start, end);
-    const cardText = decode(card.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
-    const price = cardText.match(/(\d[\d.\s]{2,})\s*(€|EUR\b|lei\b|RON\b)/i);
-    const surface = cardText.match(/Suprafa[țt]a(?:\s+utila)?\s*([\d.]+)\s*mp/i);
+    const toText = (x: string) => decode(x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    const anchorAt = (m.index ?? 0) - start;
+    const beforeText = toText(card.slice(0, anchorAt));
+    const afterText = toText(card.slice(anchorAt + m[0].length));
+    const cardText = `${beforeText} ${title} ${afterText}`;
+    // Nearest fact to the anchor wins, so the previous card's specs (which
+    // sit between the two anchors) never bleed into this listing.
+    const priceRe = /(\d[\d.]{2,})\s*(€|EUR\b|lei\b|RON\b)/gi;
+    const price = [...beforeText.matchAll(priceRe)].pop() || afterText.match(priceRe);
+    const surfaceRe = /Suprafa[țt]a(?:\s+utila)?\s*([\d.]+)\s*mp/i;
+    const surface = afterText.match(surfaceRe) || beforeText.match(surfaceRe);
     const rooms = cardText.match(/(\d+)\s*camere/i);
     const img = card.match(/https?:\/\/stor\d*\.anuntul\.ro\/[^"'\s]+\.(?:jpe?g|png|webp)/i)?.[0]
       || card.match(/<img[^>]+(?:data-src|src)="(https?:\/\/[^"]+\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1];
