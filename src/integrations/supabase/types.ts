@@ -7179,6 +7179,10 @@ export type Database = {
           ai_score_breakdown: Json | null
           ai_scored_at: string | null
           andrei_call_after: string | null
+          andrei_continuation_message: string | null
+          andrei_message_generated_at: string | null
+          andrei_message_model: string | null
+          andrei_message_note: string | null
           andrei_queue_scenario: string | null
           andrei_queued_at: string | null
           assigned_to: string | null
@@ -7323,6 +7327,10 @@ export type Database = {
           ai_score_breakdown?: Json | null
           ai_scored_at?: string | null
           andrei_call_after?: string | null
+          andrei_continuation_message?: string | null
+          andrei_message_generated_at?: string | null
+          andrei_message_model?: string | null
+          andrei_message_note?: string | null
           andrei_queue_scenario?: string | null
           andrei_queued_at?: string | null
           assigned_to?: string | null
@@ -7464,6 +7472,10 @@ export type Database = {
           ai_score_breakdown?: Json | null
           ai_scored_at?: string | null
           andrei_call_after?: string | null
+          andrei_continuation_message?: string | null
+          andrei_message_generated_at?: string | null
+          andrei_message_model?: string | null
+          andrei_message_note?: string | null
           andrei_queue_scenario?: string | null
           andrei_queued_at?: string | null
           assigned_to?: string | null
