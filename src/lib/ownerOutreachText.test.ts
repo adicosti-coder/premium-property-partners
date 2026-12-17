@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  OWNER_OUTREACH_BUTTONS, OWNER_OUTREACH_FEE_REPLY, OWNER_OUTREACH_SAFETY_REPLY,
+  OWNER_OUTREACH_BUTTONS, OWNER_OUTREACH_CONTROL_REPLY, OWNER_OUTREACH_EXCLUSIVITY_REPLY,
+  OWNER_OUTREACH_FEE_REPLY, OWNER_OUTREACH_QUESTION_REPLY, OWNER_OUTREACH_SAFETY_REPLY,
+  OWNER_OUTREACH_TIME_REPLY, OWNER_OUTREACH_TRUST_REPLY, ownerOutreachObjectionReply, ownerOutreachReplySignals,
   OWNER_TAKEOVER_BUTTONS, WA_OWNER_OUTREACH_BODY, WA_OWNER_OUTREACH_TEMPLATE,
   WA_OWNER_TAKEOVER_BODY_RENT, WA_OWNER_TAKEOVER_BODY_SALE, WA_OWNER_TAKEOVER_FOOTER,
   WA_OWNER_TAKEOVER_TEMPLATE_RENT, WA_OWNER_TAKEOVER_TEMPLATE_SALE,
@@ -68,15 +70,24 @@ describe("șabloanele de preluare pentru Meta", () => {
     expect(WA_OWNER_OUTREACH_BODY).toContain("0 lei costuri, 0% comision proprietar, fără exclusivitate");
   });
 
-  it("răspunsul de cost delimitează promovarea gratuită de administrare", () => {
-    expect(OWNER_OUTREACH_FEE_REPLY).toContain("0 lei și 0% comision, fără exclusivitate");
-    expect(OWNER_OUTREACH_FEE_REPLY).toContain("15–25% + TVA");
-    expect(OWNER_OUTREACH_FEE_REPLY).toContain("doar din încasările nete din cazare");
-  });
-
-  it("răspunsul de siguranță nu mai folosește ticul și nu promite protecție", () => {
-    expect(OWNER_OUTREACH_SAFETY_REPLY).not.toContain("Înțelegem perfect");
-    expect(OWNER_OUTREACH_SAFETY_REPLY).not.toMatch(/protecția proprietății|garant/i);
-    expect(OWNER_OUTREACH_SAFETY_REPLY).toContain("simulare gratuită, fără obligații");
+  it("obiecțiile reale primesc răspunsul reglat, fără regim hotelier", () => {
+    const cases: Array<[string, string]> = [
+      ["Cât costă?", OWNER_OUTREACH_FEE_REPLY],
+      ["Nu vreau exclusivitate", OWNER_OUTREACH_EXCLUSIVITY_REPLY],
+      ["Schimbați prețul fără acordul meu?", OWNER_OUTREACH_CONTROL_REPLY],
+      ["Cine sunteți, de unde aveți numărul?", OWNER_OUTREACH_TRUST_REPLY],
+      ["Nu am timp de apeluri", OWNER_OUTREACH_TIME_REPLY],
+      [OWNER_TAKEOVER_BUTTONS.question, OWNER_OUTREACH_QUESTION_REPLY],
+      ["Mi-e frică de stricăciuni", OWNER_OUTREACH_SAFETY_REPLY],
+    ];
+    for (const [text, reply] of cases) {
+      expect(ownerOutreachObjectionReply(ownerOutreachReplySignals(text))).toBe(reply);
+      expect(reply).not.toMatch(/regim hotelier|19 cazări|Booking|Înțelegem perfect/);
+    }
+    expect(OWNER_OUTREACH_FEE_REPLY).toContain("0 lei la listare și 0% comision");
+    expect(OWNER_OUTREACH_TRUST_REPLY).toContain("peste 25 de ani de activitate în Timișoara");
+    // Butoanele de refuz ale ambelor șabloane sunt recunoscute ca refuz.
+    expect(ownerOutreachReplySignals(OWNER_TAKEOVER_BUTTONS.decline).optOut).toBe("nu");
+    expect(ownerOutreachReplySignals(OWNER_OUTREACH_BUTTONS.decline).optOut).toBe("nu");
   });
 });

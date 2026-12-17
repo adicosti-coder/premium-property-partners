@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     const dayStart = bucharestDayStartUtc(now);
     const yesterdayStart = new Date(dayStart.getTime() - 86400000).toISOString();
     const dayStartIso = dayStart.toISOString();
-    const [enabled, sentQ, failedQ, queuedQ, repliesQ] = await Promise.all([
+    const [enabled, sentQ, failedQ, queuedQ, repliesQ, consentsQ, declinesQ, lessonsQ] = await Promise.all([
       isOwnerOutreachAutomationEnabled(supabase),
       supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
         .eq("source", OWNER_OUTREACH_AUTO_SOURCE).in("status", ["sent", "replied"])
@@ -76,11 +76,22 @@ Deno.serve(async (req) => {
         .eq("source", OWNER_OUTREACH_AUTO_SOURCE).in("status", ["pending", "sending"]),
       supabase.from("wa_conversations").select("id", { count: "exact", head: true })
         .gte("last_inbound_at", yesterdayStart).lt("last_inbound_at", dayStartIso),
+      // Măsurarea preluării: acorduri, refuzuri explicite și lecții pending.
+      supabase.from("wa_publish_consents").select("id", { count: "exact", head: true })
+        .gte("consented_at", yesterdayStart).lt("consented_at", dayStartIso),
+      supabase.from("wa_messages").select("id", { count: "exact", head: true })
+        .eq("direction", "inbound").in("content", ["Nu doresc", "Nu", "nu", "NU"])
+        .gte("created_at", yesterdayStart).lt("created_at", dayStartIso),
+      supabase.from("content_improvements").select("id", { count: "exact", head: true })
+        .eq("kind", "insight").eq("status", "pending"),
     ]);
     dailyReportText = `${dailyReportText}\n${dailyOutreachReportText({
       enabled,
       sentYesterday: sentQ.count ?? 0,
       repliesYesterday: repliesQ.count ?? 0,
+      consentsYesterday: consentsQ.count ?? 0,
+      declinesYesterday: declinesQ.count ?? 0,
+      pendingLessons: lessonsQ.count ?? 0,
       failedYesterday: failedQ.count ?? 0,
       queuedNow: queuedQ.count ?? 0,
     })}`;

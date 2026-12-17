@@ -38,7 +38,11 @@ Deno.serve(async (req) => {
           t.name === tpl.name && t.language === WA_OWNER_OUTREACH_LANGUAGE);
         if (existing) {
           const currentBody = (existing.components ?? []).find((c: { type?: string }) => c.type === "BODY")?.text ?? null;
-          results.push({ template: tpl.name, existing: true, status: existing.status, body_matches: currentBody === tpl.body, rejected_reason: existing.rejected_reason ?? null });
+          const currentButtons = ((existing.components ?? []).find((c: { type?: string }) => c.type === "BUTTONS")?.buttons ?? [])
+            .map((b: { type?: string; text?: string }) => `${b.type}:${b.text}`);
+          const expectedButtons = (tpl.components.find((c) => c.type === "BUTTONS")?.buttons ?? [])
+            .map((b) => `${b.type}:${b.text}`);
+          results.push({ template: tpl.name, existing: true, status: existing.status, body_matches: currentBody === tpl.body, buttons: currentButtons, buttons_match: JSON.stringify(currentButtons) === JSON.stringify(expectedButtons), rejected_reason: existing.rejected_reason ?? null });
           continue;
         }
         const response = await fetch(base, { method: "POST", headers, body: JSON.stringify({

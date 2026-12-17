@@ -47,9 +47,9 @@ describe("andreiListingMessage", () => {
     const msg = parseAndreiListingMessage(JSON.stringify({
       observatie: "living luminos cu balcon și bucătărie deschisă, gata de primit oaspeți",
       mesaj_continuare:
-        "Mulțumim pentru răspuns! Livingul luminos cu balcon se prezintă foarte bine în regim hotelier, " +
-        "unde randamentul net estimat e până la 9,4% net pe an, cu administrare de 15–25% + TVA. " +
-        "Vă trimit simularea aici sau preferați întâi o evaluare la apartament?",
+        "Mulțumim pentru răspuns! Livingul luminos cu balcon se prezintă foarte bine. " +
+        "Îl preluăm gratuit pe realtrust.ro, exact cu prețul aprobat de dumneavoastră, fără exclusivitate. " +
+        "Publicăm varianta din previzualizare sau doriți o corectură înainte?",
     }));
     expect(msg?.fromModel).toBe(true);
     expect(msg?.observation).toContain("balcon");
@@ -65,13 +65,16 @@ describe("andreiListingMessage", () => {
     expect(bad("Avem clienți calificați care caută exact în această zonă.")).toBeNull();
     expect(bad("Înțeleg perfect, vă trimit simularea.")).toBeNull();
     expect(bad("Doar azi vă putem ajuta, nu ratați ocazia.")).toBeNull();
+    // Etapa preluării: fără dovada cazărilor/Booking, fără regim hotelier.
+    expect(bad("Administrăm 19 cazări, scor 9,7/10 pe Booking.com.")).toBeNull();
+    expect(bad("Îl administrăm în regim hotelier, vă trimit simularea.")).toBeNull();
     expect(bad("Detalii pe https://exemplu.ro sau la 0724000000.")).toBeNull();
     expect(parseAndreiListingMessage(JSON.stringify({
       observatie: "apartament de 3 camere cu balcon",
       mesaj_continuare: "Mulțumim pentru răspuns! Vă interesează vânzarea sau administrarea?",
     }))).toBeNull();
     expect(parseAndreiListingMessage("nu e json")).toBeNull();
-    expect(andreiMessageGuard("living luminos", "Randament până la 9,4% net, administrare 20% + TVA.")).toBeNull();
+    expect(andreiMessageGuard("living luminos", "Preluat gratuit, fără exclusivitate, retragere oricând.")).toBeNull();
   });
 
   it("rezerva deterministă folosește faptele anunțului, fără promisiuni", () => {
@@ -79,18 +82,18 @@ describe("andreiListingMessage", () => {
     expect(msg.fromModel).toBe(false);
     expect(msg.continuation).toContain("2 camere, 55 mp");
     expect(msg.continuation).toContain("Iosefin");
-    expect(msg.continuation).toContain("prezentat gratuit pe realtrust.ro");
-    expect(msg.continuation).toContain("fără exclusivitate și fără obligații");
-    expect(msg.continuation).toContain("analiza gratuită");
+    expect(msg.continuation).toContain("prelua gratuit pe realtrust.ro");
+    expect(msg.continuation).toContain("exact cu prețul și detaliile aprobate de dumneavoastră");
+    expect(msg.continuation).toContain("0 lei la listare, fără exclusivitate, retragere oricând");
+    expect(msg.continuation).toContain("filtrăm cererile");
+    expect(msg.continuation).toContain("Publicăm varianta din previzualizare sau doriți o corectură înainte?");
     expect(msg.continuation).not.toMatch(/garant|%/);
   });
 
-  it("rezerva pentru închiriere aduce dovada aprobată, fără garanție", () => {
+  it("rezerva pentru închiriere e tot preluarea, cu chiria, fără regim hotelier", () => {
     const msg = fallbackAndreiListingMessage({ ...listing, category: "inchiriere" });
-    expect(msg.continuation).toContain("19 cazări");
-    expect(msg.continuation).toContain("9,7/10 pe Booking.com din 574 de recenzii");
-    expect(msg.continuation).toContain("până la 9,4%");
-    expect(msg.continuation).toContain("simularea gratuită");
+    expect(msg.continuation).toContain("exact cu chiria și detaliile aprobate de dumneavoastră");
+    expect(msg.continuation).not.toMatch(/19 cazări|Booking|regim hotelier|9,4%/);
     expect(msg.continuation.length).toBeLessThanOrEqual(420);
   });
 

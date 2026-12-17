@@ -206,13 +206,31 @@ export const OWNER_CONSENT_UNVERIFIED_ACK =
 // Răspunsurile proprietarului după mesajul cu butoane (outreach_proprietar_butoane_v1).
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Răspuns fix la întrebările despre cost / comision (doar pentru promovarea gratuită). */
+// Răspunsuri fixe la obiecțiile reale ale proprietarilor, reglate pe
+// psihologia preluării (Adrian, 17 dec 2026): fiecare validează scurt,
+// dă faptul care reduce riscul perceput și revine la pasul mic — acordul
+// de publicare în forma din previzualizare. Fără regim hotelier aici.
+/** Cost: zero risc financiar. */
 export const OWNER_OUTREACH_FEE_REPLY =
-  "Pentru promovarea anunțului nu plătiți nimic: 0 lei și 0% comision, fără exclusivitate. Comision există doar dacă alegeți separat administrarea în regim hotelier: 15–25% + TVA, doar din încasările nete din cazare.";
-
-/** Răspuns la obiecțiile despre chiriași / siguranță: propunem ApArt Hotel. */
+  "Pentru preluarea anunțului nu plătiți nimic: 0 lei la listare și 0% comision, fără exclusivitate. Dacă nu vă aduce clienți relevanți, vă retrageți oricând cu un mesaj aici. Îl publicăm în forma din previzualizare?";
+/** Exclusivitate: libertatea rămâne întreagă. */
+export const OWNER_OUTREACH_EXCLUSIVITY_REPLY =
+  "Nu vă cerem exclusivitate: anunțul dumneavoastră rămâne activ oriunde doriți, iar la noi îl scoatem oricând, cu un mesaj aici. Preluarea e doar un canal în plus, gratuit. Îl publicăm în forma din previzualizare?";
+/** Control: proprietarul aprobă varianta publicată. */
+export const OWNER_OUTREACH_CONTROL_REPLY =
+  "Controlul rămâne la dumneavoastră: publicăm doar varianta aprobată de dumneavoastră, cu prețul/chiria și detaliile din anunțul dumneavoastră, iar orice corectură o facem imediat, la un mesaj distanță. Publicăm varianta din previzualizare sau doriți o corectură înainte?";
+/** Încredere: dovada e vechimea agenției, nu cazările administrate. */
+export const OWNER_OUTREACH_TRUST_REPLY =
+  "Întrebare corectă. Suntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara, iar anunțul dumneavoastră public l-am văzut pe portal. Nu vă cerem bani, exclusivitate sau acte: doar acordul de publicare, revocabil oricând. Îl publicăm în forma din previzualizare?";
+/** Timp: filtrăm noi cererile. */
+export const OWNER_OUTREACH_TIME_REPLY =
+  "Tocmai de aceea filtrăm noi toate cererile: dumneavoastră primiți doar clienții relevanți, fără apeluri de curiozitate, și decideți cu cine discutați. Preluarea nu vă cere timp în plus. Îl publicăm în forma din previzualizare?";
+/** Butonul „Am o întrebare”: invităm întrebarea, fără presiune. */
+export const OWNER_OUTREACH_QUESTION_REPLY =
+  "Desigur, întrebați-mă orice despre preluare: costuri, exclusivitate, cum filtrăm cererile sau cum vă retrageți. Răspund aici, pe scurt.";
+/** Siguranță/chiriași: proprietarul decide, noi filtrăm. */
 export const OWNER_OUTREACH_SAFETY_REPLY =
-  "Preocuparea e legitimă. În regim hotelier rezervările vin prin platforme (Booking.com, Airbnb), cu reguli ale casei, iar curățenia și lenjeria sunt coordonate după fiecare sejur. Vă trimit o simulare gratuită, fără obligații, ca să vedeți cifrele?";
+  "Preocuparea e legitimă. Noi filtrăm cererile și vă transmitem doar solicitările serioase; dumneavoastră decideți cu cine discutați și pe cine acceptați, fără nicio obligație față de noi. Îl publicăm în forma din previzualizare?";
 
 /** Confirmare când proprietarul trimite corecturi și nu există alt răspuns pregătit. */
 export const OWNER_CUSTOM_NOTES_ACK =
@@ -233,6 +251,11 @@ export type OwnerOutreachOptOut = "retrag" | "nu" | "sold" | "unavailable";
 export type OwnerOutreachReplySignals = {
   optOut: OwnerOutreachOptOut | null;
   fee: boolean;
+  exclusivity: boolean;
+  control: boolean;
+  trust: boolean;
+  time: boolean;
+  question: boolean;
   safety: boolean;
   customNotes: boolean;
 };
@@ -241,6 +264,10 @@ const FEE_RE = /\b(?:cost\w*|comision\w*|pret(?:ul)?\s+servici\w*|pretul\s+servi
 // Întrebările despre administrare (15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)) nu primesc răspunsul „0 lei”.
 const MANAGEMENT_RE = /administr|regim\w*\s+hotelier|\bhotelier|apart\s*hotel/;
 const SAFETY_RE = /\b(?:student\w*|stricaci\w*|garanti\w*|sigurant\w*)\b/;
+const EXCLUSIVITY_RE = /exclusiv|doar la voi|legat de voi|contract de exclusivitate/;
+const CONTROL_RE = /fara acordul meu|schimbati (pretul|detaliile)|modificati|corectur|aprob eu|decid eu|control/;
+const TRUST_RE = /cine sunteti|de unde (aveti|stiti)|teapa|firma reala|incredere|cum ati gasit/;
+const TIME_RE = /nu am timp|sunt ocupat|nu ma deranjati|prea multe apeluri|vizite multe/;
 const CUSTOM_RE = /\b(?:pret\w*|parcar\w*|negociabil\w*|liber\w*|poz[ae]\w*)\b/;
 const SOLD_RE = /\bs-?a\s+(?:vandut|inchiriat)\b|\b(?:e|este|a\s+fost)\s+(?:deja\s+)?(?:vandut|inchiriat)\w*\b|\bam\s+(?:vandut|inchiriat)\b/;
 const UNAVAILABLE_RE = /\bnu\s+mai\s+(?:e|este)\s+(?:valabil|disponibil)\w*/;
@@ -251,7 +278,7 @@ const UNAVAILABLE_RE = /\bnu\s+mai\s+(?:e|este)\s+(?:valabil|disponibil)\w*/;
  */
 export function ownerOutreachReplySignals(raw: string): OwnerOutreachReplySignals {
   const t = norm(raw);
-  const none: OwnerOutreachReplySignals = { optOut: null, fee: false, safety: false, customNotes: false };
+  const none: OwnerOutreachReplySignals = { optOut: null, fee: false, exclusivity: false, control: false, trust: false, time: false, question: false, safety: false, customNotes: false };
   if (!t) return none;
   let optOut: OwnerOutreachOptOut | null = null;
   if (/^retrag\b/.test(t)) optOut = "retrag";
@@ -261,15 +288,29 @@ export function ownerOutreachReplySignals(raw: string): OwnerOutreachReplySignal
   if (optOut) return { ...none, optOut };
   const fee = FEE_RE.test(t) && !MANAGEMENT_RE.test(t);
   const safety = SAFETY_RE.test(t);
+  const exclusivity = EXCLUSIVITY_RE.test(t);
+  const control = CONTROL_RE.test(t);
+  const trust = TRUST_RE.test(t);
+  const time = TIME_RE.test(t);
+  // Butonul „Am o întrebare” al șabloanelor de preluare.
+  const question = t === norm(OWNER_TAKEOVER_BUTTONS.question);
   const hasDigits = /\d/.test(t);
   // „Cât e prețul serviciilor?” este o întrebare de cost, nu o corectură de preț.
   const customWords = CUSTOM_RE.test(fee ? t.replace(FEE_RE, " ") : t);
   const customNotes = hasDigits || customWords || isHotelCalcRequest(raw);
-  return { optOut: null, fee, safety, customNotes };
+  return { optOut: null, fee, exclusivity, control, trust, time, question, safety, customNotes };
 }
 
 /** Textul răspunsului automat pentru cost și/sau obiecții (null dacă nu e cazul). */
 export function ownerOutreachObjectionReply(s: OwnerOutreachReplySignals): string | null {
-  const parts = [s.fee ? OWNER_OUTREACH_FEE_REPLY : null, s.safety ? OWNER_OUTREACH_SAFETY_REPLY : null].filter(Boolean);
+  const parts = [
+    s.question ? OWNER_OUTREACH_QUESTION_REPLY : null,
+    s.fee ? OWNER_OUTREACH_FEE_REPLY : null,
+    s.exclusivity ? OWNER_OUTREACH_EXCLUSIVITY_REPLY : null,
+    s.control ? OWNER_OUTREACH_CONTROL_REPLY : null,
+    s.trust ? OWNER_OUTREACH_TRUST_REPLY : null,
+    s.time ? OWNER_OUTREACH_TIME_REPLY : null,
+    s.safety ? OWNER_OUTREACH_SAFETY_REPLY : null,
+  ].filter(Boolean);
   return parts.length ? parts.join("\n\n") : null;
 }

@@ -141,6 +141,12 @@ export type DailyOutreachStats = {
   enabled: boolean;
   sentYesterday: number;
   repliesYesterday: number;
+  /** Acorduri de preluare primite ieri (buton DA / DA scris). */
+  consentsYesterday?: number;
+  /** Refuzuri explicite ieri („Nu doresc” / „Nu”). */
+  declinesYesterday?: number;
+  /** Lecții propuse de audit, în așteptarea aprobării lui Adrian. */
+  pendingLessons?: number;
   queuedNow: number;
   failedYesterday: number;
 };
@@ -153,6 +159,9 @@ export function dailyOutreachReportText(s: DailyOutreachStats): string {
     `- Automatizare: ${s.enabled ? "PORNITĂ" : "oprită (comutatorul e închis, nimic nu pleacă)"}`,
     `- Trimise: ${s.sentYesterday} din maximum ${OWNER_OUTREACH_DAILY_CAP}/zi`,
     `- Răspunsuri primite: ${s.repliesYesterday}`,
+    `- Acorduri de preluare: ${s.consentsYesterday ?? 0}`,
+    `- Refuzuri: ${s.declinesYesterday ?? 0}`,
+    `- Lecții propuse de audit, în așteptarea aprobării: ${s.pendingLessons ?? 0}`,
     `- Eșuate: ${s.failedYesterday}`,
     `- În coadă acum: ${s.queuedNow}`,
   ];

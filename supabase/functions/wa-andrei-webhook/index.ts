@@ -668,7 +668,7 @@ Deno.serve(async (req) => {
         } else if (inOutreachFlow && outreachSignals && !publishIntent && quick?.kind !== "publish_consent_reconfirm") {
           const objectionReply = ownerOutreachObjectionReply(outreachSignals);
           if (objectionReply && quick?.kind !== "owner_hotel_calc") {
-            quick = { kind: outreachSignals.fee ? "owner_outreach_fee" : "owner_outreach_safety", text: objectionReply };
+            quick = { kind: outreachSignals.question ? "owner_outreach_question" : outreachSignals.fee ? "owner_outreach_fee" : "owner_outreach_objection", text: objectionReply };
           }
           if (outreachSignals.customNotes) {
             try {

@@ -177,11 +177,15 @@ Deno.serve(async (req) => {
   // Strategia conversației în funcție de tipul anunțului (vânzare vs închiriere)
   const isVanzare = listingCategory === "vanzare";
   const isChirie = listingCategory === "inchiriere" || listingCategory === "hotelier";
+  // Ordinea aprobată de Adrian (17 dec 2026): întâi acordul de preluare a
+  // anunțului pe realtrust.ro, în forma propusă proprietarului; alternativa
+  // de regim hotelier vine separat, după o zi-două de la preluare, și doar
+  // dacă proprietarul întreabă el o prezentăm mai devreme.
   const strategyText = isVanzare
-    ? `STRATEGIE (anunț de VÂNZARE): prioritizează „Vânzare Asistată” — promovare profesională, cumpărători calificați și pre-verificați, dosare complete, negociere și acte până la semnare. Propune o evaluare GRATUITĂ a prețului de piață al proprietății ca pas concret.`
+    ? `STRATEGIE (anunț de VÂNZARE): obiectivul unic e acordul de preluare gratuită pe realtrust.ro, exact cu prețul și detaliile din anunțul proprietarului, fără exclusivitate, retragere oricând, noi filtrăm cererile. NU propune vânzare asistată, evaluare sau regim hotelier în această etapă.`
     : isChirie
-      ? `STRATEGIE (anunț de ÎNCHIRIERE): prioritizează „Regim Hotelier (ApArt Hotel)” — administrare 100% pasivă, randament net estimat 6,5–9,4% net/an, cu administrarea RealTrust de 15–25% + TVA. Prezintă beneficiul fără bătăi de cap: ne ocupăm de oaspeți, curățenie, chei și taxe.`
-      : `STRATEGIE: descoperă mai întâi dacă proprietarul vrea să vândă sau să închirieze, apoi aplică varianta potrivită: Vânzare Asistată cu evaluare gratuită a prețului, respectiv Regim Hotelier cu randament net estimat 6,5–9,4% net/an (administrare RealTrust 15–25% + TVA).`;
+      ? `STRATEGIE (anunț de ÎNCHIRIERE): obiectivul unic e acordul de preluare gratuită pe realtrust.ro, exact cu chiria și detaliile din anunțul proprietarului, fără exclusivitate, retragere oricând, noi filtrăm cererile și el alege chiriașul. NU propune regim hotelier sau administrare în această etapă.`
+      : `STRATEGIE: descoperă mai întâi dacă proprietarul vrea să vândă sau să închirieze, apoi cere acordul de preluare gratuită pe realtrust.ro în forma anunțului lui, fără exclusivitate. NU propune alt serviciu în această etapă.`;
 
   // E-mail cunoscut pentru acest proprietar?
   let knownEmail: string | null = null;
@@ -209,7 +213,7 @@ PSIHOLOGIA CONVERSAȚIEI (aplic-o natural, etic, fără manipulare):
 - Preferă întrebări cu două variante ușoare („mâine sau joi?”, „vânzare sau închiriere?”) în locul celor generale.
 - Pași mici: cere întâi ceva ușor (o cifră, o zi, „vreți estimarea aici?”), nu angajamente mari.
 - Vorbește despre rezultatul lui (bani încasați, timp economisit, liniște), nu despre noi; folosește detaliile din anunț (zonă, camere, preț) — dar câte un detaliu pe mesaj, nu toate deodată.
-- Reduce riscul perceput: fără exclusivitate, fără costuri în avans, fără obligații.
+- Reduce riscul perceput: 0 lei la listare, fără exclusivitate, retragere oricând, controlul la proprietar (publicăm doar varianta aprobată de el), timp economisit (filtrăm noi cererile). Dovada în etapa preluării e vechimea agenției (peste 25 de ani în Timișoara), nu cazările administrate sau scorul Booking.
 - Respectă autonomia: „decideți dumneavoastră”. INTERZIS: urgență falsă, raritate inventată, cifre inventate, insistență după refuz.
 ${strategyText}
 SERVICII (menționează-le natural, doar cât e relevant):

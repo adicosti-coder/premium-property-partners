@@ -57,10 +57,14 @@ describe("ownerOutreachAutomation", () => {
 
   it("raportul zilnic spune starea comutatorului, trimisele și răspunsurile", () => {
     const text = dailyOutreachReportText({
-      enabled: false, sentYesterday: 0, repliesYesterday: 0, queuedNow: 0, failedYesterday: 0,
+      enabled: true, sentYesterday: 7, repliesYesterday: 3, consentsYesterday: 2,
+      declinesYesterday: 1, pendingLessons: 4, queuedNow: 0, failedYesterday: 0,
     });
-    expect(text).toContain("oprită");
-    expect(text).toContain("Trimise: 0 din maximum 10/zi");
-    expect(text).toContain("Răspunsuri primite: 0");
+    expect(text).toContain("PORNITĂ");
+    expect(text).toContain("Trimise: 7 din maximum 10/zi");
+    expect(text).toContain("Răspunsuri primite: 3");
+    expect(text).toContain("Acorduri de preluare: 2");
+    expect(text).toContain("Refuzuri: 1");
+    expect(text).toContain("Lecții propuse de audit, în așteptarea aprobării: 4");
   });
 });
