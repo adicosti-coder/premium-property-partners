@@ -7,12 +7,13 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { isDailyReportDue, isDigestHour, moderationDigestEmail, MODERATION_DIGEST_SETTING } from "../_shared/moderationDigest.ts";
 import { dailyQueueReport, dailyQueueReportText, type ModerationQueueRow } from "../_shared/moderationTriage.ts";
+import { dailyPriceDropReport, priceDropsForRows } from "../_shared/crossSourceDedup.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const QUEUE_REPORT_FIELDS = "title, zone, rooms, size, price, contact_phone, phone_normalized, images, is_active, duplicate_of, dismissed_at, agency_marked_at, seller_type, prospect_type, contact_name, tags, lead_score, agency_suspicion_score, outreach_status, scraped_at, created_at, last_seen_at";
+const QUEUE_REPORT_FIELDS = "id, title, zone, rooms, size, price, contact_phone, phone_normalized, images, is_active, duplicate_of, dismissed_at, agency_marked_at, seller_type, prospect_type, contact_name, tags, lead_score, agency_suspicion_score, outreach_status, scraped_at, created_at, last_seen_at";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -43,9 +44,18 @@ Deno.serve(async (req) => {
   if (error || queue.error) return json({ error: "queue read failed" }, 500);
 
   const queueRows = (queue.data ?? []) as ModerationQueueRow[];
-  const dailyReportText = dailyDue && queueRows.length
+  let dailyReportText = dailyDue && queueRows.length
     ? dailyQueueReportText(dailyQueueReport(queueRows, now))
     : null;
+  if (dailyReportText) {
+    // Semnalul de scădere de preț din istoricul existent, în același raport.
+    const since30 = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+    const { data: history } = await supabase.from("prospect_price_history")
+      .select("listing_id, price, recorded_at").gte("recorded_at", since30).limit(10000);
+    const drops = priceDropsForRows(
+      queueRows as Array<{ id: string; price?: number | null }>, history ?? [], now);
+    dailyReportText = `${dailyReportText}\n${dailyPriceDropReport(drops)}`;
+  }
 
   const mail = moderationDigestEmail({ since, until, rows: rows ?? [], queueTotal: count ?? 0, dailyReportText });
   if (!mail) return json({ skipped: "nothing_new", since });
