@@ -9,6 +9,7 @@ import {
 import { norm } from "@/lib/portalSearch";
 import { andreiIneligibleReason } from "@/lib/andreiBulkQueue";
 import { agencyBlockReason, BLOCKED_AGENCY_STATUS, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE, titleHasAgencyKeyword } from "../../supabase/functions/_shared/ownerOutreachEligibility";
+import { compareQueueRows, queueReason } from "../../supabase/functions/_shared/moderationTriage";
 
 export type TriageListing = DedupListing & {
   do_not_call?: boolean | null;
@@ -60,6 +61,8 @@ export interface TriageRow<T extends TriageListing = TriageListing> {
   isPrimary: boolean;
   /** Numărul de variante duplicate găsite pentru același imobil. */
   duplicateCount: number;
+  /** Motivul vizibil al poziției în coadă (completele întâi, agențiile jos). */
+  reason: string;
 }
 
 export interface TriageFilters {
@@ -265,11 +268,6 @@ export function triagePriority(l: TriageListing): number {
   return phoneAvailability(l) === "available" ? 2 : 1;
 }
 
-const seenAt = (l: TriageListing) => {
-  const t = Date.parse(l.last_seen_at ?? l.scraped_at ?? l.created_at ?? "");
-  return Number.isFinite(t) ? t : 0;
-};
-
 /* ---------- Data colectării, afișată pe fiecare card ---------- */
 
 /** Când a fost adus anunțul: întâi data scrape-uirii, apoi cea de creare, apoi ultima revedere. */
@@ -320,14 +318,17 @@ export const collectionDisplay = (l: TriageListing, now = new Date()): Collectio
 
 export function buildTriageRows<T extends TriageListing>(groups: DuplicateGroup<T>[], f: TriageFilters): TriageRow<T>[] {
   const rows: TriageRow<T>[] = [];
-  const ordered = [...groups].sort((a, b) =>
-    triagePriority(b.primary) - triagePriority(a.primary) || seenAt(b.primary) - seenAt(a.primary));
+  const ordered = [...groups].sort((a, b) => compareQueueRows(a.primary, b.primary));
   for (const group of ordered) {
     const members = f.hideDuplicates ? [group.primary] : [group.primary, ...group.variants];
     for (const listing of members) {
       if (!matchesBase(listing, f) || !matchesPhoneFilter(listing, f.phone)) continue;
       if (f.phone === "manual" && !needsManualReveal(listing)) continue;
-      rows.push({ listing, group, isPrimary: listing.id === group.primary.id, duplicateCount: group.variants.length });
+      const isPrimary = listing.id === group.primary.id;
+      rows.push({
+        listing, group, isPrimary, duplicateCount: group.variants.length,
+        reason: queueReason(listing, { isDuplicateVariant: !isPrimary }),
+      });
     }
   }
   return rows;

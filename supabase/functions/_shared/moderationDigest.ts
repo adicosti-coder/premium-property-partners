@@ -2,6 +2,8 @@
 import { OWNER_TEAM_EMAIL } from "./ownerNotificationContent.ts";
 
 export const MODERATION_DIGEST_HOURS = [8, 11, 14, 17, 20];
+/** Ora raportului zilnic al cozii (complete noi, de contactat, incomplete vechi). */
+export const MODERATION_DAILY_REPORT_HOUR = 8;
 export const MODERATION_DIGEST_SETTING = "moderation_digest_last_at";
 const ADMIN_URL = "https://realtrust.ro/admin";
 
@@ -15,18 +17,51 @@ const filled = (v: unknown) => v != null && String(v).trim() !== "";
 export const isListingComplete = (r: DigestRow) =>
   filled(r.price) && filled(r.size) && filled(r.zone) && (filled(r.phone_normalized) || filled(r.contact_phone));
 
+const bucharestParts = (d: Date) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+};
+
 /** True only at the fixed sending hours, read in Europe/Bucharest (the cron itself fires in UTC). */
 export function isDigestHour(now: Date): boolean {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", hour: "2-digit", hourCycle: "h23" }).format(now));
-  return MODERATION_DIGEST_HOURS.includes(hour);
+  return MODERATION_DIGEST_HOURS.includes(bucharestParts(now).hour);
+}
+
+/**
+ * Raportul zilnic pleacă o singură dată, la 08:00 Europe/Bucharest: dacă
+ * watermark-ul e deja de azi după 08:00, rularea repetată nu-l mai trimite.
+ */
+export function isDailyReportDue(now: Date, sinceIso: string): boolean {
+  const n = bucharestParts(now);
+  if (n.hour !== MODERATION_DAILY_REPORT_HOUR) return false;
+  const s = bucharestParts(new Date(sinceIso));
+  return s.date < n.date || s.hour < MODERATION_DAILY_REPORT_HOUR;
 }
 
 const esc = (v: unknown) => String(v ?? "—").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 const stamp = (iso: string) => new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-/** Returns null when nothing new entered the queue — no e-mail is sent then. */
-export function moderationDigestEmail(x: { since: string; until: string; rows: DigestRow[]; queueTotal: number }) {
-  if (!x.rows.length) return null;
+/**
+ * Returns null when nothing new entered the queue — except the 08:00 daily
+ * queue report, which goes out even on a quiet night while the queue is
+ * non-empty. The report text comes from `_shared/moderationTriage.ts`.
+ */
+export function moderationDigestEmail(x: {
+  since: string; until: string; rows: DigestRow[]; queueTotal: number;
+  dailyReportText?: string | null;
+}) {
+  const report = x.dailyReportText?.trim() ? x.dailyReportText : null;
+  if (!x.rows.length) {
+    if (!report || x.queueTotal <= 0) return null;
+    const subject = `📋 Raport zilnic coadă de moderare: ${x.queueTotal} ${x.queueTotal === 1 ? "anunț" : "anunțuri"}`;
+    const html = `<h2>${esc(subject)}</h2><pre>${esc(report)}</pre>`
+      + `<p><a href="${ADMIN_URL}">Deschide coada în Admin</a></p>`;
+    return { to: OWNER_TEAM_EMAIL, subject, html, source: "moderation_digest", idempotencyKey: `moderation-digest-${x.since}`, total: 0, complete: 0, incomplete: 0, sources: {} as Record<string, number> };
+  }
   const complete = x.rows.filter(isListingComplete).length;
   const bySource = new Map<string, number>();
   for (const r of x.rows) {
@@ -40,6 +75,7 @@ export function moderationDigestEmail(x: { since: string; until: string; rows: D
     + `<table><tr><th align="left">Complete</th><td>${complete}</td></tr><tr><th align="left">Incomplete</th><td>${n - complete}</td></tr>`
     + `<tr><th align="left">Total în coadă acum</th><td>${x.queueTotal}</td></tr></table>`
     + `<h3>Pe surse</h3><table>${sources.map(([s, c]) => `<tr><th align="left">${esc(s)}</th><td>${c}</td></tr>`).join("")}</table>`
+    + (report ? `<h3>Raport zilnic al cozii</h3><pre>${esc(report)}</pre>` : "")
     + `<p><a href="${ADMIN_URL}">Deschide coada în Admin</a></p>`;
   return { to: OWNER_TEAM_EMAIL, subject, html, source: "moderation_digest", idempotencyKey: `moderation-digest-${x.since}`, total: n, complete, incomplete: n - complete, sources: Object.fromEntries(sources) };
 }
