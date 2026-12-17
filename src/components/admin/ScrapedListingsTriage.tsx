@@ -28,6 +28,7 @@ import { activeQuickFilter, agencyMarkMode, canReactivate, agencyMarkSummary, ag
 import { hasImplausiblePrice } from "@/lib/ownerListingRules";
 import { normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
+import { priceDropsForRows } from "../../../supabase/functions/_shared/crossSourceDedup";
 
 const COLUMNS =
   "id,source_platform,source_url,title,description,location,zone,rooms,size,price,currency,category,contact_phone,phone_normalized,images,is_active,duplicate_of,last_seen_at,scraped_at,created_at,do_not_call,seller_type,seller_type_reason,lifecycle_status,tags,andrei_queued_at,outreach_status,lead_score,agency_suspicion_score,owner_sentiment,prospect_type,contact_name,dismissed_at,dismissed_reason,agency_marked_at,agency_mark_root,agency_mark_sibling_count";
@@ -80,10 +81,23 @@ async function fetchOutreachHistory(): Promise<OutreachHistoryRow[]> {
   return (data ?? []) as OutreachHistoryRow[];
 }
 
+async function fetchPriceDrops(): Promise<Map<string, string>> {
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const [{ data: history }, { data: priced }] = await Promise.all([
+    supabase.from("prospect_price_history").select("listing_id,price,recorded_at")
+      .gte("recorded_at", since).limit(10000),
+    supabase.from("prospect_listings").select("id,price")
+      .in("lifecycle_status", ["to_review", "new"]).limit(2000),
+  ]);
+  const drops = priceDropsForRows(priced ?? [], history ?? []);
+  return new Map(drops.map((d) => [d.listing_id, d.label]));
+}
+
 export default function ScrapedListingsTriage() {
   const qc = useQueryClient();
   const { data: outreachHistory } = useQuery({ queryKey: ["triage-outreach-cooldown"], queryFn: fetchOutreachHistory, staleTime: 60_000 });
   const cooldownMap = useMemo(() => buildOutreachCooldownMap(outreachHistory ?? []), [outreachHistory]);
+  const { data: priceDrops } = useQuery({ queryKey: ["triage-price-drops"], queryFn: fetchPriceDrops, staleTime: 60_000 });
   const [filters, setFilters] = useState<TriageFilters>(DEFAULT_TRIAGE_FILTERS);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSize>(25);
@@ -458,7 +472,7 @@ export default function ScrapedListingsTriage() {
       ) : (
         <div className="space-y-2">
           {visible.map((row) => (
-            <TriageCard cooldownMap={cooldownMap} key={row.listing.id} row={row as TriageRow<Listing>} expanded={expanded.has(row.group.key)}
+            <TriageCard priceDropLabel={priceDrops?.get(row.listing.id)} cooldownMap={cooldownMap} key={row.listing.id} row={row as TriageRow<Listing>} expanded={expanded.has(row.group.key)}
               onToggle={() => toggleExpanded(row.group.key)}
               onSend={() => setConfirmFor(row.listing as Listing)}
               onDismiss={() => setDismissFor(row.listing as Listing)}
@@ -557,9 +571,10 @@ interface CardProps {
   markingAgency: boolean;
   onSavePhone: (phone: string) => Promise<boolean>;
   cooldownMap: OutreachCooldownMap;
+  priceDropLabel?: string;
 }
 
-function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onReactivate, restoring, onConfirmPrivate, onOverridePrivate, confirming, onMarkAgency, onUndoAgency, markingAgency, onSavePhone, cooldownMap }: CardProps) {
+function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onReactivate, restoring, onConfirmPrivate, onOverridePrivate, confirming, onMarkAgency, onUndoAgency, markingAgency, onSavePhone, cooldownMap, priceDropLabel }: CardProps) {
   const l = row.listing;
   const [showExactDate, setShowExactDate] = useState(false);
   const collected = collectionDisplay(l);
@@ -593,6 +608,7 @@ function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onR
             <Badge variant="outline" className="text-[10px]">{row.reason}</Badge>
             {agency && <Badge variant="destructive" className="text-[10px]">Agenție blocată</Badge>}
             {badPrice && <Badge variant="destructive" className="text-[10px]">Preț de verificat</Badge>}
+            {priceDropLabel && <Badge variant="outline" className="border-primary bg-primary/10 text-[10px] text-primary">{priceDropLabel}</Badge>}
           </div>
           <h3 className="line-clamp-2 text-sm font-medium">{l.title || "(fără titlu)"}</h3>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
