@@ -3,7 +3,7 @@
 // Body: { "id": "<uuid>", "status": "whatsapp_sent" | "call_completed" | "failed" | ..., "error"?: "...", "template"?: "<șablonul Meta trimis>" }
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { queueVoiceFallback } from "../_shared/voiceFallback.ts";
-import { WA_OWNER_OUTREACH_TEMPLATE } from "../_shared/waOwnerOutreachTemplate.ts";
+import { isOwnerOutreachTemplate } from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +46,8 @@ Deno.serve(async (req) => {
   // `request_template` este dovada din confirmarea Make: doar cu ea butonul
   // „DA, activează gratuit” sau un „DA” scris devin acord valid în wa-andrei-webhook.
   let consent_requested = false;
-  if (status === "whatsapp_sent" && String(b.template || "") === WA_OWNER_OUTREACH_TEMPLATE && data.phone_normalized) {
+  const sentTemplate = String(b.template || "");
+  if (status === "whatsapp_sent" && isOwnerOutreachTemplate(sentTemplate) && data.phone_normalized) {
     const nowIso = new Date().toISOString();
     const { data: existing } = await sb.from("wa_publish_consents")
       .select("id, status").eq("prospect_listing_id", id)
@@ -55,14 +56,14 @@ Deno.serve(async (req) => {
       const { error: cErr } = await sb.from("wa_publish_consents").insert({
         phone_normalized: data.phone_normalized, prospect_listing_id: id, status: "requested",
         requested_at: nowIso, source: "whatsapp", notes: "outreach_buttons",
-        request_template: WA_OWNER_OUTREACH_TEMPLATE,
+        request_template: sentTemplate,
       });
       if (cErr) console.error("[outreach-status] consent request insert failed:", cErr.message);
       consent_requested = !cErr;
     } else if (existing.status === "requested") {
       // Cerere deschisă din alt flux → o legăm de mesajul cu butoane abia confirmat.
       const { error: uErr } = await sb.from("wa_publish_consents")
-        .update({ request_template: WA_OWNER_OUTREACH_TEMPLATE, requested_at: nowIso })
+        .update({ request_template: sentTemplate, requested_at: nowIso })
         .eq("id", existing.id).eq("status", "requested");
       if (uErr) console.error("[outreach-status] consent template update failed:", uErr.message);
       consent_requested = !uErr;
