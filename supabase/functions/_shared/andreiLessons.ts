@@ -18,7 +18,7 @@ export interface AndreiLessonRow {
 // Formulări interzise în orice lecție, pe orice canal: promisiuni neacoperite,
 // fotografii „gratuite/incluse”, coduri neaplicate, termeni respinși.
 const BANNED_LESSON =
-  /rețea privată|retea privata|preț premium|pret premium|peste piață|peste piata|chirie garantată|chirie garantata|venit garantat|randament garantat|garantăm|garantam|fotografii gratuite|poze gratuite|fotografii incluse|poze incluse|direct5|suport 24\/7|doi minute|doi camere|doi opțiuni|doi optiuni/i;
+  /rețea privată|retea privata|preț premium|pret premium|peste piață|peste piata|chirie garantată|chirie garantata|venit garantat|randament garantat|garantăm|garantam|fotografii(le)?[^.]{0,20}(gratuite|incluse)|poze(le)?[^.]{0,20}(gratuite|incluse)|direct5|suport 24\/7|doi minute|doi camere|doi opțiuni|doi optiuni/i;
 
 // Singurele procente permise într-o lecție: pachetele 15/18/20/25% + TVA,
 // comisionul de vânzare 2–4%, intermedierea 50–100% din prima chirie și
