@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CalendarClock, CheckCircle2, Clock, Loader2, Phone } from "lucide-react";
+import OwnerAdsSecurity from "@/components/OwnerAdsSecurity";
 import { trackConversion, attributionParams, OWNER_FUNNEL_VALUE_EUR } from "@/lib/conversionTracking";
 
 /**
@@ -55,6 +56,8 @@ const FounderCallBooking = () => {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
 
   const t = isRo
     ? {
@@ -72,6 +75,7 @@ const FounderCallBooking = () => {
         sending: "Se trimite...",
         needSlot: "Alege o oră disponibilă.",
         needFields: "Completează numele și telefonul.",
+        needCheck: "Așteaptă finalizarea verificării de securitate.",
         okTitle: "Interval rezervat",
         okDesc: "Te sunăm la ora aleasă. Dacă apare o suprapunere, îți propunem alt interval prin WhatsApp.",
         errTitle: "Nu am putut salva programarea",
@@ -95,6 +99,7 @@ const FounderCallBooking = () => {
         sending: "Sending...",
         needSlot: "Please pick an available time.",
         needFields: "Please fill in your name and phone.",
+        needCheck: "Please wait for the security check to finish.",
         okTitle: "Slot booked",
         okDesc: "We'll call you at the chosen time. If there's an overlap, we'll propose another slot on WhatsApp.",
         errTitle: "Could not save the booking",
@@ -130,6 +135,10 @@ const FounderCallBooking = () => {
       toast({ title: t.needSlot, variant: "destructive" });
       return;
     }
+    if (!captcha) {
+      toast({ title: t.needCheck, variant: "destructive" });
+      return;
+    }
     setLoading(true);
     const attribution = attributionParams();
 
@@ -154,6 +163,7 @@ const FounderCallBooking = () => {
           notes: notes.trim() || undefined,
           language,
           attribution,
+          captcha_token: captcha,
         },
       });
       if (error) throw error;
@@ -179,6 +189,9 @@ const FounderCallBooking = () => {
       });
       navigate(`/programare-confirmata?${params.toString()}`);
     } catch {
+      // A verification token works once: ask for a fresh one before the next attempt.
+      setCaptcha(null);
+      setCaptchaKey((value) => value + 1);
       toast({ title: t.errTitle, description: t.errDesc, variant: "destructive" });
     } finally {
       setLoading(false);
@@ -313,7 +326,9 @@ const FounderCallBooking = () => {
                   </div>
                 </div>
 
-                <Button type="submit" size="lg" className="w-full min-h-12" disabled={loading}>
+                <OwnerAdsSecurity key={captchaKey} onToken={setCaptcha} english={!isRo} />
+
+                <Button type="submit" size="lg" className="w-full min-h-12" disabled={loading || !captcha}>
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />

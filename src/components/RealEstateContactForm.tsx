@@ -96,19 +96,6 @@ const RealEstateContactForm = () => {
     setCaptchaToken(null);
   };
 
-  const verifyCaptchaOnServer = async (token: string): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase.functions.invoke('verify-turnstile', {
-        body: { token, formType: 'real_estate_contact_form' }
-      });
-      if (error) throw error;
-      return data.success === true;
-    } catch (error) {
-      console.error("Captcha verification error:", error);
-      return false;
-    }
-  };
-
   const handleChange = (field: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     if (errors[field]) {
@@ -142,13 +129,34 @@ const RealEstateContactForm = () => {
     setIsSubmitting(true);
     setIsVerifyingCaptcha(true);
 
-    // Server-side captcha verification
-    const isCaptchaValid = await verifyCaptchaOnServer(captchaToken);
+    // Send notification first: the server checks the security verification before e-mailing the team.
+    let verificationRejected = false;
+    try {
+      const { error: notifError } = await supabase.functions.invoke("send-lead-notification", {
+        body: {
+          source: "real_estate_contact",
+          name: formData.name.trim(),
+          phone: formData.phone.trim(),
+          email: formData.email.trim(),
+          serviceType: formData.serviceType,
+          propertyType: formData.propertyType || undefined,
+          listingUrl: formData.listingUrl?.trim() || undefined,
+          message: formData.message?.trim() || undefined,
+          turnstileToken: captchaToken,
+        },
+      });
+      const status = (notifError as { context?: { status?: number } } | null)?.context?.status;
+      if (status === 403 || status === 503) verificationRejected = true;
+      else if (notifError) console.error("Failed to send notification:", notifError);
+    } catch (notifError) {
+      console.error("Failed to send notification:", notifError);
+    }
     setIsVerifyingCaptcha(false);
 
-    if (!isCaptchaValid) {
+    if (verificationRejected) {
       toast.error(language === 'en' ? "Security verification failed. Please try again." : "Verificarea de securitate a eșuat. Încercați din nou.");
       setCaptchaToken(null);
+      setCaptchaAttempt(value => value + 1);
       setIsSubmitting(false);
       return;
     }
@@ -170,24 +178,6 @@ ${formData.message ? `${form.fields.message}: ${formData.message}` : ""}`;
       "_blank",
       "noopener,noreferrer"
     );
-
-    // Send notification
-    try {
-      await supabase.functions.invoke("send-lead-notification", {
-        body: {
-          source: "real_estate_contact",
-          name: formData.name.trim(),
-          phone: formData.phone.trim(),
-          email: formData.email.trim(),
-          serviceType: formData.serviceType,
-          propertyType: formData.propertyType || undefined,
-          listingUrl: formData.listingUrl?.trim() || undefined,
-          message: formData.message?.trim() || undefined,
-        },
-      });
-    } catch (notifError) {
-      console.error("Failed to send notification:", notifError);
-    }
 
     setIsSubmitting(false);
     

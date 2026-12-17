@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { buildPropertyPushPayload, normalizePropertySlug } from "./payload.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -75,16 +76,35 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { propertyLocation, propertyName, propertySlug } = await req.json();
+    const requestBody = await req.json().catch(() => null);
+    const requestedSlug = normalizePropertySlug(requestBody?.propertySlug);
 
-    if (!propertyLocation || !propertyName) {
+    if (!requestedSlug) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: propertyLocation, propertyName' }),
+        JSON.stringify({ error: 'Missing or invalid field: propertySlug' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log(`Sending notifications for new property: ${propertyName} in ${propertyLocation}`);
+    // The notice is built only from the stored, published property — request text is never forwarded.
+    const { data: property, error: propertyError } = await supabase
+      .from('properties')
+      .select('name, location, slug, is_active, needs_review')
+      .eq('slug', requestedSlug)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (propertyError) throw propertyError;
+
+    const payload = buildPropertyPushPayload(property);
+    if (!payload || !property) {
+      return new Response(
+        JSON.stringify({ error: 'property_not_published' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const propertyLocation = String(property.location).trim();
+
+    console.log(`Sending notifications for published property ${requestedSlug}`);
 
     // Get all users who have this location in their preferred locations and have notifications enabled
     const { data: profiles, error: profilesError } = await supabase
@@ -129,13 +149,6 @@ serve(async (req) => {
     }
 
     // Send notifications
-    const payload: PushPayload = {
-      title: `Proprietate nouă în ${propertyLocation}!`,
-      body: propertyName,
-      url: propertySlug ? `/proprietate/${propertySlug}` : '/#portofoliu',
-      tag: `property-${propertySlug || 'new'}`,
-    };
-
     let sentCount = 0;
     const failedEndpoints: string[] = [];
 

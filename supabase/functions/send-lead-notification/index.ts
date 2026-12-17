@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { isInternalCall, timingSafeEqual } from "../_shared/cronAuth.ts";
+import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SLACK_WEBHOOK_URL = Deno.env.get("SLACK_WEBHOOK_URL");
@@ -709,6 +711,21 @@ const handler = async (req: Request): Promise<Response> => {
     // Never log the request body: it holds names, phone numbers and emails.
     console.log("Lead notification received, source:", String(rawData?.source ?? "unknown").slice(0, 40));
 
+    // Only the server (submit-lead, automations) or a visitor who passed the anti-robot check may send the alert.
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const trustedCaller = (!!serviceKey && timingSafeEqual(bearer, serviceKey)) || (await isInternalCall(req));
+    if (!trustedCaller) {
+      const verification = await checkTurnstile(rawData?.turnstileToken, Deno.env.get("TURNSTILE_SECRET_KEY"));
+      if (verification !== "ok") {
+        const rejection = turnstileRejection(verification);
+        return new Response(JSON.stringify({ error: rejection.error }), {
+          status: rejection.status,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+    }
+
     // Validate and sanitize input based on source type
     let leadData: LeadNotificationRequest;
     
@@ -764,7 +781,7 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const emailData = await emailResponse.json();
-    console.log("Email sent successfully:", emailData);
+    console.log("Lead email provider status:", emailResponse.status, emailData?.id ? "accepted" : "not accepted");
 
     // Send Slack notification if webhook URL is configured
     let slackResult = null;
@@ -909,7 +926,7 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
-    return new Response(JSON.stringify({ success: true, emailData, slackResult, makeResult }), {
+    return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
@@ -919,7 +936,7 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("Error in send-lead-notification function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "invalid_request" }),
       {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },

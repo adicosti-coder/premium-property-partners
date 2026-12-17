@@ -2,6 +2,7 @@
 // with the service role, and sends the confirmation email (Resend) with calendar links.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -72,6 +73,13 @@ serve(async (req) => {
     if (Number.isNaN(startUtc.getTime())) return json({ error: "invalid_slot" }, 400);
     if (startUtc.getTime() < Date.now() - 60 * 60 * 1000) return json({ error: "slot_in_past" }, 400);
     const endUtc = new Date(startUtc.getTime() + 15 * 60 * 1000);
+
+    // Public form: nothing is stored or e-mailed without a passed anti-robot check (fail-closed).
+    const verification = await checkTurnstile(body.captcha_token, Deno.env.get("TURNSTILE_SECRET_KEY"));
+    if (verification !== "ok") {
+      const rejection = turnstileRejection(verification);
+      return json({ error: rejection.error }, rejection.status);
+    }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
