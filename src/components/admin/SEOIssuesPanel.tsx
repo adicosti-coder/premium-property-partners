@@ -257,7 +257,7 @@ export function SEOIssuesPanel({ auditId, url, issues, indexOffset = 100000 }: P
 
       // 2) apply
       const app = await supabase.functions.invoke("seo-auto-fix", {
-        body: { action: "apply_fix", audit_id: auditId, url_path, payload: proposal, variant: "A" },
+        body: { action: "apply_fix", manual_approval: true, audit_id: auditId, url_path, payload: proposal, variant: "A" },
       });
       if (app.error) throw app.error;
       if (app.data?.error) throw new Error(app.data.error);

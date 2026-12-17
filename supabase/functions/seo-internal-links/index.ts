@@ -2,6 +2,7 @@
 // and proposes 3-5 anchor + target pairs for a given source page.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isSeoAutoApplyEnabled } from "../_shared/seoAutoApplyGate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -212,7 +213,11 @@ Output JSON: {"suggestions":[{"target_url_path":"/...", "anchor_text":"...", "re
     try { parsed = JSON.parse(data.choices[0].message.content); } catch {/* ignore */}
     const suggestions: any[] = (parsed.suggestions || []).slice(0, 7);
 
-    const autoApplyThreshold = Number(body.auto_apply_threshold ?? 0);
+    // Poarta server-side: fără flagul seo_auto_apply pornit, sugestiile
+    // rămân „proposed", indiferent de pragul trimis de client.
+    const autoApplyThreshold = (await isSeoAutoApplyEnabled(sb))
+      ? Number(body.auto_apply_threshold ?? 0)
+      : 0;
     const maxAutoPerPage = Number(body.max_auto_per_page ?? 3);
 
     // Rate limit: count existing applied auto links for this source page

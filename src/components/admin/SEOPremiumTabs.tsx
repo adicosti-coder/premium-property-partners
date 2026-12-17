@@ -1539,6 +1539,7 @@ const BenchmarkTab = ({ defaultOurUrl }: { defaultOurUrl: string }) => {
       catch (e: any) { setEditSchemaError(e.message); throw new Error("JSON Schema invalid: " + e.message); }
       const body = {
         mode: "apply_full",
+        manual_approval: true, // pachet editat și aplicat manual per pagină
         our_url: ourUrl.trim(),
         competitor_url: compUrl.trim(),
         best_schema: parsedSchema,

@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { canApplySeoChange, SEO_AUTO_APPLY_DISABLED } from "../_shared/seoAutoApplyGate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -77,6 +78,14 @@ serve(async (req) => {
     const mode: string = body?.mode;
     const our_url = sanitizeStr(body?.our_url, 500);
     if (!our_url || !mode) return json({ error: "our_url and mode required" }, 400);
+    // Poarta server-side: modurile care scriu override activ cer aprobare
+    // manuală explicită per item sau flagul seo_auto_apply pornit.
+    if (
+      (mode === "schema" || mode === "apply_full") &&
+      !(await canApplySeoChange(sb, { manualApproval: body?.manual_approval }))
+    ) {
+      return json(SEO_AUTO_APPLY_DISABLED, 403);
+    }
 
     let url_path: string;
     try { url_path = pathOf(our_url); } catch { return json({ error: "Invalid our_url" }, 400); }
