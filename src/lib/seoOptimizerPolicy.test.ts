@@ -14,7 +14,12 @@ describe("seoOptimizerPolicy", () => {
   });
 
   it("Auto-Pilotul nu repornește din localStorage", () => {
-    const cfg = autopilotConfigOnLoad(
+    const cfg = autopilotConfigOnLoad<{
+      enabled: boolean;
+      threshold: number;
+      intervalMinutes: number;
+      maxPerCycle: number;
+    }>(
       { enabled: true, threshold: 90, intervalMinutes: 30, maxPerCycle: 19 },
       { enabled: false, threshold: 70, intervalMinutes: 30, maxPerCycle: 5 },
     );
