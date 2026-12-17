@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { autopilotConfigOnLoad } from "@/lib/seoOptimizerPolicy";
 import { REAUDIT_GAP_MS, auditUrlWithRecovery } from "@/lib/seoReaudit";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,9 @@ export const SEOAutoPilot = ({ history, overrides }: Props) => {
   const [cfg, setCfg] = useState<AutopilotConfig>(() => {
     try {
       const raw = localStorage.getItem(AUTOPILOT_KEY);
-      if (raw) return { ...DEFAULT_CFG, ...JSON.parse(raw) };
+      // Nu repornește singur: enabled persistat e ignorat, pornirea cere
+      // aprobarea explicită a lui Adrian în sesiunea curentă.
+      if (raw) return autopilotConfigOnLoad(JSON.parse(raw), DEFAULT_CFG);
     } catch {}
     return DEFAULT_CFG;
   });

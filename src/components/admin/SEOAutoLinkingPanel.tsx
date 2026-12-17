@@ -1,3 +1,4 @@
+import { autoLinkingAutoApplyOnLoad } from "@/lib/seoOptimizerPolicy";
 import { useEffect, useMemo, useState } from "react";
 import DOMPurify from "dompurify";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -96,7 +97,9 @@ export const SEOAutoLinkingPanel = ({ history }: Props) => {
         .eq("key", "auto_linking")
         .maybeSingle();
       const v = (data?.value as any) || {};
-      if (typeof v.auto_apply === "boolean") setAutoApply(v.auto_apply);
+      // Setarea persistată nu pornește singură aplicarea automată;
+      // adminul o reactivează explicit în sesiunea curentă.
+      setAutoApply(autoLinkingAutoApplyOnLoad(v.auto_apply));
       if (typeof v.threshold === "number") setAutoThreshold(v.threshold);
       if (typeof v.max_per_page === "number") setMaxAutoPerPage(v.max_per_page);
       setSettingsLoaded(true);

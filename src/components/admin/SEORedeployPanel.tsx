@@ -139,11 +139,11 @@ export const SEORedeployPanel = ({ overrides }: Props) => {
           <Badge variant="outline" className="ml-2">{activeUrls.length} URL-uri active</Badge>
         </CardTitle>
         <CardDescription>
-          Regenerează sitemap, trimite ping IndexNow (Bing/Yandex/Seznam) și încălzește cache-ul Cloudflare pentru toate paginile cu override SEO aplicat.
+          Regenerează sitemap, trimite ping IndexNow (Bing/Yandex/Seznam) și reîncarcă paginile cu override SEO aplicat. Nu e un deploy și nu golește cache-ul Cloudflare.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Button onClick={runRedeploy} disabled={running} className="gap-2">
+        <Button onClick={() => { if (confirm("Regenerezi sitemapul și trimiți ping IndexNow pentru toate override-urile active?")) runRedeploy(); }} disabled={running} className="gap-2">
           {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           {running ? "Re-deploy în curs…" : "Rulează re-deploy"}
         </Button>
