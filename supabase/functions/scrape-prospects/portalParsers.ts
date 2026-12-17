@@ -7,6 +7,26 @@ const slugTitle = (href: string) => {
   return slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 };
 
+/**
+ * Suprafața din text, cu zecimala păstrată: „54,5 mp” și „54.5 mp” dau 54.5,
+ * niciodată 545 (virgula pierdută la colectare, diagnostic 17 dec 2026:
+ * candidatul Torontalului, 2 camere, înregistrat 545 mp în loc de 54,5).
+ * Eticheta „Suprafață” câștigă în fața primei mențiuni generice (balconul
+ * de 11 mp din descriere nu e suprafața apartamentului), iar prețul pe
+ * metru pătrat („2 364 EUR/m2”) nu e niciodată suprafață.
+ */
+export function parseSurfaceSqm(text: string): number | null {
+  const t = text || "";
+  const labelled = t.match(
+    /suprafa[țt]a(?:\s+util[aă])?[:\s]*(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m2|m²)\b/i,
+  )?.[1];
+  const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
+  const raw = labelled ?? generic;
+  if (!raw) return null;
+  const v = Number(raw.replace(",", "."));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
 /** Keyword „… pagina N” (2–3) reads a deeper results page of the same Timișoara owner list. */
 export function pageFromQuery(query: string): number {
   const n = Number(query.match(/\bpagina\s*([1-3])\b/i)?.[1] ?? 1);
@@ -90,14 +110,13 @@ export function parseAnuntulList(html: string, max: number, seen = new Set<strin
     // sit between the two anchors) never bleed into this listing.
     const priceRe = /(\d[\d.]{2,})\s*(€|EUR\b|lei\b|RON\b)/gi;
     const price = [...beforeText.matchAll(priceRe)].pop() || afterText.match(priceRe);
-    const surfaceRe = /Suprafa[țt]a(?:\s+utila)?\s*([\d.]+)\s*mp/i;
-    const surface = afterText.match(surfaceRe) || beforeText.match(surfaceRe);
+    const surface = parseSurfaceSqm(afterText) ?? parseSurfaceSqm(beforeText);
     const rooms = cardText.match(/(\d+)\s*camere/i);
     const img = card.match(/https?:\/\/stor\d*\.anuntul\.ro\/[^"'\s]+\.(?:jpe?g|png|webp)/i)?.[0]
       || card.match(/<img[^>]+(?:data-src|src)="(https?:\/\/[^"]+\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1];
     const facts = [
       price && `Preț: ${price[1].trim()} ${price[2]}`,
-      surface && `Suprafață: ${surface[1]} mp`,
+      surface && `Suprafață: ${surface} mp`,
       rooms && `${rooms[1]} camere`,
     ].filter(Boolean).join(' · ');
     seen.add(href);
@@ -128,7 +147,7 @@ export function parsePubli24Cards(html: string): ParsedResult[] {
     const img = block.match(/<img[^>]+(?:data-src|src)="(https:\/\/s3\.publi24\.ro\/[^"]+)"/i)?.[1];
     const facts = [
       price && `Preț: ${price}`,
-      surface && `Suprafață: ${surface} mp`,
+      surface && `Suprafață: ${surface.replace(",", ".")} mp`,
       location && `Localitate: ${location}`,
     ].filter(Boolean).join(' · ');
     out.push({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, parsePubli24Cards, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -62,6 +62,15 @@ describe("continuous collector list parsers", () => {
     expect(r[0].markdown).toContain('Preț: 195 000 EUR');
     expect(r[0].markdown).toContain('Suprafață: 120 mp');
     expect(r[0].markdown).toContain('![](https://s3.publi24.ro/vertical-ro-x/top/20260912/1106/foto.webp)');
+  });
+
+  it("surface decimal survives collection: 54,5 / 54.5 mp is 54.5, never 545 or 5 (17 dec 2026)", () => {
+    expect(parseSurfaceSqm("Apartament nou cu 2 camere, Complex Ateneo, 54.5 mp, direct de la proprietar")).toBe(54.5);
+    expect(parseSurfaceSqm("54,5 mp utili, balcon mare 11 mp")).toBe(54.5);
+    expect(parseSurfaceSqm("Suprafață utilă: 54,5 mp, balcon 11 mp")).toBe(54.5);
+    expect(parseSurfaceSqm("2 364 EUR/m2 | 55 m2")).toBeNull();
+    expect(parseSurfaceSqm("Suprafata 97 mp An 1994")).toBe(97);
+    expect(parseSurfaceSqm("fără suprafață")).toBeNull();
   });
 
   it("imobiliare.ro fallback: individual /oferta/ links only, deduplicated, JSON-escaped included", () => {
