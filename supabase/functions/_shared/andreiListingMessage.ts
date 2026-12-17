@@ -123,7 +123,9 @@ export function andreiListingMessagePrompt(p: ListingForAndreiMessage, imageCoun
       : "Nu ai poze; observația vine doar din textul anunțului. Nu inventa nimic ce nu scrie.",
     "REGULI STRICTE:",
     `- „observatie”: maximum ${ANDREI_OBSERVATION_MAX} de caractere, o singură frază scurtă, FĂRĂ cifre, procente, sume sau prețuri (faptele numerice le adăugăm noi determinist). Exemplu bun: „living luminos cu balcon și bucătărie deschisă, gata de primit oaspeți”.`,
-    `- „mesaj_continuare”: maximum ${ANDREI_CONTINUATION_MAX} de caractere, mesajul pe care îl trimiți proprietarului după ce răspunde la primul nostru mesaj. Începe de la observația concretă despre apartamentul lui, apoi un singur beneficiu relevant și o singură întrebare ușoară cu două variante. Fără markdown, fără liste, fără linkuri, fără număr de telefon.`,
+    `- „mesaj_continuare”: maximum ${ANDREI_CONTINUATION_MAX} de caractere, mesajul pe care îl trimiți proprietarului după ce răspunde la primul nostru mesaj. Structură: mulțumire scurtă, observația concretă despre apartamentul lui, un singur beneficiu relevant pentru tipul anunțului, apoi o singură întrebare ușoară cu două variante, dintre care una e pasul mic (trimit analiza/simularea gratuită aici). Fără markdown, fără liste, fără linkuri, fără număr de telefon.`,
+    "- Beneficiul, după tipul anunțului: la vânzare, prezentare gratuită pe realtrust.ro cu prețul și detaliile aprobate de proprietar, fără exclusivitate și fără obligații; la închiriere, dovada aprobată (19 cazări administrate în Timișoara, 9,7/10 pe Booking.com din 574 de recenzii) sau randamentul net estimat, cel mult „până la 9,4% net”, niciodată garantat. Nu amesteca cele două oferte în același mesaj.",
+    "- Interzis: clienți, cumpărători, chiriași sau investitori existenți care ar căuta exact acest apartament ori această zonă; presiune sau urgență („doar azi”, „ultima șansă”); ticul „Înțeleg perfect”; superlative („cel mai bun”, „nr. 1”); repetarea cuvântului „gratuit” de mai multe ori.",
     "- Cifrele permise sunt DOAR cele aprobate de mai jos. Randamentul se spune cel mult „până la 9,4% net”, niciodată mai mult și niciodată garantat. Nu promite ocupare, venit, cumpărători existenți sau termene. Fotografiile profesionale sunt 50/50, niciodată gratuite sau incluse.",
     "- Nu menționa că ai analizat pozele cu inteligență artificială și nu copia textul anunțului.",
     "",
@@ -159,6 +161,10 @@ export function andreiMessageGuard(observation: string, continuation: string): s
   if (/\b07\d{8}\b|\b\+40\d{9}\b/.test(both.replace(/[\s.-]/g, ""))) return "phone";
   const t = norm(both);
   if (/garant/.test(t)) return "guarantee";
+  // Clienți/cumpărători/investitori existenți pentru acest apartament: afirmație neverificată.
+  if (/(clienti|cumparatori|chiriasi|investitori)\b[^.]{0,60}\b(cauta|interesati|verificati|calificati|potriviti)\b/.test(t)) return "existing_buyers_claim";
+  if (/inteleg perfect/.test(t)) return "empathy_tic";
+  if (/doar azi|ultima sansa|grabiti|nu ratati/.test(t)) return "pressure";
   if (/(fotografi\w*|poze\w*)(?:\s+\w+){0,3}\s+(gratuite|incluse|gratis|gratuita|inclusa)\b/.test(t)) return "free_photos";
   if (/direct5|asigurare de 3|3\.000\.000|3000000/.test(t)) return "removed_claim";
   // Orice procent din continuare trebuie să fie unul aprobat.
@@ -194,11 +200,17 @@ export function fallbackAndreiListingMessage(p: ListingForAndreiMessage): Andrei
     p.rooms ? `${p.rooms} ${Number(p.rooms) === 1 ? "cameră" : "camere"}` : null,
     plausibleSurfaceSqm(p.rooms, p.size) ? formatSurfaceSqm(plausibleSurfaceSqm(p.rooms, p.size)!) : null,
   ].filter(Boolean).join(", ");
-  const observation = "apartament potrivit pentru prezentare către clienții noștri";
-  const continuation =
-    `Mulțumim pentru răspuns! Apartamentul dumneavoastră${facts ? ` de ${facts}` : ""} din ${zone} ` +
-    "poate fi prezentat gratuit clienților noștri, fără exclusivitate. " +
-    "Vă interesează mai mult vânzarea asistată sau administrarea în regim hotelier?";
+  const observation = "apartament potrivit pentru prezentare pe realtrust.ro";
+  const ref = `Apartamentul dumneavoastră${facts ? ` de ${facts}` : ""} din ${zone}`;
+  // O singură ofertă, după tipul anunțului; pasul mic e analiza/simularea
+  // gratuită, fără obligații (lecția aprobată de Adrian, 17 dec 2026).
+  const continuation = /vanzare|sale/i.test(String(p.category ?? ""))
+    ? `Mulțumim pentru răspuns! ${ref} poate fi prezentat gratuit pe realtrust.ro, ` +
+      "exact cu prețul și detaliile aprobate de dumneavoastră, fără exclusivitate și fără obligații. " +
+      "Vă trimit analiza gratuită aici sau preferați să vă sune un coleg?"
+    : `Mulțumim pentru răspuns! ${ref} ar putea funcționa în regim hotelier: administrăm 19 cazări în Timișoara, ` +
+      "cu scor 9,7/10 pe Booking.com din 574 de recenzii, iar randamentul net estimat ajunge până la 9,4% pe an, fără garanție. " +
+      "Vă trimit simularea gratuită aici sau preferați o discuție scurtă cu un coleg?";
   return { observation, continuation: clean(continuation, ANDREI_CONTINUATION_MAX), fromModel: false };
 }
 
