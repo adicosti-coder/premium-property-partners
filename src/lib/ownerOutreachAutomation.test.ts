@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  automationSkip, automationWindowOpen, bucharestDayStartUtc, dailyCapReached,
+  automationSkip, automationWindowOpen, bucharestDayStartUtc, countPendingLessonProposals, dailyCapReached,
   dailyOutreachReportText, isCompleteListing, nextAutomationSendAt, parseAutomationSwitch,
 } from "../../supabase/functions/_shared/ownerOutreachAutomation";
 
@@ -66,5 +66,19 @@ describe("ownerOutreachAutomation", () => {
     expect(text).toContain("Acorduri de preluare: 2");
     expect(text).toContain("Refuzuri: 1");
     expect(text).toContain("Lecții propuse de audit, în așteptarea aprobării: 4");
+  });
+
+  it("numărătoarea lecțiilor include doar auditul conversațiilor, nu colectarea/Make", () => {
+    expect(countPendingLessonProposals([
+      { proposed_value: { scope: "whatsapp" } },
+      { proposed_value: { scope: "wa_objection" } },
+      { proposed_value: { scope: "site_chat" } },
+      { proposed_value: { scope: "market" } },
+      { proposed_value: {} },
+      { proposed_value: null },
+      {},
+    ])).toBe(3);
+    expect(countPendingLessonProposals([])).toBe(0);
+    expect(countPendingLessonProposals(null)).toBe(0);
   });
 });
