@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDigestHour, isListingComplete, moderationDigestEmail } from "../../supabase/functions/_shared/moderationDigest";
+import { isDailyReportDue, isDigestHour, isListingComplete, moderationDigestEmail } from "../../supabase/functions/_shared/moderationDigest";
 
 const full = { source_platform: "OLX", price: 500, size: 40, zone: "Centru", phone_normalized: "+40700000000" };
 const window = { since: "2026-12-13T09:00:00.000Z", until: "2026-12-13T12:00:00.000Z" };
@@ -24,6 +24,25 @@ describe("digestul de moderare", () => {
     expect(isListingComplete(full)).toBe(true);
     for (const k of ["price", "size", "zone", "phone_normalized"]) expect(isListingComplete({ ...full, [k]: null })).toBe(false);
     expect(isListingComplete({ ...full, phone_normalized: null, contact_phone: "0700 000 000" })).toBe(true);
+  });
+
+  it("raportul zilnic pleacă la 08:00 chiar fără anunțuri noi, cât timp coada nu e goală", () => {
+    const mail = moderationDigestEmail({ ...window, rows: [], queueTotal: 238, dailyReportText: "Coadă de moderare: 238 anunțuri\nDe contactat acum: 3" })!;
+    expect(mail.subject).toContain("Raport zilnic");
+    expect(mail.html).toContain("De contactat acum: 3");
+    expect(mail.total).toBe(0);
+    expect(moderationDigestEmail({ ...window, rows: [], queueTotal: 0, dailyReportText: "x" })).toBeNull();
+    const withNew = moderationDigestEmail({ ...window, rows: [full], queueTotal: 238, dailyReportText: "Raport <b>zilnic</b>" })!;
+    expect(withNew.html).toContain("Raport &lt;b&gt;zilnic&lt;/b&gt;");
+  });
+
+  it("raportul zilnic e dator o singură dată, la 08:00 ora României", () => {
+    // 06:05 UTC = 08:05 EET (iarna); watermark-ul de aseară 20:00 EET.
+    expect(isDailyReportDue(new Date("2026-12-17T06:05:00Z"), "2026-12-16T18:00:00.000Z")).toBe(true);
+    // Rulare repetată în aceeași oră: watermark-ul e deja de azi 08:05 EET.
+    expect(isDailyReportDue(new Date("2026-12-17T06:40:00Z"), "2026-12-17T06:05:00.000Z")).toBe(false);
+    // La 11:00 nu mai e raport zilnic.
+    expect(isDailyReportDue(new Date("2026-12-17T09:05:00Z"), "2026-12-16T18:00:00.000Z")).toBe(false);
   });
 
   it("trimite doar la 08, 11, 14, 17 și 20, ora României, iarna și vara", () => {

@@ -1,13 +1,18 @@
 // moderation-digest — one summary e-mail of listings that entered the moderation queue since the
-// previous digest (pg_cron, every 3h between 08:00 and 20:00 Europe/Bucharest). Sends nothing when empty.
+// previous digest (pg_cron, every 3h between 08:00 and 20:00 Europe/Bucharest). Sends nothing when
+// empty, except the 08:00 daily queue report (complete new, to contact, old incomplete), which
+// goes out once a day while the queue is non-empty. Never messages owners.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { isDigestHour, moderationDigestEmail, MODERATION_DIGEST_SETTING } from "../_shared/moderationDigest.ts";
+import { isDailyReportDue, isDigestHour, moderationDigestEmail, MODERATION_DIGEST_SETTING } from "../_shared/moderationDigest.ts";
+import { dailyQueueReport, dailyQueueReportText, type ModerationQueueRow } from "../_shared/moderationTriage.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const QUEUE_REPORT_FIELDS = "title, zone, rooms, size, price, contact_phone, phone_normalized, images, is_active, duplicate_of, dismissed_at, agency_marked_at, seller_type, prospect_type, contact_name, tags, lead_score, agency_suspicion_score, outreach_status, scraped_at, created_at, last_seen_at";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -23,20 +28,30 @@ Deno.serve(async (req) => {
   const since = setting?.value && !Number.isNaN(Date.parse(setting.value)) ? setting.value : null;
   if (!since) return json({ error: "digest watermark missing" }, 500);
   const until = now.toISOString();
+  // Raportul zilnic: o singură dată, la 08:00; dry_run îl poate forța pentru verificare.
+  const dailyDue = isDailyReportDue(now, since) || (dryRun && body?.daily_report === true);
 
   const QUEUE = ["to_review", "new"];
-  const [{ data: rows, error }, { count }] = await Promise.all([
+  const [{ data: rows, error }, { count }, queue] = await Promise.all([
     supabase.from("prospect_listings").select("source_platform, price, size, zone, phone_normalized, contact_phone")
       .in("lifecycle_status", QUEUE).gt("created_at", since).lte("created_at", until).limit(2000),
     supabase.from("prospect_listings").select("id", { count: "exact", head: true }).in("lifecycle_status", QUEUE),
+    dailyDue
+      ? supabase.from("prospect_listings").select(QUEUE_REPORT_FIELDS).in("lifecycle_status", QUEUE).limit(2000)
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  if (error) return json({ error: "queue read failed" }, 500);
+  if (error || queue.error) return json({ error: "queue read failed" }, 500);
 
-  const mail = moderationDigestEmail({ since, until, rows: rows ?? [], queueTotal: count ?? 0 });
+  const queueRows = (queue.data ?? []) as ModerationQueueRow[];
+  const dailyReportText = dailyDue && queueRows.length
+    ? dailyQueueReportText(dailyQueueReport(queueRows, now))
+    : null;
+
+  const mail = moderationDigestEmail({ since, until, rows: rows ?? [], queueTotal: count ?? 0, dailyReportText });
   if (!mail) return json({ skipped: "nothing_new", since });
   const { total, complete, incomplete, sources, ...email } = mail;
-  const summary = { since, until, total, complete, incomplete, sources, queue_total: count ?? 0 };
-  if (dryRun) return json({ dry_run: true, ...summary });
+  const summary = { since, until, total, complete, incomplete, sources, queue_total: count ?? 0, daily_report: !!dailyReportText };
+  if (dryRun) return json({ dry_run: true, ...summary, ...(dailyReportText ? { daily_report_text: dailyReportText } : {}) });
 
   // Compare-and-set on the watermark: a parallel or repeated run cannot send the same window twice.
   const { data: claimed } = await supabase.from("app_settings").update({ value: until, updated_at: until })

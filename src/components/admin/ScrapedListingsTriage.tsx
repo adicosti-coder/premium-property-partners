@@ -590,6 +590,7 @@ function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onR
             {dismissed
               ? <Badge variant="secondary" className="text-[10px]">Indisponibil / renunțat</Badge>
               : l.is_active === false && <Badge variant="secondary" className="text-[10px]">Inactiv</Badge>}
+            <Badge variant="outline" className="text-[10px]">{row.reason}</Badge>
             {agency && <Badge variant="destructive" className="text-[10px]">Agenție blocată</Badge>}
             {badPrice && <Badge variant="destructive" className="text-[10px]">Preț de verificat</Badge>}
           </div>
