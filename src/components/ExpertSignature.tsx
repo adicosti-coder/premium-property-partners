@@ -1,5 +1,6 @@
 import { Helmet } from "react-helmet-async";
 import { HOTEL_MANAGEMENT_SINCE } from "@/lib/businessFacts";
+import { AUTHOR_ID, AUTHOR_URL, ORG_ID } from "@/lib/orgIdentity";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { ExternalLink, Award } from "lucide-react";
 
@@ -31,11 +32,14 @@ const ExpertSignature = ({ authorName, className = "" }: ExpertSignatureProps) =
   const personSchema = {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": AUTHOR_ID,
     "name": expert.name,
-    "jobTitle": "Fondator & CEO",
+    "jobTitle": "Fondator & CEO RealTrust",
+    "url": AUTHOR_URL,
     "worksFor": {
       "@type": "Organization",
-      "name": "RealTrust & ApArt Hotel Timișoara",
+      "@id": ORG_ID,
+      "name": "RealTrust",
       "url": "https://realtrust.ro",
     },
     "sameAs": [expert.linkedin],

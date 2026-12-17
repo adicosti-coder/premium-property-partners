@@ -17,7 +17,7 @@ import { CONSOLIDATED_ARTICLE_REDIRECTS, isConsolidatedArticle } from '../src/da
 import { LEGACY_PROPERTY_REDIRECTS } from '../src/data/legacyPropertyPaths';
 import { REMOVED_ZONE_REDIRECTS } from '../src/data/removedZonePaths';
 import { buildAggregateRating, brandAggregateRating } from '../src/lib/reviewStructuredData';
-import { ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA, LODGING_BUSINESS_SCHEMA } from '../src/lib/orgIdentity';
+import { AUTHOR_REF, ORGANIZATION_REF, ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA, LODGING_BUSINESS_SCHEMA } from '../src/lib/orgIdentity';
 import { CONTACT_HOURS, HOST_TRUST, REAL_ESTATE_SINCE } from '../src/lib/businessFacts';
 import { CALCULATOR_PAGE_INTRO } from '../src/lib/calculatorPageIntro';
 import { HOMEPAGE_SEO } from '../src/constants/homepageSeo';
@@ -1399,12 +1399,8 @@ export function buildStaticRoutes(): PrerenderRoute[] {
         '@type': 'Article',
         headline: 'Investiții Imobiliare Timișoara: Ghid Complet pentru Randament Profitabil',
         description: 'Ghid complet de investiții imobiliare în Timișoara: randament net estimat 6,5–9,4%, analiză cartiere, evoluție prețuri 2020–2026 și calculator costuri tranzacție.',
-        author: { '@type': 'Organization', name: 'RealTrust' },
-        publisher: {
-          '@type': 'Organization',
-          name: 'RealTrust',
-          logo: { '@type': 'ImageObject', url: `${BASE_URL}/images/hero-optimized-800w.webp` },
-        },
+        author: AUTHOR_REF,
+        publisher: ORGANIZATION_REF,
         mainEntityOfPage: `${BASE_URL}/investitii`,
       },
       {

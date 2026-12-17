@@ -2,6 +2,7 @@ import { BookOpen, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { ORGANIZATION_REF } from "@/lib/orgIdentity";
 
 /**
  * "Owner's Guide" content hub teaser.
@@ -81,20 +82,11 @@ const OwnerGuideHub = () => {
     "@id": `${baseUrl}/despre-noi#adrian-costi`,
     "name": "Adrian Costi",
     "jobTitle": lang === "ro" ? "Fondator & CEO RealTrust" : "Founder & CEO RealTrust",
-    "url": `${baseUrl}/despre-noi`,
+    "url": `${baseUrl}/autor/adrian-costi`,
     "worksFor": { "@type": "Organization", "name": "RealTrust" },
   };
-  const publisher = {
-    "@type": "Organization",
-    "name": "RealTrust & ApArt Hotel Timișoara",
-    "url": baseUrl,
-    "logo": {
-      "@type": "ImageObject",
-      "url": `${baseUrl}/images/hero-optimized-800w.webp`,
-      "width": 800,
-      "height": 450,
-    },
-  };
+  // Publisher: the RealTrust brand node (same @id/logo as everywhere else).
+  const publisher = ORGANIZATION_REF;
   const itemListSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",

@@ -22,7 +22,7 @@ import { getBlogCoverImage } from "@/utils/blogImageMap";
 import { User } from "@supabase/supabase-js";
 import SEOHead from "@/components/SEOHead";
 import { generateBlogCollectionSchema, generateBreadcrumbSchema } from "@/utils/schemaGenerators";
-import { REAL_ESTATE_AGENT_SCHEMA } from "@/lib/orgIdentity";
+import { AUTHOR_REF, ORGANIZATION_REF, REAL_ESTATE_AGENT_SCHEMA } from "@/lib/orgIdentity";
 import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import BackToTop from "@/components/BackToTop";
@@ -326,10 +326,8 @@ const Blog = () => {
         "@type": "Blog",
         "name": "Blog RealTrust — Investiții Imobiliare Timișoara",
         "url": "https://realtrust.ro/blog",
-        "publisher": {
-          "@type": "Organization",
-          "name": "RealTrust"
-        }
+        "author": AUTHOR_REF,
+        "publisher": ORGANIZATION_REF
       },
       // WebPage schema (pillar page semantics)
       {
