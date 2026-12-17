@@ -1534,6 +1534,13 @@
       "when": 1797524527096,
       "tag": "0218_andrei_mesaj_personalizat",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1797527651563,
+      "tag": "0219_lectii_andrei_aprobate",
+      "breakpoints": true
     }
   ]
 }
