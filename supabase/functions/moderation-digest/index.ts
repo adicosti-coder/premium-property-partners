@@ -9,8 +9,8 @@ import { isDailyReportDue, isDigestHour, moderationDigestEmail, MODERATION_DIGES
 import { dailyQueueReport, dailyQueueReportText, type ModerationQueueRow } from "../_shared/moderationTriage.ts";
 import { dailyPriceDropReport, priceDropsForRows } from "../_shared/crossSourceDedup.ts";
 import {
-  bucharestDayStartUtc, dailyOutreachReportText, isOwnerOutreachAutomationEnabled,
-  OWNER_OUTREACH_AUTO_SOURCE,
+  bucharestDayStartUtc, countPendingLessonProposals, dailyOutreachReportText,
+  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
 } from "../_shared/ownerOutreachAutomation.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
@@ -82,8 +82,10 @@ Deno.serve(async (req) => {
       supabase.from("wa_messages").select("id", { count: "exact", head: true })
         .eq("direction", "inbound").in("content", ["Nu doresc", "Nu", "nu", "NU"])
         .gte("created_at", yesterdayStart).lt("created_at", dayStartIso),
-      supabase.from("content_improvements").select("id", { count: "exact", head: true })
-        .eq("kind", "insight").eq("status", "pending"),
+      // Doar lecțiile din auditul conversațiilor (WhatsApp, obiecții, chat
+      // site); propunerile „insight” de colectare/Make nu sunt lecții.
+      supabase.from("content_improvements").select("proposed_value")
+        .eq("kind", "insight").eq("status", "pending").limit(1000),
     ]);
     dailyReportText = `${dailyReportText}\n${dailyOutreachReportText({
       enabled,
@@ -91,7 +93,7 @@ Deno.serve(async (req) => {
       repliesYesterday: repliesQ.count ?? 0,
       consentsYesterday: consentsQ.count ?? 0,
       declinesYesterday: declinesQ.count ?? 0,
-      pendingLessons: lessonsQ.count ?? 0,
+      pendingLessons: countPendingLessonProposals(lessonsQ.data),
       failedYesterday: failedQ.count ?? 0,
       queuedNow: queuedQ.count ?? 0,
     })}`;

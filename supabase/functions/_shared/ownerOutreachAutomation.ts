@@ -137,6 +137,21 @@ export function dailyCapReached(sentToday: number, queuedToday: number, cap = OW
   return Math.max(0, sentToday) + Math.max(0, queuedToday) >= cap;
 }
 
+/**
+ * Scopurile propunerilor „insight” care sunt lecții pentru Andrei, din auditul
+ * conversațiilor reale. Restul propunerilor „insight” (piață/colectare, Make,
+ * fără scop) nu sunt lecții și nu intră în numărătoarea din raportul zilnic.
+ */
+export const LESSON_PROPOSAL_SCOPES = ["whatsapp", "wa_objection", "site_chat"] as const;
+
+export function countPendingLessonProposals(
+  rows: Array<{ proposed_value?: { scope?: unknown } | null }> | null | undefined,
+): number {
+  return (rows ?? []).filter((r) =>
+    (LESSON_PROPOSAL_SCOPES as readonly string[]).includes(String(r?.proposed_value?.scope ?? ""))
+  ).length;
+}
+
 export type DailyOutreachStats = {
   enabled: boolean;
   sentYesterday: number;
