@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { beginIdempotent } from "../_shared/idempotency.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
+import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts";
 import { quoteDirectBooking, cleaningFeeFor } from "../_shared/directBookingPricing.ts";
 
 const MAX_NIGHTS = 90;
@@ -175,21 +176,11 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
-    // --- Turnstile (fail-closed when a secret is configured) ---
-    const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
-    if (turnstileSecret) {
-      const token = str(body.captchaToken, 2048);
-      if (!token) return json({ error: "Verificare anti-spam lipsă" }, 403);
-      const form = new FormData();
-      form.append("secret", turnstileSecret);
-      form.append("response", token);
-      if (ip !== "unknown") form.append("remoteip", ip);
-      const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-        method: "POST",
-        body: form,
-      });
-      const verify = await verifyRes.json().catch(() => ({ success: false }));
-      if (!verify.success) return json({ error: "Verificarea anti-spam a eșuat" }, 403);
+    // --- Turnstile (fail-closed: no verified check, no saved request and no e-mail) ---
+    const captcha = await checkTurnstile(body.captchaToken, Deno.env.get("TURNSTILE_SECRET_KEY"));
+    if (captcha !== "ok") {
+      const rejection = turnstileRejection(captcha);
+      return json({ error: captcha === "unavailable" ? "Verificarea anti-spam nu este disponibilă. Încearcă din nou." : "Verificarea anti-spam a eșuat" , code: rejection.error }, rejection.status);
     }
 
     // --- Persist the request (unique reference, retry on collision) ---
@@ -252,6 +243,7 @@ const handler = async (req: Request): Promise<Response> => {
             country: country || "",
             message: message || undefined,
             propertyName,
+            propertySlug: propertySlug || undefined,
           },
         },
       );

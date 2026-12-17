@@ -167,16 +167,8 @@ const CommunityManager = () => {
   ) => {
     try {
       const { error } = await supabase.functions.invoke("send-article-notification", {
-        body: {
-          type,
-          submissionId: submission.id,
-          submissionTitle: submission.title,
-          userEmail: submission.author_email,
-          userName: submission.author_name || "Utilizator",
-          feedback: extraData?.feedback,
-          contestName: extraData?.contestName,
-          prizeName: extraData?.prizeName,
-        },
+        // The server reads feedback, contest and prize from the saved rows.
+        body: { type, submissionId: submission.id },
       });
       if (error) throw error;
       console.log(`${type} notification sent successfully`);

@@ -1,9 +1,9 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
+import { resolveArticleNotice } from "./content.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -16,12 +16,6 @@ const corsHeaders = {
 interface NotificationRequest {
   type: "approved" | "rejected" | "winner";
   submissionId: string;
-  submissionTitle: string;
-  userEmail: string;
-  userName: string;
-  feedback?: string;
-  prizeName?: string;
-  contestName?: string;
 }
 
 const getApprovedEmailHtml = (userName: string, articleTitle: string) => `
@@ -184,7 +178,7 @@ const handler = async (req: Request): Promise<Response> => {
     const sbAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: sub } = await sbAdmin
       .from("user_article_submissions")
-      .select("id, title, user_id")
+      .select("id, title, user_id, status, admin_feedback")
       .eq("id", String(raw.submissionId ?? ""))
       .maybeSingle();
     const { data: authorData } = sub?.user_id
@@ -196,10 +190,18 @@ const handler = async (req: Request): Promise<Response> => {
     }
     const userEmail = author.email as string;
     const submissionTitle = escapeHtml(sub.title ?? "");
-    const userName = escapeHtml((author.user_metadata as any)?.full_name || raw.userName || "Utilizator");
-    const feedback = raw.feedback ? escapeHtml(raw.feedback) : raw.feedback;
-    const prizeName = raw.prizeName ? escapeHtml(raw.prizeName) : raw.prizeName;
-    const contestName = raw.contestName ? escapeHtml(raw.contestName) : raw.contestName;
+    const userName = escapeHtml((author.user_metadata as any)?.full_name || "Utilizator");
+    // Feedback, contest and prize come from the saved review and contest, never from the request.
+    const { data: contest } = type === "winner"
+      ? await sbAdmin.from("contest_periods").select("name, prize_description").eq("winner_submission_id", sub.id).order("winner_announced_at", { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+    const notice = resolveArticleNotice(type, sub, contest);
+    if (!notice) {
+      return new Response(JSON.stringify({ error: "Saved status does not match this notification" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const feedback = notice.feedback ? escapeHtml(notice.feedback) : undefined;
+    const prizeName = notice.prizeName ? escapeHtml(notice.prizeName) : undefined;
+    const contestName = notice.contestName ? escapeHtml(notice.contestName) : undefined;
 
     let subject: string;
     let html: string;
@@ -232,14 +234,14 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Email sent successfully:", emailResponse);
 
-    return new Response(JSON.stringify({ success: true, emailResponse }), {
+    return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: any) {
     console.error("Error in send-article-notification function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "Notification failed" }),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },

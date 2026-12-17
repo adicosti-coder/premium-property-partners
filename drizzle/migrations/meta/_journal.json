@@ -1548,6 +1548,13 @@
       "when": 1797529059474,
       "tag": "0220_push_endpoint_allowlist",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1797534223828,
+      "tag": "0221_blog_articles_delete_requires_mfa",
+      "breakpoints": true
     }
   ]
 }

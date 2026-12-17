@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
+import { guestConfirmationFields } from "../_shared/bookingGuestEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -67,7 +68,8 @@ function validateBookingRequest(data: any): BookingNotificationRequest {
   const country = validateString(data.country, 100);
   const message = data.message ? validateString(data.message, 1000) : undefined;
   const propertyName = validateString(data.propertyName, 200);
-  const propertyImage = data.propertyImage ? validateString(data.propertyImage, 500) : undefined;
+  // Images are never taken from the request body.
+  const propertyImage = undefined;
   // Parking GPS and guide links are never taken from the request body: callers
   // could otherwise inject arbitrary links into branded guest emails.
   const parkingGpsLat = undefined;
@@ -156,7 +158,7 @@ function buildGuestEmail(data: BookingNotificationRequest): string {
 
   <!-- Greeting -->
   <tr><td style="padding:28px 32px 0">
-    <h2 style="margin:0 0 8px;font-size:18px;color:#2d2a26">Bună, ${escapeHtml(data.guestName)}! 👋</h2>
+    <h2 style="margin:0 0 8px;font-size:18px;color:#2d2a26">Bună${data.guestName ? `, ${escapeHtml(data.guestName)}` : ''}! 👋</h2>
     <p style="margin:0;font-size:14px;color:#6b6560;line-height:1.6">
       Vă mulțumim pentru rezervare! Mai jos găsiți toate detaliile sejurului dumneavoastră.<br>
       <span style="color:#8a7d6b;font-style:italic">Thank you for your booking! Below you'll find all the details of your stay.</span>
@@ -309,12 +311,18 @@ const handler = async (req: Request): Promise<Response> => {
     );
     console.log("Admin booking email:", adminEmailResult.sent ? "sent" : adminEmailResult.error);
 
-    // Luxury guest confirmation
+    // Guest confirmation: the address is typed by a visitor, so the e-mail carries only
+    // fixed text, the stay dates and the stored name of the published property.
+    const slug = validateString(rawData.propertySlug, 200);
+    const { data: storedProperty } = admin && slug
+      ? await admin.from("properties").select("name").eq("slug", slug).eq("is_active", true).maybeSingle()
+      : { data: null };
+    const guestData = guestConfirmationFields(data, storedProperty);
     const guestEmailResult = await sendTeamEmail(
       {
         to: data.guestEmail,
-        subject: `✨ Cerere de rezervare primită - ${data.propertyName} | RealTrust`,
-        html: buildGuestEmail(data),
+        subject: `✨ Cerere de rezervare primită - ${guestData.propertyName} | RealTrust`,
+        html: buildGuestEmail(guestData),
         source: "booking-request-guest",
       },
       admin,
