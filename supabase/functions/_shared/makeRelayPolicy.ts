@@ -20,3 +20,15 @@ export function circuitIsOpen(
   if (!Number.isFinite(t)) return false;
   return now - t < MAKE_CIRCUIT_WINDOW_MS;
 }
+
+/**
+ * Doar un 410/404 primit real de la Make poate deschide sau prelungi circuitul.
+ * Un eveniment oprit de circuit nu are un răspuns HTTP propriu; dacă i-am
+ * păstra 410 în DLQ, fiecare blocare ar reporni fereastra de 24h la citire.
+ */
+export function makeRelayDlqLastStatus(
+  status: number | undefined,
+  blockedByCircuit = false,
+): number | null {
+  return blockedByCircuit ? null : status ?? null;
+}

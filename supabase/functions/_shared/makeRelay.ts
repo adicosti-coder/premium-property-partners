@@ -6,6 +6,7 @@ import {
   circuitIsOpen,
   isMakeTerminalStatus,
   MAKE_WEBHOOK_GONE_METRIC,
+  makeRelayDlqLastStatus,
 } from "./makeRelayPolicy.ts";
 
 export type MakeRelayResult = {
@@ -99,6 +100,7 @@ async function pushToDlq(
   payload: Record<string, unknown>,
   status: number | undefined,
   error: string,
+  blockedByCircuit = false,
 ) {
   // 410/404 = webhook deleted/disabled: keep the data but don't queue retries.
   const terminal = isMakeTerminalStatus(status);
@@ -108,7 +110,7 @@ async function pushToDlq(
       payload,
       attempts: 1,
       ...(terminal ? { status: "failed" } : {}),
-      last_status: status ?? null,
+      last_status: makeRelayDlqLastStatus(status, blockedByCircuit),
       last_error: error.slice(0, 500),
       next_attempt_at: nextAttemptAt(1),
     });
@@ -128,9 +130,10 @@ export async function relayToMake(
 
   if (await circuitOpen(supabase)) {
     // Circuit deschis: evenimentul se păstrează terminal în DLQ, fără
-    // trimitere spre webhook-ul mort și fără pierdere tăcută.
+    // trimitere spre webhook-ul mort și fără pierdere tăcută. last_status rămâne
+    // null: nu am primit un nou 410, deci această blocare nu prelungește circuitul.
     if (supabase) {
-      await pushToDlq(supabase, event, payload, 410, "circuit_open: webhook Make 410/404");
+      await pushToDlq(supabase, event, payload, 410, "circuit_open: webhook Make 410/404", true);
       await raiseWebhookGoneAnomaly(supabase, 410);
     }
     return { ok: false, skipped: "circuit_open", status: 410, error: "circuit_open" };
