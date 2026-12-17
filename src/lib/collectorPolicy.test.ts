@@ -93,6 +93,9 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
     expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, hydratedThisQuery: 2, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
     expect(shouldHydrateDetail({ ...base, elapsedMs: 70_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
     expect(shouldHydrateDetail({ ...base, needsDetails: false, elapsedMs: 1_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+    // Anunțul/Publi24: direct detail fetch, higher per-query cap for phone/photos.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 20_000, hydratedThisQuery: 5, url: "https://www.publi24.ro/anunturi/x" })).toBe(true);
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 20_000, hydratedThisQuery: 6, url: "https://www.anuntul.ro/anunt-vanzare-x" })).toBe(false);
   });
 
   it("cumulative success counts cannot pin the same keywords forever (16 dec 2026)", () => {

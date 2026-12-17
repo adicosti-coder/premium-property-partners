@@ -111,7 +111,12 @@ export function shouldHydrateDetail(opts: {
   url: string;
 }): boolean {
   if (!opts.needsDetails) return false;
-  if (opts.hydratedThisQuery >= 2) return false;
+  // Anunțul/Publi24 detail pages fetch directly (no proxy credits unless
+  // blocked, and then the detail budget binds), so their per-query cap can
+  // be higher: phone/photos live only on the detail page there.
+  const host = (() => { try { return new URL(opts.url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } })();
+  const cap = host === 'anuntul.ro' || host === 'publi24.ro' ? 6 : 2;
+  if (opts.hydratedThisQuery >= cap) return false;
   if (opts.elapsedMs < opts.maxRuntimeMs - 10_000) return true;
   return isKnownBlockedHost(opts.url) && opts.elapsedMs < opts.maxRuntimeMs + 20_000;
 }

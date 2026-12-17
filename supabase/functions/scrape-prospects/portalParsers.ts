@@ -66,13 +66,76 @@ const ANUNTUL_NOT_TIMISOARA = /(bucuresti|drumul-taberei|sector-\d|militari|berc
 export function parseAnuntulList(html: string, max: number, seen = new Set<string>()): ParsedResult[] {
   const out: ParsedResult[] = [];
   const re = /<a\b[^>]*href="((?:https?:\/\/(?:www\.)?anuntul\.ro)?\/anunt-(?:vanzare|inchiriere)-[^"#?\s]+)[^"]*"[^>]*>([\s\S]{0,600}?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) && out.length < max) {
+  const matches = [...html.matchAll(re)];
+  for (let i = 0; i < matches.length && out.length < max; i++) {
+    const m = matches[i];
     const href = m[1].startsWith('http') ? m[1] : `https://www.anuntul.ro${m[1]}`;
     const slug = href.toLowerCase();
     if (seen.has(href) || ANUNTUL_NOT_TIMISOARA.test(slug)) continue;
     const title = decode(m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, TITLE_MAX);
-    if (title.length > 8) { seen.add(href); out.push({ url: href, title, markdown: title }); }
+    if (title.length <= 8) continue;
+    // Diagnostic 16 dec 2026: price/photo/surface sit OUTSIDE the title
+    // anchor in the card, so markdown=title saved 22/26 without price and
+    // 25/26 without photos. Read the card window bounded by the neighbouring
+    // listing anchors and carry the facts into markdown at ingest.
+    const start = Math.max(i > 0 ? (matches[i - 1].index ?? 0) + matches[i - 1][0].length : 0, (m.index ?? 0) - 2500);
+    const end = Math.min(i + 1 < matches.length ? (matches[i + 1].index ?? html.length) : html.length, (m.index ?? 0) + m[0].length + 2500);
+    const card = html.slice(start, end);
+    const toText = (x: string) => decode(x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    const anchorAt = (m.index ?? 0) - start;
+    const beforeText = toText(card.slice(0, anchorAt));
+    const afterText = toText(card.slice(anchorAt + m[0].length));
+    const cardText = `${beforeText} ${title} ${afterText}`;
+    // Nearest fact to the anchor wins, so the previous card's specs (which
+    // sit between the two anchors) never bleed into this listing.
+    const priceRe = /(\d[\d.]{2,})\s*(€|EUR\b|lei\b|RON\b)/gi;
+    const price = [...beforeText.matchAll(priceRe)].pop() || afterText.match(priceRe);
+    const surfaceRe = /Suprafa[țt]a(?:\s+utila)?\s*([\d.]+)\s*mp/i;
+    const surface = afterText.match(surfaceRe) || beforeText.match(surfaceRe);
+    const rooms = cardText.match(/(\d+)\s*camere/i);
+    const img = card.match(/https?:\/\/stor\d*\.anuntul\.ro\/[^"'\s]+\.(?:jpe?g|png|webp)/i)?.[0]
+      || card.match(/<img[^>]+(?:data-src|src)="(https?:\/\/[^"]+\.(?:jpe?g|png|webp)[^"]*)"/i)?.[1];
+    const facts = [
+      price && `Preț: ${price[1].trim()} ${price[2]}`,
+      surface && `Suprafață: ${surface[1]} mp`,
+      rooms && `${rooms[1]} camere`,
+    ].filter(Boolean).join(' · ');
+    seen.add(href);
+    out.push({ url: href, title, markdown: [title, facts, img ? `![](${img})` : ''].filter(Boolean).join('\n') });
+  }
+  return out;
+}
+
+/** Publi24 list cards (`div.article-item`), parsed at ingest with facts. */
+export function parsePubli24Cards(html: string): ParsedResult[] {
+  const out: ParsedResult[] = [];
+  const strip = (x?: string) => decode((x || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  for (const block of html.split(/<div class="article-item[\s"]/).slice(1)) {
+    const href = block.match(/href="(https?:\/\/(?:www\.)?publi24\.ro\/anunturi\/[^"#?]+\/anunt\/[^"#?]+\.html)"/i)?.[1];
+    if (!href) continue;
+    const title = strip(block.match(/<h2[^>]*class="article-title"[^>]*>([\s\S]*?)<\/h2>/i)?.[1])
+      || strip(block.match(/<img[^>]+alt="([^"]+)"/i)?.[1]);
+    if (!title) continue;
+    const price = strip(block.match(/<span class="article-price">([\s\S]*?)<\/span>/i)?.[1]);
+    const short = strip(block.match(/<p class="article-description[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
+    // Diagnostic 16 dec 2026: short-info reads "1 625 EUR/m2 | 120 m2"; the
+    // old code rewrote only the first "m2" (the per-m² one), so the surface
+    // extractor never saw "120 mp" and 104/292 saved without surface.
+    const shortInfo = strip(block.match(/<p class="article-short-info[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
+    const surface = shortInfo.match(/(?:^|\|)\s*(\d+(?:[.,]\d+)?)\s*m(?:2|²|p)\b/i)?.[1]
+      || shortInfo.match(/(\d+(?:[.,]\d+)?)\s*mp\b/i)?.[1];
+    const location = strip(block.match(/<p class="article-location"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
+    const img = block.match(/<img[^>]+(?:data-src|src)="(https:\/\/s3\.publi24\.ro\/[^"]+)"/i)?.[1];
+    const facts = [
+      price && `Preț: ${price}`,
+      surface && `Suprafață: ${surface} mp`,
+      location && `Localitate: ${location}`,
+    ].filter(Boolean).join(' · ');
+    out.push({
+      url: href,
+      title: title.slice(0, TITLE_MAX),
+      markdown: [title, short, facts, img ? `![](${img})` : ''].filter(Boolean).join('\n'),
+    });
   }
   return out;
 }

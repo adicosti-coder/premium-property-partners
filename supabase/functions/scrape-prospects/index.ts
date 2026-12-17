@@ -4,7 +4,7 @@ import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, querySource, sourceAllowed } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, querySource, sourceAllowed } from "./portalParsers.ts";
 import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -1422,33 +1422,6 @@ async function directPubli24Search(query: string, max: number): Promise<FreeResu
     }
   }
   return out.map((r) => ({ ...r, ownerList: true }));
-}
-
-/** Parsează cardurile `div.article-item` din lista Publi24. */
-export function parsePubli24Cards(html: string): FreeResult[] {
-  const out: FreeResult[] = [];
-  const blocks = html.split(/<div class="article-item[\s"]/).slice(1);
-  for (const block of blocks) {
-    const href = block.match(/href="(https?:\/\/(?:www\.)?publi24\.ro\/anunturi\/[^"#?]+\/anunt\/[^"#?]+\.html)"/i)?.[1];
-    if (!href) continue;
-    const strip = (x?: string) => decodeBasicHtml((x || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-    const title = strip(block.match(/<h2[^>]*class="article-title"[^>]*>([\s\S]*?)<\/h2>/i)?.[1])
-      || strip(block.match(/<img[^>]+alt="([^"]+)"/i)?.[1]);
-    if (!title) continue;
-    const price = strip(block.match(/<span class="article-price">([\s\S]*?)<\/span>/i)?.[1]);
-    const short = strip(block.match(/<p class="article-description[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
-    const surface = strip(block.match(/<p class="article-short-info[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1]).replace(/m\s*2/i, 'm²');
-    const location = strip(block.match(/<p class="article-location"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
-    const img = block.match(/<img[^>]+(?:data-src|src)="(https:\/\/s3\.publi24\.ro\/[^"]+)"/i)?.[1];
-    const facts = [price && `Preț: ${price}`, surface && `Suprafață: ${surface}`, location && `Localitate: ${location}`].filter(Boolean).join(' · ');
-    out.push({
-      url: href,
-      title: title.slice(0, TITLE_MAX_CHARS),
-      description: [short, facts].filter(Boolean).join(' '),
-      markdown: [title, short, facts, img ? `![](${img})` : ''].filter(Boolean).join('\n'),
-    });
-  }
-  return out;
 }
 
 /** Homezz.ro — portal cu multe anunțuri de la proprietari (listă Timișoara, 2 pagini). */
@@ -2932,7 +2905,12 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             const canHydratePhone = hydratePhones && timeLeft;
             // Deschidem pagina reală și când lipsesc prețul/suprafața, nu doar
             // pentru telefon — altfel anunțul apare doar la numărătoare.
-            const needsDetails = !extracted.price || !extracted.size;
+            // Diagnostic 16 dec 2026: Publi24 cards carry price/surface but
+            // never the phone, and hydrate_phones is not set by the cron —
+            // so complete-looking cards were never opened and 146/292 saved
+            // without phone. Missing phone/photos also need the detail page
+            // (direct fetch for these hosts; proxy stays detail-budget capped).
+            const needsDetails = !extracted.price || !extracted.size || !phoneFromSearchPayload || extracted.images.length === 0;
             let detailPrice: number | null = null;
             let detailCurrency = 'EUR';
             let detailSize: number | null = null;
