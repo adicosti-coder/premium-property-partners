@@ -9,7 +9,7 @@ import PageBreadcrumb from "@/components/PageBreadcrumb";
 import BackToTop from "@/components/BackToTop";
 import ContextualLinks from "@/components/seo/ContextualLinks";
 import ceoImageAsset from "@/assets/adrian-costi-founder.png.asset.json";
-import { BRAND } from "@/lib/orgIdentity";
+import { AUTHOR_ID, BRAND, ORG_ID } from "@/lib/orgIdentity";
 
 const GlobalConversionWidgets = lazy(() => import("@/components/GlobalConversionWidgets"));
 
@@ -36,7 +36,7 @@ const AutorAdrianCosti = () => {
       inLanguage: "ro-RO",
       mainEntity: {
         "@type": "Person",
-        "@id": `${BASE_URL}/despre-noi#adrian-costi`,
+        "@id": AUTHOR_ID,
         name: "Adrian Costi",
         jobTitle: "Fondator & CEO RealTrust",
         url: URL,
@@ -52,6 +52,7 @@ const AutorAdrianCosti = () => {
         ],
         worksFor: {
           "@type": "Organization",
+          "@id": ORG_ID,
           name: BRAND.name,
           legalName: BRAND.legalName,
           url: BASE_URL,

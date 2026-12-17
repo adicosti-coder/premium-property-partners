@@ -5,8 +5,11 @@ Validates, for a set of blog article slugs, that each article page emits:
 
   1. FAQPage JSON-LD (>= 3 questions).
   2. BreadcrumbList JSON-LD with 3 items.
-  3. BlogPosting JSON-LD with a non-empty image (ImageObject preferred).
-  4. Canonical <link> stripped of tracking params (utm_*, fbclid, gclid, ?lang).
+  3. BlogPosting JSON-LD with a non-empty image (ImageObject preferred),
+     author Adrian Costi (founder) and publisher RealTrust.
+  4. Canonical <link> stripped of tracking params (utm_*, fbclid, gclid);
+     a translated EN variant self-canonicalizes with ?lang=en, per
+     src/lib/seoLanguagePolicy.ts.
   5. hreflang alternates for ro / en / x-default.
   6. Every <img> in the article body carries a non-empty alt attribute.
 
@@ -123,11 +126,22 @@ async def check_variant(page, slug: str, lang: str) -> list[str]:
     )
 
     canon = result["canon"] or ""
-    for junk in ("utm_", "fbclid", "gclid", "?lang="):
+    for junk in ("utm_", "fbclid", "gclid"):
         if junk in canon:
             failures.append(f"canonical still contains tracking token '{junk}': {canon}")
     if not canon.startswith("https://realtrust.ro/blog/"):
         failures.append(f"canonical does not point at realtrust.ro/blog: {canon}")
+    # Language canonical policy (src/lib/seoLanguagePolicy.ts): RO is the
+    # clean URL; a translated EN variant self-canonicalizes with ?lang=en
+    # (and declares the en hreflang), an untranslated one canonicalizes
+    # back to the clean Romanian URL.
+    hreflang_hrefs = {a["h"]: a["href"] for a in result["alts"]}
+    clean = f"https://realtrust.ro/blog/{slug}"
+    if lang == "en" and "en" in hreflang_hrefs:
+        if canon != f"{clean}?lang=en":
+            failures.append(f"translated EN canonical must self-reference ?lang=en: {canon}")
+    elif canon != clean:
+        failures.append(f"canonical must be the clean article URL {clean}: {canon}")
 
     hreflangs = {a["h"] for a in result["alts"]}
     for required in ("ro", "en", "x-default"):
@@ -151,6 +165,8 @@ async def check_variant(page, slug: str, lang: str) -> list[str]:
             failures.append(f"BlogPosting.image is not an ImageObject: {img.get('@type')}")
     if bp and bp.get("author", {}).get("name") != "Adrian Costi":
         failures.append(f"BlogPosting author must be 'Adrian Costi', got {bp.get('author')}")
+    if bp and bp.get("publisher", {}).get("name") != "RealTrust":
+        failures.append(f"BlogPosting publisher must be 'RealTrust', got {bp.get('publisher')}")
 
     for img in result["bodyImgs"]:
         alt = (img.get("alt") or "").strip()

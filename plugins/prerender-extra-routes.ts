@@ -10,6 +10,7 @@
  */
 
 import { hasEnglishTranslation } from '../src/lib/seoLanguagePolicy';
+import { AUTHOR_NAME, AUTHOR_REF, ORGANIZATION_REF, ORG_ID } from '../src/lib/orgIdentity';
 import { getComplexLandingSeo } from '../src/lib/complexLandingSeo';
 
 const BASE_URL = 'https://realtrust.ro';
@@ -218,13 +219,16 @@ export function buildArticleRoutes(articles: DbArticle[]): ExtraRoute[] {
       158,
     );
     const category = a.category && CATEGORY_LABELS[a.category] ? a.category : null;
-    const author = (a.author_name || 'Adrian Costi').trim();
+    // Canonical author (Adrian's decision, 2026-12-17), normalised like the
+    // live article page: Adrian Costi, founder, RealTrust as publisher —
+    // regardless of the author_name stored per row.
+    const author = AUTHOR_NAME;
     const date = articleDate(a);
     const img = imageUrl(a);
     const faqs = faqEntities(a);
 
     const bodyHtml = markdownToHtml(a.content || '');
-    const metaLine = `<p><span>Autor: <a href="${BASE_URL}/autor/adrian-costi">${esc(author)}</a></span>${
+    const metaLine = `<p><span>Autor: <a href="${BASE_URL}/autor/adrian-costi">${esc(author)}, fondator RealTrust</a></span>${
       date ? ` · <span>Publicat: <time datetime="${date}">${date}</time></span>` : ''
     }${category ? ` · <span>Categorie: <a href="${BASE_URL}/blog/categorie/${category}">${esc(CATEGORY_LABELS[category])}</a></span>` : ''}</p>`;
 
@@ -260,12 +264,14 @@ export function buildArticleRoutes(articles: DbArticle[]): ExtraRoute[] {
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
         inLanguage: 'ro-RO',
         ...(date ? { datePublished: date, dateModified: (a.updated_at || a.published_at || '').slice(0, 10) || date } : {}),
-        author: { '@type': 'Person', name: author, url: `${BASE_URL}/autor/adrian-costi` },
+        author: AUTHOR_REF,
         publisher: {
           '@type': 'Organization',
+          '@id': ORG_ID,
           name: 'RealTrust',
           legalName: 'SC Imo Business Centrum SRL',
           url: BASE_URL,
+          logo: { '@type': 'ImageObject', url: `${BASE_URL}/images/icon-512.png` },
         },
         ...(img ? { image: img } : {}),
         ...(a.tags && a.tags.length ? { keywords: a.tags.join(', ') } : {}),
@@ -327,7 +333,7 @@ export function buildBlogHubRoutes(articles: DbArticle[]): ExtraRoute[] {
     h1: 'Ghid imobiliar Timișoara: investiții & regim hotelier',
     canonical: `${BASE_URL}/blog`,
     seoBody: `
-      <p>Analize de piață, studii de caz și ghiduri pentru proprietari, investitori și oaspeți din Timișoara, publicate de echipa RealTrust.</p>
+      <p>Analize de piață, studii de caz și ghiduri pentru proprietari, investitori și oaspeți din Timișoara, semnate de <a href="${BASE_URL}/autor/adrian-costi">Adrian Costi, fondator RealTrust</a> și publicate de RealTrust.</p>
       <h2>Categorii</h2>
       <ul>${CATEGORY_SLUGS.map(
         (s) => `<li><a href="${BASE_URL}/blog/categorie/${s}">${esc(CATEGORY_LABELS[s])}</a></li>`,
@@ -344,12 +350,15 @@ export function buildBlogHubRoutes(articles: DbArticle[]): ExtraRoute[] {
       name: 'Blog RealTrust',
       url: `${BASE_URL}/blog`,
       inLanguage: 'ro-RO',
-      publisher: { '@type': 'Organization', name: 'RealTrust', url: BASE_URL },
+      author: AUTHOR_REF,
+      publisher: ORGANIZATION_REF,
       blogPost: recent.slice(0, 10).map((a) => ({
         '@type': 'BlogPosting',
         headline: clampText(a.title, 110),
         url: `${BASE_URL}/blog/${a.slug}`,
         datePublished: articleDate(a),
+        author: AUTHOR_REF,
+        publisher: ORGANIZATION_REF,
       })),
     },
   });

@@ -13,6 +13,8 @@ import { brandAggregateRating } from "@/lib/reviewStructuredData";
 import { parseEstimatedRevenue, parsePercentValue } from "@/lib/yieldDisplay";
 
 import {
+  AUTHOR_NAME,
+  AUTHOR_REF,
   BRAND,
   ORG_ID,
   ORGANIZATION_REF,
@@ -193,11 +195,16 @@ export const generateArticleSchema = (article: ArticleSchemaData) => ({
   "image": article.image || `${BASE_URL}/og-image.jpg`,
   "datePublished": article.datePublished,
   "dateModified": article.dateModified || article.datePublished,
-  "author": {
-    "@type": "Person",
-    "name": article.author,
-    "url": BASE_URL,
-  },
+  // Canonical author: Adrian Costi, founder, with RealTrust as publisher
+  // (below). A different stored name stays a plain Person node.
+  "author":
+    article.author.trim() === AUTHOR_NAME
+      ? AUTHOR_REF
+      : {
+          "@type": "Person",
+          "name": article.author,
+          "url": BASE_URL,
+        },
   "publisher": ORGANIZATION,
   "mainEntityOfPage": {
     "@type": "WebPage",

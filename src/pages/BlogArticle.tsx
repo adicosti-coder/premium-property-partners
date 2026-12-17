@@ -787,7 +787,9 @@ const BlogArticlePage = () => {
             <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
               <span className="flex items-center gap-1">
                 <User className="w-4 h-4" />
-                {article.author_name}
+                <Link to="/autor/adrian-costi" className="hover:underline">
+                  {canonicalAuthor}, {language === "en" ? "founder of RealTrust" : "fondator RealTrust"}
+                </Link>
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
@@ -893,7 +895,7 @@ const BlogArticlePage = () => {
 
 
           {/* Expert Signature — E-E-A-T */}
-          <ExpertSignature authorName={article.author_name} />
+          <ExpertSignature authorName={canonicalAuthor} />
 
           {/* Lead Magnet — PDF download (only for the pillar investment guide) */}
           {article.slug === "ghid-investitii-imobiliare-timisoara-2026" && <PdfLeadMagnetButton />}

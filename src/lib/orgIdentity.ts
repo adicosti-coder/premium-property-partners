@@ -27,6 +27,32 @@ export const GOOGLE_BUSINESS_PROFILE_URL =
   "https://www.google.com/maps/place/RealTrust/data=!4m2!3m1!1s0x40918b091135b1b3:0x714fdcd64f129651";
 
 export const ORG_ID = `${SITE_ORIGIN}/#organization`;
+
+/**
+ * Canonical blog author (Adrian's decision, 2026-12-17): articles are signed
+ * by Adrian Costi, founder, with RealTrust as publisher — the person carries
+ * E-E-A-T, the brand stays visible as publisher. Every BlogPosting/Article
+ * author node must be AUTHOR_REF so Google merges one Person entity; the
+ * visible byline must say the same ("Adrian Costi, fondator RealTrust").
+ */
+export const AUTHOR_ID = `${SITE_ORIGIN}/despre-noi#adrian-costi`;
+export const AUTHOR_URL = `${SITE_ORIGIN}/autor/adrian-costi`;
+export const AUTHOR_NAME = "Adrian Costi";
+export const AUTHOR_JOB_TITLE = "Fondator & CEO RealTrust";
+
+/** Lightweight author reference for BlogPosting/Article schemas. */
+export const AUTHOR_REF = {
+  "@type": "Person",
+  "@id": AUTHOR_ID,
+  name: AUTHOR_NAME,
+  jobTitle: AUTHOR_JOB_TITLE,
+  url: AUTHOR_URL,
+  worksFor: {
+    "@type": "Organization",
+    "@id": ORG_ID,
+    name: "RealTrust",
+  },
+} as const;
 export const REAL_ESTATE_AGENT_ID = `${SITE_ORIGIN}/#realestateagent`;
 export const LODGING_BUSINESS_ID = `${SITE_ORIGIN}/#lodgingbusiness`;
 
@@ -94,6 +120,7 @@ export const ORGANIZATION_SCHEMA = {
   description: ENTITY_ANSWER.ro,
   slogan: ENTITY_SHORT.ro,
   url: BRAND.url,
+  founder: AUTHOR_REF,
   logo: {
     "@type": "ImageObject",
     url: BRAND.logo,
