@@ -28,6 +28,13 @@ export type SiteChatAuditCode = keyof typeof SITE_CHAT_AUDIT_RULES;
 export const LOW_RATING_MIN = 2;
 export const LOW_RATING_MAX = 2;
 export const CHATBOT_ERROR_MIN = 3;
+// Erorile tehnice deja reparate nu mai generează propunere: semnalul e
+// activ doar dacă cea mai recentă eroare e din ultimele 24 de ore.
+// Diagnostic 17 dec 2026: cele 8 erori din fereastra de 14 zile erau
+// toate din 15–16 dec (402 sold preplătit + thought_signature), cauze
+// reparate pe 16 dec, zero erori după — auditul ar fi propus o lecție
+// pentru o problemă închisă.
+export const CHATBOT_ERROR_RECENT_MS = 24 * 3600000;
 
 export interface SiteChatMessage {
   id?: string;
@@ -59,6 +66,33 @@ export function countLowRatings(ratings: { rating?: unknown }[]): number {
     const v = Number(r?.rating);
     return Number.isFinite(v) && v <= LOW_RATING_MAX;
   }).length;
+}
+
+export interface ChatbotErrorSignal {
+  total: number;
+  latest: string | null;
+  active: boolean;
+}
+
+/**
+ * Semnalul de erori tehnice: activ doar la ≥3 erori în fereastră ȘI cea
+ * mai recentă în ultimele 24 de ore. Un grup vechi, deja reparat, rămâne
+ * istoric, nu propunere de lecție.
+ */
+export function chatbotErrorSignal(
+  errors: { occurred_at?: unknown }[],
+  nowMs: number,
+): ChatbotErrorSignal {
+  const times = (errors ?? [])
+    .map((e) => Date.parse(String(e?.occurred_at ?? "")))
+    .filter((t) => Number.isFinite(t));
+  const latestMs = times.length ? Math.max(...times) : null;
+  return {
+    total: times.length,
+    latest: latestMs === null ? null : new Date(latestMs).toISOString(),
+    active: times.length >= CHATBOT_ERROR_MIN &&
+      latestMs !== null && nowMs - latestMs <= CHATBOT_ERROR_RECENT_MS,
+  };
 }
 
 /** Codurile cu semnal suficient pentru o propunere pending. */
