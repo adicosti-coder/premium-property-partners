@@ -8,6 +8,10 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { isDailyReportDue, isDigestHour, moderationDigestEmail, MODERATION_DIGEST_SETTING } from "../_shared/moderationDigest.ts";
 import { dailyQueueReport, dailyQueueReportText, type ModerationQueueRow } from "../_shared/moderationTriage.ts";
 import { dailyPriceDropReport, priceDropsForRows } from "../_shared/crossSourceDedup.ts";
+import {
+  bucharestDayStartUtc, dailyOutreachReportText, isOwnerOutreachAutomationEnabled,
+  OWNER_OUTREACH_AUTO_SOURCE,
+} from "../_shared/ownerOutreachAutomation.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -55,6 +59,31 @@ Deno.serve(async (req) => {
     const drops = priceDropsForRows(
       queueRows as Array<{ id: string; price?: number | null }>, history ?? [], now);
     dailyReportText = `${dailyReportText}\n${dailyPriceDropReport(drops)}`;
+    // Raportul zilnic al mesajelor automate către proprietari (ieri):
+    // trimise, răspunsuri, eșuate, în coadă și starea comutatorului.
+    const dayStart = bucharestDayStartUtc(now);
+    const yesterdayStart = new Date(dayStart.getTime() - 86400000).toISOString();
+    const dayStartIso = dayStart.toISOString();
+    const [enabled, sentQ, failedQ, queuedQ, repliesQ] = await Promise.all([
+      isOwnerOutreachAutomationEnabled(supabase),
+      supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .eq("source", OWNER_OUTREACH_AUTO_SOURCE).in("status", ["sent", "replied"])
+        .gte("sent_at", yesterdayStart).lt("sent_at", dayStartIso),
+      supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .eq("source", OWNER_OUTREACH_AUTO_SOURCE).eq("status", "failed")
+        .gte("updated_at", yesterdayStart).lt("updated_at", dayStartIso),
+      supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .eq("source", OWNER_OUTREACH_AUTO_SOURCE).in("status", ["pending", "sending"]),
+      supabase.from("wa_conversations").select("id", { count: "exact", head: true })
+        .gte("last_inbound_at", yesterdayStart).lt("last_inbound_at", dayStartIso),
+    ]);
+    dailyReportText = `${dailyReportText}\n${dailyOutreachReportText({
+      enabled,
+      sentYesterday: sentQ.count ?? 0,
+      repliesYesterday: repliesQ.count ?? 0,
+      failedYesterday: failedQ.count ?? 0,
+      queuedNow: queuedQ.count ?? 0,
+    })}`;
   }
 
   const mail = moderationDigestEmail({ since, until, rows: rows ?? [], queueTotal: count ?? 0, dailyReportText });
