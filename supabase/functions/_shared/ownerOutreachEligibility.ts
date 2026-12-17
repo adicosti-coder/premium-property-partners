@@ -128,8 +128,11 @@ export const AUTO_OUTREACH_BLOCK_LABELS: Record<AutoOutreachBlock, string> = {
 // ─── Primul mesaj automat după clasificarea periodică (22 nov 2026) ───
 // Clasificarea rulează pe toate anunțurile noi, dar primul mesaj automat pleacă doar
 // la anunțuri proaspete: fără valuri de mesaje către anunțuri vechi de săptămâni.
+// Pragul de vechime: 30 de zile (decizie Adrian, 17 dec 2026; anunțurile încă
+// active pe portal la 3–4 săptămâni nu sunt vechi). Garda `inactive_on_source`
+// oprește separat anunțurile scoase de pe portal.
 // Fereastra 09:00–19:30, limita de 30 de zile pe număr și dezabonările le aplică `outreach-dispatch`.
-export const AUTO_OUTREACH_MAX_AGE_DAYS = 14;
+export const AUTO_OUTREACH_MAX_AGE_DAYS = 30;
 export const NEEDS_PHONE_TAG = "necesita-telefon";
 const CLOSED_LIFECYCLE = new Set(["rejected", "expired", "failed", "posted"]);
 

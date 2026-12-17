@@ -85,8 +85,8 @@ describe("Primul mesaj automat după clasificarea periodică", () => {
     published_at: daysAgo(3), created_at: daysAgo(3),
   };
 
-  it("pleacă doar la particular, scor > 60, telefon mobil valid, anunț ≤ 14 zile", () => {
-    expect(AUTO_OUTREACH_MAX_AGE_DAYS).toBe(14);
+  it("pleacă doar la particular, scor > 60, telefon mobil valid, anunț ≤ 30 de zile", () => {
+    expect(AUTO_OUTREACH_MAX_AGE_DAYS).toBe(30);
     expect(autoFirstMessageSkip(base, now)).toBeNull();
   });
   it("primul mesaj: scor de agenție 50/70/80/84 nu blochează, 85 blochează", () => {
@@ -108,10 +108,12 @@ describe("Primul mesaj automat după clasificarea periodică", () => {
     expect(autoFirstMessageSkip({ ...base, phone_normalized: null, contact_phone: null }, now)).toBe("no_phone");
     expect(autoFirstMessageSkip({ ...base, phone_normalized: "+40256123456" }, now)).toBe("no_phone");
   });
-  it("anunțurile vechi de peste 14 zile nu primesc mesaj automat", () => {
-    expect(autoFirstMessageSkip({ ...base, published_at: daysAgo(15), created_at: daysAgo(15) }, now)).toBe("stale");
-    expect(autoFirstMessageSkip({ ...base, published_at: null, created_at: daysAgo(13) }, now)).toBeNull();
-    expect(autoFirstMessageSkip({ ...base, published_at: null, created_at: daysAgo(30) }, now)).toBe("stale");
+  it("anunțurile vechi de peste 30 de zile nu primesc mesaj automat", () => {
+    // Anunț încă activ la 24 de zile (cazul Torontalului, 17 dec 2026): eligibil.
+    expect(autoFirstMessageSkip({ ...base, published_at: daysAgo(24), created_at: daysAgo(24) }, now)).toBeNull();
+    expect(autoFirstMessageSkip({ ...base, published_at: daysAgo(31), created_at: daysAgo(31) }, now)).toBe("stale");
+    expect(autoFirstMessageSkip({ ...base, published_at: null, created_at: daysAgo(29) }, now)).toBeNull();
+    expect(autoFirstMessageSkip({ ...base, published_at: null, created_at: daysAgo(31) }, now)).toBe("stale");
   });
   it("anunțurile parcate primesc mesajul, cele scoase de pe portal nu", () => {
     expect(autoFirstMessageSkip({ ...base, is_active: false }, now)).toBeNull();
