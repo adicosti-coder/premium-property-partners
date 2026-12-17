@@ -147,7 +147,7 @@ export function andreiMessageGuard(observation: string, continuation: string): s
   if (/\b07\d{8}\b|\b\+40\d{9}\b/.test(both.replace(/[\s.-]/g, ""))) return "phone";
   const t = norm(both);
   if (/garant/.test(t)) return "guarantee";
-  if (/fotografi\w*\s+(gratuite|incluse|gratis)|poze\s+(gratuite|incluse|gratis)/.test(t)) return "free_photos";
+  if (/(fotografi\w*|poze\w*)(?:\s+\w+){0,3}\s+(gratuite|incluse|gratis|gratuita|inclusa)\b/.test(t)) return "free_photos";
   if (/direct5|asigurare de 3|3\.000\.000|3000000/.test(t)) return "removed_claim";
   // Orice procent din continuare trebuie să fie unul aprobat.
   for (const m of cont.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)) {
