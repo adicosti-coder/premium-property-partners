@@ -8,11 +8,12 @@ import {
 } from "@/lib/crossPortalDedup";
 import { norm } from "@/lib/portalSearch";
 import { andreiIneligibleReason } from "@/lib/andreiBulkQueue";
-import { BLOCKED_AGENCY_STATUS, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE, titleHasAgencyKeyword } from "../../supabase/functions/_shared/ownerOutreachEligibility";
+import { agencyBlockReason, BLOCKED_AGENCY_STATUS, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE, titleHasAgencyKeyword } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 
 export type TriageListing = DedupListing & {
   do_not_call?: boolean | null;
   seller_type?: string | null;
+  seller_type_reason?: string | null;
   lifecycle_status?: string | null;
   tags?: string[] | null;
   andrei_queued_at?: string | null;
@@ -215,9 +216,10 @@ export function triageReasonHint(l: TriageListing, reason: string): string {
   switch (reason) {
     case "Neconfirmat": return "Proprietar neconfirmat — apasă „Confirmă privat” sau confirmă-l în „Flux proprietari → Verifică”";
     case "Agenție blocată": if (l.agency_marked_at) return agencyMarkHint(l);
-      return hasAgencyTextSignal(l)
-      ? "Agenție blocată — titlul, numele sau etichetele conțin cuvinte de agenție"
-      : "Marcat ca agenție — confirmă separat doar dacă ai verificat că e proprietar";
+      return agencyBlockReason(l)
+        ?? (l.seller_type_reason
+          ? `Agenție blocată — ${l.seller_type_reason}`
+          : "Marcat ca agenție — confirmă separat doar dacă ai verificat că e proprietar");
     case `Scor ≤ ${OUTREACH_MIN_SCORE}`: return `Confirmat privat, dar scorul este ${Math.round(Number(l.lead_score ?? 0))} — trebuie peste ${OUTREACH_MIN_SCORE} pentru trimitere`;
     case "Procesat": return "Deja în lucru (apel / răspuns înregistrat)";
     case "Telefon invalid": return "Numărul nu e un mobil românesc valid (07…) — nu se trimite pe WhatsApp";

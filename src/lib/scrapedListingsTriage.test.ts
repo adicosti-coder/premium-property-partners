@@ -200,6 +200,14 @@ describe("butonul „Agenție” în triere", () => {
     expect(agencyMarkMode(marked)).toBe("undo");
     expect(triageReasonHint(marked, "Agenție blocată")).toContain("Marcat manual ca agenție");
   });
+  it("motivul blocării e exact: scor, clasificare sau seller_type_reason, nu generic", () => {
+    const scored = t({ ...base, seller_type: "agentie", outreach_status: "blocked_agency", agency_suspicion_score: 92 });
+    expect(triageReasonHint(scored, "Agenție blocată")).toContain("scor de suspiciune 92 (prag 85)");
+    const classified = t({ ...base, seller_type: "agentie", outreach_status: "blocked_agency", seller_type_reason: "Număr în lista locală de agenții" });
+    expect(triageReasonHint(classified, "Agenție blocată")).toContain("clasificat agenție");
+    const stale = t({ ...base, seller_type: "de_verificat", outreach_status: "blocked_agency", seller_type_reason: "Date insuficiente pentru confirmare" });
+    expect(triageReasonHint(stale, "Agenție blocată")).toContain("Date insuficiente pentru confirmare");
+  });
   it("contorul „Pregătite pentru prospectare” scade după marcare, iar filtrele rămân aceleași", () => {
     const before = groupCrossPortalDuplicates([olx, imo, solo]);
     const filters = { ...DEFAULT_TRIAGE_FILTERS, hideDuplicates: false, portal: "olx" };
