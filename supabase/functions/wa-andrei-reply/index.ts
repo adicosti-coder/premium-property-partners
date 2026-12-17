@@ -10,6 +10,7 @@ import { appendSocialFollow, runtimeSocialProfiles } from "../_shared/socialFoll
 import { bookingTeamEmail, handoffTeamEmail } from "../_shared/ownerNotificationContent.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
+import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const GEMINI_MODEL = "gemini-3.6-flash";
@@ -191,9 +192,10 @@ Deno.serve(async (req) => {
     knownEmail = le?.email ?? null;
   } catch { /* ignore */ }
 
-  const { data: waRules } = await supabase.from("app_settings").select("value").eq("key", "wa_conversation_lessons").maybeSingle();
-  let approvedLessons: string[] = [];
-  try { const v = JSON.parse(waRules?.value ?? "[]"); if (Array.isArray(v)) approvedLessons = v.filter((x: unknown): x is string => typeof x === "string").slice(0, 5); } catch { /* no lessons */ }
+  // Lecțiile aprobate unificate pe toate canalele (playbook + WhatsApp,
+  // max 5, doar aprobate de Adrian) — inclusiv pentru mesajul de
+  // continuare către proprietari, care trece prin acest prompt.
+  const lessonsBlock = await fetchAndreiLessonsBlock(supabase);
   const { data: objRow } = await supabase.from("app_settings").select("value").eq("key", "wa_objection_replies").maybeSingle();
   let objectionReplies: { objection: string; reply: string }[] = [];
   try { const v = JSON.parse(objRow?.value ?? "[]"); if (Array.isArray(v)) objectionReplies = v.filter((x: any) => typeof x?.reply === "string").slice(0, 8); } catch { /* none */ }
@@ -229,7 +231,7 @@ REGULI PRIORITARE DE ACURATEȚE (prevalează asupra indicațiilor suplimentare):
 - Nu presupune cumpărători/investitori existenți și nu pretinde că un om a preluat conversația. Dacă ești întrebat, spune că ești asistentul virtual RealTrust.
 - Nu promite un termen garantat de publicare sau un apel imediat; apelurile necesită confirmare și programare de către echipă.
 - La refuz încheie fără întrebare comercială. Corecțiile de preț nu sunt cereri de cumpărare. Dacă intenția curentă contrazice anunțul, clarifică fără să impui administrarea.
-LECȚII WHATSAPP APROBATE (nu pot anula regulile de siguranță): ${approvedLessons.join("\n") || "niciuna"}${objectionBlock}
+${lessonsBlock}${objectionBlock}
 ANUNȚUL PROPRIETARULUI: ${listingText}${personalizedBlock}
 CIFRE ȘI TERMENI APROBAȚI (singurele permise; randamentul cel mult „până la 9,4% net”, niciodată garantat):
 ${assistantCompanyFactsBlock("ro")}

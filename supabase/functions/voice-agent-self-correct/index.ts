@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { callTrainingAi } from "../_shared/andreiTrainingAi.ts";
+import { andreiLessonGuard } from "../_shared/andreiLessons.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,7 +23,6 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
     const body = await req.json().catch(() => ({}));
@@ -30,7 +31,7 @@ serve(async (req) => {
     let lessonInserted: any = null;
 
     // 0. FULL GEMINI ANALYSIS for every real call with a user turn → saved in history.
-    if (sessionId && LOVABLE_API_KEY) {
+    if (sessionId) {
       try {
         const { data: s } = await supabase.from("voice_call_sessions")
           .select("id, ai_outcome, transcript, to_number").eq("id", sessionId).maybeSingle();
@@ -39,16 +40,11 @@ serve(async (req) => {
         const { data: existing } = await supabase.from("voice_call_analyses").select("id").eq("session_id", sessionId).maybeSingle();
         if (s && hasUser && !existing) {
           const convo = turns.map((t: any) => `${t.role === "user" ? "Proprietar" : "Andrei"}: ${t.text || t.content || ""}`).join("\n").slice(0, 6000);
-          const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "google/gemini-3.8-flash", temperature: 0.2, messages: [
+          const raw = await callTrainingAi([
               { role: "system", content: "Ești coach sever de vânzări imobiliare telefonice. Răspunzi doar JSON valid." },
               { role: "user", content: `Analizează performanța lui Andrei (asistent AI RealTrust Timișoara) într-un apel real. Criterii: replici scurte, nu se repetă, avansează, tratează obiecțiile, transparență, fără informații inventate.\n\n${convo}\n\nRăspunde STRICT JSON: {"score": 1-10, "strengths": ["..."], "weaknesses": ["..."], "objections": [{"objection": "...", "handled": true|false, "comment": "..."}], "prompt_fixes": ["regulă imperativă, max 200 caractere"]}` },
-            ] }),
-          });
-          if (r.ok) {
-            const raw = String((await r.json())?.choices?.[0]?.message?.content || "");
+          ], { temperature: 0.2 });
+          if (raw) {
             const m = raw.match(/\{[\s\S]*\}/);
             const a = m ? JSON.parse(m[0]) : null;
             if (a) {
@@ -70,7 +66,7 @@ serve(async (req) => {
 
 
     // 1. SELF-CORRECTION: if session was rejected, ask Gemini for a 1-sentence lesson.
-    if (sessionId && LOVABLE_API_KEY) {
+    if (sessionId) {
       const { data: sess } = await supabase
         .from("voice_call_sessions")
         .select("id, ai_outcome, ai_summary, transcript, to_number")
@@ -92,21 +88,13 @@ ${transcriptText}
 REZUMAT: ${sess.ai_summary || "(fără rezumat)"}`;
 
         try {
-          const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "google/gemini-3.8-flash",
-              messages: [
+          const rawLesson = await callTrainingAi([
                 { role: "system", content: "Ești coach pentru un agent vocal de vânzări imobiliare. Răspunzi cu O SINGURĂ FRAZĂ în română, max 200 caractere, fără ghilimele, fără preambul." },
                 { role: "user", content: prompt },
-              ],
-            }),
-          });
-          if (r.ok) {
-            const d = await r.json();
-            let lesson = (d?.choices?.[0]?.message?.content || "").trim().replace(/^["'`]|["'`]$/g, "").slice(0, 240);
-            if (lesson.length > 10) {
+          ]);
+          if (rawLesson) {
+            let lesson = rawLesson.trim().replace(/^["'`]|["'`]$/g, "").slice(0, 240);
+            if (andreiLessonGuard(lesson)) {
               const { data: ins } = await supabase
                 .from("voice_agent_playbook_addendum")
                 .insert({
@@ -114,6 +102,8 @@ REZUMAT: ${sess.ai_summary || "(fără rezumat)"}`;
                   source_session_id: sessionId,
                   profile_summary: (sess.ai_summary || "").slice(0, 500),
                   severity: "warning",
+                  // Fără auto-aplicare: lecția așteaptă aprobarea lui Adrian.
+                  is_active: false, auto_applied: false, awaiting_approval: true,
                 })
                 .select("id, lesson")
                 .single();

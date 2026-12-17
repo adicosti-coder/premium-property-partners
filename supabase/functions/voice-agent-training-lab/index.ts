@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { listUpcomingAndreiEvents } from "../_shared/andreiCalendar.ts";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { andreiConversationPolicy, andreiListingObjections, normalizeAndreiBranch, validateCommissionReply, isPrematureClose } from "../_shared/andreiConversationPolicy.ts";
+import { callTrainingAi } from "../_shared/andreiTrainingAi.ts";
+import { andreiLessonGuard, fetchAndreiLessonsBlock, shouldRunScheduledTraining } from "../_shared/andreiLessons.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,20 +22,10 @@ const PERSONAS: Record<string, string> = {
 };
 const OPENING = "Bună ziua, sunt Andrei, asistent AI RealTrust Timișoara. Vă sun despre anunțul dumneavoastră de vânzare. Aveți un minut?";
 
-async function ai(messages: any[], key: string, opts: Record<string, unknown> = {}) {
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "google/gemini-3.8-flash", messages, ...opts }),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    const err: any = new Error(`AI ${r.status}: ${t.slice(0, 200)}`);
-    err.status = r.status;
-    throw err;
-  }
-  const j = await r.json();
-  return String(j.choices?.[0]?.message?.content ?? "").trim();
+// Antrenamentul rulează pe Gemini gratuit direct, fără gateway Lovable
+// (decizie Adrian, 17 dec 2026) — vezi _shared/andreiTrainingAi.ts.
+async function ai(messages: any[], opts: { temperature?: number } = {}) {
+  return await callTrainingAi(messages, opts);
 }
 
 
@@ -114,7 +106,7 @@ function validate(transcript: { role: string; text: string }[], branch: string, 
 }
 const CATS = ["Tone of Voice", "Handling Objections", "Sales Strategy", "General"];
 
-async function autoLoop(supabase: any, KEY: string, opts: { personas?: string[]; rejecter?: boolean; offset?: number } = {}) {
+async function autoLoop(supabase: any, opts: { personas?: string[]; rejecter?: boolean; offset?: number } = {}) {
   await loadZones(supabase);
   const { data: q } = await supabase.from("wa_outbound_queue").select("prospect_listing_id").eq("status", "failed")
     .ilike("last_error", "%131026%").not("prospect_listing_id", "is", null).limit(300);
@@ -139,7 +131,7 @@ async function autoLoop(supabase: any, KEY: string, opts: { personas?: string[];
     try {
       const branch = BR[(i + (opts.offset ?? 0)) % BR.length];
       const pick = byBranch[branch]?.shift();
-      const r: any = await simulate(supabase, KEY, { persona: personas[i], prospect_id: pick?.id, branch, commission_probe: true, rejecter: opts.rejecter });
+      const r: any = await simulate(supabase, { persona: personas[i], prospect_id: pick?.id, branch, commission_probe: true, rejecter: opts.rejecter });
       if (!r.analysis) continue;
       const v = validate(r.transcript, r.branch, r.listingZone);
       await supabase.from("voice_call_analyses").insert({
@@ -162,28 +154,32 @@ async function autoLoop(supabase: any, KEY: string, opts: { personas?: string[];
     }
   }
   if (!fixes.length) return;
-  const { data: active } = await supabase.from("voice_agent_playbook_addendum").select("id, lesson").eq("is_active", true).limit(50);
+  // Fără auto-aplicare (decizie Adrian, 17 dec 2026): curatorul doar
+  // propune lecții noi; ele intră în așteptarea aprobării lui Adrian și
+  // nu ajung pe niciun canal până la aprobare. Lecțiile aprobate nu sunt
+  // arhivate automat.
+  const { data: existing } = await supabase.from("voice_agent_playbook_addendum")
+    .select("lesson, is_active, awaiting_approval").limit(50);
+  const known = (existing ?? []).map((l: any) => String(l.lesson));
   const raw = await ai([
     { role: "system", content: "Curatorul regulilor lui Andrei. Răspunzi doar JSON valid." },
-    { role: "user", content: `Reguli active (id: text):\n${(active ?? []).map((l: any) => `${l.id}: ${l.lesson}`).join("\n") || "-"}\n\nSugestii noi din simulări:\n${fixes.map((f) => "- " + f).join("\n")}\n\nPăstrează STRICT cele mai relevante maximum 5 reguli în total (existente păstrate + noi). Elimină redundanțele. Respinge sugestii care promit cumpărători, prețuri premium, venituri garantate sau contrazic: replici scurte, „două minute”, argumente pe tip de anunț, propunerea analizei gratuite /analiza-gratuita pe WhatsApp cu acord. Categorii: ${CATS.join(", ")}.\nJSON: {"keep_ids":["..."],"new":[{"lesson":"max 200 caractere","category":"..."}]}` },
-  ], KEY, { temperature: 0.1 });
+    { role: "user", content: `Reguli existente (aprobate sau în așteptare):\n${known.map((l: string) => "- " + l).join("\n") || "-"}\n\nSugestii noi din simulări:\n${fixes.map((f) => "- " + f).join("\n")}\n\nPropune cel mult 5 reguli NOI, relevante, fără redundanțe cu cele existente. Respinge sugestii care promit cumpărători, prețuri premium, venituri garantate sau contrazic: replici scurte, „două minute”, argumente pe tip de anunț, propunerea analizei gratuite /analiza-gratuita pe WhatsApp cu acord. Categorii: ${CATS.join(", ")}.\nJSON: {"new":[{"lesson":"max 200 caractere","category":"..."}]}` },
+  ], { temperature: 0.1 });
   let plan: any = null;
   try { plan = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || "null"); } catch { plan = null; }
   if (!plan) return;
-  const activeIds = new Set((active ?? []).map((l: any) => l.id));
-  const badIds = new Set((active ?? []).filter((l: any) => BANNED.test(l.lesson) || badCommission(l.lesson)).map((l: any) => l.id));
-  const keep = (Array.isArray(plan.keep_ids) ? plan.keep_ids : []).map(String).filter((id: string) => activeIds.has(id) && !badIds.has(id)).slice(0, 5);
-  const fresh = (Array.isArray(plan.new) ? plan.new : []).filter((n: any) => String(n?.lesson || "").length >= 10 && !BANNED.test(n.lesson) && !badCommission(n.lesson))
-    .slice(0, 5 - keep.length);
-  const toArchive = [...activeIds].filter((id) => !keep.includes(id as string));
-  if (toArchive.length) await supabase.from("voice_agent_playbook_addendum").update({ is_active: false }).in("id", toArchive);
+  const knownNorm = new Set(known.map((l: string) => l.toLowerCase().trim()));
+  const fresh = (Array.isArray(plan.new) ? plan.new : [])
+    .filter((n: any) => andreiLessonGuard(n?.lesson) && !badCommission(String(n.lesson)) && !knownNorm.has(String(n.lesson).toLowerCase().trim()))
+    .slice(0, 5);
   if (fresh.length) await supabase.from("voice_agent_playbook_addendum").insert(fresh.map((n: any) => ({
-    lesson: String(n.lesson).slice(0, 400), severity: "warning", is_active: true, auto_applied: true, applied_at: new Date().toISOString(),
-    profile_summary: `Training Lab auto · [${CATS.includes(n.category) ? n.category : "General"}]`,
+    lesson: String(n.lesson).slice(0, 400), severity: "warning", is_active: false, auto_applied: false,
+    awaiting_approval: true, applied_at: null,
+    profile_summary: `Training Lab auto · propusă spre aprobare · [${CATS.includes(n.category) ? n.category : "General"}]`,
   })));
 }
 
-async function simulate(supabase: any, KEY: string, body: any): Promise<any> {
+async function simulate(supabase: any, body: any): Promise<any> {
     let persona = String(body.persona || "");
     let branch: "vanzare" | "inchiriere" | "cazare" = "vanzare";
     let personaText = PERSONAS[persona];
@@ -215,10 +211,9 @@ async function simulate(supabase: any, KEY: string, body: any): Promise<any> {
     const turns = Math.min(8, Math.max(3, Number(body.turns) || 6));
 
     const { data: script } = await supabase.from("voice_agent_scripts").select("system_prompt").eq("is_active", true).maybeSingle();
-    const { data: lessons } = await supabase.from("voice_agent_playbook_addendum").select("lesson").eq("is_active", true)
-      .order("created_at", { ascending: false }).limit(5);
+    const lessonsBlock = await fetchAndreiLessonsBlock(supabase);
     const andreiPrompt = (script?.system_prompt || "Ești Andrei, asistent AI imobiliar RealTrust Timișoara.") +
-      (lessons?.length ? "\n\nLecții active:\n" + lessons.map((l: any) => `- ${l.lesson}`).join("\n") : "") +
+      lessonsBlock +
       "\n\n" + andreiConversationPolicy(branch) + objections +
       `\n\nZONA EXACTĂ DIN ANUNȚ: ${listingZone || "necunoscută — întreabă o singură dată cartierul"}. Cartiere și repere reale din Timișoara pe care le poți folosi DOAR dacă apar în anunț sau le spune proprietarul: ${ZONES.map((z) => z.name).join(", ")}. Nu numi niciun alt cartier sau reper.` +
       "\n\nEști la telefon. Răspunzi cu O singură replică scurtă, fără etichete sau ghilimele.";
@@ -228,14 +223,14 @@ Vorbești natural, în română, ca la telefon: o replică scurtă (max 25 de cu
     const transcript: { role: "andrei" | "proprietar"; text: string }[] = [{ role: "andrei", text: branch === "inchiriere" ? OPENING.replace("de vânzare", "de închiriere") : branch === "cazare" ? OPENING.replace("anunțul dumneavoastră de vânzare", "apartamentul dumneavoastră în regim hotelier") : OPENING }];
     for (let i = 0; i < turns; i++) {
       const owner = await ai([{ role: "system", content: ownerPrompt },
-        ...transcript.map((t) => ({ role: t.role === "andrei" ? "user" : "assistant", content: t.text }))], KEY, { temperature: 0.9 });
+        ...transcript.map((t) => ({ role: t.role === "andrei" ? "user" : "assistant", content: t.text }))], { temperature: 0.9 });
       transcript.push({ role: "proprietar", text: owner || "..." });
       if (/\bstop\b|nu mă mai sunați|la revedere/i.test(owner)) {
         transcript.push({ role: "andrei", text: "Am înțeles. Nu vă mai rețin. O zi bună!" });
         break;
       }
       const andrei = await ai([{ role: "system", content: andreiPrompt },
-        ...transcript.map((t) => ({ role: t.role === "andrei" ? "assistant" : "user", content: t.text }))], KEY, { temperature: 0.4 });
+        ...transcript.map((t) => ({ role: t.role === "andrei" ? "assistant" : "user", content: t.text }))], { temperature: 0.4 });
       transcript.push({ role: "andrei", text: andrei || "..." });
       if (/o zi bună|la revedere/i.test(andrei)) break;
     }
@@ -249,7 +244,7 @@ Profil proprietar: ${persona}. Tip anunț: ${branch}. Verifică și dacă Andrei
 ${convo}
 
 Răspunde STRICT JSON: {"score": 1-10, "strengths": ["..."], "weaknesses": ["..."], "objections": [{"objection": "...", "handled": true|false, "comment": "..."}], "prompt_fixes": ["regulă concretă, imperativă, max 200 caractere, pentru promptul lui Andrei"]}` },
-    ], KEY, { temperature: 0.2 });
+    ], { temperature: 0.2 });
     const m = raw.match(/\{[\s\S]*\}/);
     let analysis: any = null;
     try { analysis = m ? JSON.parse(m[0]) : null; } catch { analysis = null; }
@@ -289,17 +284,20 @@ Deno.serve(async (req) => {
   const gate = await requireInternalOrAdmin(req, corsHeaders);
   if (gate) return gate;
   try {
-    const KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!KEY) return json({ error: "LOVABLE_API_KEY lipsește" }, 500);
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const body = await req.json().catch(() => ({}));
 
     if (body.action === "apply") {
       const lessons = (Array.isArray(body.lessons) ? body.lessons : [])
-        .map((l: unknown) => String(l ?? "").trim()).filter((l: string) => l.length >= 10 && l.length <= 400 && !BANNED.test(l) && !badCommission(l)).slice(0, 5);
+        .map((l: unknown) => String(l ?? "").trim()).filter((l: string) => andreiLessonGuard(l) && !badCommission(l)).slice(0, 5);
       if (!lessons.length) return json({ error: "Nicio sugestie validă de aplicat" }, 400);
+      const { count: approvedCount } = await supabase.from("voice_agent_playbook_addendum")
+        .select("id", { count: "exact", head: true }).eq("is_active", true).eq("awaiting_approval", false);
+      if ((approvedCount ?? 0) + lessons.length > 5) {
+        return json({ error: `Maximum 5 lecții aprobate pe toate canalele; acum sunt ${approvedCount ?? 0}. Dezactivează una înainte.` }, 400);
+      }
       const { error } = await supabase.from("voice_agent_playbook_addendum").insert(lessons.map((lesson: string) => ({
-        lesson, severity: "warning", is_active: true, auto_applied: true, applied_at: new Date().toISOString(),
+        lesson, severity: "warning", is_active: true, auto_applied: false, awaiting_approval: false, applied_at: new Date().toISOString(),
         profile_summary: `Training Lab · ${String(body.persona || "").slice(0, 40)}`,
       })));
       if (error) return json({ error: error.message }, 500);
@@ -325,6 +323,19 @@ Deno.serve(async (req) => {
       return json({ profiles });
     }
 
+    // Rularea programată a antrenamentului: cel mult săptămânal sau la
+    // schimbare de prompt (decizie Adrian, 17 dec 2026). Cronul poate
+    // suna mai des; fără condiție, zero apeluri AI.
+    if (body.background && (body.action === "auto_loop" || body.action === "sceptic_drill")) {
+      const [{ data: lastRun }, { data: activeScript }] = await Promise.all([
+        supabase.from("voice_call_analyses").select("created_at").eq("source", "training_lab_auto")
+          .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("voice_agent_scripts").select("updated_at").eq("is_active", true).maybeSingle(),
+      ]);
+      if (!shouldRunScheduledTraining({ now: new Date(), lastRunAt: lastRun?.created_at, promptUpdatedAt: activeScript?.updated_at })) {
+        return json({ skipped: true, reason: "antrenament programat săptămânal sau la schimbare de prompt" });
+      }
+    }
     // Cron-urile rulează la ambele ore UTC (vară/iarnă); executăm doar când ora României corespunde.
     if (body.background && typeof body.local_hour === "number") {
       const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", hour: "2-digit", hour12: false }).format(new Date()));
@@ -340,7 +351,7 @@ Deno.serve(async (req) => {
       // o singură simulare Sceptic, pentru afișare live pas cu pas în Training Lab
       const step = Math.max(0, Number(body.step) || 0);
       const before = await supabase.from("voice_call_analyses").select("id", { count: "exact", head: true }).eq("source", "training_lab_auto");
-      await autoLoop(supabase, KEY, { personas: ["sceptic"], rejecter: true, offset: step });
+      await autoLoop(supabase, { personas: ["sceptic"], rejecter: true, offset: step });
       const { data: last } = await supabase.from("voice_call_analyses").select("id, outcome, score, weaknesses, transcript, created_at")
         .eq("source", "training_lab_auto").order("created_at", { ascending: false }).limit(1).maybeSingle();
       const after = await supabase.from("voice_call_analyses").select("id", { count: "exact", head: true }).eq("source", "training_lab_auto");
@@ -352,11 +363,11 @@ Deno.serve(async (req) => {
       if (body.background) {
         // rulare programată (cron de noapte): răspundem imediat, simulările continuă în fundal
         // @ts-ignore EdgeRuntime
-        EdgeRuntime.waitUntil(autoLoop(supabase, KEY, { personas: ["sceptic", "sceptic", "sceptic"], rejecter: true }).catch((e) => console.error("sceptic_drill", e)));
+        EdgeRuntime.waitUntil(autoLoop(supabase, { personas: ["sceptic", "sceptic", "sceptic"], rejecter: true }).catch((e) => console.error("sceptic_drill", e)));
         return json({ started: true, background: true });
       }
       const before = await supabase.from("voice_call_analyses").select("id", { count: "exact", head: true }).eq("source", "training_lab_auto");
-      await autoLoop(supabase, KEY, { personas: ["sceptic", "sceptic", "sceptic"], rejecter: true }).catch((e) => console.error("sceptic_drill", e));
+      await autoLoop(supabase, { personas: ["sceptic", "sceptic", "sceptic"], rejecter: true }).catch((e) => console.error("sceptic_drill", e));
       const after = await supabase.from("voice_call_analyses").select("id", { count: "exact", head: true }).eq("source", "training_lab_auto");
       const active = await supabase.from("voice_agent_playbook_addendum").select("id", { count: "exact", head: true }).eq("is_active", true);
       return json({ finished: true, analyses_added: Math.max(0, (after.count ?? 0) - (before.count ?? 0)), active_lessons: active.count ?? 0 });
@@ -369,21 +380,21 @@ Deno.serve(async (req) => {
       if (body.background) {
         // rulare programată: răspundem imediat, simulările continuă în fundal
         // @ts-ignore EdgeRuntime
-        EdgeRuntime.waitUntil(autoLoop(supabase, KEY).catch((e) => console.error("auto_loop", e)));
+        EdgeRuntime.waitUntil(autoLoop(supabase).catch((e) => console.error("auto_loop", e)));
         return json({ started: true, background: true });
       }
-      await autoLoop(supabase, KEY).catch((e) => console.error("auto_loop", e));
+      await autoLoop(supabase).catch((e) => console.error("auto_loop", e));
       const after = await supabase.from("voice_call_analyses").select("id", { count: "exact", head: true }).eq("source", "training_lab_auto");
       const active = await supabase.from("voice_agent_playbook_addendum").select("id", { count: "exact", head: true }).eq("is_active", true);
       return json({ started: true, finished: true, analyses_added: Math.max(0, (after.count ?? 0) - (before.count ?? 0)), active_lessons: active.count ?? 0 });
     }
-    const r = await simulate(supabase, KEY, body);
+    const r = await simulate(supabase, body);
     if ((r as any).httpError) return json({ error: (r as any).httpError }, (r as any).status);
     return json(r);
 
   } catch (e: any) {
     const status = e?.status === 429 || e?.status === 402 ? e.status : 500;
-    const msg = status === 429 ? "Prea multe cereri AI, încearcă peste un minut." : status === 402 ? "Credite AI insuficiente." : e.message;
+    const msg = status === 429 ? "Cota gratuită Gemini e epuizată temporar; antrenamentul reia la următoarea rulare." : status === 402 ? "Cota gratuită Gemini e epuizată temporar." : e.message;
     return json({ error: msg }, status);
   }
 });
