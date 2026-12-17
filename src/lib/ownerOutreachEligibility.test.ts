@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AGENCY_BLOCK_THRESHOLD, autoOutreachBlockReason, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE,
+  agencyBlockReason, AGENCY_BLOCK_THRESHOLD, autoOutreachBlockReason, hasAgencyKeyword, isAgencyProspect, OUTREACH_MIN_SCORE,
 } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 
 const owner = { seller_type: "privat", lead_score: 75, contact_name: "Maria Popescu", title: "Apartament 2 camere Iosefin, proprietar" };
@@ -15,11 +15,22 @@ describe("blocarea agențiilor", () => {
   it("blochează după etichetă, categorie și tipul de contact", () => {
     expect(isAgencyProspect({ ...owner, seller_type: "agentie" })).toBe(true);
     expect(isAgencyProspect({ ...owner, prospect_type: "agency" })).toBe(true);
-    expect(isAgencyProspect({ ...owner, owner_sentiment: "agentie" })).toBe(true);
     expect(isAgencyProspect({ ...owner, tags: ["agentie"] })).toBe(true);
     expect(isAgencyProspect({ ...owner, agency_suspicion_score: AGENCY_BLOCK_THRESHOLD })).toBe(true);
   });
 
+  it("sentimentul scorerului de lead nu blochează singur (regula sub 85, 17 dec 2026)", () => {
+    expect(isAgencyProspect({ ...owner, owner_sentiment: "agentie" })).toBe(false);
+    expect(isAgencyProspect({ ...owner, owner_sentiment: "agentie", agency_suspicion_score: 80 })).toBe(false);
+    expect(autoOutreachBlockReason({ ...owner, owner_sentiment: "agentie", agency_suspicion_score: 80 })).toBeNull();
+    expect(agencyBlockReason({ ...owner, owner_sentiment: "agentie", agency_suspicion_score: 80 })).toBeNull();
+  });
+  it("motivul blocării e exact, pentru Admin", () => {
+    expect(agencyBlockReason({ ...owner, agency_suspicion_score: 90 })).toContain("scor de suspiciune 90 (prag 85)");
+    expect(agencyBlockReason({ ...owner, seller_type: "agentie" })).toContain("clasificat agenție");
+    expect(agencyBlockReason({ ...owner, contact_name: "Casa Imobiliare SRL" })).toContain("numele de contact");
+    expect(agencyBlockReason(owner)).toBeNull();
+  });
   it("nu blochează proprietarii care refuză agențiile sau portalul imobiliare.ro", () => {
     expect(hasAgencyKeyword("Proprietar, fără agenții")).toBe(false);
     expect(hasAgencyKeyword("Vând direct, fără comision agenție")).toBe(false);

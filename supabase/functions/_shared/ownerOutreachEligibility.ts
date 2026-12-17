@@ -7,6 +7,9 @@
 // prag în sus blacklistul e doar propunere spre aprobare, niciodată automat.
 // Trimiterea automată pleacă DOAR către proprietari particulari
 // (`seller_type = privat`) cu scor > 60.
+// `owner_sentiment = 'agentie'` (impresia scorerului de lead, fără prag) NU
+// blochează mesajele: blocarea cere scor ≥ prag, clasificare/marcaj de agenție,
+// lista de agenții, număr partajat sau cuvinte de agenție în nume/titlu/etichete.
 // Fișier pur (fără Deno/Supabase), folosit de funcții, de panoul admin și de teste.
 // Oglinda SQL: `public.prospect_is_agency` (aceiași termeni, aceeași eliminare a negațiilor).
 
@@ -69,16 +72,41 @@ export function titleHasAgencyKeyword(raw: string | null | undefined): boolean {
   return TITLE_AGENCY_KEYWORD_RE.test(withoutNegations(raw));
 }
 
-/** Agenție după etichetă, categorie, tip de contact sau cuvinte cheie (nume, titlu, etichete). */
+/** Agenție după clasificare, categorie, tip de contact sau cuvinte cheie (nume, titlu, etichete). */
 export function isAgencyProspect(p: OutreachProspect | null | undefined): boolean {
   if (!p) return false;
   const seller = normalizeAgencyText(p.seller_type);
   if (seller === "agentie" || seller === "agency") return true;
   if (Number(p.agency_suspicion_score ?? 0) >= AGENCY_BLOCK_THRESHOLD) return true;
-  if (normalizeAgencyText(p.owner_sentiment) === "agentie") return true;
   if (AGENCY_TYPES.has(normalizeAgencyText(p.prospect_type))) return true;
   if ((p.tags ?? []).some((tag) => hasAgencyKeyword(tag))) return true;
   return hasAgencyKeyword(p.contact_name) || titleHasAgencyKeyword(p.title);
+}
+
+/** Motivul exact al blocării ca agenție, pentru Admin, sau null dacă nu e blocat ca agenție. */
+export function agencyBlockReason(p: OutreachProspect | null | undefined): string | null {
+  if (!p) return null;
+  const score = Number(p.agency_suspicion_score ?? 0);
+  if (score >= AGENCY_BLOCK_THRESHOLD) {
+    return `Agenție blocată — scor de suspiciune ${score} (prag ${AGENCY_BLOCK_THRESHOLD})`;
+  }
+  const seller = normalizeAgencyText(p.seller_type);
+  if (seller === "agentie" || seller === "agency") {
+    return "Agenție blocată — clasificat agenție (marcaj manual, lista de agenții sau număr partajat)";
+  }
+  if (AGENCY_TYPES.has(normalizeAgencyText(p.prospect_type))) {
+    return "Agenție blocată — tip de contact agenție/broker";
+  }
+  if ((p.tags ?? []).some((tag) => hasAgencyKeyword(tag))) {
+    return "Agenție blocată — etichetele conțin cuvinte de agenție";
+  }
+  if (hasAgencyKeyword(p.contact_name)) {
+    return "Agenție blocată — numele de contact conține cuvinte de agenție";
+  }
+  if (titleHasAgencyKeyword(p.title)) {
+    return "Agenție blocată — titlul conține cuvinte de agenție";
+  }
+  return null;
 }
 
 export type AutoOutreachBlock = "blocked_agency" | "not_private" | "low_score";
