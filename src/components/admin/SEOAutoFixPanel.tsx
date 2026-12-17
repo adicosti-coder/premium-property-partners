@@ -179,6 +179,7 @@ export const SEOAutoFixPanel = ({ audit }: Props) => {
       const { data, error } = await supabase.functions.invoke("seo-auto-fix", {
         body: {
           action: "apply_fix",
+          manual_approval: true, // aplicare manuală per item, după previzualizare
           url_path: path,
           payload: finalProposal,
           audit_id: audit.id,
@@ -208,6 +209,7 @@ export const SEOAutoFixPanel = ({ audit }: Props) => {
       const { data, error } = await supabase.functions.invoke("seo-auto-fix", {
         body: {
           action: "one_click_canonical_fix",
+          manual_approval: true, // canonical manual per pagină
           scope: "single",
           audit_id: audit.id,
           url_path: path,

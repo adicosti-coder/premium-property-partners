@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}", "supabase/functions/handle-lead-whatsapp/sendToMake.test.ts", "supabase/functions/_shared/calculatorNotificationPolicy.test.ts", "supabase/functions/_shared/calculatorEmailDelivery.test.ts", "supabase/functions/_shared/waWebhookVerification.test.ts", "supabase/functions/_shared/turnstileGate.test.ts", "supabase/functions/_shared/teamRecipients.test.ts", "supabase/functions/send-push-notification/payload.test.ts"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "supabase/functions/handle-lead-whatsapp/sendToMake.test.ts", "supabase/functions/_shared/calculatorNotificationPolicy.test.ts", "supabase/functions/_shared/calculatorEmailDelivery.test.ts", "supabase/functions/_shared/waWebhookVerification.test.ts", "supabase/functions/_shared/turnstileGate.test.ts", "supabase/functions/_shared/teamRecipients.test.ts", "supabase/functions/_shared/seoAutoApplyGate.test.ts", "supabase/functions/send-push-notification/payload.test.ts"],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

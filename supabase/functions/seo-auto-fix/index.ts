@@ -15,6 +15,7 @@
  */
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { canApplySeoChange, isSeoAutoApplyEnabled, SEO_AUTO_APPLY_DISABLED } from "../_shared/seoAutoApplyGate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +105,8 @@ interface AnyBody {
   limit?: number;
   include_sitemap?: boolean;
   extra_paths?: string[];
+  // aprobare manuală explicită per item din Admin (poarta server-side):
+  manual_approval?: boolean;
 }
 
 // ============================================================================
@@ -134,20 +137,38 @@ serve(async (req) => {
       case "generate_fix":
         return json(await generateFix(sb, body));
       case "apply_fix":
+        // Poarta server-side: fără aprobare manuală explicită per item,
+        // apply_fix e o aplicare automată și cere flagul seo_auto_apply.
+        if (!(await canApplySeoChange(sb, { manualApproval: body.manual_approval }))) {
+          return json(SEO_AUTO_APPLY_DISABLED, 403);
+        }
         return json(await applyFix(sb, body, userId));
       case "revert":
         return json(await revert(sb, body, userId));
       case "bulk_fix":
+        if (!(await isSeoAutoApplyEnabled(sb))) return json(SEO_AUTO_APPLY_DISABLED, 403);
         return json(await bulkFix(sb, body, userId));
       case "toggle_ab":
         return json(await toggleAb(sb, body));
       case "check_regression":
+        // Auto-revert-ul e o schimbare automată pe pagini publice: aceeași poartă.
+        if (!(await isSeoAutoApplyEnabled(sb))) return json(SEO_AUTO_APPLY_DISABLED, 403);
         return json(await checkRegression(sb, body, userId));
       case "list_history":
         return json(await listHistory(sb, body));
       case "check_canonical_consistency":
         return json(await checkCanonicalConsistency(sb, body));
       case "one_click_canonical_fix":
+        if (body.scope === "bulk" && !(await isSeoAutoApplyEnabled(sb))) {
+          return json(SEO_AUTO_APPLY_DISABLED, 403);
+        }
+        if (
+          body.scope !== "bulk" &&
+          body.apply_after_check !== false &&
+          !(await canApplySeoChange(sb, { manualApproval: body.manual_approval }))
+        ) {
+          return json(SEO_AUTO_APPLY_DISABLED, 403);
+        }
         return json(await oneClickCanonicalFix(sb, body, userId));
       case "apply_manual_canonical":
         return json(await applyManualCanonical(sb, body, userId));
