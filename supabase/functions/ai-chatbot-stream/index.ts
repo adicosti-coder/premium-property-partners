@@ -7,6 +7,7 @@ import { TOOL_DEFINITIONS, executeTool } from "./tools.ts";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { verifyTicket } from "../_shared/signedTicket.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
+import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { recordChatError } from "../_shared/chatErrorAlert.ts";
 import { classifyGatewayStatus, classifyThrown, sanitizeProviderErrorDetail, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
 import { chatAiVisitorError, resolveChatAiConfig, type ChatAiConfig } from "../_shared/chatAiProvider.ts";
@@ -156,6 +157,8 @@ async function buildSystemPrompt(language: string, page: ChatPageContext = { pat
     .eq("is_active", true)
     .order("display_order");
   const safeProperties = (properties || []).filter((p: any) => !/direct[-\s_]*proprietar|proprietar|olx|publi24|marketplace/i.test(`${p.name || ""} ${p.slug || ""} ${p.tag || ""}`));
+  // Lecțiile aprobate unificate pe toate canalele (max 5, doar aprobate).
+  const lessonsBlock = await fetchAndreiLessonsBlock(sb);
 
   const accommodationLines = safeProperties.filter((p: any) => p.listing_type === "cazare").map((p: any) => {
     const revenue = p.estimated_revenue ? ` | Venit: ${p.estimated_revenue}` : "";
@@ -181,7 +184,7 @@ async function buildSystemPrompt(language: string, page: ChatPageContext = { pat
 === COMPANY ===
 • ApArt Hotel Timișoara (RealTrust) — Administrare Premium Regim Hotelier
 • WhatsApp: ${whatsapp} | Email: info@realtrust.ro
-${assistantCompanyFactsBlock(language)}
+${assistantCompanyFactsBlock(language)}${lessonsBlock}
 • Pachete administrare: Starter (15%), Essential (18%), Standard (20%), Premium (25%) — toate + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar
 
 === ACCOMMODATION PORTFOLIO (ApArt Hotel / managed stays) ===

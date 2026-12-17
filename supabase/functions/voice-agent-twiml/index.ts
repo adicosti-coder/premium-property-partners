@@ -6,6 +6,7 @@ import { verifyTwilioRequest } from "../_shared/twilioVerify.ts";
 import { applyLexiconToText } from "../_shared/voiceLexicon.ts";
 import { signSessionId, verifySessionSig } from "../_shared/twimlWebhookSig.ts";
 import { andreiConversationPolicy, andreiListingObjections } from "../_shared/andreiConversationPolicy.ts";
+import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { logLanguageViolation } from "../_shared/voiceLanguageDiagnostics.ts";
 
 async function logTtsError(
@@ -1121,20 +1122,8 @@ serve(async (req) => {
     const EMPATHY_BLOCK = `\n\nMODULUL EMPATHY MIRRORING (CRITIC):\n` +
       `Dacă proprietarul respinge statisticile, nu le repeți. Răspunzi scurt: „Renunțăm la statistici. Care este obiectivul dumneavoastră?” Nu propui automat o întâlnire.`;
 
-    let lessonsBlock = "";
-    try {
-      const { data: lessons } = await supabase
-        .from("voice_agent_playbook_addendum")
-        .select("lesson")
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(5);
-      if (lessons && lessons.length > 0) {
-        lessonsBlock = `\n\nLECȚII ÎNVĂȚATE DIN APELURI ANTERIOARE (aplică-le ACUM, nu repeta aceste greșeli):\n` +
-          lessons.map((l: any, i: number) => `${i + 1}. ${l.lesson}`).join("\n");
-      }
-    } catch (_e) { /* best-effort */ }
-
+    // Lecțiile aprobate unificate pe toate canalele (max 5, doar aprobate).
+    const lessonsBlock = await fetchAndreiLessonsBlock(supabase);
     const memoryAddon = `${callerMemoryBlock}${liveBlock}${marketDataBlock}${EMPATHY_BLOCK}${lessonsBlock}`;
     const baseSystemPrompt = dbSystemPromptOverride
       ? `${dbSystemPromptOverride}\n\n${leadContext}${sentimentBlock}${memoryAddon}`

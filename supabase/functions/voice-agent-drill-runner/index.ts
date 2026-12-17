@@ -1,8 +1,10 @@
-// Drill runner: executes one or more training scenarios against Andrei's prompt
-// using Lovable AI Gateway, then judges the response with Gemini.
+// Drill runner: scenarii de antrenament împotriva promptului lui Andrei,
+// pe Gemini gratuit direct (decizie Adrian, 17 dec 2026), judecate tot acolo.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { andreiConversationPolicy } from "../_shared/andreiConversationPolicy.ts";
+import { ANDREI_TRAINING_MODEL, callTrainingAi } from "../_shared/andreiTrainingAi.ts";
+import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,20 +13,10 @@ const corsHeaders = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const MODEL = "google/gemini-3.8-flash";
+const MODEL = ANDREI_TRAINING_MODEL;
 
-async function callLovableAI(messages: any[], apiKey: string, model = MODEL) {
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages, temperature: 0.4 }),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(`AI gateway ${r.status}: ${t.slice(0, 200)}`);
-  }
-  const j = await r.json();
-  return j.choices?.[0]?.message?.content ?? "";
+async function callTraining(messages: any[]) {
+  return await callTrainingAi(messages, { temperature: 0.4 });
 }
 
 function checkKeywords(reply: string, expected: string[], forbidden: string[]) {
@@ -45,8 +37,6 @@ Deno.serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY missing" }, 500);
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
     const body = await req.json().catch(() => ({}));
@@ -65,12 +55,9 @@ Deno.serve(async (req) => {
       .from("voice_agent_scripts")
       .select("system_prompt")
       .eq("is_active", true).maybeSingle();
-    const { data: lessons } = await supabase
-      .from("voice_agent_playbook_addendum")
-      .select("lesson")
-      .eq("is_active", true).order("created_at", { ascending: false }).limit(20);
+    const lessonsBlock = await fetchAndreiLessonsBlock(supabase);
     const systemPrompt = (script?.system_prompt || "Ești Andrei, concierge imobiliar RealTrust Timișoara.") +
-      (lessons?.length ? "\n\nLecții active:\n" + lessons.map((l: any) => `- ${l.lesson}`).join("\n") : "") +
+      lessonsBlock +
       "\n\n" + andreiConversationPolicy("vanzare");
 
     const results: any[] = [];
@@ -78,10 +65,10 @@ Deno.serve(async (req) => {
       const t0 = Date.now();
       let reply = "", judgeNotes = "", score = 0, passed = false;
       try {
-        reply = await callLovableAI([
+        reply = await callTraining([
           { role: "system", content: systemPrompt },
           { role: "user", content: s.user_message },
-        ], LOVABLE_API_KEY);
+        ]);
         const { expectedHits, forbiddenHits } = checkKeywords(reply, s.expected_keywords || [], s.forbidden_keywords || []);
 
         // Judge
@@ -95,10 +82,10 @@ Răspuns Andrei:
 """${reply}"""
 
 Răspunde STRICT în JSON: {"score": 0-100, "passed": true|false, "notes": "max 200 caractere, ce a fost bine/rău"}`;
-        const judgeRaw = await callLovableAI([
+        const judgeRaw = await callTraining([
           { role: "system", content: "Ești judecător sever. Răspunzi doar JSON valid." },
           { role: "user", content: judgePrompt },
-        ], LOVABLE_API_KEY, "google/gemini-3.1-flash-lite");
+        ]);
         const m = judgeRaw.match(/\{[\s\S]*\}/);
         if (m) {
           const parsed = JSON.parse(m[0]);
