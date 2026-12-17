@@ -15,6 +15,11 @@ import { preferredIntroTemplate, preferredPublishConsentTemplate } from "../_sha
 import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import {
+  automationWindowOpen, bucharestDayStartUtc, dailyCapReached,
+  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
+} from "../_shared/ownerOutreachAutomation.ts";
+import { WA_OWNER_OUTREACH_TEMPLATE } from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -356,8 +361,36 @@ Deno.serve(async (req) => {
   const TIME_BUDGET_MS = 40_000;
 
   let estimateTemplateStatus: string | null = null;
+  // Automatizarea mesajelor către proprietari (17 dec 2026): comutator
+  // fail-closed implicit oprit, fereastră 09:00–19:00, cap 10/zi.
+  // Rândurile rămân în coadă (deferred), nu sunt anulate, cât timp e oprită.
+  let automationEnabled: boolean | null = null;
+  let automationSentToday: number | null = null;
   for (const [idx, item] of queue.entries()) {
     const isEstimateFollowup = item.source === ESTIMATE_FOLLOWUP_SOURCE;
+    if (item.source === OWNER_OUTREACH_AUTO_SOURCE) {
+      automationEnabled ??= await isOwnerOutreachAutomationEnabled(supabase);
+      if (!automationEnabled) {
+        results.push({ id: item.id, status: "deferred", reason: "automation_disabled" });
+        continue;
+      }
+      if (!automationWindowOpen(new Date())) {
+        results.push({ id: item.id, status: "deferred", reason: "automation_window" });
+        continue;
+      }
+      if (automationSentToday === null) {
+        const { count } = await supabase.from("wa_outbound_queue")
+          .select("id", { count: "exact", head: true })
+          .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+          .in("status", ["sent", "replied"])
+          .gte("sent_at", bucharestDayStartUtc(new Date()).toISOString());
+        automationSentToday = count ?? 0;
+      }
+      if (dailyCapReached(automationSentToday, 0)) {
+        results.push({ id: item.id, status: "deferred", reason: "daily_cap" });
+        continue;
+      }
+    }
     // Reluarea (30 de zile) și follow-up-ul după deschiderea linkului pleacă doar 09:00–19:30, ora României.
     if ((item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup) && !outreachWindow(new Date()).open) {
       results.push({ id: item.id, status: "deferred", reason: isEstimateFollowup ? "estimate_followup_window" : "owner_recontact_window" });
@@ -579,7 +612,7 @@ Deno.serve(async (req) => {
         conversationId = conv.id;
       }
 
-      const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup
+      const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup || item.source === OWNER_OUTREACH_AUTO_SOURCE
         ? item.template_name
         : item.source === "publish_consent_request"
           ? await preferredPublishConsentTemplate()
@@ -671,6 +704,31 @@ Deno.serve(async (req) => {
         }, supabase);
 
         consecutiveFailures = 0;
+        if (item.source === OWNER_OUTREACH_AUTO_SOURCE) {
+          automationSentToday = (automationSentToday ?? 0) + 1;
+          // Dovada trimiterii șablonului cu butoane, ca înainte prin callback-ul
+          // Make (`outreach-status`): anunțul devine `whatsapp_sent`, iar cererea
+          // de acord poartă `request_template`, deci un „DA” scris contează ca acord.
+          if (item.prospect_listing_id) {
+            await supabase.from("prospect_listings")
+              .update({ outreach_status: "whatsapp_sent", outreach_status_at: new Date().toISOString(), outreach_error: null })
+              .eq("id", item.prospect_listing_id);
+            const { data: existingConsent } = await supabase.from("wa_publish_consents")
+              .select("id, status").eq("prospect_listing_id", item.prospect_listing_id)
+              .order("created_at", { ascending: false }).limit(1).maybeSingle();
+            if (!existingConsent) {
+              await supabase.from("wa_publish_consents").insert({
+                phone_normalized: item.phone_normalized, prospect_listing_id: item.prospect_listing_id,
+                status: "requested", requested_at: new Date().toISOString(), source: "whatsapp",
+                notes: "outreach_buttons", request_template: WA_OWNER_OUTREACH_TEMPLATE,
+              });
+            } else if (existingConsent.status === "requested") {
+              await supabase.from("wa_publish_consents")
+                .update({ request_template: WA_OWNER_OUTREACH_TEMPLATE, requested_at: new Date().toISOString() })
+                .eq("id", existingConsent.id).eq("status", "requested");
+            }
+          }
+        }
         results.push({ id: item.id, status: "sent" });
       } else {
         const err = (send.error ?? `http_${send.status}`).slice(0, 500);

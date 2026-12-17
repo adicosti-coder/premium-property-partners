@@ -1,14 +1,26 @@
-// outreach-dispatch — trimite un anunț nou de proprietar privat către scenariul
-// Make.com de Outreach (MAKE_OUTREACH_WEBHOOK_URL) și îl marchează "outreach_pending".
-// Doar proprietar particular confirmat (seller_type=privat) cu scor > 60; agențiile → `blocked_agency`.
-// Apelat de triggerul trg_fire_make_outreach (x-cron-secret) sau de Admin (test, dry_run).
-// Reguli: doar mobile 07…, cel mult un mesaj la 30 de zile pe număr, trimitere doar
-// 09:00–19:30 (ora României); în afara intervalului anunțul intră în `queued` și pleacă
+// outreach-dispatch — pune primul mesaj către un proprietar privat în coada
+// WhatsApp directă Meta (`wa_outbound_queue`, sursa `owner_outreach_auto`,
+// șablonul `outreach_proprietar_butoane_v1`) și marchează "outreach_pending".
+// Fără Make (decizie Adrian, 17 dec 2026). Doar proprietar particular
+// confirmat (seller_type=privat) cu scor > 60 și anunț complet; agențiile →
+// `blocked_agency` (prag 85). Apelat de triggerul trg_fire_make_outreach
+// (x-cron-secret) sau de Admin (test, dry_run).
+// Reguli aprobate: comutator fail-closed implicit oprit
+// (`app_settings.owner_outreach_automation`), maximum 10 mesaje pe zi,
+// o singură dată per proprietar (vreodată), trimitere doar 09:00–19:00
+// (ora României); în afara intervalului anunțul intră în `queued` și pleacă
 // la 09:05 prin jobul `wa.owner_outreach_queue_drain` (body { action: "drain_queue" }).
+// Oprirea la primul răspuns o aplică worker-ul cozii (orice inbound anterior
+// anulează primul contact). Nimic nu pleacă până la activarea lui Adrian.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { toOutreachPhone, phoneVariants, reservePhoneSend, markPhoneSent, releasePhoneSend } from "../_shared/waPhone.ts";
-import { outreachWindow, OUTREACH_COOLDOWN_DAYS, OUTREACH_COOLDOWN_KIND } from "../_shared/ownerOutreachPolicy.ts";
+import { OUTREACH_COOLDOWN_DAYS, OUTREACH_COOLDOWN_KIND } from "../_shared/ownerOutreachPolicy.ts";
+import {
+  automationWindowOpen, bucharestDayStartUtc, dailyCapReached, isCompleteListing,
+  isOwnerOutreachAutomationEnabled, nextAutomationSendAt, OWNER_OUTREACH_AUTO_SOURCE,
+  OWNER_OUTREACH_DAILY_CAP,
+} from "../_shared/ownerOutreachAutomation.ts";
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
 import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
@@ -28,7 +40,7 @@ type Sb = any;
 
 async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueue: boolean; auto?: boolean }): Promise<Result> {
   const { data: p, error } = await sb.from("prospect_listings")
-    .select("id,title,description,location,zone,price,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,is_active,published_at,created_at,expiry_check_status")
+    .select("id,title,description,location,zone,price,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,is_active,published_at,created_at,expiry_check_status,size,images")
     .eq("id", id).maybeSingle();
   if (error) return { status: 500, body: { error: error.message } };
   if (!p) return { status: 404, body: { error: "not_found" } };
@@ -63,6 +75,8 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   if (/\bteren\b|\bterenuri\b|spatiu comercial|hala\b/.test(String(p.title ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) reasons.push("not_residential");
   const queuedRun = p.outreach_status === "queued" && opts.fromQueue;
   if (p.outreach_status && !opts.dryRun && !queuedRun) reasons.push(p.outreach_status === "queued" ? "already_queued" : "already_sent");
+  // Doar anunțuri complete primesc mesajul automat (telefon, preț, suprafață, camere, zonă, fotografii).
+  if (!isTestPhone(phone) && !isCompleteListing(p)) reasons.push("incomplete");
 
   const skip = async (r: string[]): Promise<Result> => {
     // Un anunț din coadă care nu mai poate pleca iese din coadă, cu motivul notat.
@@ -81,57 +95,94 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     type: p.category === "vanzare" ? "vanzare" : "inchiriere",
     listing_type: p.category === "vanzare" ? "vanzare" : "inchiriere",
     rooms: p.rooms != null ? String(p.rooms) : "",
-    // Textul primului mesaj pentru închiriere; Make îl poate mapa direct din `message`.
+    // Textul primului mesaj pentru închiriere (informativ, pentru Admin/dry-run).
     message: p.category === "vanzare" ? "" : rentalFirstMessage(p.rooms, p.zone),
     // Șablonul Meta cu 3 butoane: {{1}} = template_zone, {{2}} = preview_url.
-    // Make raportează înapoi `template` în outreach-status, ca răspunsul „DA” scris să conteze ca acord.
+    // Worker-ul notează `request_template` la trimitere, ca răspunsul „DA” scris să conteze ca acord.
     template_name: WA_OWNER_OUTREACH_TEMPLATE,
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
     template_zone: ownerOutreachZone(p),
     preview_url: ownerOutreachPreviewUrl(p),
   };
 
-  const win = outreachWindow(new Date());
-  if (opts.dryRun) return { status: 200, body: { ok: true, dry_run: true, payload, window_open: win.open, next_send_at: win.nextSendAt.toISOString() } };
+  const winOpen = automationWindowOpen(new Date());
+  const enabled = await isOwnerOutreachAutomationEnabled(sb);
+  if (opts.dryRun) {
+    return { status: 200, body: { ok: true, dry_run: true, payload, automation_enabled: enabled, window_open: winOpen, next_send_at: nextAutomationSendAt(new Date()).toISOString() } };
+  }
+  // Comutator fail-closed: fără activarea explicită a lui Adrian nimic nu pleacă
+  // (numărul lui de test rămâne calea de verificare din Admin).
+  if (!enabled && !isTestPhone(phone)) return { status: 200, body: { ok: false, skipped: ["automation_disabled"] } };
 
-  const url = Deno.env.get("MAKE_OUTREACH_WEBHOOK_URL");
-  if (!url) return { status: 200, body: { ok: false, skipped: ["webhook_not_configured"] } };
-
-  // În afara intervalului 09:00–19:30 → coadă pentru următorul 09:05.
-  if (!win.open) {
-    const at = win.nextSendAt.toISOString();
+  // În afara intervalului 09:00–19:00 → coadă pentru următorul 09:05.
+  if (!winOpen) {
+    const at = nextAutomationSendAt(new Date()).toISOString();
     await sb.from("prospect_listings").update({
       outreach_status: "queued", outreach_status_at: new Date().toISOString(), outreach_scheduled_at: at, outreach_error: null,
     }).eq("id", id);
     return { status: 200, body: { ok: true, status: "queued", scheduled_for: at } };
   }
 
-  // Cel mult un mesaj de outreach la 30 de zile pe același număr (orice anunț al lui).
+  // O singură dată per proprietar, vreodată (orice anunț al aceluiași număr),
+  // plus capul zilnic aprobat de 10 mesaje.
   const cooldownMs = OUTREACH_COOLDOWN_DAYS * 86400000;
   const testPhone = isTestPhone(phone);
   if (!testPhone) {
-    const since = new Date(Date.now() - cooldownMs).toISOString();
     const variants = phoneVariants(phone);
     const ors = variants.flatMap((v: string) => [`phone_normalized.eq.${v}`, `contact_phone.eq.${v}`]).join(",");
-    const { count: recent } = await sb.from("prospect_listings")
-      .select("id", { count: "exact", head: true })
-      .or(ors).neq("id", id).gte("outreach_status_at", since)
-      .not("outreach_status", "in", "(queued,failed,skipped)");
-    if (recent) return skip(["recent_outreach_30d"]);
+    const [{ count: everContacted }, { count: everQueued }] = await Promise.all([
+      sb.from("prospect_listings")
+        .select("id", { count: "exact", head: true })
+        .or(ors).neq("id", id)
+        .not("outreach_status", "is", null)
+        .not("outreach_status", "in", "(queued,failed,skipped,blocked_agency)"),
+      sb.from("wa_outbound_queue")
+        .select("id", { count: "exact", head: true })
+        .in("phone_normalized", variants)
+        .in("status", ["pending", "sending", "sent", "replied"])
+        .neq("prospect_listing_id", id),
+    ]);
+    if (everContacted || everQueued) return skip(["already_contacted_owner"]);
+    const dayStart = bucharestDayStartUtc(new Date()).toISOString();
+    const [{ count: sentToday }, { count: queuedToday }] = await Promise.all([
+      sb.from("wa_outbound_queue")
+        .select("id", { count: "exact", head: true })
+        .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+        .in("status", ["sent", "replied"]).gte("sent_at", dayStart),
+      sb.from("wa_outbound_queue")
+        .select("id", { count: "exact", head: true })
+        .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+        .in("status", ["pending", "sending"]).gte("created_at", dayStart),
+    ]);
+    if (dailyCapReached(sentToday ?? 0, queuedToday ?? 0)) {
+      // Cap atins azi: anunțul rămâne în coadă pentru mâine 09:05, nu e respins.
+      const at = nextAutomationSendAt(new Date()).toISOString();
+      await sb.from("prospect_listings").update({
+        outreach_status: "queued", outreach_status_at: new Date().toISOString(), outreach_scheduled_at: at, outreach_error: null,
+      }).eq("id", id);
+      return { status: 200, body: { ok: true, status: "queued", reason: "daily_cap", scheduled_for: at } };
+    }
     // Numărul a scris RETRAG / Nu / S-a vândut → nu mai primește outreach pe niciun anunț.
     const { count: unsub } = await sb.from("prospect_listings")
       .select("id", { count: "exact", head: true }).or(ors).eq("outreach_status", "unsubscribed");
     if (unsub) return skip(["unsubscribed"]);
-    if (!await reservePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND, cooldownMs, { prospect_id: id })) return skip(["recent_outreach_30d"]);
+    if (!await reservePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND, cooldownMs, { prospect_id: id })) return skip(["already_contacted_owner"]);
   }
 
   const now = new Date().toISOString();
   await sb.from("prospect_listings").update({ outreach_status: "outreach_pending", outreach_status_at: now, outreach_error: null, outreach_scheduled_at: null }).eq("id", id);
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(10_000) });
-    if (!r.ok) throw new Error(`http_${r.status}: ${(await r.text()).slice(0, 200)}`);
+    // Coada WhatsApp directă Meta; worker-ul trimite șablonul cu butoane și
+    // aplică gărziile finale (agenție, DNC, răspuns anterior, deduplicare).
+    const { data: queued, error: qErr } = await sb.from("wa_outbound_queue").insert({
+      phone_normalized: `+${phone}`, prospect_listing_id: id,
+      template_name: WA_OWNER_OUTREACH_TEMPLATE, template_language: WA_OWNER_OUTREACH_LANGUAGE,
+      template_params: [payload.template_zone, payload.preview_url],
+      status: "pending", priority: 5, source: OWNER_OUTREACH_AUTO_SOURCE,
+    }).select("id").maybeSingle();
+    if (qErr) throw new Error(qErr.message);
     if (!testPhone) await markPhoneSent(sb, phone, OUTREACH_COOLDOWN_KIND, { prospect_id: id });
-    return { status: 200, body: { ok: true, status: "outreach_pending" } };
+    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null } };
   } catch (e) {
     if (!testPhone) await releasePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND);
     await sb.from("prospect_listings").update({ outreach_status: "failed", outreach_status_at: new Date().toISOString(), outreach_error: String(e).slice(0, 300) }).eq("id", id);
@@ -141,10 +192,13 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
 
 /** Trimite anunțurile din coadă (programate pentru 09:05), în limita unui buget de timp. */
 async function drainQueue(sb: Sb, dryRun: boolean): Promise<Result> {
-  if (!outreachWindow(new Date()).open) return { status: 200, body: { ok: true, skipped: "outside_window" } };
+  if (!dryRun && !await isOwnerOutreachAutomationEnabled(sb)) {
+    return { status: 200, body: { ok: true, skipped: "automation_disabled" } };
+  }
+  if (!automationWindowOpen(new Date())) return { status: 200, body: { ok: true, skipped: "outside_window" } };
   const { data: rows, error } = await sb.from("prospect_listings")
     .select("id").eq("outreach_status", "queued").lte("outreach_scheduled_at", new Date().toISOString())
-    .order("outreach_scheduled_at", { ascending: true }).limit(15);
+    .order("outreach_scheduled_at", { ascending: true }).limit(OWNER_OUTREACH_DAILY_CAP);
   if (error) return { status: 500, body: { error: error.message } };
   if (dryRun) return { status: 200, body: { ok: true, dry_run: true, due: rows?.length ?? 0 } };
   const started = Date.now();

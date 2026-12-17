@@ -1,0 +1,157 @@
+// Automatizarea mesajelor către proprietari (decizie Adrian, 17 dec 2026).
+//
+// Reguli aprobate: doar proprietari verificați (`privat`, scor > 60),
+// anunțuri complete cu telefon mobil, agențiile excluse (prag 85, vezi
+// `ownerOutreachEligibility.ts`), maximum 10 mesaje pe zi, o singură dată
+// per proprietar (vreodată, nu doar 30 de zile), trimitere doar
+// 09:00–19:00 ora României, oprire la primul răspuns (worker-ul anulează
+// la orice interacțiune inbound anterioară), raport zilnic la 08:00.
+//
+// Ruta: WhatsApp direct prin Meta Cloud API, coada `wa_outbound_queue`,
+// șablonul `outreach_proprietar_butoane_v1` — fără Make.
+// Comutator fail-closed, implicit oprit: cheia `owner_outreach_automation`
+// din `app_settings` deschide automatizarea DOAR cu valoarea explicită
+// `enabled` (sau `{"enabled":true}`); lipsa rândului, o valoare neclară
+// sau o eroare de citire înseamnă „oprit". Nimic nu pleacă până la
+// activarea explicită a lui Adrian; dry-run-ul rămâne mereu permis.
+// Fișier pur (fără Deno/Supabase), folosit de funcții și de teste.
+
+import { autoFirstMessageSkip, validOutreachMobile, type AutoOutreachCandidate } from "./ownerOutreachEligibility.ts";
+
+export const OWNER_OUTREACH_AUTO_SOURCE = "owner_outreach_auto";
+export const OWNER_OUTREACH_AUTOMATION_SETTING = "owner_outreach_automation";
+export const OWNER_OUTREACH_DAILY_CAP = 10;
+const TZ = "Europe/Bucharest";
+const OPEN_MIN = 9 * 60;   // 09:00
+const CLOSE_MIN = 19 * 60; // 19:00 (exclusiv: ultimul minut de trimitere 18:59)
+
+function localParts(d: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return { y: get("year"), m: get("month"), d: get("day"), h: get("hour"), min: get("minute"), s: get("second") };
+}
+
+function offsetMinutes(d: Date): number {
+  const p = localParts(d);
+  const asUtc = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s);
+  return Math.round((asUtc - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+}
+
+function bucharestLocalToUtc(y: number, m: number, d: number, h: number, min: number): Date {
+  const guess = Date.UTC(y, m - 1, d, h, min);
+  let t = guess - offsetMinutes(new Date(guess)) * 60000;
+  t = guess - offsetMinutes(new Date(t)) * 60000;
+  return new Date(t);
+}
+
+/** true doar în intervalul aprobat 09:00–19:00, ora României. */
+export function automationWindowOpen(now: Date = new Date()): boolean {
+  const p = localParts(now);
+  const minutes = p.h * 60 + p.min;
+  return minutes >= OPEN_MIN && minutes < CLOSE_MIN;
+}
+
+/** Următorul 09:05 ora României (azi dacă e înainte de 09:00, altfel mâine). */
+export function nextAutomationSendAt(now: Date = new Date()): Date {
+  const p = localParts(now);
+  const minutes = p.h * 60 + p.min;
+  const base = new Date(Date.UTC(p.y, p.m - 1, p.d) + (minutes < OPEN_MIN ? 0 : 86400000));
+  return bucharestLocalToUtc(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), 9, 5);
+}
+
+/** Începutul zilei curente din România, ca moment UTC (pentru capul zilnic și raport). */
+export function bucharestDayStartUtc(now: Date = new Date()): Date {
+  const p = localParts(now);
+  return bucharestLocalToUtc(p.y, p.m, p.d, 0, 0);
+}
+
+/** Interpretează comutatorul; doar valoarea explicită de pornire deschide poarta. */
+export function parseAutomationSwitch(value: unknown): boolean {
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (v === "enabled") return true;
+    try { return parseAutomationSwitch(JSON.parse(v)); } catch { return false; }
+  }
+  if (value && typeof value === "object") {
+    return (value as Record<string, unknown>).enabled === true;
+  }
+  return false;
+}
+
+/** Citește comutatorul din baza de date; orice eroare închide poarta. */
+export async function isOwnerOutreachAutomationEnabled(sb: any): Promise<boolean> {
+  try {
+    const { data, error } = await sb
+      .from("app_settings")
+      .select("value")
+      .eq("key", OWNER_OUTREACH_AUTOMATION_SETTING)
+      .maybeSingle();
+    if (error) return false;
+    return parseAutomationSwitch(data?.value);
+  } catch {
+    return false;
+  }
+}
+
+export type CompleteListing = AutoOutreachCandidate & {
+  price?: number | null;
+  size?: number | null;
+  rooms?: number | null;
+  zone?: string | null;
+  location?: string | null;
+  images?: unknown;
+};
+
+/** Anunț complet pentru mesaj automat: telefon mobil, preț, suprafață, camere, zonă, fotografii. */
+export function isCompleteListing(p: CompleteListing | null | undefined): boolean {
+  if (!p) return false;
+  if (!validOutreachMobile(p.phone_normalized || p.contact_phone)) return false;
+  if (!(Number(p.price ?? 0) > 0)) return false;
+  if (!(Number(p.size ?? 0) > 0)) return false;
+  if (!(Number(p.rooms ?? 0) > 0)) return false;
+  if (!String(p.zone || p.location || "").trim()) return false;
+  return Array.isArray(p.images) && p.images.length > 0;
+}
+
+export type AutomationSkip = ReturnType<typeof autoFirstMessageSkip> | "incomplete";
+
+/**
+ * De ce nu pleacă mesajul automat către acest anunț, sau null dacă poate:
+ * regulile primului mesaj (proprietar verificat, prag 85, proaspăt, fără
+ * excluderi, niciodată contactat) plus completitudinea anunțului.
+ */
+export function automationSkip(p: CompleteListing | null | undefined, now = new Date()): AutomationSkip {
+  const skip = autoFirstMessageSkip(p, now);
+  if (skip) return skip;
+  return isCompleteListing(p) ? null : "incomplete";
+}
+
+/** Capul zilnic: trimise azi + deja în coadă pentru azi ating limita aprobată. */
+export function dailyCapReached(sentToday: number, queuedToday: number, cap = OWNER_OUTREACH_DAILY_CAP): boolean {
+  return Math.max(0, sentToday) + Math.max(0, queuedToday) >= cap;
+}
+
+export type DailyOutreachStats = {
+  enabled: boolean;
+  sentYesterday: number;
+  repliesYesterday: number;
+  queuedNow: number;
+  failedYesterday: number;
+};
+
+/** Secțiunea de raport zilnic (08:00) despre mesajele automate către proprietari. */
+export function dailyOutreachReportText(s: DailyOutreachStats): string {
+  const lines = [
+    "",
+    "Mesaje automate către proprietari (ieri):",
+    `- Automatizare: ${s.enabled ? "PORNITĂ" : "oprită (comutatorul e închis, nimic nu pleacă)"}`,
+    `- Trimise: ${s.sentYesterday} din maximum ${OWNER_OUTREACH_DAILY_CAP}/zi`,
+    `- Răspunsuri primite: ${s.repliesYesterday}`,
+    `- Eșuate: ${s.failedYesterday}`,
+    `- În coadă acum: ${s.queuedNow}`,
+  ];
+  return lines.join("\n");
+}
