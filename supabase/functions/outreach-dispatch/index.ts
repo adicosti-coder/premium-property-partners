@@ -24,7 +24,13 @@ import {
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
 import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
-import { WA_OWNER_OUTREACH_TEMPLATE, WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl, ownerOutreachZone } from "../_shared/waOwnerOutreachTemplate.ts";
+import { WA_OWNER_OUTREACH_TEMPLATE, WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl } from "../_shared/waOwnerOutreachTemplate.ts";
+import {
+  ANDREI_MESSAGE_MODEL, andreiListingMessagePrompt, fallbackAndreiListingMessage,
+  listingImageUrls, parseAndreiListingMessage, personalizedTemplateZone,
+  type AndreiListingMessage,
+} from "../_shared/andreiListingMessage.ts";
+import { fetchWithSizeCap, isUrlAllowed } from "../_shared/urlGuard.ts";
 
 
 const corsHeaders = {
@@ -38,9 +44,77 @@ type Result = { status: number; body: Record<string, unknown> };
 // deno-lint-ignore no-explicit-any
 type Sb = any;
 
+/**
+ * Andrei citește anunțul și pozele (Gemini direct gratuit, maximum 4 poze)
+ * și scrie observația + mesajul de continuare, cu gărzi pe cifrele aprobate
+ * (`_shared/andreiListingMessage.ts`). O singură generare per anunț, cache
+ * în `prospect_listings.andrei_message_*`. Orice eșec (cotă gratuită
+ * epuizată, poze inaccesibile, text respins de gărzi) cade pe rezerva
+ * deterministă din faptele anunțului — trimiterea nu se blochează niciodată.
+ */
+// deno-lint-ignore no-explicit-any
+async function andreiPersonalizedMessage(sb: Sb, p: any): Promise<AndreiListingMessage> {
+  if (p.andrei_message_note && p.andrei_continuation_message) {
+    return {
+      observation: String(p.andrei_message_note),
+      continuation: String(p.andrei_continuation_message),
+      fromModel: p.andrei_message_model === ANDREI_MESSAGE_MODEL,
+    };
+  }
+  const fallback = fallbackAndreiListingMessage(p);
+  let message = fallback;
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  if (geminiKey) {
+    try {
+      const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
+      for (const url of listingImageUrls(p.images)) {
+        if (!isUrlAllowed(url).ok) continue;
+        const f = await fetchWithSizeCap(url, undefined, 4 * 1024 * 1024, {});
+        if (!f.ok || !f.bytes || !(f.contentType ?? "").startsWith("image/")) continue;
+        let bin = "";
+        for (let i = 0; i < f.bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...f.bytes.subarray(i, i + 0x8000));
+        }
+        imageParts.push({ inlineData: { mimeType: f.contentType!.split(";")[0], data: btoa(bin) } });
+      }
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${ANDREI_MESSAGE_MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          signal: AbortSignal.timeout(25_000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: andreiListingMessagePrompt(p, imageParts.length) }, ...imageParts] }],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        },
+      );
+      if (resp.ok) {
+        const data = await resp.json();
+        const raw = (data?.candidates?.[0]?.content?.parts ?? []).map((x: any) => x.text ?? "").join("");
+        message = parseAndreiListingMessage(raw) ?? fallback;
+      } else {
+        console.warn(`[outreach-dispatch] Andrei personalizare: Gemini ${resp.status}, folosesc rezerva deterministă`);
+        await resp.body?.cancel();
+      }
+    } catch (e) {
+      console.warn("[outreach-dispatch] Andrei personalizare eșuată, folosesc rezerva deterministă:", String(e).slice(0, 200));
+    }
+  }
+  // Cache-ul se scrie o singură dată; eșecul scrierii nu blochează trimiterea.
+  const { error } = await sb.from("prospect_listings").update({
+    andrei_message_note: message.observation,
+    andrei_continuation_message: message.continuation,
+    andrei_message_model: message.fromModel ? ANDREI_MESSAGE_MODEL : "deterministic-fallback",
+    andrei_message_generated_at: new Date().toISOString(),
+  }).eq("id", p.id);
+  if (error) console.warn("[outreach-dispatch] cache mesaj Andrei eșuat:", error.message);
+  return message;
+}
+
 async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueue: boolean; auto?: boolean }): Promise<Result> {
   const { data: p, error } = await sb.from("prospect_listings")
-    .select("id,title,description,location,zone,price,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,is_active,published_at,created_at,expiry_check_status,size,images")
+    .select("id,title,description,location,zone,price,currency,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,is_active,published_at,created_at,expiry_check_status,size,images,andrei_message_note,andrei_continuation_message,andrei_message_model")
     .eq("id", id).maybeSingle();
   if (error) return { status: 500, body: { error: error.message } };
   if (!p) return { status: 404, body: { error: "not_found" } };
@@ -101,7 +175,10 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     // Worker-ul notează `request_template` la trimitere, ca răspunsul „DA” scris să conteze ca acord.
     template_name: WA_OWNER_OUTREACH_TEMPLATE,
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
-    template_zone: ownerOutreachZone(p),
+    // {{1}} personalizat factual de Andrei (zonă + camere/mp + observația
+    // din anunț și poze); la trimiterea reală observația se generează și se
+    // cache-uiește înainte de inserarea în coadă.
+    template_zone: personalizedTemplateZone(p, p.andrei_message_note),
     preview_url: ownerOutreachPreviewUrl(p),
   };
 
@@ -169,6 +246,11 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     if (!await reservePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND, cooldownMs, { prospect_id: id })) return skip(["already_contacted_owner"]);
   }
 
+  // Andrei citește anunțul și pozele abia aici, după toate gărziile și capul
+  // zilnic, ca să nu consume cota gratuită pe anunțuri sărite sau amânate.
+  const personalized = await andreiPersonalizedMessage(sb, p);
+  payload.template_zone = personalizedTemplateZone(p, personalized.observation);
+
   const now = new Date().toISOString();
   await sb.from("prospect_listings").update({ outreach_status: "outreach_pending", outreach_status_at: now, outreach_error: null, outreach_scheduled_at: null }).eq("id", id);
   try {
@@ -182,7 +264,7 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     }).select("id").maybeSingle();
     if (qErr) throw new Error(qErr.message);
     if (!testPhone) await markPhoneSent(sb, phone, OUTREACH_COOLDOWN_KIND, { prospect_id: id });
-    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null } };
+    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_zone: payload.template_zone, personalized_by_andrei: personalized.fromModel } };
   } catch (e) {
     if (!testPhone) await releasePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND);
     await sb.from("prospect_listings").update({ outreach_status: "failed", outreach_status_at: new Date().toISOString(), outreach_error: String(e).slice(0, 300) }).eq("id", id);

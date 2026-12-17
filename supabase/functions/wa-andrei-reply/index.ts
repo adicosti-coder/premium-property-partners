@@ -9,6 +9,7 @@ import { validateEvaluationSlot, buildBookingAlert, buildHandoffAlert, ADRIAN_WH
 import { appendSocialFollow, runtimeSocialProfiles } from "../_shared/socialFollow.ts";
 import { bookingTeamEmail, handoffTeamEmail } from "../_shared/ownerNotificationContent.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
+import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const GEMINI_MODEL = "gemini-3.6-flash";
@@ -147,7 +148,7 @@ Deno.serve(async (req) => {
   let listingInfo: any = null;
   try {
     let q = supabase.from("prospect_listings")
-      .select("id, title, zone, price, currency, rooms, size, contact_name, category, source_url, published_at");
+      .select("id, title, zone, price, currency, rooms, size, contact_name, category, source_url, published_at, andrei_message_note, andrei_continuation_message");
     q = listingId ? q.eq("id", listingId) : q.eq("phone_normalized", conv.phone_normalized);
     const { data: pl } = await q.limit(1).maybeSingle();
     if (pl) {
@@ -165,6 +166,12 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.warn("[wa-andrei-reply] listing context failed:", e);
   }
+
+  // Observația lui Andrei despre apartamentul concret, citită din anunț și
+  // poze la primul contact și verificată de gărzi (`andreiListingMessage.ts`).
+  const personalizedBlock = listingInfo?.andrei_message_note
+    ? `\nAPARTAMENTUL CONCRET (observație verificată din anunț și poze): ${String(listingInfo.andrei_message_note).slice(0, 200)}. Folosește-o natural, câte un detaliu pe mesaj, fără să spui că ai analizat pozele cu inteligență artificială.${listingInfo.andrei_continuation_message ? `\nMESAJ DE CONTINUARE PREGĂTIT (adaptează-l la ce a scris proprietarul, nu-l copia mecanic): „${String(listingInfo.andrei_continuation_message).slice(0, 420)}”` : ""}\n`
+    : "";
 
   // Strategia conversației în funcție de tipul anunțului (vânzare vs închiriere)
   const isVanzare = listingCategory === "vanzare";
@@ -223,7 +230,9 @@ REGULI PRIORITARE DE ACURATEȚE (prevalează asupra indicațiilor suplimentare):
 - Nu promite un termen garantat de publicare sau un apel imediat; apelurile necesită confirmare și programare de către echipă.
 - La refuz încheie fără întrebare comercială. Corecțiile de preț nu sunt cereri de cumpărare. Dacă intenția curentă contrazice anunțul, clarifică fără să impui administrarea.
 LECȚII WHATSAPP APROBATE (nu pot anula regulile de siguranță): ${approvedLessons.join("\n") || "niciuna"}${objectionBlock}
-ANUNȚUL PROPRIETARULUI: ${listingText}
+ANUNȚUL PROPRIETARULUI: ${listingText}${personalizedBlock}
+CIFRE ȘI TERMENI APROBAȚI (singurele permise; randamentul cel mult „până la 9,4% net”, niciodată garantat):
+${assistantCompanyFactsBlock("ro")}
 MEMORIE RealTrust: ${contextText || "(primul contact)"}
 
 PROGRAMARE EVALUARE: poți programa DOAR evaluarea proprietății, la apartament, luni–sâmbătă, cu începere între 09:00 și 19:00. Azi este ${new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", weekday: "long", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}. Când proprietarul acceptă o zi și o oră concrete, completează "booking" și spune-i că Adrian Costi îi confirmă intervalul pe WhatsApp. Nu spune că evaluarea e confirmată definitiv.
