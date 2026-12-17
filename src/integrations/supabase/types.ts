@@ -14856,6 +14856,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      seo_auto_apply_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       seo_normalize_url_path: { Args: { _url: string }; Returns: string }
       seo_premium_plus_apply_override: {
         Args: {
