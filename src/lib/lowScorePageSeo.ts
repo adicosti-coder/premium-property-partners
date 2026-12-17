@@ -77,7 +77,7 @@ export const LOW_SCORE_PAGE_SEO: Record<string, LowScorePageSeo> = {
   "/blog": {
     body: [
       sec("Ce găsești pe blogul RealTrust",
-        "Blogul RealTrust adună ghiduri practice despre piața imobiliară din Timișoara: cum alegi un cartier, cum compari prețul pe metru pătrat, cum calculezi randamentul net și ce documente pregătești la vânzare sau la închiriere. Articolele sunt scrise pentru proprietari, cumpărători, investitori și oaspeți, fără promisiuni de câștig garantat.",
+        `Blogul RealTrust adună ghiduri practice despre piața imobiliară din Timișoara: cum alegi un cartier, cum compari prețul pe metru pătrat, cum calculezi randamentul net și ce documente pregătești la vânzare sau la închiriere. Articolele sunt semnate de ${a("/autor/adrian-costi", "Adrian Costi, fondator RealTrust")} și publicate de RealTrust, pentru proprietari, cumpărători, investitori și oaspeți, fără promisiuni de câștig garantat.`,
         "Fiecare ghid trimite spre instrumentele care te ajută să aplici informația pe propria proprietate: calculatorul de randament imobiliar, evaluarea gratuită, catalogul de investiții și paginile de cartier."),
       localTimisoara("Multe articole pornesc de la întrebări locale: ce înseamnă să locuiești în apropiere de universități, de hub-urile de birouri sau de Aeroport."),
       sec("Ghiduri pentru proprietari",

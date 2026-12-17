@@ -13,6 +13,7 @@ import {
   buildArticleRoutes,
   buildBlogHubRoutes,
 } from "../../plugins/prerender-extra-routes";
+import { LOW_SCORE_PAGE_SEO } from "./lowScorePageSeo";
 
 /**
  * Adrian's decision (2026-12-17): blog articles are signed by
@@ -120,5 +121,15 @@ describe("blog author schema", () => {
     }
     expect(blog?.seoBody).toContain("Adrian Costi, fondator RealTrust");
     expect(blog?.seoBody).toContain("publicate de RealTrust");
+  });
+
+  it("visible /blog guide (prerender + PageSeoGuide) carries the same signature", () => {
+    // The low-score guide replaces the hub seoBody at prerender time, so the
+    // signature must live in the guide itself, not only in the hub route.
+    const guide = LOW_SCORE_PAGE_SEO["/blog"].body;
+    expect(guide).toContain("semnate de");
+    expect(guide).toContain("Adrian Costi, fondator RealTrust");
+    expect(guide).toContain("https://realtrust.ro/autor/adrian-costi");
+    expect(guide).toContain("publicate de RealTrust");
   });
 });
