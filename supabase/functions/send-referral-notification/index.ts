@@ -403,24 +403,30 @@ const handler = async (req: Request): Promise<Response> => {
     // Recipient and names come from the stored referral, never from the request body.
     const { data: ref, error: refErr } = await supabase
       .from("referrals")
-      .select("referrer_name, referrer_email, referrer_user_id, owner_name, property_location")
+      .select("referrer_name, referrer_email, referrer_user_id, owner_name, property_location, status, reward_property_id, reward_check_in, reward_check_out")
       .eq("id", referralId)
       .maybeSingle();
     if (refErr || !ref || !ref.referrer_email) {
       return new Response(JSON.stringify({ error: "referral_not_found" }), { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } });
     }
     const opt = (v: unknown) => (v ? escapeHtml(v) : undefined);
+    // Status and reward details also come only from the saved referral.
+    let rewardPropertyName: string | undefined;
+    if (ref.status === "reward_granted" && ref.reward_property_id) {
+      const { data: prop } = await supabase.from("properties").select("name").eq("id", ref.reward_property_id).maybeSingle();
+      rewardPropertyName = prop?.name ?? undefined;
+    }
     const data: ReferralNotificationRequest = {
       referrerName: escapeHtml(ref.referrer_name ?? ""),
       referrerEmail: ref.referrer_email,
       referrerUserId: ref.referrer_user_id ?? undefined,
       ownerName: escapeHtml(ref.owner_name ?? ""),
       propertyLocation: opt(ref.property_location),
-      newStatus: String(body?.newStatus ?? ""),
+      newStatus: String(ref.status ?? ""),
       oldStatus: String(body?.oldStatus ?? ""),
-      rewardPropertyName: opt(body?.rewardPropertyName),
-      rewardCheckIn: opt(body?.rewardCheckIn),
-      rewardCheckOut: opt(body?.rewardCheckOut),
+      rewardPropertyName: opt(rewardPropertyName),
+      rewardCheckIn: opt(ref.reward_check_in),
+      rewardCheckOut: opt(ref.reward_check_out),
     };
 
     console.log("Received referral notification request:", { referralId, newStatus: data.newStatus, oldStatus: data.oldStatus });

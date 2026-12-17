@@ -258,6 +258,9 @@ const TrackingAlertsPanel = () => {
                     })
                   }
                 />
+                <p className="text-xs text-muted-foreground">
+                  Alerta pleacă doar către adrese @realtrust.ro sau către e-mailul unui cont de administrator; alte adrese sunt ignorate.
+                </p>
               </div>
               <div className="sm:col-span-2">
                 <Button

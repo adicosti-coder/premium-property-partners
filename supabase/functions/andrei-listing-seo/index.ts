@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +17,7 @@ const strArr = (v: unknown, max: number) =>
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-  const auth = await requireAdmin(req, cors);
+  const auth = await requireAdminMfa(req, cors);
   if (!auth.ok) return auth.response!;
 
   try {

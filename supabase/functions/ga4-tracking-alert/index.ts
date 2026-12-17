@@ -13,6 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { Resend } from "npm:resend@4";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
+import { boundTeamRecipients, loadAdminEmails } from "../_shared/teamRecipients.ts";
 
 const FROM = "RealTrust <info@realtrust.ro>";
 const ADMIN_URL = "https://realtrust.ro/admin?tab=tracking-alerts";
@@ -51,9 +52,11 @@ Deno.serve(async (req) => {
     const enabled = settings?.enabled ?? true;
     const threshold = settings?.threshold_pct ?? 50;
     const minSessions = settings?.min_sessions ?? 20;
-    const recipients: string[] = settings?.notify_emails?.length
-      ? settings.notify_emails
-      : ["info@realtrust.ro"];
+    // Destinatarii configurați în Admin sunt limitați la echipă (domeniul firmei sau conturi de administrator).
+    const { recipients, dropped: droppedRecipients } = boundTeamRecipients(
+      settings?.notify_emails,
+      await loadAdminEmails(supabase),
+    );
 
     const { data: seriesRaw, error: seriesError } = await supabase.rpc("get_ga4_daily_sessions", {
       p_days: 14,
@@ -141,6 +144,7 @@ Deno.serve(async (req) => {
       threshold,
       note,
       email: emailStatus,
+      ignored_recipients: droppedRecipients,
       current,
       previous,
     });
