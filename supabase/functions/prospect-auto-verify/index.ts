@@ -45,9 +45,9 @@ Deno.serve(async (req) => {
       .eq("id", 1)
       .maybeSingle();
 
-    // Plan pay-as-you-go Google AI: nu mai există pauză zilnică. Pauza se ridică
-    // explicit cu resume=true (sau manual din Admin); hard-errors (402/403) rămân
-    // singurul motiv de oprire ca siguranță.
+    // Scorul rulează pe Ember (17 dec 2026), fără cota gratuită Gemini.
+    // Pauza se ridică explicit cu resume=true (sau manual din Admin);
+    // hard-errors (402/403) rămân singurul motiv de oprire ca siguranță.
     if (resume) {
       await supabase.from("prospect_auto_verify_state")
         .update({ paused: false, pause_reason: null, updated_at: new Date().toISOString() }).eq("id", 1);
@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
 
       if (!row.ai_scored_at) {
         const r = await callFn("prospect-ai-scorer", { prospect_id: row.id });
-        if (r.status === 402 || r.status === 403 || r.data?.code === "gemini_key_invalid") {
+        if (r.status === 402 || r.status === 403 || r.data?.code === "ember_billing_or_key" || r.data?.code === "ember_key_missing") {
           paused = r.data?.error || `scoring_blocked_${r.status}`;
           steps.score = "blocked";
         } else if (r.status === 429 || r.status >= 500) {
@@ -169,8 +169,9 @@ Deno.serve(async (req) => {
       if (row.quality_score === null && Array.isArray(row.images) && row.images.length > 0 && !paused) {
         const r = await callFn("property-vision-score", { prospect_id: row.id });
         if (r.status === 402 || r.status === 403) {
-          paused = r.data?.error || `vision_blocked_${r.status}`;
-          steps.photos = "blocked";
+          // Analiza pozelor rămâne pe Gemini; cota ei epuizată nu mai
+          // oprește verificarea proprietarilor (scorul e pe Ember).
+          steps.photos = "retry_later";
         } else {
           steps.photos = r.ok ? "analyzed" : r.status === 429 || r.status >= 500 ? "retry_later" : `error_${r.status}`;
         }

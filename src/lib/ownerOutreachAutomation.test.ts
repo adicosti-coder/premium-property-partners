@@ -36,7 +36,11 @@ describe("ownerOutreachAutomation", () => {
   it("doar anunțuri complete de la proprietari verificați pot primi mesajul", () => {
     expect(isCompleteListing(complete)).toBe(true);
     expect(automationSkip(complete, now)).toBeNull();
-    expect(automationSkip({ ...complete, images: [] }, now)).toBe("incomplete");
+    // Relaxare 17 dec 2026: fotografiile și zona nu mai blochează mesajul.
+    expect(isCompleteListing({ ...complete, images: [], zone: null })).toBe(true);
+    expect(automationSkip({ ...complete, images: [], zone: null }, now)).toBeNull();
+    expect(automationSkip({ ...complete, size: null }, now)).toBe("incomplete");
+    expect(automationSkip({ ...complete, rooms: null }, now)).toBe("incomplete");
     expect(automationSkip({ ...complete, price: null }, now)).toBe("incomplete");
     expect(automationSkip({ ...complete, seller_type: "de_verificat" }, now)).toBe("not_private");
     expect(automationSkip({ ...complete, agency_suspicion_score: 85 }, now)).toBe("blocked_agency");

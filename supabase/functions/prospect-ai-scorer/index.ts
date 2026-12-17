@@ -3,11 +3,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
 import { fetchWithRetry } from "../_shared/fetchRetry.ts";
+import {
+  buildEmberScorerPrompt,
+  EMBER_SCORER_MODEL,
+  EMBER_SCORER_SYSTEM_PROMPT,
+  parseEmberScorerResult,
+} from "../_shared/emberScorerPolicy.ts";
 
 /* ──────────────────────────────────────────────────────────────
    AI Lead Scorer for prospect_listings.
    - Triggered by DB after INSERT (or manually via API).
-   - Reads description/title/price/location → asks Gemini for
+   - Reads description/title/price/location → asks Muse Ember for
      a 0-100 lead_score + breakdown + category suggestion.
    - Writes back lead_score, ai_score_breakdown, category, ai_scored_at.
    - If score > 80 and lifecycle_status='new', the existing AFTER
@@ -33,15 +39,6 @@ function hasOwnerFilterSignal(prospect: any): boolean {
   return OWNER_SIGNALS.some((signal) => blob.includes(signal));
 }
 
-// Doar limita ZILNICĂ oprește verificarea. Pe planul pay-as-you-go, 429 înseamnă de obicei
-// limită pe minut (PerMinute) → se reîncearcă cu pauze, fără circuit breaker.
-function isQuotaExhausted(body: string): boolean {
-  const b = body || "";
-  if (/PerMinute|per minute|RATE_LIMIT/i.test(b) && !/PerDay|per day/i.test(b)) return false;
-  return /PerDay|per day|free_tier|billing/i.test(b) ||
-    (/RESOURCE_EXHAUSTED|quota exceeded/i.test(b) && !/retryDelay/i.test(b));
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -61,9 +58,9 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    if (!GEMINI_API_KEY) {
-      return new Response(JSON.stringify({ error: "GEMINI_API_KEY missing" }), {
+    const MODEL_API_KEY = Deno.env.get("MODEL_API_KEY");
+    if (!MODEL_API_KEY) {
+      return new Response(JSON.stringify({ error: "MODEL_API_KEY missing", code: "ember_key_missing" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -97,106 +94,57 @@ serve(async (req) => {
       });
     }
 
-    // Prompt compact: doar atributele esențiale, descriere comprimată (economie de tokens).
-    const desc = (prospect.description || "").replace(/\s+/g, " ").trim().slice(0, 600);
-    const userPrompt = `Anunț Timișoara → scor lead RealTrust.
-${prospect.title || "?"} | ${prospect.zone || prospect.location || "?"} | ${prospect.price || "?"} ${prospect.currency || "EUR"} | ${prospect.rooms || "?"}cam ${prospect.size || "?"}mp | an ${prospect.year_built || "?"} | ${prospect.source_platform || "?"} | contact: ${prospect.contact_name || "?"}
-Descriere: ${desc || "-"}
-Criterii: proprietar direct +30; pretabil hotelier (centru, 1-3 cam, mobilat) +20; urgență/negociabil +15; date contact +10; copy generic agenție -20.`;
-
-    const GEMINI_MODEL = "gemini-3.6-flash";
-    const responseSchema = {
-      type: "OBJECT",
-      properties: {
-        lead_score: { type: "INTEGER", description: "Scor 0-100" },
-        category: { type: "STRING", enum: ["vanzare", "inchiriere", "hotelier"] },
-        is_owner_direct: { type: "BOOLEAN" },
-        hotel_potential: { type: "INTEGER", description: "Potențial regim hotelier 0-100" },
-        urgency_signals: { type: "ARRAY", items: { type: "STRING" } },
-        owner_sentiment: { type: "STRING", enum: ["presat", "deschis", "agentie", "neutru"] },
-        urgency_level: { type: "INTEGER", description: "Nivel urgență 0-10" },
-        reasoning: { type: "STRING", description: "Explicație 1-2 propoziții" },
-        recommended_pitch: { type: "STRING", description: "Sugestie de abordare pentru apel" },
-      },
-      required: [
-        "lead_score", "category", "is_owner_direct", "hotel_potential",
-        "owner_sentiment", "urgency_level", "reasoning", "recommended_pitch",
-      ],
-    };
-
-    // Google returnează frecvent 503 („high demand”) — reîncercăm cu backoff,
-    // altfel anunțurile noi rămân fără scor în coada de verificare.
+    // Prompt compact și anonimizat (fără nume de contact/telefon/URL),
+    // ca în testul Ember din 2026-12-15. Verificarea nu mai depinde de
+    // cota gratuită Gemini, epuizată din 15 dec 2026 (decizie Adrian).
     const aiRes = await fetchWithRetry(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      "https://api.meta.ai/v1/chat/completions",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${MODEL_API_KEY}` },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "Ești expert în scoring lead-uri imobiliare pentru agenții premium din Timișoara. Răspunzi STRICT cu JSON valid conform schemei, niciodată text liber.",
-            }],
-          },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.4,
-            responseMimeType: "application/json",
-            responseSchema,
-          },
+          model: EMBER_SCORER_MODEL,
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: EMBER_SCORER_SYSTEM_PROMPT },
+            { role: "user", content: buildEmberScorerPrompt(prospect) },
+          ],
         }),
       },
-      { label: "prospect-ai-scorer", maxAttempts: 7, baseDelayMs: 2500, maxDelayMs: 30_000, timeoutMs: 120_000, maxBodyChars: 60_000,
-        // Cota zilnică epuizată nu se rezolvă în câteva secunde — nu mai ardem cereri.
-        shouldRetry: (_s, b) => !isQuotaExhausted(b) },
+      { label: "prospect-ai-scorer", maxAttempts: 3, baseDelayMs: 2500, maxDelayMs: 30_000, timeoutMs: 120_000, maxBodyChars: 60_000 },
     );
 
     if (!aiRes.ok) {
-      if (aiRes.status === 429 && isQuotaExhausted(aiRes.body)) {
+      console.error("Ember error:", aiRes.status, aiRes.body.slice(0, 500));
+      // Facturare/autentificare refuzată: 402 → prospect-auto-verify pune
+      // verificarea pe pauză (circuit breaker) în loc să ardă încercări.
+      if (aiRes.status === 401 || aiRes.status === 402 || aiRes.status === 403) {
         await supabase.from("prospect_listings").update({ auto_verify_status: "reîncercare" }).eq("id", prospectId);
-        // 402 → prospect-auto-verify pune verificarea pe pauză (circuit breaker) până la reluare manuală.
         return new Response(JSON.stringify({
-          error: "Cota zilnică Google Gemini este epuizată — activează facturarea în Google AI Studio sau reia mâine.",
-          code: "gemini_quota_exhausted",
+          error: "Meta Model API a refuzat cererea (cheie sau facturare) — verificarea se oprește până la remediere.",
+          code: "ember_billing_or_key",
           retry: false,
         }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      console.error("Gemini error:", aiRes.status, aiRes.body.slice(0, 500));
       if (aiRes.status === 429 || aiRes.status >= 500 || aiRes.status === 0) {
-        // Marcăm anunțul pentru reîncercare automată (cron), fără să-l blocăm.
         await supabase
           .from("prospect_listings")
           .update({ auto_verify_status: "reîncercare" })
           .eq("id", prospectId);
         return new Response(JSON.stringify({
-          error: "Google Gemini indisponibil temporar — se reîncearcă la următoarea rulare.",
-          code: "gemini_unavailable",
+          error: "Meta Model API indisponibil temporar — se reîncearcă la următoarea rulare.",
+          code: "ember_unavailable",
           retry: true,
         }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      if (aiRes.status === 401 || aiRes.status === 403) {
-        return new Response(JSON.stringify({
-          error: "Cheia Google Gemini (GEMINI_API_KEY) este invalidă sau nu are acces la model.",
-          code: "gemini_key_invalid",
-          retryable: false,
-        }), { status: aiRes.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
-      throw new Error(`Gemini ${aiRes.status}: ${aiRes.body.slice(0, 300)}`);
+      throw new Error(`Ember ${aiRes.status}: ${aiRes.body.slice(0, 300)}`);
     }
 
     const aiData = JSON.parse(aiRes.body || "{}");
-    const rawText = (aiData?.candidates?.[0]?.content?.parts ?? [])
-      .map((p: any) => p?.text ?? "")
-      .join("")
-      .trim();
-    if (!rawText) throw new Error("Empty Gemini response");
-
-    let parsed: any = {};
-    try {
-      parsed = JSON.parse(rawText.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
-    } catch {
-      throw new Error("Invalid JSON in Gemini response");
-    }
-
+    const rawText = String(aiData?.choices?.[0]?.message?.content ?? "").trim();
+    if (!rawText) throw new Error("Empty Ember response");
+    const parsed = parseEmberScorerResult(rawText);
 
     const leadScore = Math.max(0, Math.min(100, parseInt(parsed.lead_score) || 0));
     const ownerSignal = hasOwnerFilterSignal(prospect);
@@ -225,7 +173,7 @@ Criterii: proprietar direct +30; pretabil hotelier (centru, 1-3 cam, mobilat) +2
           urgency_level: urgencyLevel,
           reasoning: parsed.reasoning,
           recommended_pitch: parsed.recommended_pitch,
-          model: "google-direct/gemini-3.6-flash",
+          model: `meta-direct/${EMBER_SCORER_MODEL}`,
         },
         ai_scored_at: new Date().toISOString(),
       })
