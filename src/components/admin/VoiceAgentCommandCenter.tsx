@@ -22,9 +22,9 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VoiceProspectCard, { type VoiceProspectSummary } from "./VoiceProspectCard";
-import { TwilioCallsLog } from "./TwilioCallsLog";
 
 const VoiceAgentManager = lazy(() => import("./VoiceAgentManager"));
+const VoiceAgentTrainingLab = lazy(() => import("./VoiceAgentTrainingLab"));
 
 // ── Types ───────────────────────────────────────────────────────────────────
 interface CallStats {
@@ -418,7 +418,7 @@ export default function VoiceAgentCommandCenter() {
   // ── Root-cause diagnosis ──────────────────────────────────────────────────
   const diagnosis = useMemo(() => {
     if (!stats || stats.total === 0) {
-      return { tone: "warn" as const, title: "Niciun apel în ultimele 7 zile", advice: "Verifică automatizările (Autopilot, Batch Calling) sau pornește o sesiune manuală din lista de mai jos." };
+      return { tone: "warn" as const, title: "Niciun apel în ultimele 7 zile", advice: "Vocea vine după răspunsul proprietarului pe WhatsApp; verifică callback-urile sau pornește un apel manual din lista de mai jos." };
     }
     if (stats.contact_rate < 0.25) {
       return { tone: "bad" as const, title: `Rată de contact slabă: ${(stats.contact_rate * 100).toFixed(0)}%`, advice: `${stats.no_connection} apeluri fără răspuns + ${stats.voicemail} voicemail. Activează filtrul "Skip numere cu 3+ încercări" și verifică ora apelurilor (10-18 e optim).` };
@@ -454,7 +454,7 @@ export default function VoiceAgentCommandCenter() {
             <Zap className="h-6 w-6 text-amber-500" /> Command Center — Andrei
           </h2>
           <p className="text-sm text-muted-foreground">
-            Focus pe acțiune: ce trebuie făcut acum ca să închizi lead-uri. Operațional avansat în josul paginii.
+            Training Lab și lecțiile de aprobat sus; vocea după răspunsul pe WhatsApp. Operațional avansat în josul paginii.
           </p>
           <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-blue-500/30 bg-blue-500/5 text-sm">
             <span className="font-medium text-blue-700 dark:text-blue-300">📋 Mod Colectare: Manual</span>
@@ -466,6 +466,13 @@ export default function VoiceAgentCommandCenter() {
         </Button>
       </div>
 
+
+      {/* Training Lab sus, lângă lecții (decizia Adrian, 17 dec 2026) */}
+      <section id="training-lab-andrei" className="scroll-mt-24">
+        <Suspense fallback={<div className="flex items-center justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>}>
+          <VoiceAgentTrainingLab />
+        </Suspense>
+      </section>
 
       {/* KPI Strip 7d */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -528,9 +535,6 @@ export default function VoiceAgentCommandCenter() {
           </Button>
         )}
       </div>
-
-      {/* Twilio calls log */}
-      <TwilioCallsLog />
 
       {/* Two-col: Hot Prospects + Callbacks Due */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -644,7 +648,7 @@ export default function VoiceAgentCommandCenter() {
             <div>
               <div className="font-semibold text-foreground">Operațional avansat</div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                Monitoring live, scripts, training lab, A/B tests, batch calling, autopilot, knowledge base, caller profiles, follow-up queue, ghosting queue, simulator, smart clusters, triage și keyword radar.
+                Stare sistem, scripts, A/B tests, knowledge base, caller profiles, follow-up, ghosting, simulator, istoric apeluri și instrumentele arhivate de sunare la rece (cu comutator de revenire).
               </div>
             </div>
             <ChevronDown className="h-5 w-5 text-muted-foreground transition-transform data-[state=open]:rotate-180" />

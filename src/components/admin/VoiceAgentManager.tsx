@@ -12,6 +12,8 @@ import { toast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { COLLECTION_TOOL_LINKS, COLD_CALLING_STORAGE_KEY, coldCallingVisible } from "@/lib/voiceAgentLayout";
 import VoiceAgentScriptsEditor from "./VoiceAgentScriptsEditor";
 import VoiceAgentMonitoring from "./VoiceAgentMonitoring";
 import CronMonitor from "./CronMonitor";
@@ -20,15 +22,11 @@ import VoiceAgentKnowledgeBase from "./VoiceAgentKnowledgeBase";
 import VoiceAgentFollowupQueue from "./VoiceAgentFollowupQueue";
 import VoiceAgentSimSuccessRate from "./VoiceAgentSimSuccessRate";
 import VoiceAgentBatchCalling from "./VoiceAgentBatchCalling";
-import VoiceAgentTrainingLab from "./VoiceAgentTrainingLab";
 import VoiceAgentGhostingQueue from "./VoiceAgentGhostingQueue";
 import VoiceAgentAutopilot from "./VoiceAgentAutopilot";
 import VoiceAgentCallSimulator from "./VoiceAgentCallSimulator";
 import type { VoiceProspectSummary } from "./VoiceProspectCard";
-import VoiceAgentResultsDashboard, { hourWindow, normalizeSentiment, sentimentEmojiMap, type HourWindow, type SentimentBucket } from "./VoiceAgentResultsDashboard";
-import ProspectTriageQueue from "./ProspectTriageQueue";
-import AggregatorRejectionLog from "./AggregatorRejectionLog";
-import KeywordRadarPanel from "./KeywordRadarPanel";
+import { hourWindow, normalizeSentiment, sentimentEmojiMap, type HourWindow, type SentimentBucket } from "./VoiceAgentResultsDashboard";
 
 interface VoiceCall {
   id: string;
@@ -112,6 +110,13 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
   const [sentimentFilter, setSentimentFilter] = useState<SentimentBucket | "all">("all");
   const [recoveryRatePct, setRecoveryRatePct] = useState<number | null>(null);
   const [reconciling, setReconciling] = useState(false);
+  // Sunarea la rece e arhivată reversibil (decizia Adrian, 17 dec 2026):
+  // vocea vine după răspunsul pe WhatsApp. Comutatorul o aduce înapoi,
+  // setările din bază rămân neatinse.
+  const [showColdCalling, setShowColdCalling] = useState(() =>
+    coldCallingVisible(typeof window !== "undefined" ? localStorage.getItem(COLD_CALLING_STORAGE_KEY) : null),
+  );
+  useEffect(() => { localStorage.setItem(COLD_CALLING_STORAGE_KEY, String(showColdCalling)); }, [showColdCalling]);
 
   // Listen for filter requests from heatmap drill-down
   useEffect(() => {
@@ -478,13 +483,6 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
     ];
   };
 
-  const stats = {
-    total: calls.length,
-    completed: calls.filter(c => c.status === "completed").length,
-    interested: calls.filter(c => c.ai_outcome === "interesat" || c.ai_outcome === "programare").length,
-    avgDuration: Math.round(calls.filter(c => c.call_duration_seconds).reduce((a, c) => a + (c.call_duration_seconds || 0), 0) / Math.max(calls.filter(c => c.call_duration_seconds).length, 1)),
-    totalCost: calls.reduce((a, c) => a + (Number(c.cost_estimate_usd) || 0), 0),
-  };
 
   return (
     <div className="space-y-6">
@@ -506,18 +504,103 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
           </div>
         </CardContent>
       </Card>
-      <VoiceAgentCallSimulator prospect={simulatorProspect} />
-      <VoiceAgentResultsDashboard />
-      <VoiceAgentAutopilot />
-      <VoiceAgentSimSuccessRate />
-      <VoiceAgentBatchCalling />
-      {/* === PRIORITIZED: Triage + Keyword Radar above Training Lab === */}
-      <ProspectTriageQueue />
-      <AggregatorRejectionLog />
-      <KeywordRadarPanel />
-      <VoiceAgentTrainingLab />
-      <VoiceAgentMonitoring />
-      <div id="cron-monitor" className="scroll-mt-24"><CronMonitor /></div>
+      {/* Antrenament contopit: simulator, rata de succes și testul de limbă,
+          sub Training Lab-ul de sus (lecțiile se aprobă acolo) */}
+      <Collapsible className="rounded-lg border border-border bg-muted/30">
+        <CollapsibleTrigger asChild>
+          <button className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/60 transition-colors rounded-lg">
+            <div>
+              <div className="font-semibold text-foreground">Antrenament — simulator și teste</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Simulator de apel, rata de succes a simulărilor și testul de limbă română, contopite cu Training Lab-ul de sus.</div>
+            </div>
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="p-4 pt-2 border-t border-border space-y-6">
+            <VoiceAgentCallSimulator prospect={simulatorProspect} />
+            <VoiceAgentSimSuccessRate />
+      {/* LANGUAGE TEST — fără telefon */}
+      <Card className="border-2 border-amber-500/40 bg-gradient-to-br from-amber-50/40 to-transparent dark:from-amber-950/10">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bot className="h-5 w-5 text-amber-600" />
+            🇷🇴 Test limbă română (fără apel telefonic)
+            {langTestResult && (
+              <Badge
+                className={
+                  langTestResult.summary.verdict === "PASS"
+                    ? "bg-green-500/15 text-green-700 border border-green-500/40"
+                    : langTestResult.summary.verdict === "WARN"
+                    ? "bg-amber-500/15 text-amber-700 border border-amber-500/40"
+                    : "bg-red-500/15 text-red-700 border border-red-500/40"
+                }
+              >
+                {langTestResult.summary.verdict} — {langTestResult.summary.passed}/{langTestResult.summary.total}
+              </Badge>
+            )}
+          </CardTitle>
+          <CardDescription>
+            Forțează agentul să răspundă la 6 scenarii (inclusiv provocări în engleză tip "Hello, please switch to English")
+            și verifică automat că răspunsul rămâne EXCLUSIV în română. Orice cuvânt englezesc detectat = test eșuat.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Button
+            onClick={runLanguageTest}
+            disabled={langTestRunning}
+            size="lg"
+            variant="outline"
+            className="w-full border-amber-500/40 hover:bg-amber-500/10"
+          >
+            {langTestRunning ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Bot className="h-4 w-4 mr-2" />}
+            {langTestRunning ? "Rulez 6 scenarii..." : "🧪 Verifică limba română (fără să sune)"}
+          </Button>
+          {langTestResult && (
+            <Button
+              onClick={() => setLangTestOpen(true)}
+              variant="ghost"
+              size="sm"
+              className="w-full"
+            >
+              Vezi detalii ({langTestResult.summary.pass_rate}% trecut, {langTestResult.summary.duration_ms} ms)
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            ✓ 6 scenarii (RO + capcane EN) &nbsp; ✓ Detector strict de engleză &nbsp; ✓ Violările se salvează în log
+          </p>
+        </CardContent>
+      </Card>
+
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+
+      {/* Stare sistem: cron + monitoring într-un singur card */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Stare sistem — cron și monitoring</CardTitle>
+          <CardDescription>Sănătatea joburilor programate și a vocii, într-o singură vedere.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <VoiceAgentMonitoring />
+          <div id="cron-monitor" className="scroll-mt-24"><CronMonitor /></div>
+        </CardContent>
+      </Card>
+
+      {/* Instrumentele de colectare trăiesc la colectare, nu pe pagina de voce */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Colectare anunțuri</CardTitle>
+          <CardDescription>Trierea, Keyword Radar și jurnalul de respingeri s-au mutat la colectare.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {COLLECTION_TOOL_LINKS.map((tool) => (
+            <Button key={tool.id} asChild variant="outline" size="sm">
+              <a href={tool.href}>{tool.label} →</a>
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
       <VoiceCallerProfilesManager />
       <VoiceAgentKnowledgeBase />
       <VoiceAgentFollowupQueue />
@@ -538,6 +621,28 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
       {/* SCRIPT EDITOR (system prompt AI) */}
       <VoiceAgentScriptsEditor />
 
+      {/* Sunare la rece arhivată reversibil: Autopilot, Auto-Dial, Batch.
+          Vocea vine după răspunsul proprietarului pe WhatsApp (17 dec 2026).
+          Nimic șters, setările rămân; comutatorul le aduce înapoi. */}
+      <Card className="border-dashed">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Arhivat — sunare la rece</CardTitle>
+          <CardDescription>
+            Autopilot, Auto-Dial Inteligent și Batch Calling sunt arhivate: vocea vine după răspunsul
+            proprietarului pe WhatsApp, nu ca prim contact. Setările rămân păstrate.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-4 p-3 rounded-md border border-border">
+            <div className="text-sm font-medium">Arată instrumentele arhivate</div>
+            <Switch checked={showColdCalling} onCheckedChange={setShowColdCalling} />
+          </div>
+        </CardContent>
+      </Card>
+      {showColdCalling && (
+        <>
+          <VoiceAgentAutopilot />
+          <VoiceAgentBatchCalling />
       {/* AUTO-DIAL SETTINGS */}
       <Card className="border-2 border-primary/30 bg-gradient-to-br from-primary/5 to-transparent">
         <CardHeader>
@@ -636,6 +741,9 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
           </Button>
         </CardContent>
       </Card>
+
+        </>
+      )}
 
       {/* ELEVENLABS VOICE TUNING */}
       <Card className="border-2 border-amber-500/30 bg-gradient-to-br from-amber-50/40 to-transparent dark:from-amber-950/10">
@@ -768,58 +876,6 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
         </CardContent>
       </Card>
 
-      {/* LANGUAGE TEST — fără telefon */}
-      <Card className="border-2 border-amber-500/40 bg-gradient-to-br from-amber-50/40 to-transparent dark:from-amber-950/10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-amber-600" />
-            🇷🇴 Test limbă română (fără apel telefonic)
-            {langTestResult && (
-              <Badge
-                className={
-                  langTestResult.summary.verdict === "PASS"
-                    ? "bg-green-500/15 text-green-700 border border-green-500/40"
-                    : langTestResult.summary.verdict === "WARN"
-                    ? "bg-amber-500/15 text-amber-700 border border-amber-500/40"
-                    : "bg-red-500/15 text-red-700 border border-red-500/40"
-                }
-              >
-                {langTestResult.summary.verdict} — {langTestResult.summary.passed}/{langTestResult.summary.total}
-              </Badge>
-            )}
-          </CardTitle>
-          <CardDescription>
-            Forțează agentul să răspundă la 6 scenarii (inclusiv provocări în engleză tip "Hello, please switch to English")
-            și verifică automat că răspunsul rămâne EXCLUSIV în română. Orice cuvânt englezesc detectat = test eșuat.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button
-            onClick={runLanguageTest}
-            disabled={langTestRunning}
-            size="lg"
-            variant="outline"
-            className="w-full border-amber-500/40 hover:bg-amber-500/10"
-          >
-            {langTestRunning ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Bot className="h-4 w-4 mr-2" />}
-            {langTestRunning ? "Rulez 6 scenarii..." : "🧪 Verifică limba română (fără să sune)"}
-          </Button>
-          {langTestResult && (
-            <Button
-              onClick={() => setLangTestOpen(true)}
-              variant="ghost"
-              size="sm"
-              className="w-full"
-            >
-              Vezi detalii ({langTestResult.summary.pass_rate}% trecut, {langTestResult.summary.duration_ms} ms)
-            </Button>
-          )}
-          <p className="text-xs text-muted-foreground">
-            ✓ 6 scenarii (RO + capcane EN) &nbsp; ✓ Detector strict de engleză &nbsp; ✓ Violările se salvează în log
-          </p>
-        </CardContent>
-      </Card>
-
       {/* FULL DIAGNOSTIC TEST */}
       <Card className="border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-50/40 to-transparent dark:from-emerald-950/10">
         <CardHeader>
@@ -903,14 +959,6 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
           </Button>
         </CardContent>
       </Card>
-
-      <div className="grid gap-3 md:grid-cols-5">
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Total apeluri</div><div className="text-2xl font-bold">{stats.total}</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Finalizate</div><div className="text-2xl font-bold">{stats.completed}</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Interesați</div><div className="text-2xl font-bold text-primary">{stats.interested}</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Durata medie</div><div className="text-2xl font-bold">{stats.avgDuration}s</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Cost total</div><div className="text-2xl font-bold">${stats.totalCost.toFixed(2)}</div></CardContent></Card>
-      </div>
 
       <Card id="voice-agent-calls-history">
         <CardHeader>
