@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 /* Voice Agent — extract entities + update caller profile.
    Server-to-server only. Authenticated via SUPABASE_SERVICE_ROLE_KEY bearer
@@ -29,11 +30,11 @@ Primești ULTIMELE replici dintr-un apel telefonic. Returnează DOAR un JSON val
 Reguli: dacă o valoare nu este menționată CLAR, pune null sau []. Bugetul mereu în EUR. NU inventa.`;
 
 async function extractWithGemini(apiKey: string, transcriptTail: string) {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-3.1-flash-lite",
+      model: aiChatModel("google/gemini-3.1-flash-lite"),
       messages: [
         { role: "system", content: EXTRACT_PROMPT },
         { role: "user", content: transcriptTail },
@@ -70,7 +71,7 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+    const LOVABLE_API_KEY = aiChatKey()!;
 
     // Auth: only service role bearer (server-to-server)
     const auth = req.headers.get("Authorization") || "";

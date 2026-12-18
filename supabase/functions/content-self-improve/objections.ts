@@ -1,3 +1,4 @@
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 // Antrenor conversații WhatsApp: grupează obiecțiile repetate ale proprietarilor
 // și propune replici scurte pentru Andrei (aprobare Admin, rollback).
 export const OBJECTIONS: Record<string, { label: string; re: RegExp; fallback: string }> = {
@@ -36,16 +37,16 @@ export async function analyzeObjections(db: any) {
   }
   const { data: prev } = await db.from("content_improvements").select("proposed_value,status").eq("kind", "insight").in("status", ["pending", "applied"]).limit(500);
   const seen = new Set((prev ?? []).filter((r: any) => r.proposed_value?.scope === "wa_objection").map((r: any) => r.proposed_value.code));
-  const key = Deno.env.get("LOVABLE_API_KEY");
+  const key = aiChatKey();
   const rows = [];
   for (const [code, g] of Object.entries(groups)) {
     if (g.convs.size < 2 || seen.has(code)) continue;
     const o = OBJECTIONS[code];
     let reply = o.fallback, source = "șablon sigur";
     if (key) try {
-      const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", { method: "POST",
+      const r = await fetch(aiChatUrl(), { method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "google/gemini-3.1-flash-lite", messages: [
+        body: JSON.stringify({ model: aiChatModel("google/gemini-3.1-flash-lite"), messages: [
           { role: "system", content: "Ești antrenor pentru Andrei, consultant RealTrust Timișoara pe WhatsApp. Scrie O SINGURĂ replică în română, max 220 caractere, caldă, fără presiune, cu o singură întrebare. Interzis: procente, garanții, cumpărători inventați, întâlniri la birou (nu avem birou; vizionări la apartament). Dacă e despre comision, începe cu „Analiza de piață e gratuită.”. Răspunde doar cu textul replicii." },
           { role: "user", content: `Obiecție repetată: ${o.label}\nExemple reale:\n- ${g.samples.join("\n- ")}` }] }) });
       const t = r.ok ? String((await r.json()).choices?.[0]?.message?.content ?? "").trim().replace(/^["„]|["”]$/g, "") : "";

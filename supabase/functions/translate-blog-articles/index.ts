@@ -5,6 +5,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { checkTranslation } from "../_shared/liteOutputChecks.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { AI_LOOP_CAPS } from "../_shared/aiCostPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,7 +14,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-const MODEL = "google/gemini-3.1-flash-lite";
+const MODEL = aiChatModel("google/gemini-3.1-flash-lite");
 
 interface Row {
   id: string;
@@ -40,7 +42,7 @@ async function translate(
     fields.withContent ? `\n\nCONTENT (Markdown):\n${fields.content}` : ""
   }`;
 
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(aiChatUrl(), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -84,7 +86,7 @@ serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    const apiKey = aiChatKey();
     if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
 
     let body: { limit?: number; includeContent?: boolean; articleId?: string } = {};
@@ -93,7 +95,7 @@ serve(async (req: Request) => {
     } catch {
       // no body — defaults
     }
-    const limit = Math.min(Math.max(body.limit ?? 8, 1), 25);
+    const limit = Math.min(Math.max(body.limit ?? 8, 1), AI_LOOP_CAPS.translateArticlesPerRun);
     const includeContent = body.includeContent === true;
 
     // Select articles missing English translation (title_en OR excerpt_en null/empty)

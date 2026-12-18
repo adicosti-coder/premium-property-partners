@@ -156,7 +156,7 @@ const AICacheManager = () => {
   const generateMissing = async (type: "advisor" | "captions" | "all") => {
     setGenerating((prev) => ({ ...prev, [type]: true }));
     const label = type === "advisor" ? "Advisor" : type === "captions" ? "Caption-uri" : "Tot";
-    toast({ title: `⏳ Se generează ${label}...`, description: "Procesul poate dura câteva minute. Nu închide pagina." });
+    toast({ title: `⏳ Se generează ${label}...`, description: "Cost: 0 € (Gemini gratuit), maximum 20 de elemente per rulare. Nu închide pagina." });
 
     try {
       const { data: propertiesData, error: propertiesError } = await supabase
@@ -189,7 +189,7 @@ const AICacheManager = () => {
       let errors = 0;
 
       if (type === "advisor" || type === "all") {
-        const missingAdvisor = allProperties.filter((property) => property.slug && coverage?.advisor.missing.includes(property.slug));
+        const missingAdvisor = allProperties.filter((property) => property.slug && coverage?.advisor.missing.includes(property.slug)).slice(0, 20);
 
         for (const property of missingAdvisor) {
           const { error } = await supabase.functions.invoke("generate-advisor-content", {
@@ -207,7 +207,7 @@ const AICacheManager = () => {
               listingType: property.listing_type,
               yearBuilt: property.year_built,
               energyClass: property.energy_class,
-              roi: property.roi_percentage ? `${property.roi_percentage}%` : null,
+              roi: property.roi_percentage ?? null,
               language: "ro",
             },
           });
@@ -233,12 +233,15 @@ const AICacheManager = () => {
 
         const cachedCaptionUrls = new Set((cachedCaptions || []).map((entry: any) => entry.image_url));
 
+        let captionsThisRun = 0;
         for (const property of allProperties) {
           const missingImages = property.images
             .map(normalizeImageUrl)
             .filter((imageUrl) => imageUrl && !cachedCaptionUrls.has(imageUrl));
 
           for (const imageUrl of missingImages) {
+            if (captionsThisRun >= 20) break;
+            captionsThisRun++;
             const { error } = await supabase.functions.invoke("generate-image-caption", {
               body: {
                 imageUrl,
@@ -289,7 +292,7 @@ const AICacheManager = () => {
               <div>
                 <CardTitle className="text-xl font-serif">AI Cache Manager</CardTitle>
                 <CardDescription>
-                  Analizează acoperirea AI și regenerează doar ce lipsește — economisind credite.
+                  Analizează acoperirea AI și regenerează doar ce lipsește — 0 € pe Gemini gratuit, maximum 20 de elemente per rulare.
                 </CardDescription>
               </div>
             </div>

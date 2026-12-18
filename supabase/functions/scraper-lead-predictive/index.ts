@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +38,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) {
       return jsonResponse({ error: "AI not configured" }, 500);
     }
@@ -208,11 +209,11 @@ Returnează STRICT JSON:
   "prediction_reasoning": "1-2 fraze explicând rațiunea: ce factori au crescut/scăzut probabilitatea și de ce e/nu e subevaluat"
 }`;
 
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const response = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-3.1-flash-lite",
+      model: aiChatModel("google/gemini-3.1-flash-lite"),
       messages: [
         { role: "system", content: "Ești evaluator imobiliar. Răspunzi exclusiv JSON valid, fără text suplimentar." },
         { role: "user", content: prompt },

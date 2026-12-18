@@ -2,6 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const KEY = Deno.env.get("LOVABLE_API_KEY");
+    const KEY = aiChatKey();
     if (!KEY) return json({ error: "LOVABLE_API_KEY missing" }, 500);
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
@@ -56,11 +57,11 @@ ${JSON.stringify(compact)}
 
 Răspunde STRICT cu JSON: {"clusters":[{"label":"...","brief":"2-3 fraze pentru Andrei despre cum să abordeze","approach_tone":"empatic|direct|consultativ","lead_ids":["uuid1","uuid2"]}]}`;
 
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { "Authorization": `Bearer ${KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.1-flash-lite",
+        model: aiChatModel("google/gemini-3.1-flash-lite"),
         messages: [
           { role: "system", content: "Răspunzi doar JSON valid, fără markdown." },
           { role: "user", content: prompt },

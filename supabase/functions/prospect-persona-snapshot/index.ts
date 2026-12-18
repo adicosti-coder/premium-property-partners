@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 /* ──────────────────────────────────────────────────────────────
    Persona Snapshot Generator
@@ -15,8 +16,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.1-flash-lite";
+const AI_GATEWAY_URL = aiChatUrl();
+const MODEL = aiChatModel("google/gemini-3.1-flash-lite");
 
 const SYSTEM_PROMPT = `Ești un analist de vânzări imobiliare în Timișoara care creează profiluri de vânzător pe baza anunțurilor publicate.
 Scopul e să ajuți un agent telefonic să sune empatic și pregătit, NU robotic.
@@ -72,7 +73,7 @@ serve(async (req) => {
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const LOVABLE_API_KEY = aiChatKey();
 
   if (!LOVABLE_API_KEY) {
     return jsonResp({ error: "LOVABLE_API_KEY missing" }, 500);

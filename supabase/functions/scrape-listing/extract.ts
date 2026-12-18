@@ -1,3 +1,4 @@
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 /**
  * Extraction helpers for scrape-listing edge function.
  * Handles Firecrawl API call + AI-based fallback extraction from markdown.
@@ -356,7 +357,7 @@ export async function extractFromMarkdownWithAI(markdown: string, url: string): 
 
   console.log(`[AI Fallback] Extracting from markdown (${markdown.length} chars) using Lovable AI...`);
 
-  const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+  const lovableApiKey = aiChatKey();
   if (!lovableApiKey) {
     console.log('[AI Fallback] LOVABLE_API_KEY not set, trying regex fallback');
     return extractFromMarkdownRegex(markdown);
@@ -365,14 +366,14 @@ export async function extractFromMarkdownWithAI(markdown: string, url: string): 
   try {
     const truncatedMarkdown = markdown.substring(0, 8000);
     
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const aiResponse = await fetch(aiChatUrl(), {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-3.8-flash',
+        model: aiChatModel('google/gemini-3.8-flash'),
         messages: [
           {
             role: 'system',

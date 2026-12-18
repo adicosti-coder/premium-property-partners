@@ -3,6 +3,7 @@
 // Toate propunerile sunt „pending”; se aplică doar la aprobarea adminului și se pot anula
 // (valorile anterioare stau în current_value / baseline).
 import { drainMakeRelayDlq } from "../_shared/makeRelay.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const DAY = 86400000;
 export const OPS_KINDS = ["social_hours", "social_featured", "integration_retry", "lead_archive", "cta_ab", "lead_followup", "listing_refresh"];
@@ -116,9 +117,9 @@ export async function analyzeOps(db: any, aiKey?: string | null): Promise<number
     for (const c of cta ?? []) byType[c.cta_type] = (byType[c.cta_type] ?? 0) + 1;
     const { data: hero } = await db.from("public_site_settings").select("id,hero_cta_primary_ro,hero_cta_secondary_ro").limit(1).maybeSingle();
     if (hero && (cta?.length ?? 0) >= 20) {
-      const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const r = await fetch(aiChatUrl(), {
         method: "POST", headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "google/gemini-3.1-flash-lite", messages: [
+        body: JSON.stringify({ model: aiChatModel("google/gemini-3.1-flash-lite"), messages: [
           { role: "system", content: "Ești specialist în conversii pentru RealTrust (administrare și închiriere apartamente, Timișoara). Propui UN text nou pentru butonul principal al paginii de start: max 32 caractere, română, fără promisiuni false, fără cifre inventate, fără București. Răspunde DOAR JSON: {\"field\":\"hero_cta_primary_ro\"|\"hero_cta_secondary_ro\",\"text\":\"...\",\"reason\":\"...\"}" },
           { role: "user", content: JSON.stringify({ clicks_30d_by_type: byType, current: { hero_cta_primary_ro: hero.hero_cta_primary_ro, hero_cta_secondary_ro: hero.hero_cta_secondary_ro } }) },
         ] }),

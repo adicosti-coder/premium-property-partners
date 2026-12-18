@@ -16,6 +16,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { canApplySeoChange, isSeoAutoApplyEnabled, SEO_AUTO_APPLY_DISABLED } from "../_shared/seoAutoApplyGate.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,7 +32,7 @@ const json = (body: unknown, status = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const LOVABLE_API_KEY = aiChatKey();
 
 type FixType = "title" | "meta" | "schema" | "alt_text" | "canonical" | "all";
 
@@ -193,14 +194,14 @@ serve(async (req) => {
 
 async function callGemini(systemPrompt: string, userPrompt: string): Promise<string> {
   if (!LOVABLE_API_KEY) throw new Error("AI not configured");
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(aiChatUrl(), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-3.8-flash",
+      model: aiChatModel("google/gemini-3.8-flash"),
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -980,7 +981,7 @@ async function checkRegression(sb: any, body: AnyBody, userId: string) {
 
 async function sendRegressionAlert(sb: any, reverts: any[]) {
   const RESEND = Deno.env.get("RESEND_API_KEY");
-  const LOVABLE = Deno.env.get("LOVABLE_API_KEY");
+  const LOVABLE = aiChatKey();
   if (!RESEND || !LOVABLE) {
     console.warn("[regression-alert] missing keys");
     return;

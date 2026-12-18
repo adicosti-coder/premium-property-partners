@@ -2,9 +2,10 @@
 // Calls OpenRouter chat completions using the z-ai/glm-5.2 model.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "z-ai/glm-5.2";
+const OPENROUTER_URL = aiChatUrl();
+const MODEL = aiChatModel("z-ai/glm-5.2");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
 
 
 
-    const apiKey = Deno.env.get("OPENROUTER_API_KEY");
+    const apiKey = aiChatKey();
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: "OPENROUTER_API_KEY not configured" }),

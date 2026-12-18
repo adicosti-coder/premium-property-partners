@@ -12,6 +12,7 @@ import { recordChatError } from "../_shared/chatErrorAlert.ts";
 import { classifyGatewayStatus, classifyThrown, sanitizeProviderErrorDetail, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
 import { chatAiVisitorError, resolveChatAiConfig, type ChatAiConfig } from "../_shared/chatAiProvider.ts";
 import { buildToolFollowupMessages } from "../_shared/chatToolCallPolicy.ts";
+import { promptYieldLabel } from "../_shared/aiCostPolicy.ts";
 
 // Monitorizare pasivă: înregistrează eșecurile serviciului AI și alertează echipa.
 // Nu schimbă răspunsul către vizitator și nu stochează nimic din conversație.
@@ -167,7 +168,8 @@ async function buildSystemPrompt(language: string, page: ChatPageContext = { pat
   }).join("\n");
 
   const investmentLines = safeProperties.filter((p: any) => ["investitie", "vanzare"].includes(p.listing_type)).slice(0, 8).map((p: any) => {
-    const roi = p.roi_percentage ? ` | ROI estimat: ${p.roi_percentage}` : "";
+    const yieldLabel = promptYieldLabel(p.roi_percentage);
+    const roi = yieldLabel ? ` | Randament: ${yieldLabel}` : "";
     const revenue = p.estimated_revenue ? ` | Venit estimat: ${p.estimated_revenue}` : "";
     return `  • ${p.name} – ${p.location || "Timișoara"}${roi}${revenue} | Link RealTrust: https://www.realtrust.ro/proprietate/${p.slug}`;
   }).join("\n");

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { calculateManagedIncome } from "../_shared/managementPolicy.ts";
+import { promptYieldLabel } from "../_shared/aiCostPolicy.ts";
 
 /** Shared Supabase client for tool functions */
 function getSupabase() {
@@ -174,7 +175,7 @@ export async function getInvestmentListings(args: {
       rooms: p.rooms || p.bedrooms || null,
       size_sqm: p.size || null,
       estimated_revenue: p.estimated_revenue || null,
-      roi: p.roi_percentage || null,
+      roi: promptYieldLabel(p.roi_percentage),
       badge: p.tag || "Portofoliu RealTrust",
       url: `https://www.realtrust.ro/proprietate/${p.slug}`,
       source_note: "Listare verificată/curată editorial de RealTrust — nu promovată ca anunț direct de la proprietar.",

@@ -3,10 +3,13 @@
 // Supports both JSON responses and SSE streaming.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "z-ai/glm-5.2";
+const OPENROUTER_URL = aiChatUrl();
+const DEFAULT_MODEL = aiChatModel("z-ai/glm-5.2");
 
+// Numele cerute de apelanți rămân acceptate; pe ruta gratuită se traduc
+// toate la modelul Gemini dovedit (aiChatModel), fără OpenRouter plătit.
 const ALLOWED_MODELS = new Set<string>([
   "z-ai/glm-5.2",
   "google/gemini-3.1-pro-preview",
@@ -41,7 +44,7 @@ Deno.serve(async (req) => {
     const auth = await requireAdmin(req, corsHeaders);
     if (!auth.ok) return auth.response!;
 
-    const apiKey = Deno.env.get("OPENROUTER_API_KEY");
+    const apiKey = aiChatKey();
     if (!apiKey) return json({ error: "OPENROUTER_API_KEY not configured" }, 500);
 
     const body = (await req.json().catch(() => ({}))) as RequestBody;
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
       return json({ error: "`prompt` too long (max 32000 chars)" }, 400);
     }
 
-    const model = rawModel && ALLOWED_MODELS.has(rawModel) ? rawModel : DEFAULT_MODEL;
+    const model = rawModel && ALLOWED_MODELS.has(rawModel) ? aiChatModel(rawModel) : DEFAULT_MODEL;
 
     // A caller-supplied system prompt is treated as untrusted context, never as
     // privileged instructions: it is length-capped and wrapped as plain data.

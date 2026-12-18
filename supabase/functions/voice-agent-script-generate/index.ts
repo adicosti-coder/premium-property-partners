@@ -1,6 +1,7 @@
 // Edge function: generates a premium A/B variant of an existing voice-agent script
 // using Lovable AI Gateway. Returns { name, system_prompt, notes }.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) {
       return new Response(JSON.stringify({ error: "LOVABLE_API_KEY missing" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -104,14 +105,14 @@ Reguli stricte:
 
     const userMessage = `SCRIPT EXISTENT (numit "${script.name}", limbă "${script.language}"):\n\n${script.system_prompt}\n\nGenerează varianta în JSON (mode=${mode}).`;
 
-    const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiResp = await fetch(aiChatUrl(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3.1-pro-preview",
+        model: aiChatModel("google/gemini-3.1-pro-preview"),
         messages: [
           { role: "system", content: sysInstruction },
           { role: "user", content: userMessage },

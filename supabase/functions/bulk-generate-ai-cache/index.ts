@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { AI_LOOP_CAPS, capAiLoop } from "../_shared/aiCostPolicy.ts";
+import { aiChatRoute } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,14 +20,6 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    
-    if (!LOVABLE_API_KEY) {
-      return new Response(JSON.stringify({ error: "LOVABLE_API_KEY not configured" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const sb = createClient(supabaseUrl, serviceKey);
     const { type, language } = await req.json();
     const lang = language || "ro";
@@ -44,6 +38,8 @@ serve(async (req) => {
     }
 
     let generated = 0;
+    let remainingAdvisor = 0;
+    let remainingCaptions = 0;
     let errors = 0;
     const errorDetails: string[] = [];
 
@@ -55,7 +51,9 @@ serve(async (req) => {
         .eq("language", lang);
 
       const cachedSlugs = new Set((cachedAdvisor || []).map((c: any) => c.property_slug));
-      const missingAdvisor = properties.filter(p => p.slug && !cachedSlugs.has(p.slug));
+      const missingAll = properties.filter(p => p.slug && !cachedSlugs.has(p.slug));
+      const { batch: missingAdvisor, remaining } = capAiLoop(missingAll, AI_LOOP_CAPS.bulkCachePerRun);
+      remainingAdvisor = remaining;
 
       for (const prop of missingAdvisor) {
         try {
@@ -113,11 +111,14 @@ serve(async (req) => {
 
       const cachedUrls = new Set((cachedCaptions || []).map((c: any) => c.image_url));
 
+      let captionsThisRun = 0;
       for (const prop of properties) {
         const images = Array.isArray(prop.images) ? prop.images : [];
         const missingImages = images.filter((img: string) => !cachedUrls.has(img));
 
         for (const imageUrl of missingImages) {
+          if (captionsThisRun >= AI_LOOP_CAPS.bulkCachePerRun) { remainingCaptions++; continue; }
+          captionsThisRun++;
           try {
             const normalizedImageUrl = imageUrl.startsWith("http")
               ? imageUrl
@@ -155,11 +156,14 @@ serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ 
-      generated, 
-      errors, 
+    return new Response(JSON.stringify({
+      generated,
+      errors,
+      remaining: remainingAdvisor + remainingCaptions,
+      capPerRun: AI_LOOP_CAPS.bulkCachePerRun,
+      cost: aiChatRoute().costLabel,
       errorDetails: errorDetails.slice(0, 10),
-      message: `Generated ${generated} items with ${errors} errors` 
+      message: `Generated ${generated} items with ${errors} errors`
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

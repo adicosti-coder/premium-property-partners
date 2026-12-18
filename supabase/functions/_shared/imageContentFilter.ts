@@ -3,6 +3,7 @@
 // 2) clasifică restul cu AI și exclude logo-uri de magazine, reclame, hărți, grafice.
 // La orice eroare de rețea/AI păstrăm imaginea (nu blocăm publicarea), dar le marcăm în rezultat.
 import { Image } from "https://deno.land/x/imagescript@1.2.17/mod.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "./freeAi.ts";
 
 export interface ImageCheck { url: string; ok: boolean; reason: string; caption?: string; tags?: string[] }
 
@@ -46,7 +47,7 @@ async function pixelCheck(url: string): Promise<{ ok: boolean; reason: string }>
 
 async function classifyWithAI(urls: string[]): Promise<Map<string, { label: string; caption: string; tags: string[] }>> {
   const out = new Map<string, { label: string; caption: string; tags: string[] }>();
-  const key = Deno.env.get("LOVABLE_API_KEY");
+  const key = aiChatKey();
   if (!key || !urls.length) return out;
   try {
     const content: unknown[] = [{
@@ -60,10 +61,10 @@ async function classifyWithAI(urls: string[]): Promise<Map<string, { label: stri
         "Răspunde DOAR JSON: {\"labels\":[\"property\",...],\"captions\":[\"Dormitor luminos cu pat dublu\",...],\"tags\":[[\"aer_conditionat\"],[]...]}",
     }];
     for (const u of urls) content.push({ type: "image_url", image_url: { url: u } });
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "google/gemini-3.8-flash", messages: [{ role: "user", content }], response_format: { type: "json_object" } }),
+      body: JSON.stringify({ model: aiChatModel("google/gemini-3.8-flash"), messages: [{ role: "user", content }], response_format: { type: "json_object" } }),
       signal: AbortSignal.timeout(45000),
     });
     if (!r.ok) return out;
@@ -109,14 +110,14 @@ export async function filterPropertyImages(urls: string[]): Promise<{ kept: stri
 export async function synthesizeDescription(input: {
   title: string; originalText: string; captions: string[]; facts: Record<string, unknown>;
 }): Promise<string | null> {
-  const key = Deno.env.get("LOVABLE_API_KEY");
+  const key = aiChatKey();
   if (!key) return null;
   try {
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [
           { role: "system", content: "Ești redactor imobiliar în Timișoara. Scrii în română, profesionist, fără exagerări. " +
             "Folosește DOAR informații din textul anunțului, fapte și descrierile pozelor; nu inventa suprafețe, prețuri, zone sau dotări. " +

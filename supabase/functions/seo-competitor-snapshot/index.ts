@@ -7,6 +7,7 @@ import { assertSafePublicUrl, isOwnSiteUrl } from "../_shared/ssrfGuard.ts";
 import { scrapeDoHtml } from "../_shared/bookingPage.ts";
 import { competitorFallbackHtml } from "../_shared/competitorPageFetch.ts";
 import { APPROVED_COMPETITOR_HOSTS, isApprovedCompetitorUrl } from "../_shared/competitorHostPolicy.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ const json = (b: unknown, s = 200) =>
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const FIRECRAWL_KEY = Deno.env.get("FIRECRAWL_API_KEY");
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const LOVABLE_API_KEY = aiChatKey();
 
 interface ExtractedSeo {
   title: string;
@@ -122,11 +123,11 @@ ${competitors.map((c, i) => `#${i + 1} ${c.url}\nTitle: ${c.title}\nMeta: ${c.me
 
 Output JSON: {"summary": "1-2 propoziții", "gaps": [{"area": "title|meta|schema|content|h1", "issue": "...", "recommendation": "...", "competitor_url": "..."}]}`;
 
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-3.1-flash-lite",
+      model: aiChatModel("google/gemini-3.1-flash-lite"),
       messages: [
         { role: "system", content: "Răspunzi DOAR cu JSON valid în limba română." },
         { role: "user", content: prompt },

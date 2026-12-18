@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp } from "../_shared/rateLimiter.ts";
 import {
   publicVisitorMemory, sanitizeIntent, sanitizePreferenceEvent, sanitizeViewEvent,
 } from "../_shared/visitorMemoryPolicy.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 /* ────────────────────────────────────────────────────────────
    Visitor Memory — cross-function tracker for anonymous and
@@ -141,7 +142,7 @@ serve(async (req) => {
         });
       }
       const { messages } = body;
-      const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+      const LOVABLE_API_KEY = aiChatKey();
       if (!LOVABLE_API_KEY || !Array.isArray(messages) || messages.length === 0) {
         return new Response(JSON.stringify({ error: "messages + LOVABLE_API_KEY required" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -155,11 +156,11 @@ serve(async (req) => {
 
       const transcript = safeMessages.map((m) => `${m.role}: ${m.content}`).join("\n").slice(0, 8000);
 
-      const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const aiRes = await fetch(aiChatUrl(), {
         method: "POST",
         headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "google/gemini-3.1-flash-lite",
+          model: aiChatModel("google/gemini-3.1-flash-lite"),
           messages: [
             {
               role: "system",

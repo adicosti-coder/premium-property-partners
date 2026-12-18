@@ -4,6 +4,7 @@
 // Confidence <  0.85 => salvează în automation_approvals.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,8 +12,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
-const MODEL = "google/gemini-3.8-flash";
+const LOVABLE_API_KEY = aiChatKey()!;
+const MODEL = aiChatModel("google/gemini-3.8-flash");
 const CONF_THRESHOLD = 0.85;
 const SITE = "https://realtrust.ro";
 
@@ -77,7 +78,7 @@ Răspunde DOAR JSON:
 {"meta_title":"...","meta_description":"...","title_en":"...","excerpt_en":"...","content_en":"...","image_alts":["...","..."],"confidence":0.0,"rationale":"..."}
 Omite câmpurile pe care nu le modifici. Nu inventa cifre absente.`;
 
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const resp = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${LOVABLE_API_KEY}` },
     body: JSON.stringify({
