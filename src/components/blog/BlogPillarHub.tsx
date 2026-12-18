@@ -548,7 +548,7 @@ const BlogPillarHub = () => {
               modelul ales. <strong>Chiria clasică</strong> (lunară, contract pe termen lung) oferă un
               randament brut de 4–6% anual și implică risc redus, dar venit limitat.{" "}
               <strong>Regimul hotelier</strong> administrat profesional generează un randament net estimat de 6,5–9,4%,
-              cu un multiplicator de 1.6–2.5x față de chiria clasică.
+              cu un multiplicator de 1,6–2,5x față de chiria clasică.
             </p>
             <div className="overflow-x-auto rounded-xl border border-border bg-background">
               <table className="w-full text-sm">
@@ -576,7 +576,7 @@ const BlogPillarHub = () => {
                   <tr>
                     <td className="p-3 text-foreground font-medium">Regim hotelier RealTrust</td>
                     <td className="p-3 text-foreground font-medium">12–16%</td>
-                    <td className="p-3 text-primary font-semibold">9.4% verificat</td>
+                    <td className="p-3 text-primary font-semibold">9,4% verificat</td>
                     <td className="p-3 text-muted-foreground">Scăzut (full-service)</td>
                   </tr>
                 </tbody>
@@ -649,7 +649,7 @@ const BlogPillarHub = () => {
                   <Home className="w-4 h-4 text-primary" /> Servicii pentru proprietari
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {`Administrare full-service, comision ${Math.round(MANAGEMENT_POLICY.commissionMin * 100)}–${Math.round(MANAGEMENT_POLICY.commissionMax * 100)}% + TVA, randament 9.4% net.`}
+                  {`Administrare full-service, comision ${Math.round(MANAGEMENT_POLICY.commissionMin * 100)}–${Math.round(MANAGEMENT_POLICY.commissionMax * 100)}% + TVA, randament 9,4% net.`}
                 </p>
               </Link>
               <Link

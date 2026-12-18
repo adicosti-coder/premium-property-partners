@@ -65,7 +65,7 @@ ${audit ? `\nAudit pagină actuală:\nTitle: ${audit.title}\nMeta: ${audit.meta_
 
 Reguli copywriting:
 - Title 50-60 caractere, include keyword principal + brand "RealTrust" sau locație "Timișoara"
-- Meta description 140-160 caractere, include CTA și USP (regim hotelier, ROI 9.4%, etc)
+- Meta description 140-160 caractere, include CTA și USP (regim hotelier, ROI 9,4%, etc)
 - 3 acțiuni concrete și executabile (ex: "Adaugă secțiune FAQ despre X", "Internal link de pe /pagina-y către /pagina-z")
 
 Output STRICT JSON:

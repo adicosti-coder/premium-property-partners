@@ -76,7 +76,7 @@ function generateFallbackContent(
       investmentMetrics: {
         netYield: estimatedYield,
         rentMultiplier: pricePerNight ? `${Math.round((pricePerNight * 30) / (pricePerNight * 10))}x` : "18x",
-        zoneSafetyScore: "8.5/10",
+        zoneSafetyScore: "8,5/10",
       },
       faqs: [
         { question: "Care este randamentul estimat al acestei proprietăți?", answer: `Randamentul net estimat este de aproximativ ${estimatedYield}, bazat pe rata de ocupare medie din zona ${location} și prețul per noapte practicat.` },

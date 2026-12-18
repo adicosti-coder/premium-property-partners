@@ -174,8 +174,8 @@ function build(props: Prop[]): string {
       p.bedrooms ? `${p.bedrooms} dormitor(e)` : null,
       p.bathrooms ? `${p.bathrooms} baie/băi` : null,
       p.capacity ? `capacitate ${p.capacity} persoane` : null,
-      p.pricePerNight ? `de la ${p.pricePerNight} €/noapte` : null,
-      p.rating && Number(p.rating) > 0 ? `rating ${p.rating}/10` : null,
+      p.pricePerNight ? `de la ${p.pricePerNight.replace(".", ",")} €/noapte` : null,
+      p.rating && Number(p.rating) > 0 ? `rating ${p.rating.replace(".", ",")}/10` : null,
     ].filter(Boolean);
     lines.push(`- Locație: ${p.location}`);
     if (specs.length) lines.push(`- Specificații: ${specs.join(", ")}`);

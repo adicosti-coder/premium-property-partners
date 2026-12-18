@@ -1391,7 +1391,7 @@ const PropertyDetail = () => {
                       <NetDefinitionNote language={language === 'ro' ? "ro" : "en"} className="mb-3" />
                       <p className="text-xs text-muted-foreground italic mb-4">
                         {language === 'ro'
-                          ? `* Calculele presupun tarif ${nightlyRate}€/noapte, ocupare ${occupancyPct}%, avans 25%, dobândă 6.5%, 25 ani. Cifrele sunt estimative.`
+                          ? `* Calculele presupun tarif ${nightlyRate}€/noapte, ocupare ${occupancyPct}%, avans 25%, dobândă 6,5%, 25 ani. Cifrele sunt estimative.`
                           : `* Calculations assume ${nightlyRate}€/night, ${occupancyPct}% occupancy, 25% down, 6.5% interest, 25 yrs. Figures are estimates.`}
                       </p>
 
@@ -1453,7 +1453,7 @@ const PropertyDetail = () => {
                 </p>
                 <div className="grid sm:grid-cols-2 gap-3 mb-4">
                   {(language === 'ro' ? [
-                    { icon: '📈', text: 'Randament net de 9.4% vs 3-4% închiriere clasică' },
+                    { icon: '📈', text: 'Randament net de 9,4% vs 3-4% închiriere clasică' },
                     { icon: '💰', text: 'Dynamic Pricing — prețuri optimizate automat în funcție de cerere' },
                     { icon: '🔑', text: 'Self check-in cu smart lock — fără deplasări la predarea cheilor' },
                     { icon: '🧹', text: 'Curățenie profesionistă după fiecare sejur' },
@@ -1701,7 +1701,7 @@ const PropertyDetail = () => {
               </div>
               <p className="text-foreground/80 leading-relaxed mb-4">
                 {language === 'ro'
-                  ? <>ApArt Hotel by RealTrust administrează proprietăți cu randament de <strong className="text-primary">9.4%</strong>. Află cum te putem ajuta cu <Link to="/pentru-proprietari" className="text-primary hover:underline font-medium">administrare regim hotelier Timișoara</Link> sau vezi ofertele noastre de <Link to="/imobiliare" className="text-primary hover:underline font-medium">vânzări apartamente Timișoara</Link>.</>
+                  ? <>ApArt Hotel by RealTrust administrează proprietăți cu randament de <strong className="text-primary">9,4%</strong>. Află cum te putem ajuta cu <Link to="/pentru-proprietari" className="text-primary hover:underline font-medium">administrare regim hotelier Timișoara</Link> sau vezi ofertele noastre de <Link to="/imobiliare" className="text-primary hover:underline font-medium">vânzări apartamente Timișoara</Link>.</>
                   : <>ApArt Hotel by RealTrust manages properties with <strong className="text-primary">9.4%</strong> returns. Find out how we can help with <Link to="/pentru-proprietari" className="text-primary hover:underline font-medium">short-term rental management in Timișoara</Link> or browse our <Link to="/imobiliare" className="text-primary hover:underline font-medium">apartments for sale in Timișoara</Link>.</>
                 }
               </p>

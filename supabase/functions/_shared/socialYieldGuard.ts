@@ -6,7 +6,7 @@ export const APPROVED_YIELD_RO = "6,5% – 9,4% net estimat";
 /** Grila oficială: fără afirmații peste 9,5%; o valoare automată mai mare revine la interval. */
 export const MAX_LISTING_YIELD = 9.5;
 const LISTING_TYPES = new Set(["vanzare", "investitie"]);
-export const APPROVED_YIELD_EN = "6.5% – 9.4% net estimat";
+export const APPROVED_YIELD_EN = "6.5% – 9.4% estimated net";
 
 const NUM = String.raw`\d{1,2}(?:[.,]\d{1,2})?`;
 const QUAL = String.raw`(?:net|brut|anual|annual|estimat|estimată|mediu|medie|potențial|potential|garantat|de|peste|până|pana|la|minim|minimum|min\.|cca\.?|aprox\.?|aproximativ|chiar|un|over|up|to|of|al|anual)`;

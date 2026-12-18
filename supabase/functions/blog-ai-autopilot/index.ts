@@ -53,7 +53,7 @@ function extractImgs(html: string): string[] {
 
 async function generateSuggestion(a: Article): Promise<AISuggestion | null> {
   const imgs = extractImgs(a.content);
-  const prompt = `Ești expert SEO pentru RealTrust.ro (regim hotelier premium, Timișoara, ROI 9.4%).
+  const prompt = `Ești expert SEO pentru RealTrust.ro (regim hotelier premium, Timișoara, ROI 9,4%).
 
 Analizează articolul:
 URL: ${SITE}/blog/${a.slug}

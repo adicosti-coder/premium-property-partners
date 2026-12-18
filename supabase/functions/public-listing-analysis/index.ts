@@ -131,7 +131,7 @@ Răspunde EXCLUSIV cu JSON valid, în limba română, cu această structură exa
   "tarif_noapte": 260,
   "venit_lunar_brut": 5850,
   "venit_lunar_net": 4270,
-  "roi_estimat": "8.9%",
+  "roi_estimat": "8,9%",
   "puncte_forte": ["..."],
   "riscuri": ["..."],
   "recomandari": ["3-5 acțiuni concrete pentru a crește tariful/ocuparea"],

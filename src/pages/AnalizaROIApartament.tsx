@@ -53,7 +53,7 @@ const complexLinks = [
 ];
 
 const scenarioCards = [
-  { title: "Conservator", occupancy: "65%", adr: "55–65€", roi: "6.8–8.0%", note: "potrivit pentru apartamente standard, fără poziționare premium" },
+  { title: "Conservator", occupancy: "65%", adr: "55–65€", roi: "6,8–8,0%", note: "potrivit pentru apartamente standard, fără poziționare premium" },
   { title: "RealTrust standard", occupancy: "70%", adr: "68–82€", roi: "6,5–9,4%", note: "modelul de lucru recomandat pentru randament stabil" },
   { title: "Premium complex", occupancy: "75%", adr: "85–110€", roi: "8,5–9,4%", note: "unități în complexe noi, aproape de business și servicii" },
 ];
@@ -228,7 +228,7 @@ const AnalizaROIApartament = () => {
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-                <Card className="border-primary/20 bg-primary/5"><CardContent className="p-5"><p className="text-sm text-muted-foreground">Randament net estimat</p><p className="mt-1 text-3xl font-bold text-primary">9.4%</p></CardContent></Card>
+                <Card className="border-primary/20 bg-primary/5"><CardContent className="p-5"><p className="text-sm text-muted-foreground">Randament net estimat</p><p className="mt-1 text-3xl font-bold text-primary">9,4%</p></CardContent></Card>
                 <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Ocupare medie modelată</p><p className="mt-1 text-3xl font-bold text-foreground">75%</p></CardContent></Card>
                 <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Property Management RealTrust</p><p className="mt-1 text-3xl font-bold text-foreground">15–25% + TVA</p></CardContent></Card>
               </div>

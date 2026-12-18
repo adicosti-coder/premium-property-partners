@@ -945,7 +945,7 @@ export default function InvestitiiPremiumManager() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <Label>ROI (%)</Label>
-                    <Input value={editingProperty.roi_percentage || ""} onChange={(e) => updateField("roi_percentage", e.target.value)} placeholder="ex: 8.5%" />
+                    <Input value={editingProperty.roi_percentage || ""} onChange={(e) => updateField("roi_percentage", e.target.value)} placeholder="ex: 8,5%" />
                   </div>
                   <div>
                     <Label>Capital Necesar (€)</Label>

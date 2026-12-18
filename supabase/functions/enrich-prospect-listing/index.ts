@@ -129,7 +129,7 @@ DATE BRUTE (deja curățate de mențiuni de proprietar):
 
 CERINȚE STRICTE:
 1. Titlu SEO max 70 caractere, format: "Apartament [Camere] [Stil] – Zona [Cartier], Timișoara"
-2. Descriere structurată cu bullet points markdown, secțiuni: **📍 Localizare**, **✨ Finisaje & Dotări**, **💼 Potențial investițional** (mențiune regim hotelier / chirie lungă cu cifre realiste 9.4% ROI pentru Timișoara).
+2. Descriere structurată cu bullet points markdown, secțiuni: **📍 Localizare**, **✨ Finisaje & Dotări**, **💼 Potențial investițional** (mențiune regim hotelier / chirie lungă cu cifre realiste 9,4% ROI pentru Timișoara).
 3. Limba română cu diacritice. Curăță greșelile gramaticale. Fără superlative goale.
 4. INTERZIS să incluzi (anunțul apare pe site de agenție): "proprietar", "proprietari", "persoană fizică", "persoane fizice", "fără comision", "comision 0%", "comision zero", "fără agenții", "fără intermediari", "nu doresc colaborare", "nu vreau agenții", "doar persoane fizice", "owner", "no agents", "no commission" sau orice variantă similară. Nu menționa cine este vânzătorul; descrie doar proprietatea.
 5. Returnează STRICT JSON: {"title":"...","description":"..."} — fără backticks, fără text adițional.`;

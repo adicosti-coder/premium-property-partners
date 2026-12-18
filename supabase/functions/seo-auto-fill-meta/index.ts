@@ -23,7 +23,7 @@ type Audit = {
 };
 
 async function generateMeta(audit: Audit): Promise<{ title: string; meta_description: string; rationale: string }> {
-  const prompt = `Ești expert SEO RealTrust.ro (imobiliare Timișoara, hotel-regime, ROI 9.4%). Generează title (max 60 char) și meta description (max 158 char) în română pentru pagina:
+  const prompt = `Ești expert SEO RealTrust.ro (imobiliare Timișoara, hotel-regime, ROI 9,4%). Generează title (max 60 char) și meta description (max 158 char) în română pentru pagina:
 
 URL: ${SITE}${audit.page}
 H1 actual: ${audit.h1 ?? "—"}

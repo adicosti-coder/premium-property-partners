@@ -40,10 +40,10 @@ const strengths = [
 ];
 
 const apartmentTypes = [
-  { type: "Studio", area: "38–42 mp", use: "Regim hotelier / corporate", roi: "8.4–9.2%", price: "de la 78.000€" },
-  { type: "2 camere", area: "50–58 mp", use: "Chirie premium / investiție", roi: "8.6–9.4%", price: "de la 105.000€" },
-  { type: "3 camere", area: "68–82 mp", use: "Familie / revânzare", roi: "7.4–8.6%", price: "de la 145.000€" },
-  { type: "Penthouse", area: "90+ mp", use: "Premium / capital appreciation", roi: "6.8–8.0%", price: "la cerere" },
+  { type: "Studio", area: "38–42 mp", use: "Regim hotelier / corporate", roi: "8,4–9,2%", price: "de la 78.000€" },
+  { type: "2 camere", area: "50–58 mp", use: "Chirie premium / investiție", roi: "8,6–9,4%", price: "de la 105.000€" },
+  { type: "3 camere", area: "68–82 mp", use: "Familie / revânzare", roi: "7,4–8,6%", price: "de la 145.000€" },
+  { type: "Penthouse", area: "90+ mp", use: "Premium / capital appreciation", roi: "6,8–8,0%", price: "la cerere" },
 ];
 
 const priceEvolution = [
@@ -81,7 +81,7 @@ const yieldScenarios = [
 const decisionHighlights = [
   { value: "2.050+ €/mp", label: "benchmark 2026 în complex", detail: "pentru unități bine poziționate și finisate" },
   { value: "5–10 min", label: "până la repere cheie", detail: "centru, Iulius Town și zone office" },
-  { value: "8.4–9.6%", label: "interval orientativ ROI", detail: "în scenarii bune pentru studiouri și 2 camere" },
+  { value: "8,4–9,6%", label: "interval orientativ ROI", detail: "în scenarii bune pentru studiouri și 2 camere" },
 ];
 
 const fitProfiles = [
