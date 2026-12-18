@@ -46,7 +46,7 @@ export function apartmentRef(rooms?: number | string | null, zone?: string | nul
 
 /** Primul mesaj WhatsApp pentru anunțurile de închiriere (sincron cu supabase/functions/_shared/rentalIntroMessage.ts). */
 export function rentalFirstMessage(rooms?: number | string | null, zone?: string | null): string {
-  return `Bună ziua! Sunt ${SENDER_FULL}. Vă contactez în legătură cu ${apartmentRef(rooms, zone)}. Oferim servicii complete de administrare în regim hotelier (promovare Booking/Airbnb, curățenie, mentenanță), cu un venit net estimat cu 30-40% mai mare decât chiria clasică. Vă pot trimite gratuit o simulare de randament net pentru zona dumneavoastră?`;
+  return `Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Am văzut ${apartmentRef(rooms, zone)} la închiriere și vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu chiria și detaliile din anunțul dumneavoastră. Cu retragerea oricând printr-un mesaj aici, 0 lei la listare, iar noi filtrăm toate cererile, ca să primiți doar clienții relevanți. Îl putem publica în forma asta?`;
 }
 
 export interface OutreachContext {
@@ -167,13 +167,13 @@ export const OWNER_OUTREACH_TEMPLATES: OutreachTemplate[] = [
         "",
         `Am văzut anunțul pentru apartamentul de pe ${streetOrZone(ctx.title, ctx.zone)} și am pregătit o scurtă estimare de preț și randament: ${estimateLink(ctx.shortCode, ctx.sourceUrl)}`,
         "",
-        "Dacă doriți să îl prezentăm cumpărătorilor noștri (fără exclusivitate), răspundeți cu „DA”. Pentru dezabonare, scrieți „STOP”.",
+        "Dacă doriți să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, răspundeți cu „DA”. Pentru dezabonare, scrieți „STOP”.",
       ].join("\n"),
   },
   {
     key: "first_management",
-    label: "Primul mesaj — închiriere (administrare)",
-    hint: "Administrare în regim hotelier, venit net estimat cu 30-40% peste chiria clasică; oferă simularea gratuită.",
+    label: "Primul mesaj — închiriere (preluare)",
+    hint: "Preluare pe realtrust.ro întâi: 0 lei la listare, retragere oricând, cereri filtrate; dovada e vechimea agenției, 25+ ani.",
     kind: "first",
     build: (ctx) => rentalFirstMessage(ctx.rooms, ctx.zone),
   },
@@ -188,7 +188,7 @@ export const OWNER_OUTREACH_TEMPLATES: OutreachTemplate[] = [
         "",
         `Am văzut anunțul dumneavoastră pentru ${listingRef(ctx)}.`,
         "",
-        "Avem clienți chiriași verificați în căutare pe această zonă. Doriți să promovăm și noi proprietatea în regim de colaborare deschisă (neexclusivă), cu 0% comision din partea dumneavoastră?",
+        "Vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu chiria și detaliile din anunțul dumneavoastră, cu 0 lei la listare și retragere oricând printr-un mesaj aici. Îl putem publica în forma asta?",
         "",
         "Dacă sunteți de acord, ne puteți confirma printr-un simplu răspuns sau ne puteți spune când putem stabili o vizionare.",
       ].join("\n"),
@@ -223,8 +223,8 @@ export const OWNER_OUTREACH_TEMPLATES: OutreachTemplate[] = [
         "",
         `Sunt ${SENDER_SHORT} și revin pe scurt în legătură cu ${listingRef(ctx)}.`,
         offer
-          ? `Propunerea rămâne valabilă: ${offer} pe lună, contract semnat și toate cheltuielile de administrare la noi.`
-          : "Propunerea rămâne valabilă: venit lunar prin contract și toate cheltuielile de administrare la noi.",
+          ? `Propunerea rămâne valabilă: ${offer} pe lună, în condițiile scrise în contract.`
+          : "Propunerea rămâne valabilă, în condițiile scrise în contract, fără garanție de venit.",
         "Dacă preferați, vă trimit calculul scris, ca să îl citiți în liniște.",
       ].join("\n");
     },

@@ -292,19 +292,19 @@ const QUICK_REPLY_CATEGORIES = [
         id: "prop-first", label: "👋 Primul contact", icon: MessageCircle,
         getMessage: (l: ScraperLead) => {
           const title = cleanTitleStatic(l.title);
-          return `Bună ziua! 👋\n\nAm văzut proprietatea dvs. "${title}".\n\nȘtiați că proprietarii din Timișoara câștigă cu 40-60% mai mult în regim hotelier decât dintr-o chirie normală? Noi ne ocupăm de tot — de la curățenie la oaspeți.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
+          return `Bună ziua! 👋\n\nAm văzut proprietatea dvs. "${title}".\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Vrem să o preluăm pentru a o prezenta clienților noștri pe realtrust.ro, exact cu prețul/chiria și detaliile din anunțul dvs., cu 0 lei la listare și retragere oricând printr-un mesaj aici.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
         },
       },
       {
         id: "prop-follow1", label: "🔄 Follow-up #1", icon: Clock,
         getMessage: (l: ScraperLead) => {
           const title = cleanTitleStatic(l.title);
-          return `Bună ziua! 😊\n\nV-am scris zilele trecute referitor la "${title}". Înțeleg că sunteți ocupat(ă), dar voiam să vă spun că tocmai am finalizat o analiză.\n\nProprietarii din zonă câștigă în medie ${l.monthly_extra > 0 ? l.monthly_extra.toLocaleString("ro-RO") + "€" : "1.200€"}/lună net din regim hotelier.\n\nScrieți-mi „DA" dacă vă interesează! 🏠`;
+          return `Bună ziua! 😊\n\nV-am scris zilele trecute referitor la "${title}". Înțeleg că sunteți ocupat(ă), dar voiam să vă spun că tocmai am finalizat o analiză.\n\nVă pot trimite previzualizarea anunțului preluat pe realtrust.ro, exact cu prețul/chiria și detaliile dvs.\n\nScrieți-mi „DA" dacă vă interesează! 🏠`;
         },
       },
       {
         id: "prop-follow2", label: "⏰ Follow-up #2", icon: Clock,
-        getMessage: () => `Bună ziua!\n\nÎncerc ultima oară — nu vreau să deranjez. 😊\n\nDacă v-ați gândit vreodată să câștigați mai mult din apartament fără bătăi de cap, noi facem asta de peste 2 ani.\n\nDacă nu e momentul potrivit, nicio problemă! Vă urez o zi frumoasă! 🙏`,
+        getMessage: () => `Bună ziua!\n\nÎncerc ultima oară — nu vreau să deranjez. 😊\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Preluarea pe realtrust.ro e gratuită, cu retragere oricând printr-un mesaj aici.\n\nDacă nu e momentul potrivit, nicio problemă! Vă urez o zi frumoasă! 🙏`,
       },
       {
         id: "prop-meeting", label: "📅 Propunere întâlnire", icon: CalendarCheck,
@@ -316,7 +316,7 @@ const QUICK_REPLY_CATEGORIES = [
       },
       {
         id: "prop-objection", label: "🤔 Răspuns obiecții", icon: HelpCircle,
-        getMessage: () => `Înțeleg perfect! 😊\n\n✅ Contract minim 1 an, ieșire în 30 zile\n✅ Garanție chirie minimă lunară\n✅ Noi plătim utilitățile și reparațiile\n✅ Apartamentul e asigurat integral\n✅ Raport lunar detaliat\n\nProgramăm o discuție de 15 min? 🤝`,
+        getMessage: () => `Preocuparea e legitimă. 😊\n\n✅ Contract pe 12 luni; după primele 90 de zile, ieșire gratuită cu preaviz de 30 de zile\n✅ Fără garanție de chirie sau venit — estimările sunt estimative\n✅ Utilitățile rămân la proprietar\n✅ Fotografii profesionale 50/50, niciodată incluse\n✅ Decont lunar detaliat\n\nProgramăm o discuție de 15 min? 🤝`,
       },
     ],
   },
@@ -326,15 +326,15 @@ const QUICK_REPLY_CATEGORIES = [
     replies: [
       {
         id: "agent-intro", label: "👋 Parteneriat", icon: MessageCircle,
-        getMessage: () => `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel.\n\n📈 Proprietarii câștigă 40-60% mai mult\n🤝 Agenția primește comision de referral\n🔄 Parteneriat pe termen lung\n\nV-ar interesa o discuție de 10 minute? 😊`,
+        getMessage: () => `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel.\n\n📈 Randament net estimat 6,5–9,4% anual, fără garanție\n🤝 Comisionul de referral se stabilește contractual\n🔄 Parteneriat pe termen lung\n\nV-ar interesa o discuție de 10 minute? 😊`,
       },
       {
         id: "agent-follow", label: "🔄 Follow-up", icon: Clock,
-        getMessage: () => `Bună ziua! 😊\n\nRevenim cu propunerea de parteneriat. Comisionul de referral e 5% din venitul lunar, pe toată durata contractului.\n\nAveți 5 minute pentru o discuție? 📞`,
+        getMessage: () => `Bună ziua! 😊\n\nRevenim cu propunerea de parteneriat. Comisionul de referral se stabilește contractual.\n\nAveți 5 minute pentru o discuție? 📞`,
       },
       {
         id: "agent-proposal", label: "📋 Propunere formală", icon: CalendarCheck,
-        getMessage: () => `Bună ziua! 🎉\n\nMă bucur de interes! Iată ce oferim:\n\n📌 Comision referral: 5% din venitul net lunar\n📌 Plată lunară, pe toată durata contractului\n📌 Fără costuri pentru agenție\n📌 Raportare transparentă\n\nVă pot trimite contractul cadru pe email? 📧`,
+        getMessage: () => `Bună ziua! 🎉\n\nMă bucur de interes! Iată ce oferim:\n\n📌 Comisionul de referral se stabilește contractual\n📌 Fără costuri pentru agenție la listare\n📌 Decont lunar transparent, fără garanție de venit\n\nVă pot trimite contractul cadru pe email? 📧`,
       },
     ],
   },
@@ -344,11 +344,11 @@ const QUICK_REPLY_CATEGORIES = [
     replies: [
       {
         id: "dev-intro", label: "👋 Prim contact", icon: MessageCircle,
-        getMessage: () => `Bună ziua! 👋\n\nAdministrăm apartamente în regim hotelier în Timișoara.\n\n🏠 Preluăm blocuri sau apartamente individuale\n📈 randament net estimat 6,5–9,4% anual\n🤝 Parteneriat exclusiv pe complex\n\nAți fi deschis la o întâlnire de 30 min? 🏗️`,
+        getMessage: () => `Bună ziua! 👋\n\nAdministrăm apartamente în regim hotelier în Timișoara.\n\n🏠 Preluăm blocuri sau apartamente individuale\n📈 randament net estimat 6,5–9,4% anual\n🤝 Parteneriat fără exclusivitate\n\nAți fi deschis la o întâlnire de 30 min? 🏗️`,
       },
       {
         id: "dev-bulk", label: "📦 Ofertă bloc", icon: CalendarCheck,
-        getMessage: () => `Bună ziua! 🎉\n\nPachet Dezvoltator:\n• Preluăm minim 10 unități\n• Comision redus 15%\n• Design & staging inclus\n• Marketing dedicat\n\nCând ne-am putea vedea? 🤝`,
+        getMessage: () => `Bună ziua! 🎉\n\nPachet Dezvoltator:\n• Preluăm unități individuale sau mai multe\n• Administrare în pachetele 15/18/20/25% + TVA\n• Fotografii profesionale 50/50, niciodată incluse\n• Marketing pe canalele din pachetul ales\n\nCând ne-am putea vedea? 🤝`,
       },
     ],
   },

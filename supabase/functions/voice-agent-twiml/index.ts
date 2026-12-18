@@ -578,7 +578,7 @@ function quickReplyForTurn(
 
   // Universal: explicit refusal / busy → polite close (any turn)
   if (/(nu mă interesează|nu ma intereseaza|nu mai|sunt ocupat|sun[ăa]ți alt[ăa] dat[ăa]|nu acum|las[ăa]-?m[ăa])/i.test(u)) {
-    return "Înțeleg perfect. Vă mulțumesc pentru timp, o zi frumoasă! La revedere.";
+    return "Am înțeles. Vă mulțumesc pentru timp, o zi frumoasă! La revedere.";
   }
 
   // Universal: "cine ești / de unde sunați" → identity confirm

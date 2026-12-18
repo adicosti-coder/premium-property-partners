@@ -47,8 +47,8 @@ export const drawVisionPage = (ctx: PdfContext) => {
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...COLORS.gray);
   const visionText = isRo
-    ? "RealTrust Aparthotel este singura companie din vestul României care oferă administrare completă în regim hotelier — de la achiziție, la design interior, marketing, curățenie și operare zilnică. Proprietarii noștri câștigă în medie de 2.7x mai mult decât prin chiria tradițională."
-    : "RealTrust Aparthotel is the only company in western Romania offering complete hotel-style management — from acquisition, to interior design, marketing, cleaning and daily operations. Our owners earn on average 2.7x more than through traditional rental.";
+    ? "RealTrust & ApArt Hotel administrează apartamente în regim hotelier în Timișoara, cu randament net estimat de 6,5–9,4% pe an, fără garanție de venit."
+    : "RealTrust & ApArt Hotel manages hotel-regime apartments in Timișoara, with an estimated net yield of 6.5–9.4% per year, with no income guarantee.";
   const visionLines = doc.splitTextToSize(visionText, contentWidth - 30);
   doc.text(visionLines, pageWidth / 2, 90, { align: "center" });
 

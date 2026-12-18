@@ -1,4 +1,5 @@
-// Primul mesaj WhatsApp pentru anunțurile de ÎNCHIRIERE (formulare exactă aprobată de Adrian Costi, 10.11.2026).
+// Primul mesaj WhatsApp pentru anunțurile de ÎNCHIRIERE: preluare întâi pe realtrust.ro
+// (ordinea aprobată de Adrian, 17 dec 2026; dovada e vechimea agenției, 25+ ani).
 // {numar_camere} și {zona} vin din anunț; fără camere → „apartamentul dumneavoastră din zona X”, fără zonă → „din Timișoara”.
 // Păstrați sincronizat cu src/lib/ownerOutreachTemplates.ts (rentalFirstMessage / apartmentRef).
 function apartmentRef(rooms?: number | string | null, zone?: string | null): string {
@@ -10,5 +11,5 @@ function apartmentRef(rooms?: number | string | null, zone?: string | null): str
 }
 
 export function rentalFirstMessage(rooms?: number | string | null, zone?: string | null): string {
-  return `Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara. Vă contactez în legătură cu ${apartmentRef(rooms, zone)}. Oferim servicii complete de administrare în regim hotelier (promovare Booking/Airbnb, curățenie, mentenanță), cu un venit net estimat cu 30-40% mai mare decât chiria clasică. Vă pot trimite gratuit o simulare de randament net pentru zona dumneavoastră?`;
+  return `Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Am văzut ${apartmentRef(rooms, zone)} la închiriere și vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu chiria și detaliile din anunțul dumneavoastră. Cu retragerea oricând printr-un mesaj aici, 0 lei la listare, iar noi filtrăm toate cererile, ca să primiți doar clienții relevanți. Îl putem publica în forma asta?`;
 }

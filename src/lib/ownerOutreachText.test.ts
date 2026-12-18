@@ -3,7 +3,7 @@ import {
   OWNER_OUTREACH_BUTTONS, OWNER_OUTREACH_CONTROL_REPLY, OWNER_OUTREACH_EXCLUSIVITY_REPLY,
   OWNER_OUTREACH_FEE_REPLY, OWNER_OUTREACH_QUESTION_REPLY, OWNER_OUTREACH_SAFETY_REPLY,
   OWNER_OUTREACH_TIME_REPLY, OWNER_OUTREACH_TRUST_REPLY, ownerOutreachObjectionReply, ownerOutreachReplySignals,
-  OWNER_TAKEOVER_BUTTONS, WA_OWNER_OUTREACH_BODY, WA_OWNER_OUTREACH_TEMPLATE,
+  OWNER_TAKEOVER_BUTTONS, WA_OWNER_OUTREACH_TEMPLATE,
   WA_OWNER_TAKEOVER_BODY_RENT, WA_OWNER_TAKEOVER_BODY_SALE, WA_OWNER_TAKEOVER_FOOTER,
   WA_OWNER_TAKEOVER_TEMPLATE_RENT, WA_OWNER_TAKEOVER_TEMPLATE_SALE,
   isOwnerOutreachTemplate, ownerOutreachConsentCheck, ownerOutreachTemplateForCategory,
@@ -66,8 +66,10 @@ describe("șabloanele de preluare pentru Meta", () => {
       .toBe("not_applicable");
   });
 
-  it("v1 rămâne neschimbat, doar pentru răspunsurile vechi", () => {
-    expect(WA_OWNER_OUTREACH_BODY).toContain("0 lei costuri, 0% comision proprietar, fără exclusivitate");
+  it("v1 rămâne doar ca nume pentru răspunsurile vechi, fără corp trimisibil", async () => {
+    const mod = await import("../../supabase/functions/_shared/waOwnerOutreachTemplate");
+    expect("WA_OWNER_OUTREACH_BODY" in mod).toBe(false);
+    expect("WA_OWNER_OUTREACH_COMPONENTS" in mod).toBe(false);
   });
 
   it("obiecțiile reale primesc răspunsul reglat, fără regim hotelier", () => {

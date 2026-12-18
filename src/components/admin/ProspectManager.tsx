@@ -109,7 +109,7 @@ const QUICK_REPLY_CATEGORIES = [
         icon: MessageSquare,
         getMessage: (l: ProspectListing) => {
           const zone = l.zone || 'Timișoara';
-          return `Bună ziua! 👋\n\nAm văzut apartamentul dvs.${l.rooms ? ` cu ${l.rooms} camere` : ''} din ${zone} pe ${l.source_platform}.\n\nȘtiați că proprietarii din zona dvs. câștigă cu 40-60% mai mult decât dintr-o chirie normală? Noi ne ocupăm de tot — de la curățenie la oaspeți.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
+          return `Bună ziua! 👋\n\nAm văzut apartamentul dvs.${l.rooms ? ` cu ${l.rooms} camere` : ''} din ${zone} pe ${l.source_platform}.\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu prețul/chiria și detaliile din anunțul dvs., cu 0 lei la listare și retragere oricând printr-un mesaj aici.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
         },
       },
       {
@@ -118,7 +118,7 @@ const QUICK_REPLY_CATEGORIES = [
         icon: Clock,
         getMessage: (l: ProspectListing) => {
           const zone = l.zone || 'Timișoara';
-          return `Bună ziua! 😊\n\nV-am scris zilele trecute referitor la apartamentul din ${zone}. Înțeleg că sunteți ocupat(ă), dar voiam să vă spun că tocmai am finalizat o analiză pentru zona dvs.\n\nProprietarii de acolo câștigă în medie 1.200€/lună net din regim hotelier. Vă pot trimite estimarea personalizată — durează 2 minute.\n\nScrieți-mi „DA" dacă vă interesează! 🏠`;
+          return `Bună ziua! 😊\n\nV-am scris zilele trecute referitor la apartamentul din ${zone}. Înțeleg că sunteți ocupat(ă), dar voiam să vă spun că tocmai am finalizat o analiză pentru zona dvs.\n\nVă pot trimite previzualizarea anunțului preluat pe realtrust.ro, exact cu prețul/chiria și detaliile dvs. — durează 2 minute.\n\nScrieți-mi „DA" dacă vă interesează! 🏠`;
         },
       },
       {
@@ -126,7 +126,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '⏰ Follow-up #2 (ultim)',
         icon: Clock,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua!\n\nÎncerc ultima oară — nu vreau să deranjez. 😊\n\nDacă v-ați gândit vreodată să câștigați mai mult din apartamentul dvs. fără bătăi de cap, noi facem asta pentru proprietari din ${l.zone || 'Timișoara'} de peste 2 ani.\n\nDacă nu e momentul potrivit, nicio problemă! Vă urez o zi frumoasă! 🙏`;
+          return `Bună ziua!\n\nÎncerc ultima oară — nu vreau să deranjez. 😊\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Preluarea pe realtrust.ro e gratuită, cu retragere oricând printr-un mesaj aici.\n\nDacă nu e momentul potrivit, nicio problemă! Vă urez o zi frumoasă! 🙏`;
         },
       },
       {
@@ -142,7 +142,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '✅ După întâlnire',
         icon: ThumbsUp,
         getMessage: () => {
-          return `Bună ziua! 😊\n\nMultumesc pentru întâlnirea de azi! A fost o plăcere să văd apartamentul — arată foarte bine și are potențial excelent.\n\nConform estimării noastre, venitul net lunar ar fi între 800€ și 1.400€, în funcție de sezon.\n\nVă trimit contractul și toate detaliile pe email. Dacă aveți întrebări, sunt la dispoziție! 🙏`;
+          return `Bună ziua! 😊\n\nMultumesc pentru întâlnirea de azi! A fost o plăcere să văd apartamentul — arată foarte bine și are potențial excelent.\n\nVă trimit estimarea personalizată în scris, cu ipotezele ei, fără garanție de venit.\n\nVă trimit contractul și toate detaliile pe email. Dacă aveți întrebări, sunt la dispoziție! 🙏`;
         },
       },
       {
@@ -150,7 +150,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '🤔 Răspuns obiecții',
         icon: HelpCircle,
         getMessage: () => {
-          return `Înțeleg perfect îngrijorarea! 😊\n\nCâteva lucruri care v-ar putea liniști:\n\n✅ Contractul e pe minim 1 an, cu ieșire în 30 zile\n✅ Garantăm chiria minimă lunară\n✅ Noi plătim toate utilitățile și reparațiile\n✅ Apartamentul e asigurat integral\n✅ Primiți raport lunar detaliat cu venituri + cheltuieli\n\nCe ziceți, programăm o discuție de 15 min să clarificăm totul? 🤝`;
+          return `Preocuparea e legitimă. 😊\n\nTermenii, pe scurt:\n\n✅ Contract pe 12 luni; după primele 90 de zile, ieșire gratuită cu preaviz de 30 de zile\n✅ Fără garanție de chirie sau venit — estimările sunt estimative\n✅ Utilitățile rămân la proprietar și nu reduc baza comisionului\n✅ Fotografii profesionale 50% proprietar / 50% RealTrust, niciodată incluse\n✅ Primiți decont lunar detaliat\n\nCe ziceți, programăm o discuție de 15 min să clarificăm totul? 🤝`;
         },
       },
     ],
@@ -164,7 +164,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '👋 Prezentare parteneriat',
         icon: MessageSquare,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel și am văzut anunțul dvs. din ${l.zone || 'Timișoara'} pe ${l.source_platform}.\n\nLucrăm cu agenții imobiliare pentru a oferi proprietarilor o alternativă la chiria clasică: regim hotelier administrat complet de noi.\n\n📈 Proprietarii câștigă 40-60% mai mult\n🤝 Agenția primește comision de referral\n🔄 Parteneriat pe termen lung\n\nV-ar interesa o discuție de 10 minute despre cum putem colabora? 😊`;
+          return `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel și am văzut anunțul dvs. din ${l.zone || 'Timișoara'} pe ${l.source_platform}.\n\nLucrăm cu agenții imobiliare: preluăm anunțurile proprietarilor pe realtrust.ro și, separat, le putem prezenta alternativa de administrare.\n\n📈 Randament net estimat 6,5–9,4% anual, fără garanție\n🤝 Comisionul de referral se stabilește contractual\n🔄 Parteneriat pe termen lung\n\nV-ar interesa o discuție de 10 minute despre cum putem colabora? 😊`;
         },
       },
       {
@@ -172,7 +172,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '🔄 Follow-up agenție',
         icon: Clock,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 😊\n\nV-am contactat recent cu o propunere de parteneriat pentru administrare în regim hotelier.\n\nÎn ultimele 3 luni, am convertit peste 15 proprietăți din ${l.zone || 'Timișoara'} cu agenții partenere. Comisionul de referral e 5% din venitul lunar, pe toată durata contractului.\n\nAveți 5 minute pentru o discuție telefonică? Pot suna oricând între 9-18. 📞`;
+          return `Bună ziua! 😊\n\nV-am contactat recent cu o propunere de parteneriat.\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Comisionul de referral se stabilește contractual.\n\nAveți 5 minute pentru o discuție telefonică? Pot suna oricând între 9-18. 📞`;
         },
       },
       {
@@ -180,7 +180,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '📋 Propunere formală',
         icon: CalendarCheck,
         getMessage: () => {
-          return `Bună ziua! 🎉\n\nMă bucur de interes! Iată ce oferim în parteneriat:\n\n📌 Model de colaborare:\n• Comision referral: 5% din venitul net lunar\n• Plată lunară, pe toată durata contractului\n• Fără costuri pentru agenție\n\n📌 Ce facem noi:\n• Administrare completă (oaspeți, curățenie, mentenanță)\n• Raportare transparentă proprietar + agenție\n• Garanție chirie minimă\n\nVă pot trimite contractul cadru pe email? Care e adresa? 📧`;
+          return `Bună ziua! 🎉\n\nMă bucur de interes! Iată ce oferim în parteneriat:\n\n📌 Model de colaborare:\n• Comisionul de referral se stabilește contractual\n• Fără costuri pentru agenție la listare\n\n📌 Ce facem noi:\n• Preluarea anunțului pe realtrust.ro, cu cereri filtrate\n• Administrare în pachetele 15/18/20/25% + TVA, dacă proprietarul alege\n• Decont lunar transparent, fără garanție de venit\n\nVă pot trimite contractul cadru pe email? Care e adresa? 📧`;
         },
       },
     ],
@@ -194,7 +194,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '👋 Prim contact dezvoltator',
         icon: MessageSquare,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel — administrăm apartamente în regim hotelier în Timișoara.\n\nAm văzut proiectul dvs. din ${l.zone || 'Timișoara'} și cred că apartamentele ar avea un randament excelent în regim hotelier.\n\n🏠 Putem prelua blocuri întregi sau apartamente individuale\n📈 randament net estimat 6,5–9,4% anual pentru investitori\n🤝 Parteneriat exclusiv pe complex\n\nAți fi deschis(ă) la o întâlnire de 30 min pentru a discuta posibilitățile? 🏗️`;
+          return `Bună ziua! 👋\n\nSunt de la RealTrust ApartHotel — administrăm apartamente în regim hotelier în Timișoara.\n\nAm văzut proiectul dvs. din ${l.zone || 'Timișoara'} și cred că apartamentele ar avea un randament excelent în regim hotelier.\n\n🏠 Putem prelua blocuri întregi sau apartamente individuale\n📈 randament net estimat 6,5–9,4% anual pentru investitori\n🤝 Parteneriat fără exclusivitate\n\nAți fi deschis(ă) la o întâlnire de 30 min pentru a discuta posibilitățile? 🏗️`;
         },
       },
       {
@@ -202,7 +202,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '🔄 Follow-up dezvoltator',
         icon: Clock,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 😊\n\nRevenim cu propunerea pentru complexul din ${l.zone || 'Timișoara'}.\n\nAm pregătit o analiză de randament pentru apartamentele tip studio și 2 camere. Rezultatele arată:\n\n📊 Studio: 900-1.300€/lună net\n📊 2 camere: 1.200-1.800€/lună net\n📊 randament net estimat: 6,5–9,4% anual\n\nPutem organiza o prezentare la sediul dvs.? Durează max 30 minute. 📅`;
+          return `Bună ziua! 😊\n\nRevenim cu propunerea pentru complexul din ${l.zone || 'Timișoara'}.\n\nAm pregătit o analiză de randament pentru apartamentele tip studio și 2 camere. Rezultatele arată:\n\n📊 Estimarea pe tip de apartament o trimitem în scris, cu ipotezele ei\n📊 randament net estimat: 6,5–9,4% anual, fără garanție\n\nPutem organiza o prezentare la sediul dvs.? Durează max 30 minute. 📅`;
         },
       },
       {
@@ -210,7 +210,7 @@ const QUICK_REPLY_CATEGORIES = [
         label: '📦 Ofertă bloc / complex',
         icon: CalendarCheck,
         getMessage: (l: ProspectListing) => {
-          return `Bună ziua! 🎉\n\nPentru complexuri noi, oferim pachet special:\n\n🏢 Pachet Dezvoltator:\n• Preluăm minim 10 unități\n• Comision de administrare redus cu 15%\n• Design & staging inclus\n• Mobilare la preț de furnizor (acces la rețeaua noastră)\n• Marketing dedicat pe Booking, Airbnb + direct\n\n📈 Avantaje pentru cumpărători:\n• Randament estimat 6,5–9,4%, nu garantat\n• Zero bătăi de cap — administrare completă\n• Raportare lunară transparentă\n\nCând ne-am putea vedea pentru o prezentare detaliată? 🤝`;
+          return `Bună ziua! 🎉\n\nPentru complexuri noi, oferim pachet special:\n\n🏢 Pentru dezvoltatori:\n• Preluăm unități individuale sau mai multe\n• Administrare în pachetele 15/18/20/25% + TVA\n• Fotografii profesionale 50% proprietar / 50% RealTrust, niciodată incluse\n• Marketing pe canalele din pachetul ales\n\n📈 Avantaje pentru cumpărători:\n• Randament estimat 6,5–9,4%, nu garantat\n• Zero bătăi de cap — administrare completă\n• Raportare lunară transparentă\n\nCând ne-am putea vedea pentru o prezentare detaliată? 🤝`;
         },
       },
     ],
@@ -241,11 +241,11 @@ function generateOutreachMessage(listing: ProspectListing): string {
   const variant = listing.id.charCodeAt(0) % 3;
 
   if (variant === 0) {
-    return `Bună ziua! 👋\n\nAm văzut apartamentul dvs.${rooms ? ` cu ${rooms} camere` : ''} din ${zone} pe ${platform}.\n\nȘtiați că proprietarii din zona dvs. câștigă cu 40-60% mai mult decât dintr-o chirie normală? Noi ne ocupăm de tot — de la curățenie la oaspeți.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
+    return `Bună ziua! 👋\n\nAm văzut apartamentul dvs.${rooms ? ` cu ${rooms} camere` : ''} din ${zone} pe ${platform}.\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu prețul/chiria și detaliile din anunțul dvs., cu 0 lei la listare și retragere oricând printr-un mesaj aici.\n\nDacă vă interesează o estimare gratuită, scrieți-mi „DA" și vă trimit calculul în 5 minute. Fără nicio obligație! 😊`;
   } else if (variant === 1) {
-    return `Bună ziua! 👋\n\nV-am găsit apartamentul din ${zone} pe ${platform} și m-am gândit că v-ar interesa asta:\n\nProprietarii cu care lucrăm câștigă între 800€ și 2.000€/lună doar din închiriere pe termen scurt, fără să se ocupe de nimic.\n\nVreți să vă arăt cât ar putea produce apartamentul dvs.? Răspundeți cu „VREAU" și vă trimit o estimare personalizată. E gratis! 🏠`;
+    return `Bună ziua! 👋\n\nV-am găsit apartamentul din ${zone} pe ${platform} și m-am gândit că v-ar interesa asta:\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu prețul/chiria și detaliile din anunțul dvs., cu 0 lei la listare și retragere oricând.\n\nVreți să vă arăt cât ar putea produce apartamentul dvs.? Răspundeți cu „VREAU" și vă trimit o estimare personalizată. E gratis! 🏠`;
   } else {
-    return `Bună ziua! 👋\n\nAm o întrebare rapidă: ați luat în calcul vreodată să vă închiriați apartamentul din ${zone} pe nopți, ca un hotel?\n\nMulti proprietari din ${zone} câștigă dublu față de o chirie clasică, iar noi ne ocupăm de absolut tot (oaspeți, curățenie, administrare).\n\nScrieți-mi „CURIOS" și vă fac o estimare gratuită în 5 minute! 😊`;
+    return `Bună ziua! 👋\n\nAm o întrebare rapidă: ați luat în calcul vreodată să vă închiriați apartamentul din ${zone} pe nopți, ca un hotel?\n\nSuntem RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara; preluarea pe realtrust.ro e gratuită, cu cereri filtrate de noi.\n\nScrieți-mi „CURIOS" și vă fac o estimare gratuită în 5 minute! 😊`;
   }
 }
 
