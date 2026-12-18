@@ -269,7 +269,7 @@ Deno.serve(async (req) => {
       overrides,
     );
 
-    async function runSearch(q: string) {
+    async function runSearch(q: string): Promise<{ results: any[]; error: string | null }> {
       const r = await firecrawlFetch(FIRECRAWL_SEARCH_URL, {
         method: "POST",
         headers: {
@@ -278,15 +278,28 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify(buildFirecrawlSearchBody(q, limit)),
       });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) console.warn(JSON.stringify({ kind: "preview_search_failed", status: r.status, body: JSON.stringify(j).slice(0, 200) }));
-      return extractFirecrawlSearchResults(j);
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        // Arată eroarea, nu un preview gol „cu succes” (v1 retras răspundea 410).
+        console.warn(JSON.stringify({ kind: "preview_search_failed", status: r.status, body: JSON.stringify(j).slice(0, 200) }));
+        return { results: [], error: `Firecrawl HTTP ${r.status}${j?.error ? `: ${String(j.error).slice(0, 160)}` : ""}` };
+      }
+      return { results: extractFirecrawlSearchResults(j), error: null };
     }
 
-    const [filteredRaw, neutralRaw] = await Promise.all([
+    const [filteredRun, neutralRun] = await Promise.all([
       runSearch(finalQuery),
       runSearch(kw.keyword),
     ]);
+    const searchError = filteredRun.error ?? neutralRun.error;
+    if (searchError && filteredRun.results.length === 0 && neutralRun.results.length === 0) {
+      return new Response(
+        JSON.stringify({ success: false, error: searchError }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    const filteredRaw = filteredRun.results;
+    const neutralRaw = neutralRun.results;
 
     const filtered = filteredRaw.map((it: any) => {
       const sig = detectOwnerSignals(`${it.title || ""} ${it.description || ""}`, it.url || "");
@@ -337,6 +350,7 @@ Deno.serve(async (req) => {
         },
         filtered_results: filtered,
         removed_by_filters: removedByFilters,
+        search_error: searchError,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

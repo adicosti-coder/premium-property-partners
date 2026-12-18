@@ -1,4 +1,5 @@
 import { firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { FIRECRAWL_SCRAPE_URL, firecrawlScrapeBody } from "../_shared/firecrawlV2.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { saveBookingAggregate, bookingTargets, parseBookingPropertyHtml, resolveShareUrl, scrapeDoHtml, validBookingAggregate, type BookingPageData, type ScrapedReview } from "../_shared/bookingPage.ts";
@@ -156,17 +157,14 @@ async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<
     const reviewsUrl = toReviewsUrl(resolvedUrl);
     console.log(`Scraping reviews from: ${reviewsUrl}`);
 
-    const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
+    const response = await firecrawlFetch(FIRECRAWL_SCRAPE_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        url: reviewsUrl,
-        formats: ['markdown', 'json'],
-        jsonOptions: {
-          prompt: `Extract ALL guest reviews visible on this page. For each review extract:
+      body: JSON.stringify(firecrawlScrapeBody(reviewsUrl, ['markdown', 'json'], {
+        jsonPrompt: `Extract ALL guest reviews visible on this page. For each review extract:
 - "guest_name": reviewer's name EXACTLY
 - "guest_country": country EXACTLY  
 - "rating": numeric score out of 10
@@ -175,10 +173,9 @@ async function scrapeReviews(bookingUrl: string, firecrawlKey: string): Promise<
 - "negative": disliked/negative text VERBATIM
 - "date": review date as YYYY-MM-DD
 - "host_reply": if there is a "Response from the property" text, copy it VERBATIM. If none visible, set null.
-Also extract the overall property aggregate score as "rating" and total guest-review count as "reviewCount" (not the number visible on this page). Return as {"rating": number, "reviewCount": number, "reviews": [...]}`
-        },
+Also extract the overall property aggregate score as "rating" and total guest-review count as "reviewCount" (not the number visible on this page). Return as {"rating": number, "reviewCount": number, "reviews": [...]}`,
         waitFor: 5000,
-      }),
+      })),
     });
 
     if (!response.ok) {
