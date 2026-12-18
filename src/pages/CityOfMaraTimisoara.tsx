@@ -81,7 +81,7 @@ const yieldScenarios = [
 const decisionHighlights = [
   { value: "2.050+ €/mp", label: "benchmark 2026 în complex", detail: "pentru unități bine poziționate și finisate" },
   { value: "5–10 min", label: "până la repere cheie", detail: "centru, Iulius Town și zone office" },
-  { value: "8,4–9,6%", label: "interval orientativ ROI", detail: "în scenarii bune pentru studiouri și 2 camere" },
+  { value: "8,4–9,4%", label: "interval orientativ ROI", detail: "în scenarii bune pentru studiouri și 2 camere" },
 ];
 
 const fitProfiles = [
