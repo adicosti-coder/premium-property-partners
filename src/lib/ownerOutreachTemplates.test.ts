@@ -73,8 +73,8 @@ describe("rentalFirstMessage", () => {
   });
   it("folosește textul de rezervă când lipsește zona sau camerele", () => {
     expect(rfm(2, "")).toContain("apartamentul de 2 camere din Timișoara la închiriere");
-    expect(rfm(null, "Cetate")).toContain("apartamentul dumneavoastră din zona Cetate.");
-    expect(rfm(null, null)).toContain("apartamentul dumneavoastră din Timișoara.");
+    expect(rfm(null, "Cetate")).toContain("apartamentul dumneavoastră din zona Cetate la închiriere");
+    expect(rfm(null, null)).toContain("apartamentul dumneavoastră din Timișoara la închiriere");
   });
   it("mesajul trimis automat prin Make este identic cu cel din panou", () => {
     for (const [r, z] of [[2, "Iosefin"], [1, ""], [null, "Fabric"]] as const) expect(edgeRfm(r, z)).toBe(rfm(r, z));
