@@ -12,6 +12,7 @@ import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
 import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { fetchKnowledgeFragment } from "../_shared/knowledgeBaseBenchmark.ts";
+import { fetchCallerProfileBlock } from "../_shared/callerProfileMemory.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const GEMINI_MODEL = "gemini-3.6-flash";
@@ -207,6 +208,10 @@ Deno.serve(async (req) => {
   const knowledgeBlock = listingInfo
     ? await fetchKnowledgeFragment(supabase, { zone: listingInfo.zone, rooms: listingInfo.rooms, category: listingCategory })
     : null;
+  // Caller Profiles (Adrian, 18 dec 2026): memoria vocală despre acest
+  // proprietar ajunge și în conversația WhatsApp, doar ce e relevant
+  // pentru numărul concret, cu consimțământ și gărzi pe cifre neaprobate.
+  const callerProfileBlock = await fetchCallerProfileBlock(supabase, conv.phone_normalized);
   const { data: objRow } = await supabase.from("app_settings").select("value").eq("key", "wa_objection_replies").maybeSingle();
   let objectionReplies: { objection: string; reply: string }[] = [];
   try { const v = JSON.parse(objRow?.value ?? "[]"); if (Array.isArray(v)) objectionReplies = v.filter((x: any) => typeof x?.reply === "string").slice(0, 8); } catch { /* none */ }
@@ -242,7 +247,7 @@ REGULI PRIORITARE DE ACURATEȚE (prevalează asupra indicațiilor suplimentare):
 - Nu presupune cumpărători/investitori existenți și nu pretinde că un om a preluat conversația. Dacă ești întrebat, spune că ești asistentul virtual RealTrust.
 - Nu promite un termen garantat de publicare sau un apel imediat; apelurile necesită confirmare și programare de către echipă.
 - La refuz încheie fără întrebare comercială. Corecțiile de preț nu sunt cereri de cumpărare. Dacă intenția curentă contrazice anunțul, clarifică fără să impui administrarea.
-${lessonsBlock}${objectionBlock}${knowledgeBlock ? `\n${knowledgeBlock}\n` : ""}
+${lessonsBlock}${objectionBlock}${knowledgeBlock ? `\n${knowledgeBlock}\n` : ""}${callerProfileBlock ? `\n${callerProfileBlock}\n` : ""}
 ANUNȚUL PROPRIETARULUI: ${listingText}${personalizedBlock}
 CIFRE ȘI TERMENI APROBAȚI (singurele permise; randamentul cel mult „până la 9,4% net”, niciodată garantat):
 ${assistantCompanyFactsBlock("ro")}
