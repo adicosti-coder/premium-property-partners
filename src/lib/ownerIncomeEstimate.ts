@@ -23,7 +23,7 @@ export const PROPERTY_TYPES = [
 // tarifului de bază cerut 80 €/noapte, unități preponderent premium în ansambluri noi) și
 // indicele central VDI.ro oct. 2026 (Cetății + Iosefin: vânzare 1.807 €/mp, chirie 430 €);
 // fondul vechi central (Iosefin/Elisabetin/Fabric, chirie 0,93) nu susține cel mai mare ADR
-// din grilă, iar la 1,20 cazurile centrale ieșeau la 11–15% înainte de plafonul de 9,4%.
+// din grilă, iar la 1,20 cazurile centrale ieșeau peste plafonul de 9,4%.
 // La 1,05: 2 camere 79 → 69 €/noapte, randament ~9,1% la benchmarkul de vânzare al grilei.
 // Ocuparea nu variază pe zonă:
 // toate estimările folosesc ocuparea implicită 70% din MANAGEMENT_POLICY (interval aprobat 65–75%).
