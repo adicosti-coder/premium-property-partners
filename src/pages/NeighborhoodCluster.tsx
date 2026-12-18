@@ -50,7 +50,7 @@ const data: Record<string, NeighborhoodData> = {
     slug: "iulius-town",
     name: "Iulius Town",
     hero: {
-      ro: "Investiții Iulius Town Timișoara — Apartamente Regim Hotelier cu randament 9.3%",
+      ro: "Investiții Iulius Town Timișoara — Apartamente Regim Hotelier cu randament 9,3%",
       en: "Iulius Town Timișoara Investments — Short-Term Rental Apartments with 9.3% randament",
     },
     intro: {
@@ -206,10 +206,10 @@ const NeighborhoodCluster = () => {
   };
 
   const stats = [
-    { label: "ROI", value: n.stats.roi, icon: TrendingUp },
+    { label: "ROI", value: isRo ? n.stats.roi.replace(".", ",") : n.stats.roi, icon: TrendingUp },
     { label: isRo ? "Venit mediu/lună" : "Avg income/month", value: n.stats.avgIncome, icon: Calendar },
     { label: isRo ? "Ocupare" : "Occupancy", value: n.stats.occupancy, icon: Users },
-    { label: "Rating Booking", value: n.stats.rating, icon: Star },
+    { label: "Rating Booking", value: isRo ? n.stats.rating.replace(".", ",") : n.stats.rating, icon: Star },
   ];
 
   return (

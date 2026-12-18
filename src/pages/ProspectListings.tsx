@@ -3110,7 +3110,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                   {zoneFilter !== "all" ? <> din zona <strong>{zoneFilter}</strong></> : <> din toate zonele filtrate</>}?
                 </p>
                 <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                  <div>📞 Voice Agent va apela secvențial cu pauză de 1.5s, doar Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie</div>
+                  <div>📞 Voice Agent va apela secvențial cu pauză de 1,5s, doar Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie</div>
                   <div>🔒 Doar proprietari privați verificați, scor &gt; 60, prag agenție 85; neeligibilii sunt săriți pe server</div>
                   <div>🔒 Lead-urile vor fi marcate <code className="bg-background px-1 rounded">calling</code> imediat</div>
                   <div>📊 Rezultatele apar în <strong>Call Dashboard</strong> live</div>

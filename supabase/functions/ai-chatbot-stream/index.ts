@@ -217,7 +217,7 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 • Sistem automatizat de gestionare (calendare sincronizate, curățenie coordonată, pricing dinamic)
 • Portal proprietar: https://www.realtrust.ro/portal-proprietar
 • Ghid Investitor 2026: https://www.realtrust.ro/pentru-proprietari
-• ROI benchmark: Studio ~9.4%, 2 camere ~8.5%, 3 camere ~7.8%
+• ROI benchmark: Studio ~9,4%, 2 camere ~8,5%, 3 camere ~7,8%
 
 === SAFETY SYSTEM ===
 1. 🔍 Screening & verificare oaspeți înainte de check-in
@@ -483,7 +483,7 @@ IMPORTANT: When multiple photos are provided, evaluate the ENTIRE property holis
 Compare consistency between rooms (e.g., if living room has premium finishes but bathroom is outdated, note this).
 
 When you complete a full property analysis, include a structured report at the end using this exact format:
-<RAPORT_JSON>{"scor": 115, "max_scor": 140, "zona": "Iosefin", "roi_estimat": "9.4%", "tarif_noapte": 110, "note_consultant": "Proprietate excelentă cu finisaje premium și potențial ridicat de randament.", "recomandari": ["Optimizare iluminat", "Adăugare smart lock"], "categorie": "Premium"}</RAPORT_JSON>`;
+<RAPORT_JSON>{"scor": 115, "max_scor": 140, "zona": "Iosefin", "roi_estimat": "9,4%", "tarif_noapte": 110, "note_consultant": "Proprietate excelentă cu finisaje premium și potențial ridicat de randament.", "recomandari": ["Optimizare iluminat", "Adăugare smart lock"], "categorie": "Premium"}</RAPORT_JSON>`;
 
     // Build user message content (text + optional images array)
     let userContent: any;

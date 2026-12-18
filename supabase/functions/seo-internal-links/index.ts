@@ -17,7 +17,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const LOVABLE_API_KEY = aiChatKey();
 
 const STATIC_HUB_PAGES: Array<{ path: string; title: string; topic: string }> = [
-  { path: "/", title: "Acasă RealTrust", topic: "Investiții imobiliare Timișoara, regim hotelier, ROI 9.4%" },
+  { path: "/", title: "Acasă RealTrust", topic: "Investiții imobiliare Timișoara, regim hotelier, ROI 9,4%" },
   { path: "/cartiere", title: "Imobiliare Timișoara", topic: "Listări apartamente, regim hotelier, vânzare" },
   { path: "/pentru-proprietari", title: "Pentru Proprietari", topic: "Administrare regim hotelier, ROI, calculator" },
   { path: "/cazare", title: "Pentru Oaspeți", topic: "Cazare premium Timișoara, apartamente verificate" },

@@ -33,7 +33,7 @@ export const OWNERS_FAQ_DATA = {
         },
         {
           q: "Ce taxe locale plătesc pentru regim hotelier în Timișoara?",
-          a: "Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare; RealTrust nu o colectează și nu o virează. Suplimentar, proprietarul suportă impozitul pe clădire (0.1-1.3% din valoarea impozabilă), taxa de salubritate și utilitățile.",
+          a: "Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare; RealTrust nu o colectează și nu o virează. Suplimentar, proprietarul suportă impozitul pe clădire (0,1-1,3% din valoarea impozabilă), taxa de salubritate și utilitățile.",
         },
         {
           q: "În cât timp pot începe să generez venituri?",

@@ -45,7 +45,7 @@ async function geminiBrief(h2: string, urlPath: string): Promise<string> {
   if (!LOVABLE_API_KEY) return "";
   const prompt = `Scrie un draft de 80-120 cuvinte în limba română pentru un H2 nou pe pagina RealTrust ${urlPath}.
 H2: "${h2}"
-Context brand: RealTrust = imobiliare premium Timișoara, regim hotelier, ROI 9.4% net, fondator Adrian Costi.
+Context brand: RealTrust = imobiliare premium Timișoara, regim hotelier, ROI 9,4% net, fondator Adrian Costi.
 Stil: profesional, persuasiv, factual. Include 1 keyword local (Timișoara/cartier) și 1 CTA subtil.
 Răspunde DOAR cu textul paragrafului, fără markdown.`;
   try {

@@ -95,7 +95,7 @@ function routeDecision(
   const subTag = cat === "hotelier" ? "regim-hotelier" : "inchiriere-proprietar";
   const pitch = cat === "hotelier"
     ? "Andrei sună proprietarul și propune preluarea în administrare totală regim hotelier (RealTrust gestionează cazarea, prețurile dinamice, curățenia, raportarea fiscală)."
-    : "Andrei sună proprietarul și propune administrare totală sau parțială pentru închiriere clasică sau conversie la regim hotelier (ROI net 9.4%).";
+    : "Andrei sună proprietarul și propune administrare totală sau parțială pentru închiriere clasică sau conversie la regim hotelier (ROI net 9,4%).";
 
   return {
     category: cat,

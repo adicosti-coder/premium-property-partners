@@ -709,7 +709,7 @@ const AboutUs = () => {
                   {language === "ro" ? "Studiu de Caz · randament Verificat" : "Case Study · Verified ROI"}
                 </Badge>
                 <h2 className="text-3xl md:text-4xl font-bold mb-3">
-                  {language === "ro" ? "Cum ajungem la 6,5–9,4% randament net" : "How we reach 6.5–9.4% net randament"}
+                  {language === "ro" ? "Cum ajungem la 6,5–9,4% randament net" : "How we reach 6.5–9.4% net yield"}
                 </h2>
                 <p className="text-muted-foreground">
                   {language === "ro"

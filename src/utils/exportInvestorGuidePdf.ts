@@ -295,7 +295,7 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
     { label: isRo ? "Cheltuieli operaționale" : "Operating costs", hotelier: "-€533", clasic: "-€50" },
     { label: isRo ? "Venit net/lună" : "Net income/month", hotelier: "€832", clasic: "€400" },
     { label: isRo ? "Venit net/an" : "Net income/year", hotelier: "€9,986", clasic: "€4,800" },
-    { label: isRo ? "ROI (valoare €140k)" : "ROI (€140k value)", hotelier: "6,5–9,4%", clasic: "3.4%" }
+    { label: isRo ? "ROI (valoare €140k)" : "ROI (€140k value)", hotelier: "6,5–9,4%", clasic: isRo ? "3,4%" : "3.4%" }
   ]);
   
   drawHighlightBox(
@@ -374,11 +374,11 @@ export const exportInvestorGuidePdf = async ({ language = "ro" }: ExportOptions 
   
   const zones = isRo 
     ? [
-        { name: "Piața Victoriei / Centru Istoric", roi: "8.5-9.4%", desc: "Cea mai căutată locație pentru turiști și călători de business. Proximitate la restaurante, muzee, Opera." },
-        { name: "Piața Unirii / Cetate", roi: "8-9.4%", desc: "Zonă istorică premium cu arhitectură barocă. Ideală pentru sejururi culturale și romantice." },
-        { name: "Iulius Town / Dâmbovița", roi: "7.5-9%", desc: "Hub modern cu mall, birouri IT și acces facil. Popular pentru călătorii de business de lungă durată." },
-        { name: "Take Ionescu / Complexul Studențesc", roi: "7.5-9%", desc: "Zonă vibrantă cu viață de noapte. Populară pentru grupuri și tineri profesioniști." },
-        { name: "Fabric / Iosefin", roi: "7-8.5%", desc: "Zone în dezvoltare cu potențial de creștere. Prețuri de achiziție mai accesibile, randament în creștere." }
+        { name: "Piața Victoriei / Centru Istoric", roi: "8,5-9,4%", desc: "Cea mai căutată locație pentru turiști și călători de business. Proximitate la restaurante, muzee, Opera." },
+        { name: "Piața Unirii / Cetate", roi: "8-9,4%", desc: "Zonă istorică premium cu arhitectură barocă. Ideală pentru sejururi culturale și romantice." },
+        { name: "Iulius Town / Dâmbovița", roi: "7,5-9%", desc: "Hub modern cu mall, birouri IT și acces facil. Popular pentru călătorii de business de lungă durată." },
+        { name: "Take Ionescu / Complexul Studențesc", roi: "7,5-9%", desc: "Zonă vibrantă cu viață de noapte. Populară pentru grupuri și tineri profesioniști." },
+        { name: "Fabric / Iosefin", roi: "7-8,5%", desc: "Zone în dezvoltare cu potențial de creștere. Prețuri de achiziție mai accesibile, randament în creștere." }
       ]
     : [
         { name: "Victory Square / Historic Center", roi: "8.5-9.4%", desc: "Most sought-after location for tourists and business travelers. Close to restaurants, museums, Opera." },

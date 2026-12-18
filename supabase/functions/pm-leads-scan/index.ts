@@ -106,7 +106,7 @@ function buildPitch(lead: any): string {
   const r = lead.rating ? `${lead.rating}/10` : "rating necunoscut";
   const rev = lead.reviews_count ? `${lead.reviews_count} recenzii` : "fără recenzii";
   return `Salut! Am observat anunțul "${lead.property_name || 'proprietatea ta'}" în ${z} (${r}, ${rev}). ` +
-    `La RealTrust gestionăm regim hotelier pentru investitori în Timișoara cu ocupare 75%+ și ROI net ~9.4%. ` +
+    `La RealTrust gestionăm regim hotelier pentru investitori în Timișoara cu ocupare 75%+ și ROI net ~9,4%. ` +
     `Te-ar interesa să preluăm noi managementul (curățenie, check-in, prețuri dinamice, multi-platform) pe comision?`;
 }
 

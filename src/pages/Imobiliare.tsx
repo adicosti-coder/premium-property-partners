@@ -121,7 +121,7 @@ const Imobiliare = () => {
     },
     {
       question: "Care sunt costurile la cumpărarea unui apartament în Timișoara?",
-      answer: "Pe lângă prețul de achiziție: comision agenție 2%, taxe notariale 0.4-1.6% (degresiv), intabulare CF ~0.5%, impozit transfer 1% (pentru imobile peste 450.000 lei deținute sub 3 ani). Total estimat: 3-4% peste preț.",
+      answer: "Pe lângă prețul de achiziție: comision agenție 2%, taxe notariale 0,4-1,6% (degresiv), intabulare CF ~0,5%, impozit transfer 1% (pentru imobile peste 450.000 lei deținute sub 3 ani). Total estimat: 3-4% peste preț.",
     },
     {
       question: "Oferiți servicii de administrare apartamente regim hotelier?",

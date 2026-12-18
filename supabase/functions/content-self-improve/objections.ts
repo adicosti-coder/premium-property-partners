@@ -13,7 +13,7 @@ export const OBJECTIONS: Record<string, { label: string; re: RegExp; fallback: s
   later: { label: "Nu acum / mai târziu", re: /\b(nu acum|mai tarziu|poate (mai )?incolo|reveniti|ma mai gandesc|nu (sunt )?grabit)\b/,
     fallback: "Sigur, nicio grabă. Vă scriu peste câteva săptămâni sau preferați să mă contactați dumneavoastră?" },
   trust: { label: "Neîncredere / cine sunteți", re: /\b(de unde aveti|cine sunteti|teapa|ce firma|cum ati gasit)\b/,
-    fallback: "Am văzut anunțul public. Suntem RealTrust Timișoara (realtrust.ro), 9.7/10 pe Booking. Vă pot trimite detalii despre noi?" },
+    fallback: "Am văzut anunțul public. Suntem RealTrust Timișoara (realtrust.ro), 9,7/10 pe Booking. Vă pot trimite detalii despre noi?" },
   rented: { label: "Deja vândut / închiriat", re: /\b(s-?a (vandut|inchiriat)|deja (vandut|inchiriat)|nu mai e disponibil)\b/,
     fallback: "Felicitări! Dacă mai aveți alte proprietăți sau planuri, vă stăm la dispoziție. O zi bună!" },
 };

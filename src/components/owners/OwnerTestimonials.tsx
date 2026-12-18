@@ -28,7 +28,7 @@ const OwnerTestimonials = () => {
             "Locuiesc în Germania, apartamentul e în Timișoara. RealTrust se ocupă de tot — oaspeți, curățenie, mentenanță. Eu doar verific încasările.",
           name: "Andreea P.",
           role: "Proprietar · Cetate (Centrul Istoric)",
-          roi: "9.2% randament net",
+          roi: "9,2% randament net",
         },
         {
           quote:
