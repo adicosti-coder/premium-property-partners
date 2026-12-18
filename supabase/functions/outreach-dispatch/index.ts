@@ -31,6 +31,7 @@ import {
   type AndreiListingMessage,
 } from "../_shared/andreiListingMessage.ts";
 import { fetchWithSizeCap, isUrlAllowed } from "../_shared/urlGuard.ts";
+import { fetchKnowledgeFragment } from "../_shared/knowledgeBaseBenchmark.ts";
 
 
 const corsHeaders = {
@@ -84,7 +85,7 @@ async function andreiPersonalizedMessage(sb: Sb, p: any): Promise<AndreiListingM
           headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
           signal: AbortSignal.timeout(25_000),
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: andreiListingMessagePrompt(p, imageParts.length) }, ...imageParts] }],
+            contents: [{ role: "user", parts: [{ text: andreiListingMessagePrompt(p, imageParts.length, await fetchKnowledgeFragment(sb, { zone: p.zone, rooms: p.rooms, category: p.category })) }, ...imageParts] }],
             generationConfig: { responseMimeType: "application/json" },
           }),
         },

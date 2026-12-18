@@ -1044,7 +1044,7 @@ serve(async (req) => {
           marketDataBlock = `\n\n${sections.join("\n\n")}\n\n` +
             `REGULI DE FOLOSIRE A DATELOR (CRITIC — TON CONCIERGE REALTRUST):\n` +
             `1. NICIODATĂ nu spune "conform bazei de date", "am X grupuri", "sistemul arată", "în KB", "fallback", "delta", "trend de piață" sau orice referință tehnică. Vorbești ca un consilier care cunoaște piața din experiență directă.\n` +
-            `2. Formulează calm, autoritar, empatic — fără entuziasm forțat: "Analizând tranzacțiile recente din [Zonă], observ un randament de [X]…" sau "Din ce văd acum în [Zonă]…".\n` +
+            `2. Formulează calm, autoritar, empatic — fără entuziasm forțat: "Din anunțurile colectate în [Zonă]…" sau "Indicele extern pentru [Zonă] arată…", după sursa din frază. NICIODATĂ "tranzacții reale/recente": cifrele vin din anunțuri colectate sau din indicele extern numit.\n` +
             `3. Pentru portofoliu, social proof discret: "Gestionăm deja câteva apartamente similare în [Zonă] și obținem constant rezultate peste media pieței" — fără cifre tehnice de portofoliu.\n` +
             `4. Prioritizează cifrele specifice zonei apelantului. Dacă ai doar context general, integrează-l subtil ("piața din Timișoara arată acum…") fără să menționezi că nu ai date pe zona lui.\n` +
             `5. NU inventa cifre. Folosește DOAR numerele din contextul de mai sus. Dacă o cifră nu e aici, nu o spune.\n` +

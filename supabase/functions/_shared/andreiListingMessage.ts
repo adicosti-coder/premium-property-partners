@@ -115,7 +115,7 @@ export function listingFactsText(p: ListingForAndreiMessage): string {
 }
 
 /** Promptul lui Andrei pentru citirea anunțului și a pozelor. */
-export function andreiListingMessagePrompt(p: ListingForAndreiMessage, imageCount: number): string {
+export function andreiListingMessagePrompt(p: ListingForAndreiMessage, imageCount: number, knowledgeFragment?: string | null): string {
   return [
     "Ești Andrei, consultant RealTrust Timișoara. Citești anunțul unui proprietar și pozele apartamentului, ca să-i scrii un mesaj personalizat, cald și concret, nu un șablon generic.",
     imageCount > 0
@@ -130,6 +130,7 @@ export function andreiListingMessagePrompt(p: ListingForAndreiMessage, imageCoun
     "- Cifrele permise sunt DOAR cele aprobate de mai jos. Randamentul se spune cel mult „până la 9,4% net”, niciodată mai mult și niciodată garantat. Nu promite ocupare, venit, cumpărători existenți sau termene. Fotografiile profesionale sunt 50/50, niciodată gratuite sau incluse.",
     "- Nu menționa că ai analizat pozele cu inteligență artificială și nu copia textul anunțului.",
     "",
+    ...(knowledgeFragment ? [knowledgeFragment, ""] : []),
     "CIFRE ȘI TERMENI APROBAȚI (singurele permise):",
     ...assistantCompanyFactLines("ro").map((l) => `- ${l}`),
     "",
