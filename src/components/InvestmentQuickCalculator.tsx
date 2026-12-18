@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { formatYieldPct } from "@/lib/yieldDisplay";
 
 const InvestmentQuickCalculator = () => {
   const { language } = useLanguage();
@@ -107,7 +108,7 @@ const InvestmentQuickCalculator = () => {
   }, [calc]);
 
   const handleWhatsApp = () => {
-    const yieldText = calc ? calc.yieldVal.toFixed(2) + "%" : "0%";
+    const yieldText = calc ? formatYieldPct(calc.yieldVal, language, { decimals: 2 }) ?? "0%" : "0%";
     const msg = language === "ro"
       ? `Bună ziua! Am finalizat analiza RealTrust (Randament: ${yieldText}). Doresc o consultanță.`
       : `Hello! I completed the RealTrust analysis (Yield: ${yieldText}). I'd like a consultation.`;
@@ -276,7 +277,7 @@ const InvestmentQuickCalculator = () => {
         <div className="p-5 border border-border rounded-[18px] bg-card border-t-[5px] border-t-amber-500">
           <div className="flex justify-between items-baseline">
             <span className="text-sm">{t.yieldNet}</span>
-            <b className={`text-[26px] ${yieldColor}`}>{calc ? calc.yieldVal.toFixed(2) + "%" : "-"}</b>
+            <b className={`text-[26px] ${yieldColor}`}>{calc ? formatYieldPct(calc.yieldVal, language, { decimals: 2 }) : "-"}</b>
           </div>
           <div className="w-full h-2.5 bg-muted rounded-full mt-3 overflow-hidden">
             <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${calc ? calc.progressPercent : 0}%` }} />

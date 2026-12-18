@@ -1,3 +1,5 @@
+import { formatYieldPct } from "./yieldDisplay";
+
 export type AdditionalCalculatorKind = "investment" | "guest" | "quick_investment";
 
 export interface CalculatorLeadRequest {
@@ -23,6 +25,15 @@ export function buildInvestmentLeadRequest(input: {
   estimatedRent: number;
 }): CalculatorLeadRequest {
   const profit10Years = input.annualNet * 10;
+  // Admin keeps the exact calculated yield; the visitor sees the capped
+  // public figure (9,4% cap on every public surface, 18 Dec 2026).
+  const visitorSummary = [
+    `Preț achiziție: ${eur(input.purchasePrice)}`,
+    `Mobilare/renovare: ${eur(input.renovation)}`,
+    `Randament net: ${formatYieldPct(input.netYieldPct, "ro", { decimals: 2 })}`,
+    `Profit la 10 ani: ${eur(profit10Years)}`,
+    `Chirie estimată: ${eur(input.estimatedRent)}/lună`,
+  ].join(" • ");
   const summary = [
     `Preț achiziție: ${eur(input.purchasePrice)}`,
     `Mobilare/renovare: ${eur(input.renovation)}`,
@@ -38,7 +49,7 @@ export function buildInvestmentLeadRequest(input: {
     location: "Timișoara",
     propertyType: "investitie",
     adminSummary: summary,
-    visitorSummary: summary,
+    visitorSummary,
     visitorNextStep: "Andrei verifică ipotezele și vă scrie cu analiza financiară detaliată. Cifrele sunt estimări, nu o garanție de venit.",
     data: {
       purchase_price: Math.round(input.purchasePrice),
@@ -94,6 +105,14 @@ export function buildQuickInvestmentLeadRequest(input: {
   annualNet: number;
   netYieldPct: number;
 }): CalculatorLeadRequest {
+  const visitorSummary = [
+    `Preț achiziție: ${eur(input.purchasePrice)}`,
+    `Mobilare/renovare: ${eur(input.renovation)}`,
+    `Chirie lunară: ${eur(input.monthlyRent)}`,
+    `Luni închiriate: ${input.monthsRented}`,
+    `Venit net anual: ${eur(input.annualNet)}`,
+    `Randament net: ${formatYieldPct(input.netYieldPct, "ro", { decimals: 2 })}`,
+  ].join(" • ");
   const summary = [
     `Preț achiziție: ${eur(input.purchasePrice)}`,
     `Mobilare/renovare: ${eur(input.renovation)}`,
@@ -110,7 +129,7 @@ export function buildQuickInvestmentLeadRequest(input: {
     location: "Timișoara",
     propertyType: "investitie",
     adminSummary: summary,
-    visitorSummary: summary,
+    visitorSummary,
     visitorNextStep: "Andrei verifică cifrele introduse și vă contactează pentru analiza completă.",
     data: {
       purchase_price: Math.round(input.purchasePrice),

@@ -233,7 +233,7 @@ const InvestmentEngineV34 = ({
   const chartData = useMemo(() => {
     if (!calc) return [];
     return [
-      { name: "RealTrust & ApArt", value: parseFloat(calc.yieldAnual.toFixed(2)) },
+      { name: "RealTrust & ApArt", value: Math.min(9.4, parseFloat(calc.yieldAnual.toFixed(2))) },
       { name: language === "ro" ? "Bancă (Depozit)" : "Bank (Deposit)", value: 5.0 },
     ];
   }, [calc, language]);

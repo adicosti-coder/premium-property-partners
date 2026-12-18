@@ -3,14 +3,22 @@ import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 /**
  * Single display/parsing policy for public yield figures.
  *
- * Cap scope (Adrian's decision, 13 Dec 2026): the 9.4% display cap applies
- * ONLY where already decided — the unified calculator main result, its
- * sensitivity scenarios and its PDF (see calculatorValuation.ts /
- * calculatorSensitivity.ts). Every other public surface formats the exact
- * figure correctly until Adrian decides the cap scope for them; flipping
- * that decision later means passing { cap: true } at those call sites.
+ * Cap scope (Adrian's decision, 18 Dec 2026, extending the 13 Dec 2026
+ * decision): the 9.4% display cap applies on EVERY public yield surface —
+ * calculators, /investitii recommendations, cards, property page,
+ * comparison, PDFs and Andrei's prompt. The formatter therefore caps by
+ * default; { cap: false } is only for internal exact values that are
+ * stored, never displayed (e.g. the roi_percentage written from Admin).
+ * Monthly net income stays calculated and uncapped everywhere.
+ *
+ * Deliberate exception, preserved consciously: one investment-catalogue
+ * listing stays at 11.0% in the full catalogue after subscription
+ * (Adrian's decision, 9 Dec 2026); preview cards show only the range.
+ * Callers on that surface pass { catalogueException: true } and exactly
+ * 11.0% — nothing else — shows exact.
  */
 export const YIELD_DISPLAY_CAP_PCT = MANAGEMENT_POLICY.yieldMax * 100; // 9.4
+export const YIELD_CATALOGUE_EXCEPTION_PCT = 11.0;
 
 export type YieldLanguage = "ro" | "en";
 
@@ -19,20 +27,32 @@ function pctNumber(value: number, language: YieldLanguage, decimals: number): st
   return language === "ro" ? fixed.replace(".", ",") : fixed;
 }
 
+export interface YieldDisplayOptions {
+  /** Default true on every public surface; false only for internal stored values. */
+  cap?: boolean;
+  decimals?: number;
+  /** Full investment catalogue only: exactly 11.0% shows exact (see header). */
+  catalogueException?: boolean;
+}
+
 /**
  * Format a yield percentage for public display.
  * - invalid / non-finite → null (caller hides the figure, never shows absurd values)
- * - cap: true → above 9.4% shows „până la 9,4%” / “up to 9.4%”
- * - otherwise the exact figure, Romanian comma decimal in ro
+ * - capped by default: above 9.4% shows „până la 9,4%” / “up to 9.4%”,
+ *   except the named 11.0% catalogue exception when opted in
+ * - at or below 9.4% the exact figure, Romanian comma decimal in ro
  */
 export function formatYieldPct(
   value: number | null | undefined,
   language: YieldLanguage = "ro",
-  options: { cap?: boolean; decimals?: number } = {},
+  options: YieldDisplayOptions = {},
 ): string | null {
   if (value == null || !Number.isFinite(value)) return null;
   const decimals = options.decimals ?? 1;
-  if (options.cap && value > YIELD_DISPLAY_CAP_PCT) {
+  const isCatalogueException =
+    options.catalogueException === true &&
+    Math.abs(value - YIELD_CATALOGUE_EXCEPTION_PCT) < 0.05;
+  if (options.cap !== false && !isCatalogueException && value > YIELD_DISPLAY_CAP_PCT) {
     return language === "ro"
       ? `până la ${pctNumber(YIELD_DISPLAY_CAP_PCT, "ro", 1)}%`
       : `up to ${pctNumber(YIELD_DISPLAY_CAP_PCT, "en", 1)}%`;
@@ -58,7 +78,7 @@ export function parsePercentValue(text: string | number | null | undefined): num
 export function formatStoredRoi(
   text: string | number | null | undefined,
   language: YieldLanguage = "ro",
-  options: { cap?: boolean; decimals?: number } = {},
+  options: YieldDisplayOptions = {},
 ): string | null {
   return formatYieldPct(parsePercentValue(text), language, options);
 }
@@ -146,7 +166,9 @@ export function calculateInvestmentRoi(input: {
   const roiPct = (monthlyNet * 12 / capital) * 100;
   return {
     roiPct,
-    roiText: formatYieldPct(roiPct, "ro") ?? "",
+    // Internal stored value (roi_percentage written from Admin), never
+    // displayed as-is: public surfaces cap it through formatStoredRoi.
+    roiText: formatYieldPct(roiPct, "ro", { cap: false }) ?? "",
     monthlyNet,
     monthlyGross,
     revenueText: `${Math.round(monthlyNet)}–${Math.round(monthlyGross)} €/lună`,
