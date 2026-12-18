@@ -46,7 +46,7 @@ export default function VoiceAgentKnowledgeBase() {
     const { count: market } = await supabase
       .from("voice_agent_knowledge_chunks" as never)
       .select("*", { count: "exact", head: true })
-      .eq("source", "scraper_leads_aggregate");
+      .in("source", ["scraper_leads_aggregate", "benchmark_index"]);
     const { count: portfolio } = await supabase
       .from("voice_agent_knowledge_chunks" as never)
       .select("*", { count: "exact", head: true })
@@ -92,8 +92,7 @@ export default function VoiceAgentKnowledgeBase() {
               Knowledge Base — Andrei
             </CardTitle>
             <CardDescription>
-              Date de piață injectate în prompt-ul lui Andrei la începutul fiecărui apel.
-              Cron rulează zilnic la 03:30 — folosește butonul pentru sync imediat.
+              Benchmark de piață pentru Andrei pe voce, WhatsApp și mesajul personalizat: mediană colectată doar cu minimum 10 anunțuri curate, zonă și camere exacte, agențiile excluse; altfel indice extern cu sursa numită; fără indice, nicio cifră. Cron zilnic la 03:30 — butonul sincronizează imediat.
             </CardDescription>
           </div>
           <Button onClick={triggerSync} disabled={syncing} size="sm">
@@ -109,7 +108,7 @@ export default function VoiceAgentKnowledgeBase() {
             <div className="text-2xl font-bold">{stats.total}</div>
           </div>
           <div className="rounded-lg border bg-muted/30 p-3">
-            <div className="text-muted-foreground text-xs">Piață (scraper)</div>
+            <div className="text-muted-foreground text-xs">Benchmark (mediană + indice)</div>
             <div className="text-2xl font-bold">{stats.market}</div>
           </div>
           <div className="rounded-lg border bg-muted/30 p-3">

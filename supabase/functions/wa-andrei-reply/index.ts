@@ -11,6 +11,7 @@ import { bookingTeamEmail, handoffTeamEmail } from "../_shared/ownerNotification
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
 import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
+import { fetchKnowledgeFragment } from "../_shared/knowledgeBaseBenchmark.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const GEMINI_MODEL = "gemini-3.6-flash";
@@ -200,6 +201,12 @@ Deno.serve(async (req) => {
   // max 5, doar aprobate de Adrian) — inclusiv pentru mesajul de
   // continuare către proprietari, care trece prin acest prompt.
   const lessonsBlock = await fetchAndreiLessonsBlock(supabase);
+  // Knowledge Base pe regula de benchmark (Adrian, 18 dec 2026): fragmentul
+  // relevant pentru zona + camerele + tipul anunțului concret, sau null —
+  // fără potrivire exactă Andrei nu primește nicio cifră de piață.
+  const knowledgeBlock = listingInfo
+    ? await fetchKnowledgeFragment(supabase, { zone: listingInfo.zone, rooms: listingInfo.rooms, category: listingCategory })
+    : null;
   const { data: objRow } = await supabase.from("app_settings").select("value").eq("key", "wa_objection_replies").maybeSingle();
   let objectionReplies: { objection: string; reply: string }[] = [];
   try { const v = JSON.parse(objRow?.value ?? "[]"); if (Array.isArray(v)) objectionReplies = v.filter((x: any) => typeof x?.reply === "string").slice(0, 8); } catch { /* none */ }
@@ -235,7 +242,7 @@ REGULI PRIORITARE DE ACURATEȚE (prevalează asupra indicațiilor suplimentare):
 - Nu presupune cumpărători/investitori existenți și nu pretinde că un om a preluat conversația. Dacă ești întrebat, spune că ești asistentul virtual RealTrust.
 - Nu promite un termen garantat de publicare sau un apel imediat; apelurile necesită confirmare și programare de către echipă.
 - La refuz încheie fără întrebare comercială. Corecțiile de preț nu sunt cereri de cumpărare. Dacă intenția curentă contrazice anunțul, clarifică fără să impui administrarea.
-${lessonsBlock}${objectionBlock}
+${lessonsBlock}${objectionBlock}${knowledgeBlock ? `\n${knowledgeBlock}\n` : ""}
 ANUNȚUL PROPRIETARULUI: ${listingText}${personalizedBlock}
 CIFRE ȘI TERMENI APROBAȚI (singurele permise; randamentul cel mult „până la 9,4% net”, niciodată garantat):
 ${assistantCompanyFactsBlock("ro")}
