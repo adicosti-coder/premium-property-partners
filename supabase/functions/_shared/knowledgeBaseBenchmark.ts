@@ -61,6 +61,46 @@ export function normalizeZoneKey(zone: unknown): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/**
+ * Harta de aliasuri pentru zone (Adrian, 18 dec 2026), aceeași grupare ca
+ * în calculator (`matchUnifiedZone`): anunțurile colectate spun „Centru”,
+ * „Cetate”, „Iosefin”, „Elisabetin” sau „Fabric”, indicele extern spune
+ * „central” — fără alias, potrivirea exactă rata cifra. Aliasul grupează
+ * doar numele aceleiași zone canonice; regula de benchmark rămâne:
+ * minimum 10 curate, zonă canonică + camere exacte, altfel indice, altfel
+ * null. Zonele fără alias rămân cheia lor exactă, niciodată altă zonă.
+ */
+export const KB_ZONE_ALIASES: Record<string, string> = {
+  "centru": "central",
+  "ultracentral": "central",
+  "cetate": "central",
+  "iosefin": "central",
+  "elisabetin": "central",
+  "fabric": "central",
+  "nord-one": "nordone",
+  "x-city": "xcity",
+  "x-city-towers": "xcity",
+  "calea-torontalului": "torontalului",
+  "complexul-studentesc": "complex-studentesc",
+  "fructus-plaza": "fructus",
+};
+
+/** Cheia canonică de zonă: normalizare + alias, ca în calculator. */
+export function canonicalZoneKey(zone: unknown): string {
+  const key = normalizeZoneKey(zone);
+  return KB_ZONE_ALIASES[key] ?? key;
+}
+
+/** Toate cheile care înseamnă aceeași zonă canonică (pentru chunk-uri vechi). */
+export function zoneKeyVariants(zone: unknown): string[] {
+  const canonical = canonicalZoneKey(zone);
+  if (!canonical) return [];
+  const variants = Object.entries(KB_ZONE_ALIASES)
+    .filter(([, target]) => target === canonical)
+    .map(([alias]) => alias);
+  return [canonical, ...variants];
+}
+
 const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -118,7 +158,7 @@ export function buildBenchmarkChunks(listings: KbListingRow[], indices: KbIndexR
   const groups = new Map<string, { zone: string; rooms: number; category: string; eurSqm: number[]; prices: number[] }>();
   for (const r of listings) {
     if (!isCleanBenchmarkListing(r)) continue;
-    const zone = normalizeZoneKey(r.zone);
+    const zone = canonicalZoneKey(r.zone);
     const rooms = num(r.rooms);
     const category = String(r.category);
     const size = plausibleSurfaceSqm(rooms, num(r.size))!;
@@ -158,7 +198,7 @@ export function buildBenchmarkChunks(listings: KbListingRow[], indices: KbIndexR
   // înseamnă toate camerele; un chunk pe camere exacte din colectare acoperă
   // doar combinația lui, indicele rămâne pentru restul.
   for (const idx of indices) {
-    const zone = normalizeZoneKey(idx.zone_key);
+    const zone = canonicalZoneKey(idx.zone_key);
     if (!zone) continue;
     const rooms = num(idx.rooms);
     const sourceLabel = String(idx.source ?? "").trim();
@@ -219,12 +259,12 @@ interface KbChunkLike {
  * primește cifre din altă zonă și nu inventează.
  */
 export function selectKnowledgeFragment(chunks: KbChunkLike[], q: KbFragmentQuery): string | null {
-  const zone = normalizeZoneKey(q.zone);
+  const zone = canonicalZoneKey(q.zone);
   const rooms = num(q.rooms);
   const category = String(q.category ?? "");
   if (!zone || (category !== "vanzare" && category !== "inchiriere")) return null;
   const mine = chunks.filter((c) =>
-    normalizeZoneKey(c.metadata?.zone_key ?? c.zone) === zone &&
+    canonicalZoneKey(c.metadata?.zone_key ?? c.zone) === zone &&
     String(c.metadata?.category ?? c.listing_type ?? "") === category &&
     typeof c.content === "string" && c.content.trim().length > 0
   );
@@ -245,13 +285,13 @@ export function selectKnowledgeFragment(chunks: KbChunkLike[], q: KbFragmentQuer
 /** Fragmentul din baza de date pentru anunțul concret; null la orice eșec. */
 // deno-lint-ignore no-explicit-any
 export async function fetchKnowledgeFragment(supabase: any, q: KbFragmentQuery): Promise<string | null> {
-  const zone = normalizeZoneKey(q.zone);
-  if (!zone) return null;
+  const variants = zoneKeyVariants(q.zone);
+  if (!variants.length) return null;
   try {
     const { data } = await supabase
       .from("voice_agent_knowledge_chunks")
       .select("content, zone, listing_type, metadata")
-      .eq("zone", zone)
+      .in("zone", variants)
       .limit(20);
     return selectKnowledgeFragment(data ?? [], q);
   } catch {
