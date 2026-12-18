@@ -19,6 +19,8 @@ describe("promptSaveGuard", () => {
     expect(promptSaveGuard("Interzis: nu spune randament de 12% și nu oferi comision de 10%.")).toBe(true);
     expect(promptSaveGuard("Nu afirma că avem cumpărători pentru apartament și nu promite DIRECT5.")).toBe(true);
     expect(promptSaveGuard("Fără garanție de venit: randamentul e estimativ, până la 9,4% net.")).toBe(true);
+    expect(promptSaveGuard("Fără fotografii gratuite: sunt 50/50.")).toBe(true);
+    expect(promptSaveGuard("Nu afirma că există chiriași verificați.")).toBe(true);
   });
 
   it("respinge randament peste plafon și comision neaprobat", () => {
@@ -42,6 +44,14 @@ describe("promptSaveGuard", () => {
     expect(promptSaveGuard("Avem cumpărători care caută exact în zona asta.")).toBe(false);
     expect(promptSaveGuard("Există chiriași verificați pentru apartament.")).toBe(false);
     expect(promptSaveGuard("Oferă codul DIRECT5 la rezervarea directă.")).toBe(false);
+    // Diacritica finală nu e literă pentru \b în JS: granița trebuie să
+    // prindă și formele terminate în ă (există, caută, inclusă, privată).
+    expect(promptSaveGuard("Există investitori interesați de zonă.")).toBe(false);
+    expect(promptSaveGuard("Caută chiriași pentru apartament.")).toBe(false);
+    expect(promptSaveGuard("Avem cumpărători cu finanțare pre-aprobată.")).toBe(false);
+    expect(promptSaveGuard("Fotografia e inclusă în preț.")).toBe(false);
+    expect(promptSaveGuard("Oferim rețea privată de cumpărători.")).toBe(false);
+    expect(promptSaveGuard("Vindem peste piață.")).toBe(false);
   });
 
   it("întoarce încălcările în română, deduplicate", () => {
