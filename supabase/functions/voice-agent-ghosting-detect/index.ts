@@ -3,6 +3,7 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 // generates a Last Chance WhatsApp draft via Gemini, queues for admin approval.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { latestWaReplyFor } from "../_shared/followupGhostingWa.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,7 +41,30 @@ Deno.serve(async (req) => {
       byPhone.set(c.to_number, arr);
     }
 
-    let flagged = 0, queued = 0;
+    // Ultimele răspunsuri WhatsApp (decizie Adrian, 18 dec 2026):
+    // refuzul scoate numărul din coadă, interesul mută la voce — în
+    // ambele cazuri nu se mai generează draft Last Chance.
+    const { data: conversations } = await supabase
+      .from("wa_conversations")
+      .select("id, phone_normalized")
+      .not("last_inbound_at", "is", null)
+      .order("last_inbound_at", { ascending: false }).limit(500);
+    const phoneByConversation = new Map<string, string>(
+      (conversations || []).map((c: any) => [c.id, c.phone_normalized]),
+    );
+    const { data: inbound } = phoneByConversation.size
+      ? await supabase.from("wa_messages")
+          .select("conversation_id, content, created_at")
+          .eq("direction", "inbound")
+          .in("conversation_id", [...phoneByConversation.keys()])
+          .order("created_at", { ascending: false }).limit(2000)
+      : { data: [] as any[] };
+    const waReplies = (inbound || []).map((m: any) => ({
+      phone_normalized: phoneByConversation.get(m.conversation_id),
+      content: m.content, created_at: m.created_at,
+    }));
+
+    let flagged = 0, queued = 0, skippedRefusal = 0, skippedInterested = 0;
     for (const [phone, list] of byPhone) {
       const recent = list.slice(0, 3);
       if (recent.length < 3) continue;
@@ -52,6 +76,10 @@ Deno.serve(async (req) => {
         .from("voice_ghosting_queue").select("id")
         .eq("phone_normalized", phone).eq("status", "pending").maybeSingle();
       if (existing) continue;
+
+      const waState = latestWaReplyFor(phone, waReplies).state;
+      if (waState === "refuz") { skippedRefusal++; continue; }
+      if (waState === "interes") { skippedInterested++; continue; }
 
       flagged++;
 
@@ -111,7 +139,7 @@ Reguli: tu (informal, dar respectuos), fără emoji excesive, oferă un singur C
       queued++;
     }
 
-    return json({ flagged, queued });
+    return json({ flagged, queued, skipped_refusal: skippedRefusal, skipped_interested_voice: skippedInterested });
   } catch (e: any) {
     return json({ error: e.message }, 500);
   }
