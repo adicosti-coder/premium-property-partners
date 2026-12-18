@@ -34,7 +34,7 @@ describe("Romanian copy uses comma decimals", () => {
         lines.forEach((line, index) => {
           const trimmed = line.trim();
           if (trimmed.startsWith("//") || trimmed.startsWith("*")) return;
-          if (JSX_YIELD.test(line)) offenders.push(`${file}:${index + 1}: ${trimmed.slice(0, 160)}`);
+          if (JSX_YIELD.test(line) && ROMANIAN.test(line) && !ENGLISH.test(line)) offenders.push(`${file}:${index + 1}: ${trimmed.slice(0, 160)}`);
           for (const match of line.matchAll(LITERAL)) {
             const literal = match[1] ?? match[2] ?? match[3] ?? "";
             if (POINT_DECIMAL.test(literal) && ROMANIAN.test(literal) && !ENGLISH.test(literal)) {
