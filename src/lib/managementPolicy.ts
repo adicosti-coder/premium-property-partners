@@ -25,7 +25,63 @@ export const MANAGEMENT_POLICY = {
   yieldMin: 0.065,
   yieldMax: 0.094,
   activeStaysFallback: 19,
+  /** Setup/onboarding is EUR 0, as promised on the site; nothing is payable at signing for onboarding. */
+  setupFeeEur: 0,
 } as const;
+
+/**
+ * The only approved management packages (Adrian, 2026-12-18). Contracts may
+ * use exactly one of these commissions, each quoted + VAT; any other
+ * commission is invalid and must be rejected, never silently defaulted.
+ */
+export const MANAGEMENT_PACKAGES = [
+  { name: "Starter", commissionPercent: 15 },
+  { name: "Esențial", commissionPercent: 18 },
+  { name: "Standard", commissionPercent: 20 },
+  { name: "Premium", commissionPercent: 25 },
+] as const;
+
+export type ManagementPackage = (typeof MANAGEMENT_PACKAGES)[number];
+export type ManagementPackageName = ManagementPackage["name"];
+
+/** Returns the approved package for a commission percent (15/18/20/25), or null for anything else. */
+export function managementPackageForPercent(percent: unknown): ManagementPackage | null {
+  const value =
+    typeof percent === "number" || typeof percent === "string" ? Number(percent) : NaN;
+  if (!Number.isFinite(value)) return null;
+  return MANAGEMENT_PACKAGES.find((p) => p.commissionPercent === value) ?? null;
+}
+
+export function isApprovedCommissionPercent(percent: unknown): boolean {
+  return managementPackageForPercent(percent) !== null;
+}
+
+/**
+ * Professional photos are split 50/50 owner/RealTrust at every package and
+ * are never included free. Totals are EUR + VAT by room count (3 means 3+
+ * rooms); the owner's half goes into the first monthly statement (Premium:
+ * retained from the sums owed to the owner), never paid at signing.
+ */
+export const PHOTO_SESSION_GRID = [
+  { rooms: 1, label: "Studio / 1 cameră", totalEur: 150, ownerShareEur: 75 },
+  { rooms: 2, label: "2 camere", totalEur: 200, ownerShareEur: 100 },
+  { rooms: 3, label: "3+ camere", totalEur: 300, ownerShareEur: 150 },
+] as const;
+
+export type PhotoSessionTier = (typeof PHOTO_SESSION_GRID)[number];
+
+/** Grid tier for a room count: 1, 2, or 3+ (any integer >= 3); null when invalid. */
+export function photoSessionForRooms(rooms: unknown): PhotoSessionTier | null {
+  const value =
+    typeof rooms === "number" || typeof rooms === "string" ? Number(rooms) : NaN;
+  if (!Number.isInteger(value) || value < 1) return null;
+  return PHOTO_SESSION_GRID.find((t) => t.rooms === Math.min(value, 3)) ?? null;
+}
+
+/** Owner's 50% photo share in EUR + VAT for a room count, or null when invalid. */
+export function photoOwnerShareEur(rooms: unknown): number | null {
+  return photoSessionForRooms(rooms)?.ownerShareEur ?? null;
+}
 
 export function calculateManagedIncome(input: {
   /** Accommodation revenue only: nightly rate × occupied nights, excluding guest cleaning/linen fees. */

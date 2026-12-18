@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import { describeSocialImage, facebookPostOptimization, instagramPostDescription, readableSocialPost } from "@/lib/socialDraftContent";
 import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 
@@ -58,6 +59,8 @@ export default function SocialPostDraftsPanel() {
     qc.invalidateQueries({ queryKey: ["social_post_drafts"] });
   };
   const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [pendingPublish, setPendingPublish] = useState<Draft | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Draft | null>(null);
   const publishNow = async (draft: Draft) => {
     setPublishingId(draft.id);
     try {
@@ -191,17 +194,34 @@ export default function SocialPostDraftsPanel() {
               <Button size="sm" className="min-h-12" aria-label={`Copiază postarea pentru ${d.title}`} onClick={() => copy(d.readableText)}><Copy className="h-4 w-4 mr-1" />Copiază textul</Button>
               {d.status !== "posted" && (
                 <Button size="sm" className="min-h-12" disabled={publishingId === d.id || d.status === "posting"}
-                  aria-label={`Publică acum pe Facebook și Instagram postarea pentru ${d.title}`} onClick={() => publishNow(d)}>
+                  aria-label={`Publică acum pe Facebook și Instagram postarea pentru ${d.title}`} onClick={() => setPendingPublish(d)}>
                   {publishingId === d.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}Publică acum
                 </Button>
               )}
               <Button size="sm" variant="outline" className="min-h-12" disabled={!d.photos.length} aria-label={`Descarcă toate fotografiile pentru ${d.title}`} onClick={() => downloadAll(d.photos, d.title)}><Download className="h-4 w-4 mr-1" />Descarcă toate pozele</Button>
               {d.status !== "posted" && <Button size="sm" variant="outline" className="min-h-12" onClick={() => setStatus(d.id, "posted")}><Check className="h-4 w-4 mr-1" />Marchează postat</Button>}
-              <Button size="sm" variant="ghost" className="min-h-12" onClick={() => remove(d.id)} aria-label="Șterge draftul"><Trash2 className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" className="min-h-12" onClick={() => setPendingDelete(d)} aria-label="Șterge draftul"><Trash2 className="h-4 w-4" /></Button>
             </div>
           </article>
         ))}
       </CardContent>
+      <ConfirmActionDialog
+        open={!!pendingPublish}
+        onOpenChange={(open) => { if (!open) setPendingPublish(null); }}
+        title="Publici postarea?"
+        description={`Postarea pentru „${pendingPublish?.title ?? ""}” devine publică imediat pe Facebook și Instagram, cu textul și pozele din acest draft. După publicare nu mai poate fi retrasă din Admin.`}
+        confirmLabel="Publică pe Facebook și Instagram"
+        onConfirm={() => { if (pendingPublish) void publishNow(pendingPublish); setPendingPublish(null); }}
+      />
+      <ConfirmActionDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        title="Ștergi draftul?"
+        description={`Draftul de postare pentru „${pendingDelete?.title ?? ""}” se șterge definitiv. Nu se publică nimic, dar textul și selecția de poze nu mai pot fi recuperate.`}
+        confirmLabel="Șterge draftul"
+        destructive
+        onConfirm={() => { if (pendingDelete) void remove(pendingDelete.id); setPendingDelete(null); }}
+      />
     </Card>
   );
 }

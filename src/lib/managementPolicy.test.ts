@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { calculateManagedIncome, contractTermsText, MANAGEMENT_POLICY } from "./managementPolicy";
+import {
+  calculateManagedIncome,
+  contractTermsText,
+  isApprovedCommissionPercent,
+  MANAGEMENT_PACKAGES,
+  MANAGEMENT_POLICY,
+  managementPackageForPercent,
+  PHOTO_SESSION_GRID,
+  photoOwnerShareEur,
+  photoSessionForRooms,
+} from "./managementPolicy";
 import { OWNER_RESPONSE_MAX_WORKING_HOURS } from "./businessFacts";
 
 describe("official management policy", () => {
@@ -96,4 +106,59 @@ describe("official management policy", () => {
     expect(MANAGEMENT_POLICY.yieldMax).toBe(.094);
   });
   it("uses the approved fallback of 19 active stays", () => expect(MANAGEMENT_POLICY.activeStaysFallback).toBe(19));
+  it("charges EUR 0 setup/onboarding, as promised on the site", () => {
+    expect(MANAGEMENT_POLICY.setupFeeEur).toBe(0);
+  });
+});
+
+describe("approved management packages", () => {
+  it("offers exactly Starter 15%, Esențial 18%, Standard 20% and Premium 25%, ascending", () => {
+    expect(MANAGEMENT_PACKAGES.map((p) => [p.name, p.commissionPercent])).toEqual([
+      ["Starter", 15],
+      ["Esențial", 18],
+      ["Standard", 20],
+      ["Premium", 25],
+    ]);
+  });
+  it("resolves each approved percent to its named package", () => {
+    expect(managementPackageForPercent(15)?.name).toBe("Starter");
+    expect(managementPackageForPercent(18)?.name).toBe("Esențial");
+    expect(managementPackageForPercent(20)?.name).toBe("Standard");
+    expect(managementPackageForPercent(25)?.name).toBe("Premium");
+    expect(managementPackageForPercent("20")?.name).toBe("Standard");
+  });
+  it("rejects every commission outside the approved packages", () => {
+    for (const bad of [0, 10, 14, 16, 17, 19, 21, 24, 26, 50, -15, 15.5, NaN, Infinity, null, undefined, "", "abc", true, {}]) {
+      expect(managementPackageForPercent(bad)).toBeNull();
+      expect(isApprovedCommissionPercent(bad)).toBe(false);
+    }
+    for (const good of [15, 18, 20, 25]) expect(isApprovedCommissionPercent(good)).toBe(true);
+  });
+});
+
+describe("professional photo grid (50/50, never included)", () => {
+  it("totals 150/200/300 EUR + VAT with owner halves of 75/100/150 EUR", () => {
+    expect(PHOTO_SESSION_GRID.map((t) => [t.rooms, t.totalEur, t.ownerShareEur])).toEqual([
+      [1, 150, 75],
+      [2, 200, 100],
+      [3, 300, 150],
+    ]);
+    for (const tier of PHOTO_SESSION_GRID) expect(tier.ownerShareEur * 2).toBe(tier.totalEur);
+  });
+  it("maps room counts to tiers, with 3+ rooms on the top tier", () => {
+    expect(photoSessionForRooms(1)).toMatchObject({ label: "Studio / 1 cameră", totalEur: 150, ownerShareEur: 75 });
+    expect(photoSessionForRooms(2)).toMatchObject({ label: "2 camere", totalEur: 200, ownerShareEur: 100 });
+    expect(photoSessionForRooms(3)).toMatchObject({ label: "3+ camere", totalEur: 300, ownerShareEur: 150 });
+    expect(photoSessionForRooms(4)?.ownerShareEur).toBe(150);
+    expect(photoSessionForRooms("2")?.ownerShareEur).toBe(100);
+    expect(photoOwnerShareEur(1)).toBe(75);
+    expect(photoOwnerShareEur(2)).toBe(100);
+    expect(photoOwnerShareEur(5)).toBe(150);
+  });
+  it("rejects invalid room counts instead of guessing a tier", () => {
+    for (const bad of [0, -1, 1.5, NaN, null, undefined, "", "abc", true, {}]) {
+      expect(photoSessionForRooms(bad)).toBeNull();
+      expect(photoOwnerShareEur(bad)).toBeNull();
+    }
+  });
 });

@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ChannelTab from "./ChannelTab";
+import { ConfirmActionDialog } from "../shared/ConfirmActionDialog";
 
 interface Img { id: string; image_path: string; is_primary: boolean; is_cover_candidate: boolean; is_published: boolean; display_order: number }
 interface Prop {
@@ -39,6 +40,7 @@ export default function PortfolioSeoPanel() {
   const [done, setDone] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ title: string; description: string; confirmLabel: string; run: () => void } | null>(null);
 
   const load = useCallback(async () => {
     const { data: p } = await supabase
@@ -113,11 +115,29 @@ export default function PortfolioSeoPanel() {
     load();
   };
 
-  const rotate = (propId: string) => {
-    const list = (imgs[propId] ?? []).filter((i) => i.is_cover_candidate || i.is_primary);
+  const requestSetCover = (p: Prop, img: Img, rotateCover = false) => {
+    setPendingAction({
+      title: rotateCover ? "Rotești coperta publică?" : "Schimbi coperta publică?",
+      description: `Poza aleasă devine imediat coperta publică a „${p.name}” pe realtrust.ro/cazare.`,
+      confirmLabel: rotateCover ? "Rotește coperta live" : "Schimbă coperta live",
+      run: () => { void setCover(p.id, img); },
+    });
+  };
+
+  const rotate = (p: Prop) => {
+    const list = (imgs[p.id] ?? []).filter((i) => i.is_cover_candidate || i.is_primary);
     if (list.length < 2) { toast({ title: "Marchează cel puțin 2 poze candidate pentru copertă" }); return; }
     const cur = list.findIndex((i) => i.is_primary);
-    setCover(propId, list[(cur + 1) % list.length]);
+    requestSetCover(p, list[(cur + 1) % list.length], true);
+  };
+
+  const requestApplyField = (p: Prop, label: string, patch: Parameters<typeof applyField>[1]) => {
+    setPendingAction({
+      title: `Aplici ${label} pe anunțul public?`,
+      description: `${label[0].toUpperCase()}${label.slice(1)} se aplică imediat pe anunțul public „${p.name}” și devine vizibil pe realtrust.ro.`,
+      confirmLabel: `Aplică ${label} live`,
+      run: () => { void applyField(p.id, patch); },
+    });
   };
 
   return (
@@ -161,7 +181,7 @@ export default function PortfolioSeoPanel() {
                   <Button size="sm" variant="outline" onClick={() => setExpanded(isOpen ? null : p.id)}>
                     {isOpen ? "Ascunde" : "Variante & coperți"}
                   </Button>
-                  <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => rotate(p.id)}>
+                  <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => rotate(p)}>
                     <Shuffle className="w-3 h-3 mr-1" /> Rotește coperta
                   </Button>
                 </div>
@@ -180,13 +200,13 @@ export default function PortfolioSeoPanel() {
                         {s.titles.map((t) => (
                           <div key={t} className="flex items-center justify-between gap-2 rounded border border-border p-2">
                             <span>{t}</span>
-                            <Button size="sm" variant="ghost" onClick={() => applyField(p.id, { seo_title: t })}>Aplică titlul</Button>
+                            <Button size="sm" variant="ghost" onClick={() => requestApplyField(p, "titlul SEO", { seo_title: t })}>Aplică titlul</Button>
                           </div>
                         ))}
                         {s.descriptions.map((d, i) => (
                           <div key={i} className="rounded border border-border p-2 space-y-2">
                             <p className="whitespace-pre-line text-muted-foreground">{d}</p>
-                            <Button size="sm" variant="ghost" onClick={() => applyField(p.id, { seo_description: d.split("\n")[0], long_description_ro: d })}>Aplică descrierea</Button>
+                            <Button size="sm" variant="ghost" onClick={() => requestApplyField(p, "descrierea SEO", { seo_description: d.split("\n")[0], long_description_ro: d })}>Aplică descrierea</Button>
                           </div>
                         ))}
                         {s.keywords.length > 0 && <p className="text-xs text-muted-foreground">Cuvinte-cheie: {s.keywords.join(", ")}</p>}
@@ -200,7 +220,7 @@ export default function PortfolioSeoPanel() {
                               <p className="text-xs text-muted-foreground">Open Graph / Twitter (Facebook, WhatsApp, X)</p>
                               <p className="font-medium text-foreground">{s.channels.og.title}</p>
                               <p className="text-muted-foreground">{s.channels.og.description}</p>
-                              <Button size="sm" variant="ghost" onClick={() => applyField(p.id, { og_title: s.channels!.og!.title, og_description: s.channels!.og!.description })}>Aplică preview-ul</Button>
+                              <Button size="sm" variant="ghost" onClick={() => requestApplyField(p, "preview-ul linkului", { og_title: s.channels!.og!.title, og_description: s.channels!.og!.description })}>Aplică preview-ul</Button>
                             </div>
                           ) : <p className="text-xs text-muted-foreground py-2">Regenerează cu Andrei AI pentru metadatele de preview.</p>}
                         </TabsContent>
@@ -216,7 +236,7 @@ export default function PortfolioSeoPanel() {
                               <button type="button" className="flex-1 text-[10px] py-1 bg-muted hover:bg-accent" onClick={() => toggleCandidate(img)} aria-label="Marchează candidată copertă">
                                 {img.is_cover_candidate ? "✓ A/B" : "+ A/B"}
                               </button>
-                              <button type="button" className="px-1 bg-muted hover:bg-accent" onClick={() => setCover(p.id, img)} aria-label="Setează copertă">
+                              <button type="button" className="px-1 bg-muted hover:bg-accent" onClick={() => requestSetCover(p, img)} aria-label="Setează copertă">
                                 <Star className={`w-3 h-3 ${img.is_primary ? "fill-current text-gold" : ""}`} />
                               </button>
                             </div>
@@ -231,6 +251,14 @@ export default function PortfolioSeoPanel() {
           })}
         </div>
       )}
+      <ConfirmActionDialog
+        open={!!pendingAction}
+        onOpenChange={(open) => { if (!open) setPendingAction(null); }}
+        title={pendingAction?.title ?? ""}
+        description={pendingAction?.description ?? ""}
+        confirmLabel={pendingAction?.confirmLabel ?? ""}
+        onConfirm={() => { pendingAction?.run(); setPendingAction(null); }}
+      />
     </div>
   );
 }

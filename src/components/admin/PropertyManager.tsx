@@ -38,6 +38,7 @@ import {
 import { PropertyTableRow } from "./property/columns/propertyColumns";
 import PortfolioSeoPanel from "./property/PortfolioSeoPanel";
 import CoverRotationPanel from "./CoverRotationPanel";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import AdminSaleOffers from "./property/AdminSaleOffers";
 import { PropertyEditor } from "./property/dialogs/PropertyEditor";
 import { SortableTableHead } from "./property/SortableTableHead";
@@ -83,6 +84,7 @@ export default function PropertyManager() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"add" | "edit">("add");
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [pendingToggle, setPendingToggle] = useState<PropertyRow | null>(null);
 
   const {
     rows,
@@ -430,7 +432,7 @@ export default function PropertyManager() {
                       isDeleting={isDeletingId === property.id}
                       onEdit={openEdit}
                       onDelete={handleDelete}
-                      onToggleActive={handleToggleActive}
+                      onToggleActive={setPendingToggle}
                     />
                   ))}
                 </TableBody>
@@ -460,6 +462,16 @@ export default function PropertyManager() {
         propertyId={editingId}
         onOpenChange={setEditorOpen}
         onSaved={refetch}
+      />
+      <ConfirmActionDialog
+        open={!!pendingToggle}
+        onOpenChange={(open) => { if (!open) setPendingToggle(null); }}
+        title={pendingToggle?.is_active ? "Depublici proprietatea?" : "Publici proprietatea?"}
+        description={pendingToggle?.is_active
+          ? `„${pendingToggle.name}” dispare imediat din paginile publice de pe realtrust.ro.`
+          : `„${pendingToggle?.name ?? ""}” devine vizibilă public pe realtrust.ro. Confirmă doar dacă acordul proprietarului pentru publicare este înregistrat.`}
+        confirmLabel={pendingToggle?.is_active ? "Depublică proprietatea" : "Publică proprietatea"}
+        onConfirm={() => { if (pendingToggle) void handleToggleActive(pendingToggle); setPendingToggle(null); }}
       />
     </>
   );

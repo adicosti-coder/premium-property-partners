@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabaseClient";
 import { FileText, Upload, RefreshCw, Copy, ExternalLink, Download, Trash2 } from "lucide-react";
 import { exportInvestmentCatalogPdf } from "@/utils/exportInvestmentCatalogPdf";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 
 const CATALOG_FILES = [
   { key: "catalog-investitii-timisoara-2026.pdf", label: "Catalog Investiții 2026 (RO)", language: "ro" as const },
@@ -16,6 +17,8 @@ const CatalogManager = () => {
   const [uploading, setUploading] = useState<string | null>(null);
   const [fileStatuses, setFileStatuses] = useState<Record<string, { exists: boolean; url: string; updatedAt?: string }>>({});
   const [loading, setLoading] = useState(true);
+  const [pendingGenerate, setPendingGenerate] = useState<{ language: "ro" | "en"; key: string; label: string; exists: boolean } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ key: string; label: string } | null>(null);
 
   // The `catalogs` bucket is private — links are short-lived signed URLs
   // generated for the authenticated admin, never public object URLs.
@@ -144,7 +147,7 @@ const CatalogManager = () => {
 
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    onClick={() => handleGenerate(file.language, file.key)}
+                    onClick={() => setPendingGenerate({ language: file.language, key: file.key, label: file.label, exists: !!status?.exists })}
                     disabled={isUploading}
                     size="sm"
                   >
@@ -170,7 +173,7 @@ const CatalogManager = () => {
                           Descarcă
                         </a>
                       </Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDelete(file.key)}>
+                      <Button variant="destructive" size="sm" onClick={() => setPendingDelete({ key: file.key, label: file.label })}>
                         <Trash2 className="w-4 h-4 mr-2" />
                         Șterge
                       </Button>
@@ -182,6 +185,25 @@ const CatalogManager = () => {
           );
         })}
       </div>
+      <ConfirmActionDialog
+        open={!!pendingGenerate}
+        onOpenChange={(open) => { if (!open) setPendingGenerate(null); }}
+        title={pendingGenerate?.exists ? "Regenerezi catalogul PDF?" : "Generezi catalogul PDF?"}
+        description={pendingGenerate?.exists
+          ? `Fișierul public ${pendingGenerate.key} (${pendingGenerate.label}) este suprascris cu catalogul regenerat. Versiunea anterioară nu mai poate fi recuperată, iar linkurile către catalog vor servi noua versiune.`
+          : `Se generează și se încarcă fișierul ${pendingGenerate?.key ?? ""} (${pendingGenerate?.label ?? ""}), disponibil apoi prin linkurile către catalog.`}
+        confirmLabel={pendingGenerate?.exists ? "Regenerează și suprascrie" : "Generează și încarcă"}
+        onConfirm={() => { if (pendingGenerate) void handleGenerate(pendingGenerate.language, pendingGenerate.key); setPendingGenerate(null); }}
+      />
+      <ConfirmActionDialog
+        open={!!pendingDelete}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        title="Ștergi catalogul PDF?"
+        description={`Fișierul ${pendingDelete?.key ?? ""} (${pendingDelete?.label ?? ""}) se șterge definitiv; linkurile către catalog nu îl mai pot servi.`}
+        confirmLabel="Șterge catalogul"
+        destructive
+        onConfirm={() => { if (pendingDelete) void handleDelete(pendingDelete.key); setPendingDelete(null); }}
+      />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { useRealtimeChannel } from "@/hooks/admin/useRealtimeChannel";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 
 const fmt = (d?: string | null) =>
   d ? new Date(d).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest", dateStyle: "short", timeStyle: "short" }) : "—";
@@ -20,6 +21,7 @@ const statusLabel: Record<string, { t: string; v: "default" | "secondary" | "des
 export default function MakeRelayQueuePanel() {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [confirmSendAll, setConfirmSendAll] = useState(false);
   const { data, refetch, isLoading } = useQuery({
     queryKey: ["make-relay-queue"],
     refetchInterval: 30_000,
@@ -59,7 +61,7 @@ export default function MakeRelayQueuePanel() {
           <CardTitle className="text-base">Coadă Make.com</CardTitle>
           <CardDescription>Mesajele care nu au ajuns la Make.com. Se reîncearcă automat la 15 minute; poți trimite toate imediat.</CardDescription>
         </div>
-        <Button onClick={sendAll} disabled={busy || c.pending + c.failed === 0} className="min-h-12">
+        <Button onClick={() => setConfirmSendAll(true)} disabled={busy || c.pending + c.failed === 0} className="min-h-12">
           {busy ? "Se trimite…" : "Trimite toate acum"}
         </Button>
       </CardHeader>
@@ -105,6 +107,14 @@ export default function MakeRelayQueuePanel() {
           </div>
         )}
       </CardContent>
+      <ConfirmActionDialog
+        open={confirmSendAll}
+        onOpenChange={setConfirmSendAll}
+        title="Trimiți toată coada către Make.com?"
+        description={`Se trimit acum către Make.com cele ${c.pending + c.failed} mesaje din coadă (${c.pending} în așteptare + ${c.failed} eșuate). Mesajele livrate nu mai pot fi retrase.`}
+        confirmLabel="Trimite toate către Make.com"
+        onConfirm={() => { setConfirmSendAll(false); void sendAll(); }}
+      />
     </Card>
   );
 }
