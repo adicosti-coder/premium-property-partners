@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { TrainingAiError, callTrainingAi } from "../_shared/andreiTrainingAi.ts";
+import { promptSaveViolations } from "../_shared/promptSaveGuard.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -40,6 +41,10 @@ Deno.serve(async (req) => {
     if (!content) return json({ status: "no_change" });
     const proposed = String(content.proposed_prompt || "").trim();
     if (proposed.length < 200 || proposed === script.system_prompt) return json({ status: "no_change" });
+    // Garda cifrelor aprobate la inserarea propunerii (decizie Adrian,
+    // 18 dec 2026): o propunere cu cifre/promisiuni neaprobate nu se salvează.
+    const violations = promptSaveViolations(proposed);
+    if (violations.length) return json({ status: "guard_blocked", violations });
     const { data: row, error } = await db.from("agent_prompts_history").insert({
       script_id: script.id, current_prompt: script.system_prompt, proposed_prompt: proposed.slice(0, 20000),
       reasoning: String(content.reasoning || "").slice(0, 4000),

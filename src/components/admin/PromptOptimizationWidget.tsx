@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { promptSaveViolations } from "../../../supabase/functions/_shared/promptSaveGuard";
 
 type Proposal = { id: string; current_prompt: string; proposed_prompt: string; reasoning: string; evidence: any; created_at: string };
 
@@ -15,6 +16,7 @@ const RUN_MSG: Record<string, string> = {
   already_pending: "Există deja o propunere în așteptare.",
   not_enough_data: "Prea puține apeluri cu notă mică pentru o propunere.",
   no_change: "AI-ul nu a găsit nimic de îmbunătățit.",
+  guard_blocked: "Propunerea a fost blocată de garda cifrelor aprobate și nu a fost salvată.",
 };
 
 export default function PromptOptimizationWidget() {
@@ -59,8 +61,14 @@ export default function PromptOptimizationWidget() {
     toast({ title: RUN_MSG[data?.status] ?? "Gata", description: data?.status === "created" ? "Propunerea e gata de verificat mai jos." : undefined });
     refresh();
   };
+  const violations = p ? promptSaveViolations(p.proposed_prompt) : [];
   const review = async (approve: boolean) => {
     if (!p) return;
+    // Garda cifrelor aprobate la aprobare (decizie Adrian, 18 dec 2026);
+    // respingerea rămâne mereu permisă.
+    if (approve && violations.length) {
+      return toast({ title: "Aprobare blocată de garda cifrelor aprobate", description: violations.join(" "), variant: "destructive" });
+    }
     setBusy(approve ? "approve" : "reject");
     const { error } = await supabase.rpc("review_agent_prompt", { _id: p.id, _approve: approve });
     setBusy(null);
@@ -123,8 +131,16 @@ export default function PromptOptimizationWidget() {
                 </TabsContent>
               ))}
             </Tabs>
+            {violations.length > 0 && (
+              <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
+                <p className="font-medium">Garda cifrelor aprobate blochează aprobarea:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {violations.map((v) => <li key={v}>{v}</li>)}
+                </ul>
+              </div>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button onClick={() => review(true)} disabled={!!busy} className="min-h-12 w-full whitespace-normal sm:w-auto">
+              <Button onClick={() => review(true)} disabled={!!busy || violations.length > 0} className="min-h-12 w-full whitespace-normal sm:w-auto">
                 {busy === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 Aprobă & Aplică în Producție
               </Button>
