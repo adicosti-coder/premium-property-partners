@@ -138,7 +138,7 @@ export function buildBenchmarkChunks(listings: KbListingRow[], indices: KbIndexR
     const zoneLabel = g.zone.replace(/-/g, " ");
     const content = g.category === "vanzare"
       ? `Piață vânzare, zona ${zoneLabel}, ${roomsLabel(g.rooms)} (Timișoara, anunțuri colectate de RealTrust, ultimele 180 de zile): preț median cerut ${fmt(medSqm)} €/mp, preț median ${fmt(medPrice)} €, pe ${g.eurSqm.length} anunțuri curate (fără agenții).`
-      : `Piață închiriere, zona ${zoneLabel}, ${roomsLabel(g.rooms)} (Timișoara, anunțuri colectate de RealTrust, ultimele 180 de zile): chirie mediană cerută ${fmt(medPrice)} €/lună (${fmt(kbMedian(g.eurSqm) * 10) / 10} €/mp), pe ${g.eurSqm.length} anunțuri curate (fără agenții).`;
+      : `Piață închiriere, zona ${zoneLabel}, ${roomsLabel(g.rooms)} (Timișoara, anunțuri colectate de RealTrust, ultimele 180 de zile): chirie mediană cerută ${fmt(medPrice)} €/lună (${Math.round(kbMedian(g.eurSqm) * 10) / 10} €/mp), pe ${g.eurSqm.length} anunțuri curate (fără agenții).`;
     chunks.push({
       content,
       metadata: {
