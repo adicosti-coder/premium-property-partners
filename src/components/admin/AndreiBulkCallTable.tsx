@@ -1,8 +1,8 @@
 /**
  * Trimitere în masă către Andrei (WhatsApp) din „Flux proprietari”.
  * Doar proprietari privați confirmați, mobil 07…, status nou/revenire.
- * Canal principal: WhatsApp. Apelul vocal pornește automat doar ca fallback
- * pentru numerele unde mesajul WhatsApp nu poate fi livrat (L–S 09:00–20:00).
+ * Canal principal: WhatsApp, prin contorul comun de prim contact
+ * (maximum 10/zi pe toate căile, 09:00–19:00, o dată per proprietar).
  */
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, MessageCircle, PhoneCall } from "lucide-react";
+import { Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { andreiIneligibleReason, andreiScenario, toRoE164 } from "@/lib/andreiBulkQueue";
 
@@ -105,8 +105,8 @@ export default function AndreiBulkCallTable() {
         <div>
           <CardTitle className="text-base flex items-center gap-2"><MessageCircle className="h-4 w-4 text-primary" /> Andrei · WhatsApp</CardTitle>
           <CardDescription>
-            Proprietari privați confirmați. Canal principal: <strong>WhatsApp</strong>.{" "}
-            <span className="inline-flex items-center gap-1"><PhoneCall className="h-3 w-3" /> Apel vocal doar ca fallback</span>, automat, pentru numerele fără WhatsApp livrat (L–S 09:00–20:00).
+            Proprietari privați verificați. Canal principal: <strong>WhatsApp</strong>, prin contorul comun de prim contact
+            (maximum 10/zi pe toate căile, 09:00–19:00, o dată per proprietar, prag agenție 85).
           </CardDescription>
         </div>
         <Button onClick={() => setOpen(true)} disabled={chosen.length === 0} className="min-h-[48px] gap-2">
@@ -168,7 +168,7 @@ export default function AndreiBulkCallTable() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Trimiți {chosen.length} proprietari către Andrei pe WhatsApp?</DialogTitle>
-            <DialogDescription>{scenarios.join(" / ") || "—"}. Fiecare proprietar primește un singur mesaj WhatsApp. Dacă mesajul nu poate fi livrat (număr fără WhatsApp), Andrei îl sună o dată, automat, L–S 09:00–20:00.</DialogDescription>
+            <DialogDescription>{scenarios.join(" / ") || "—"}. Fiecare proprietar primește un singur mesaj WhatsApp, în limita contorului comun de prim contact (maximum 10/zi pe toate căile, 09:00–19:00). Ce depășește capul de azi este sărit, nu trimis.</DialogDescription>
           </DialogHeader>
           <ul className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
             {chosen.map((r) => (

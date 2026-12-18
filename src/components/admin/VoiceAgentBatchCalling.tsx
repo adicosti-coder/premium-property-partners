@@ -164,6 +164,7 @@ export default function VoiceAgentBatchCalling() {
   const [draftHistory, setDraftHistory] = useState<Record<string, DraftEdit[]>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [overrideIds, setOverrideIds] = useState<string[] | null>(null);
   const [persistHistory, setPersistHistory] = useState(true);
   const [confirmChecks, setConfirmChecks] = useState<{ preview: boolean; tone: boolean; history: boolean }>({
     preview: false, tone: false, history: false,
@@ -414,7 +415,7 @@ export default function VoiceAgentBatchCalling() {
     reportShownRef.current = false;
     setBatchSessionIds([]);
     const { data, error } = await supabase.functions.invoke("voice-agent-bulk-campaign", {
-      body: { prospect_ids: ids },
+      body: { prospect_ids: ids, manual_override: true },
     });
     setLaunching(false);
     if (error || (data as any)?.error) {
@@ -436,13 +437,13 @@ export default function VoiceAgentBatchCalling() {
     loadAll();
   };
 
-  const startBatch = () => startBatchWithIds(Array.from(selected));
+  const startBatch = () => setOverrideIds(Array.from(selected));
   const startTop3 = () => {
     if (top3Available.length === 0) {
       toast({ variant: "destructive", title: "Top 3 indisponibil", description: "Lead-urile validate nu apar în lista activă." });
       return;
     }
-    startBatchWithIds(top3Available.map((p) => p.id));
+    setOverrideIds(top3Available.map((p) => p.id));
   };
 
   const resumeCalls = async () => {
@@ -529,17 +530,7 @@ export default function VoiceAgentBatchCalling() {
       toast({ variant: "destructive", title: "Retry imposibil", description: "Lipsă prospect_listing_id." });
       return;
     }
-    setRetrying(call.id);
-    const { data, error } = await supabase.functions.invoke("voice-agent-bulk-campaign", {
-      body: { prospect_ids: [call.prospect_listing_id], is_retry: true, retry_of_session_id: call.id },
-    });
-    setRetrying(null);
-    if (error || (data as any)?.error) {
-      toast({ variant: "destructive", title: "Retry eșuat", description: (data as any)?.error || error?.message || "Eroare" });
-      return;
-    }
-    toast({ title: "🔁 Re-apel pornit", description: `${call.to_number} — fără consum credit lead.` });
-    loadAll();
+    setOverrideIds([call.prospect_listing_id]);
   };
 
   const exportCSV = async () => {
@@ -1056,6 +1047,25 @@ export default function VoiceAgentBatchCalling() {
       </Dialog>
 
       {/* FINAL CONFIRMATION DIALOG */}
+      <Dialog open={overrideIds !== null} onOpenChange={(v) => !v && setOverrideIds(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Override manual conștient — apel vocal direct</DialogTitle>
+            <DialogDescription>
+              Suni direct {overrideIds?.length ?? 0} proprietari, fără WhatsApp întâi: ocolești ordinea aprobată
+              (WhatsApp → voce doar după răspuns interesat). Rămân obligatorii: proprietari privați verificați,
+              scor &gt; 60, prag agenție 85, Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setOverrideIds(null)}>Renunță</Button>
+            <Button disabled={launching} onClick={() => { const ids = overrideIds ?? []; setOverrideIds(null); void startBatchWithIds(ids); }}>
+              Da, sună direct (override)
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>

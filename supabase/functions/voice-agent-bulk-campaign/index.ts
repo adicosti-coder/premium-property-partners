@@ -2,12 +2,19 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAudit } from "../_shared/auditLog.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import {
+  bulkVoiceCampaignBlock, BULK_VOICE_MAX_PER_CAMPAIGN, parallelVoiceBlockReason,
+} from "../_shared/parallelSendPolicy.ts";
 
 /* ──────────────────────────────────────────────────────────────
-   Bulk Campaign — accepts an array of prospect IDs, creates a
-   campaign run record, and triggers auto-dial sequentially.
-   Between each dial it checks the run's `cancelled` flag so the
-   admin can stop the queue mid-flight from the UI.
+   Bulk Campaign — OVERRIDE MANUAL CONȘTIENT (decizie Adrian,
+   18 dec 2026): sună direct, fără WhatsApp întâi, deci ocolește
+   ordinea aprobată WhatsApp → voce după răspuns. Pornește doar cu
+   `manual_override: true` confirmat explicit în Admin, în fereastra
+   L–S 09:00–19:00, maximum capul zilnic comun (10) per campanie și
+   doar către proprietari eligibili (privat verificat, scor > 60,
+   prag agenție 85, fără do_not_call). `force` nu mai ocolește pauza
+   de siguranță. Reguli: `_shared/parallelSendPolicy.ts`.
 ─────────────────────────────────────────────────────────────── */
 
 const corsHeaders = {
@@ -39,11 +46,20 @@ serve(async (req) => {
     const zone: string | null = body.zone || null;
 
     if (!ids.length) return jsonResp({ error: "prospect_ids required" }, 400);
-    if (ids.length > 50) return jsonResp({ error: "max 50 per campaign" }, 400);
+    const gate = bulkVoiceCampaignBlock({ manualOverride: body.manual_override, targetCount: ids.length });
+    if (gate === "manual_override_required") {
+      return jsonResp({ error: gate, reason: "Campania vocală în masă e override manual conștient: confirmă explicit în Admin (manual_override)." }, 400);
+    }
+    if (gate === "outside_window") {
+      return jsonResp({ error: gate, reason: "Campania vocală pleacă doar Luni–Sâmbătă, 09:00–19:00, ora României." }, 400);
+    }
+    if (gate === "too_many_targets") {
+      return jsonResp({ error: gate, reason: `Maximum ${BULK_VOICE_MAX_PER_CAMPAIGN} proprietari per campanie (capul zilnic comun de prim contact).` }, 400);
+    }
 
-    // STOP-LOSS guard (override cu force=true)
-    const force = !!body.force;
-    if (!force) {
+    // STOP-LOSS guard: pauza de siguranță nu se ocolește, nici cu force.
+    {
+
       const { data: safety } = await supabase
         .from("voice_agent_safety_state")
         .select("calls_paused, paused_reason")
@@ -84,15 +100,16 @@ serve(async (req) => {
       actor_label: actorEmail || (createdBy ? null : "system"),
       entity_type: "campaign",
       entity_id: campaignId,
-      details: { zone, total_targets: ids.length, prospect_ids: ids.slice(0, 50) },
+      details: { zone, total_targets: ids.length, prospect_ids: ids.slice(0, 50), manual_override: true },
       severity: "info",
     });
 
     // Snapshot current statuses so we can revert on cancel
     const { data: existing } = await supabase
       .from("prospect_listings")
-      .select("id, lifecycle_status")
+      .select("id, lifecycle_status, seller_type, lead_score, agency_suspicion_score, owner_sentiment, prospect_type, outreach_status, is_active, do_not_call")
       .in("id", ids);
+    const byId = new Map((existing ?? []).map((r: any) => [r.id, r]));
 
     // Pre-mark targets as 'calling' + attach campaign_run_id + remember pre_campaign_status
     if (existing?.length) {
@@ -128,6 +145,12 @@ serve(async (req) => {
       if (state?.cancelled) {
         cancelledMid = true;
         results.push({ id, ok: false, skipped: "campaign_cancelled" });
+        continue;
+      }
+
+      const block = parallelVoiceBlockReason(byId.get(id));
+      if (block) {
+        results.push({ id, ok: false, skipped: block });
         continue;
       }
 

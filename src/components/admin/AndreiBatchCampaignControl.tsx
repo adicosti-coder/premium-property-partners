@@ -121,7 +121,7 @@ export default function AndreiBatchCampaignControl() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Lansezi campania secvențială?</AlertDialogTitle>
-            <AlertDialogDescription>Sistemul va trimite mai întâi un mesaj pe WhatsApp tuturor proprietarilor care au cont activ. Pentru cei fără WhatsApp, Andrei (Voice Agent) va efectua un apel vocal. Doar proprietari privați confirmați, numere mobile, fără cei de pe lista „nu mai contacta”, Luni–Sâmbătă, 09:00–20:00.</AlertDialogDescription>
+            <AlertDialogDescription>Andrei sună pe rând doar proprietarii fără WhatsApp livrat, cei fără răspuns la cererea de acord și anunțurile de reverificat. Doar proprietari privați verificați, scor &gt; 60, prag agenție 85, numere mobile, fără cei de pe lista „nu mai contacta”, Luni–Sâmbătă, 09:00–19:00, în capul comun de prim contact (WhatsApp + voce, maximum 10/zi).</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-12">Renunță</AlertDialogCancel>
@@ -132,7 +132,7 @@ export default function AndreiBatchCampaignControl() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">Campanie Secvențială (WhatsApp + Apel Fallback)</h4>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">🕘 Luni–Sâmbătă, 09:00–20:00</Badge>
+          <Badge variant="outline">🕘 Luni–Sâmbătă, 09:00–19:00 · cap comun 10/zi</Badge>
           <Badge variant={c.enabled ? "default" : "secondary"}>{c.enabled ? "Activă" : "Oprită"}</Badge>
         </div>
       </div>
@@ -166,7 +166,7 @@ export default function AndreiBatchCampaignControl() {
             c.enabled ? "bg-accent text-accent-foreground hover:bg-accent/90" : "bg-success text-success-foreground hover:bg-success/90")}
         >
           {updating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-          {c.enabled ? "⏸ Pauză Campanie" : "▶ Lansează Campanie Secvențială (WhatsApp + Apel Fallback)"}
+          {c.enabled ? "⏸ Pauză Campanie" : "▶ Lansează Campanie Secvențială (apel fallback)"}
         </Button>
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Pauză:</span>
