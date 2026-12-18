@@ -98,6 +98,13 @@ describe("calculateInvestmentRoi — politica partajată, nu brut × 0,73", () =
     const r = calculateInvestmentRoi({ nightlyRate: 50, capital: 100_000 })!;
     expect(r.roiPct).toBeLessThan(oldRoi);
   });
+  it("cazul maxim stocat, recalculat de migrația 20261218220000: 19,7% → 13,3%", () => {
+    const r = calculateInvestmentRoi({ nightlyRate: 50, capital: 49_999 })!;
+    expect(r.roiText).toBe("13,3%");
+    expect(r.revenueText).toBe("552–1050 €/lună");
+    // Afișarea publică a valorii recalculate rămâne plafonată la 9,4%.
+    expect(formatStoredRoi(r.roiText, "ro")).toBe("până la 9,4%");
+  });
   it("date lipsă sau invalide → null", () => {
     expect(calculateInvestmentRoi({ nightlyRate: null, capital: 100_000 })).toBeNull();
     expect(calculateInvestmentRoi({ nightlyRate: 50, capital: 0 })).toBeNull();
