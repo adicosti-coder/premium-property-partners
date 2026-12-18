@@ -5,8 +5,9 @@ import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FIRST_CONTACT_TEMPLATES, zoneFromTemplateParams } from "@/lib/waFirstContactReports";
 
-/** Mesajele v6 trimise de site și răspunsurile primite, grupate pe zonă. */
+/** Mesajele de prim contact (preluare + istoricul v6) și răspunsurile, grupate pe zonă. */
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
 export default function WhatsappZoneReport() {
@@ -17,9 +18,9 @@ export default function WhatsappZoneReport() {
       const since = new Date(Date.now() - days * 86_400_000).toISOString();
       const { data } = await (supabase as any)
         .from("wa_outbound_queue")
-        .select("template_params, delivered_at, read_at, replied_at, source")
+        .select("template_name, template_params, delivered_at, read_at, replied_at, source")
         .eq("status", "sent")
-        .eq("template_name", "prospect_intro_premium_v6")
+        .in("template_name", [...FIRST_CONTACT_TEMPLATES])
         .gte("sent_at", since)
         .limit(5000);
       return (data ?? []).filter((r: any) => !["followup", "followup2"].includes(r.source ?? ""));
@@ -29,8 +30,7 @@ export default function WhatsappZoneReport() {
   const rows = useMemo(() => {
     const map = new Map<string, { zone: string; sent: number; delivered: number; read: number; replied: number }>();
     for (const r of data ?? []) {
-      const p = Array.isArray(r.template_params) ? r.template_params[0] : null;
-      const zone = String(p || "Timișoara").trim() || "Timișoara";
+      const zone = zoneFromTemplateParams(r.template_params);
       const z = map.get(zone) ?? { zone, sent: 0, delivered: 0, read: 0, replied: 0 };
       z.sent++;
       if (r.delivered_at) z.delivered++;
@@ -45,8 +45,8 @@ export default function WhatsappZoneReport() {
 
   return (
     <AdminPageShell
-      title="Mesaje v6 pe zonă"
-      description="Câte mesaje de prim contact (v6) a trimis site-ul în fiecare zonă și câți proprietari au răspuns."
+      title="Mesaje de prim contact pe zonă"
+      description="Câte mesaje de prim contact (preluare vânzare/închiriere, plus istoricul v6) au plecat în fiecare zonă și câți proprietari au răspuns."
       actions={
         <div className="flex gap-1">
           {([7, 30, 90] as const).map((d) => (
@@ -58,7 +58,7 @@ export default function WhatsappZoneReport() {
       <Card>
         <CardContent className="pt-6">
           {isLoading ? <Skeleton className="h-40 w-full" /> : rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Niciun mesaj v6 trimis în această perioadă.</p>
+            <p className="text-sm text-muted-foreground">Niciun mesaj de prim contact trimis în această perioadă.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

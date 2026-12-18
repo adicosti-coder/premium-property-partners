@@ -202,13 +202,22 @@ export default function WhatsappAgentInbox() {
 
   const escalateToCall = async () => {
     if (!selectedId || !selected) return;
+    // voice-agent-initiate așteaptă toNumber (E.164) și aplică garda de
+    // agenție pe server; conversația se marchează escaladată doar la succes.
+    const { data, error } = await supabase.functions.invoke("voice-agent-initiate", {
+      body: { toNumber: selected.phone_normalized, source: "wa_admin_escalation" },
+    });
+    if (error || (data as any)?.error || (data as any)?.skipped) {
+      toast({
+        variant: "destructive",
+        title: "Apelul nu a plecat",
+        description: (data as any)?.message || (data as any)?.error || error?.message,
+      });
+      return;
+    }
     await supabase.from("wa_conversations")
       .update({ status: "escalated_to_call", assigned_channel: "voice", handoff_reason: "admin_escalated" })
       .eq("id", selectedId);
-    // Best-effort: kick voice initiate
-    await supabase.functions.invoke("voice-agent-initiate", {
-      body: { phone: selected.phone_normalized, source: "wa_admin_escalation" },
-    }).catch(() => {});
     toast({ title: "Escaladat", description: "Andrei va suna proprietarul." });
     loadConversations();
   };

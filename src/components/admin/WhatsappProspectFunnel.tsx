@@ -5,9 +5,10 @@ import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FIRST_CONTACT_TEMPLATES, zoneFromTemplateParams } from "@/lib/waFirstContactReports";
 
 /**
- * Raport de conversii pentru prospectarea WhatsApp (șablonul v6):
+ * Raport de conversii pentru prospectarea WhatsApp (preluare + istoricul v6):
  * trimise → livrate → citite → cu răspuns → interesați (vizionare/colaborare).
  * „Interesați” = anunțul a fost marcat automat „interested” când proprietarul
  * a cerut vizionare, a acceptat colaborarea sau a cerut să fie sunat.
@@ -33,9 +34,9 @@ export default function WhatsappProspectFunnel() {
       const [{ data: queue }, { data: prospects }] = await Promise.all([
         (supabase as any)
           .from("wa_outbound_queue")
-          .select("phone_normalized, template_params, delivered_at, read_at, replied_at, source, sent_at")
+          .select("phone_normalized, template_name, template_params, delivered_at, read_at, replied_at, source, sent_at")
           .eq("status", "sent")
-          .eq("template_name", "prospect_intro_premium_v6")
+          .in("template_name", [...FIRST_CONTACT_TEMPLATES])
           .gte("sent_at", since)
           .limit(5000),
         (supabase as any)
@@ -62,8 +63,7 @@ export default function WhatsappProspectFunnel() {
       if (p.phone_normalized) interestedPhones.set(p.phone_normalized, p.zone || "Necunoscută");
     }
     for (const r of data?.queue ?? []) {
-      const p0 = Array.isArray(r.template_params) ? r.template_params[0] : null;
-      const zone = String(p0 || "Necunoscută").trim() || "Necunoscută";
+      const zone = zoneFromTemplateParams(r.template_params, "Necunoscută");
       const z = ensure(zone);
       z.sent++;
       if (r.delivered_at) z.delivered++;
@@ -101,7 +101,7 @@ export default function WhatsappProspectFunnel() {
   return (
     <AdminPageShell
       title="Conversii prospectare WhatsApp"
-      description="Pâlnia mesajelor v6: câte au fost trimise, livrate, citite, au primit răspuns și au dus la vizionare sau colaborare."
+      description="Pâlnia mesajelor de prim contact (preluare vânzare/închiriere, plus istoricul v6): trimise, livrate, citite, cu răspuns, duse la vizionare sau colaborare."
       actions={
         <div className="flex gap-1">
           {([7, 30, 90] as const).map((d) => (
@@ -125,7 +125,7 @@ export default function WhatsappProspectFunnel() {
       <Card>
         <CardContent className="pt-6">
           {isLoading ? <Skeleton className="h-40 w-full" /> : rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Niciun mesaj v6 trimis în această perioadă.</p>
+            <p className="text-sm text-muted-foreground">Niciun mesaj de prim contact trimis în această perioadă.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

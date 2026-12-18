@@ -1,14 +1,17 @@
 // wa-andrei-send — trimite mesaje WhatsApp via Meta Cloud API.
-// Internal-only: cere header x-internal-secret === WA_ANDREI_INTERNAL_SECRET.
+// Apelanți: serverul intern (x-internal-secret) sau adminul autentificat din
+// inbox-ul Andrei WhatsApp (JWT rol admin) — browserul nu are secretul intern,
+// deci fără calea admin trimiterea din inbox dădea mereu 403. Internal-only: cere header x-internal-secret === WA_ANDREI_INTERNAL_SECRET.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { WA_PHONE_NUMBER_ID } from "../_shared/waConfig.ts";
 import { fetchWithRetry } from "../_shared/fetchRetry.ts";
 import { toWaDigits, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.ts";
 import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
+import { requireAdmin } from "../_shared/adminAuth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type, x-internal-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-internal-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -27,8 +30,12 @@ Deno.serve(async (req) => {
 
   const internalSecret = Deno.env.get("WA_ANDREI_INTERNAL_SECRET") || "";
   const provided = req.headers.get("x-internal-secret") || "";
-  if (!internalSecret || !timingSafeEq(internalSecret, provided)) {
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const isInternal = !!internalSecret && timingSafeEq(internalSecret, provided);
+  if (!isInternal) {
+    const auth = await requireAdmin(req, corsHeaders);
+    if (!auth.ok) {
+      return auth.response ?? new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
   }
 
   const accessToken = Deno.env.get("META_PERMANENT_TOKEN") || Deno.env.get("WHATSAPP_ACCESS_TOKEN");

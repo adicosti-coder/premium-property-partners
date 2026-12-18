@@ -277,9 +277,23 @@ export function resolvedConversationPatch(status: string | null): { handoff_reas
 
 // ── Mesaj de test ───────────────────────────────────────────────────────────
 export const TEST_TEMPLATES = [
-  { name: "prospect_intro_premium_v6", label: "Prim contact v6" },
+  { name: "outreach_preluare_vanzare_v1", label: "Preluare vânzare" },
+  { name: "outreach_preluare_inchiriere_v1", label: "Preluare închiriere" },
+  { name: "prospect_intro_premium_v6", label: "Prim contact v6 (istoric)" },
   { name: "andrei_followup_ro", label: "Reamintire Andrei" },
 ] as const;
+
+/**
+ * Parametrii mesajului de test pe șablon: preluarea are două variabile
+ * (descrierea apartamentului + previzualizarea), celelalte una (zona).
+ */
+export function testTemplateParams(name: string, zone: string): string[] {
+  const z = String(zone ?? "").trim() || "Cetate";
+  if (name === "outreach_preluare_vanzare_v1" || name === "outreach_preluare_inchiriere_v1") {
+    return [`${z} (2 camere)`, "https://realtrust.ro/imobiliare"];
+  }
+  return [z];
+}
 
 export const MAX_TEST_SENDS_PER_HOUR = 5;
 

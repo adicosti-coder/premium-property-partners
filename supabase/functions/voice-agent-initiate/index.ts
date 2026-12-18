@@ -4,6 +4,7 @@ import { signSessionId } from "../_shared/twimlWebhookSig.ts";
 import { phoneVariants } from "../_shared/waPhone.ts";
 import { sanitizeVoiceCustomPrompt, VOICE_CUSTOM_PROMPT_MARKER } from "../_shared/voiceCustomPrompt.ts";
 import { logAudit } from "../_shared/auditLog.ts";
+import { voiceCallBlockedReason } from "../_shared/voiceAgencyGuard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -97,13 +98,25 @@ serve(async (req) => {
     }
     {
       const vars = phoneVariants(toNumber);
+      const cols = "id, seller_type, agency_suspicion_score, private_confirmed_at, do_not_call";
       const [{ data: pk }, { data: pn }, { data: ld }] = await Promise.all([
-        supabase.from("prospect_listings").select("id").in("contact_phone", vars).limit(1),
-        supabase.from("prospect_listings").select("id").in("phone_normalized", vars).limit(1),
+        supabase.from("prospect_listings").select(cols).in("contact_phone", vars).limit(20),
+        supabase.from("prospect_listings").select(cols).in("phone_normalized", vars).limit(20),
         supabase.from("leads").select("id").in("whatsapp_number", vars).limit(1),
       ]);
       if (!pk?.length && !pn?.length && !ld?.length) {
         return new Response(JSON.stringify({ error: "Numărul nu aparține unui prospect sau lead existent" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      // Garda de agenție: Andrei nu sună agenții și nici numere do_not_call.
+      const known = [...(pk ?? []), ...(pn ?? [])];
+      const blocked = voiceCallBlockedReason(known, !!ld?.length);
+      if (blocked) {
+        return new Response(JSON.stringify({
+          skipped: blocked,
+          message: blocked === "agency"
+            ? "Numărul aparține unei agenții — Andrei nu sună agenții."
+            : "Numărul e în lista de excludere (do_not_call).",
+        }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
     }
 

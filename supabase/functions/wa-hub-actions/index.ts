@@ -9,7 +9,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { INTERNAL_WA_NUMBERS } from "../_shared/waInternalNumbers.ts";
 import {
-  ADMIN_ACTIONS, canSendTest, isAllowedTestTemplate, isRetryEligible, maskPhone,
+  ADMIN_ACTIONS, canSendTest, isAllowedTestTemplate, isRetryEligible, maskPhone, testTemplateParams,
   MAX_TEST_SENDS_PER_HOUR, resolvedConversationPatch, classifyQueueItem, type RetryMode,
 } from "../_shared/waHubRules.ts";
 
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
     }
 
     const to = TEST_TARGETS[idx];
-    const r = await call("wa-test-send", { to, template_name: template, template_language: "ro", template_params: [zone] });
+    const r = await call("wa-test-send", { to, template_name: template, template_language: "ro", template_params: testTemplateParams(template, zone) });
     const ok = r.status < 300 && r.data?.ok !== false;
     const metaErr = r.data?.meta_error ?? null;
     await audit(ADMIN_ACTIONS.testSend, "wa_test", maskPhone(to), {
