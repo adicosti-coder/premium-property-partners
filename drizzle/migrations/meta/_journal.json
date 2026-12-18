@@ -1562,6 +1562,13 @@
       "when": 1797577569732,
       "tag": "0222_contor_comun_prim_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1797584044654,
+      "tag": "0223_harta_preturi_fara_agentii",
+      "breakpoints": true
     }
   ]
 }
