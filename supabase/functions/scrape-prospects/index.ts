@@ -2,6 +2,7 @@ import { isApifyAuthFailure, shouldAttemptApify } from "./apifyPolicy.ts";
 import { runScope, createRunState, runState, tally } from "./runScope.ts";
 import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
@@ -1785,14 +1786,11 @@ async function firecrawlSearchOnce(query: string, key: string, maxResults: numbe
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const resp = await firecrawlFetch('https://api.firecrawl.dev/v1/search', {
+    const resp = await firecrawlFetch(FIRECRAWL_SEARCH_URL, {
       method: 'POST',
       signal: controller.signal,
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query, limit: maxResults, lang: 'ro', country: 'ro',
-        scrapeOptions: { formats: ['markdown'] },
-      }),
+      body: JSON.stringify(buildFirecrawlSearchBody(query, maxResults, true)),
     });
     return resp;
   } finally { clearTimeout(timer); }
@@ -1850,7 +1848,7 @@ async function firecrawlSearchWithRetry(
         const json = await resp.json().catch(() => ({}));
         return {
           ok: true,
-          results: (json?.data || []) as FcSearchResult[],
+          results: extractFirecrawlSearchResults(json) as FcSearchResult[],
           attempts: attempt,
           source: 'firecrawl',
         };
@@ -1873,6 +1871,7 @@ async function firecrawlSearchWithRetry(
 
   // Attempt fallback when Firecrawl is fully unusable (key/quota/persistent failure)
   const shouldFallback = lastStatus === 401 || lastStatus === 402 || lastStatus === undefined ||
+    isRetiredFirecrawlEndpoint(lastStatus) ||
     (typeof lastStatus === 'number' && TRANSIENT_HTTP.has(lastStatus));
   if (shouldFallback) {
     opts.logger?.({ kind: 'firecrawl_fallback_invoked', last_status: lastStatus, query: query.slice(0, 120) });

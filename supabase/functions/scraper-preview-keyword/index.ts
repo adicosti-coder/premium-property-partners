@@ -1,4 +1,5 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL } from "../_shared/firecrawlSearch.ts";
 // Preview-only endpoint. Runs Firecrawl /search for ONE keyword with the
 // per-keyword owner-only filter toggles applied (mirroring `scrape-prospects`)
 // and returns the resulting URLs WITHOUT inserting anything into the DB.
@@ -269,21 +270,17 @@ Deno.serve(async (req) => {
     );
 
     async function runSearch(q: string) {
-      const r = await firecrawlFetch("https://api.firecrawl.dev/v1/search", {
+      const r = await firecrawlFetch(FIRECRAWL_SEARCH_URL, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${firecrawlKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          query: q,
-          limit,
-          lang: "ro",
-          country: "ro",
-        }),
+        body: JSON.stringify(buildFirecrawlSearchBody(q, limit)),
       });
-      const j = await r.json();
-      return Array.isArray(j?.data) ? j.data : [];
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) console.warn(JSON.stringify({ kind: "preview_search_failed", status: r.status, body: JSON.stringify(j).slice(0, 200) }));
+      return extractFirecrawlSearchResults(j);
     }
 
     const [filteredRaw, neutralRaw] = await Promise.all([
