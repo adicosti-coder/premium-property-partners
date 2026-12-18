@@ -31,12 +31,23 @@ describe("parseEstimatedRevenue — intervalul nu se concatenează niciodată", 
   });
 });
 
-describe("formatYieldPct — formatter unic, plafon doar unde e decis", () => {
-  it("română cu virgulă, engleză cu punct, cifra exactă implicit", () => {
-    expect(formatYieldPct(10, "ro", { decimals: 2 })).toBe("10,00%");
-    expect(formatYieldPct(11.1, "ro")).toBe("11,1%");
-    expect(formatYieldPct(11.1, "en")).toBe("11.1%");
-    expect(formatYieldPct(19.7, "ro")).toBe("19,7%");
+describe("formatYieldPct — formatter unic, plafon 9,4% pe toate suprafețele publice", () => {
+  it("plafonat implicit peste 9,4%, în română și engleză", () => {
+    expect(formatYieldPct(10, "ro", { decimals: 2 })).toBe("până la 9,4%");
+    expect(formatYieldPct(11.85, "ro", { decimals: 2 })).toBe("până la 9,4%");
+    expect(formatYieldPct(11.1, "en")).toBe("up to 9.4%");
+    expect(formatYieldPct(19.7, "ro")).toBe("până la 9,4%");
+    expect(formatYieldPct(9.4, "ro")).toBe("9,4%");
+    expect(formatYieldPct(8.8, "ro", { decimals: 2 })).toBe("8,80%");
+  });
+  it("cap: false doar pentru valori interne stocate, niciodată afișate", () => {
+    expect(formatYieldPct(19.7, "ro", { cap: false })).toBe("19,7%");
+  });
+  it("excepția de catalog: exact 11,0% rămâne exact doar cu opt-in", () => {
+    expect(formatYieldPct(11.0, "ro", { catalogueException: true })).toBe("11,0%");
+    expect(formatYieldPct(11.0, "ro")).toBe("până la 9,4%");
+    expect(formatYieldPct(11.2, "ro", { catalogueException: true })).toBe("până la 9,4%");
+    expect(formatYieldPct(19.7, "ro", { catalogueException: true })).toBe("până la 9,4%");
   });
   it("cu cap: true, peste 9,4% se arată plafonat; la 9,4% sau sub, exact", () => {
     expect(formatYieldPct(12.4, "ro", { cap: true })).toBe("până la 9,4%");
@@ -60,10 +71,12 @@ describe("parsePercentValue / formatStoredRoi — fără dublu %%", () => {
     expect(parsePercentValue("abc")).toBeNull();
     expect(parsePercentValue(null)).toBeNull();
   });
-  it("afișează un singur %, cu virgulă în română", () => {
-    expect(formatStoredRoi("19.7%")).toBe("19,7%");
-    expect(formatStoredRoi("11.0%")).toBe("11,0%");
-    expect(formatStoredRoi("19.7%", "en")).toBe("19.7%");
+  it("afișează un singur %, plafonat peste 9,4%, cu excepția de catalog numită", () => {
+    expect(formatStoredRoi("19.7%")).toBe("până la 9,4%");
+    expect(formatStoredRoi("11.0%")).toBe("până la 9,4%");
+    expect(formatStoredRoi("11.0%", "ro", { catalogueException: true })).toBe("11,0%");
+    expect(formatStoredRoi("19.7%", "en")).toBe("up to 9.4%");
+    expect(formatStoredRoi("8.5%")).toBe("8,5%");
     expect(formatStoredRoi(null)).toBeNull();
   });
 });

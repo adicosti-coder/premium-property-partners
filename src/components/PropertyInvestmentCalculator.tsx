@@ -3,6 +3,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { formatYieldPct } from "@/lib/yieldDisplay";
 import { Label } from "@/components/ui/label";
 
 interface Props {
@@ -133,7 +134,7 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
 
   const handleWhatsApp = () => {
     const name = clientName || "Client";
-    const yieldText = calc ? calc.yieldVal.toFixed(2) + "%" : "0%";
+    const yieldText = calc ? formatYieldPct(calc.yieldVal, language, { decimals: 2 }) ?? "0%" : "0%";
     const msg = language === "ro"
       ? `Bună ziua! Sunt ${name}. Am finalizat analiza RealTrust (Randament: ${yieldText}) și doresc să programăm o vizionare pentru: ${window.location.href}`
       : `Hello! I'm ${name}. I completed the RealTrust analysis (Yield: ${yieldText}) and would like to schedule a viewing for: ${window.location.href}`;
@@ -214,7 +215,7 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
           <div className="flex justify-between items-baseline">
             <span className="text-[15px]">{t.yieldNet}</span>
             <b className={`text-[28px] ${yieldColor}`}>
-              {calc ? calc.yieldVal.toFixed(2) + "%" : "-"}
+              {calc ? formatYieldPct(calc.yieldVal, language, { decimals: 2 }) : "-"}
             </b>
           </div>
           <div className="w-full h-2.5 bg-muted rounded-full mt-3 overflow-hidden">

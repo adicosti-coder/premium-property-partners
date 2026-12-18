@@ -53,7 +53,7 @@ const drawPropertyCard = (ctx: PdfContext, prop: PropertyRow, x: number, y: numb
     doc.setFontSize(8);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...COLORS.white);
-    doc.text(`ROI ${formatStoredRoi(prop.roi_percentage, isRo ? "ro" : "en")}`, x + cardW - badgeW - 2, y + 13);
+    doc.text(`ROI ${formatStoredRoi(prop.roi_percentage, isRo ? "ro" : "en", { catalogueException: true })}`, x + cardW - badgeW - 2, y + 13);
   }
 
   // Urgency badge for high-ROI properties

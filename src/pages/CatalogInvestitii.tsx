@@ -898,7 +898,7 @@ const PropertyCard = ({ property, t, index, rangeOnly = false, language = "ro" }
 
         {formatStoredRoi(property.roi_percentage, language) && !rangeOnly && (
           <span className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-primary/90 text-primary-foreground text-xs font-bold shadow-lg backdrop-blur-sm">
-            ROI {formatStoredRoi(property.roi_percentage, language)}
+            ROI {formatStoredRoi(property.roi_percentage, language, { catalogueException: true })}
           </span>
         )}
 

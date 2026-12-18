@@ -27,6 +27,7 @@ import { Slider } from "@/components/ui/slider";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { formatYieldPct } from "@/lib/yieldDisplay";
 import { REAL_ESTATE_AGENT_REF } from "@/lib/orgIdentity";
 import { PUBLIC_ROUTE_SEO } from "@/lib/publicRouteSeo";
 import AnalysisZoneGuide from "@/components/AnalysisZoneGuide";
@@ -59,7 +60,7 @@ const scenarioCards = [
 const sensitivityMatrix = [65, 70, 75].map(occupancy => {
   const yieldFor = (rate: number) => {
     const gross = rate * 365 * occupancy / 100;
-    return `${(calculateManagedIncome({ gross, channelFees: gross * .15, utilities: 1440 }).ownerIncome / 125000 * 100).toFixed(1)}%`;
+    return formatYieldPct(calculateManagedIncome({ gross, channelFees: gross * .15, utilities: 1440 }).ownerIncome / 125000 * 100, "ro") ?? "—";
   };
   return { occupancy: `${occupancy}%`, adr60: yieldFor(60), adr75: yieldFor(75), adr90: yieldFor(90) };
 });
