@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, MessageCircle, Mail, Sparkles, Copy, Check, RefreshCw, X, Phone } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { queueDecisionFor, type QueueDecision } from "../../../supabase/functions/_shared/followupGhostingWa";
 
 interface FollowupDraft {
   whatsapp_message: string;
@@ -41,6 +42,8 @@ export default function VoiceAgentFollowupQueue() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, FollowupDraft>>({});
+  const [decisions, setDecisions] = useState<Record<string, QueueDecision>>({});
+  const [refusedCount, setRefusedCount] = useState(0);
 
   const load = async () => {
     setLoading(true);
@@ -51,7 +54,43 @@ export default function VoiceAgentFollowupQueue() {
       .eq("followup_status", "pending_review")
       .order("created_at", { ascending: false })
       .limit(20);
-    setRows((data as any) || []);
+    const sessions = (data as any[]) || [];
+
+    // Coada citește ultimul răspuns WhatsApp (decizie Adrian, 18 dec
+    // 2026): refuzul scoate rândul și blochează trimiterea, interesul
+    // mută la voce (dialogul vocal există), tăcerea rămâne pe WhatsApp
+    // între 09:00 și 19:00. Regula e în _shared/followupGhostingWa.ts.
+    const { data: conversations } = await supabase
+      .from("wa_conversations")
+      .select("id, phone_normalized")
+      .not("last_inbound_at", "is", null)
+      .order("last_inbound_at", { ascending: false }).limit(500);
+    const phoneByConversation = new Map<string, string>(
+      (conversations || []).map((c: any) => [c.id, c.phone_normalized]),
+    );
+    const { data: inbound } = phoneByConversation.size
+      ? await supabase.from("wa_messages")
+          .select("conversation_id, content, created_at")
+          .eq("direction", "inbound")
+          .in("conversation_id", [...phoneByConversation.keys()])
+          .order("created_at", { ascending: false }).limit(2000)
+      : { data: [] as any[] };
+    const replies = (inbound || []).map((m: any) => ({
+      phone_normalized: phoneByConversation.get(m.conversation_id),
+      content: m.content, created_at: m.created_at,
+    }));
+
+    const next: Record<string, QueueDecision> = {};
+    let refused = 0;
+    const visible = sessions.filter((r) => {
+      const d = queueDecisionFor(r.to_number, replies, { hasDialog: true });
+      next[r.id] = d;
+      if (d.action === "blocked_refusal") { refused++; return false; }
+      return true;
+    });
+    setDecisions(next);
+    setRefusedCount(refused);
+    setRows(visible);
     setLoading(false);
   };
 
@@ -122,7 +161,7 @@ export default function VoiceAgentFollowupQueue() {
               Post-Call Intelligence — Follow-up draft-uri
             </CardTitle>
             <CardDescription>
-              Andrei pregătește draft de WhatsApp + email + next-best-actions după fiecare apel. Aprobă sau editează cu un click.
+              Andrei pregătește draft de WhatsApp + email + next-best-actions după fiecare apel. Coada citește ultimul răspuns WhatsApp: refuzul scoate rândul, interesul mută la voce, tăcerea rămâne pe WhatsApp între 09:00 și 19:00.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
@@ -135,7 +174,7 @@ export default function VoiceAgentFollowupQueue() {
           <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" /></div>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground italic text-center py-6">
-            Nu există draft-uri în așteptare. Andrei le pregătește automat după fiecare apel.
+            Nu există draft-uri în așteptare{refusedCount > 0 ? ` (${refusedCount} scoase după refuz pe WhatsApp)` : ""}. Andrei le pregătește automat după fiecare apel.
           </p>
         ) : (
           <ScrollArea className="max-h-[700px] pr-2">
@@ -149,6 +188,11 @@ export default function VoiceAgentFollowupQueue() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className={PRIORITY_COLORS[d.priority] || ""}>{d.priority?.toUpperCase()}</Badge>
+                          {decisions[r.id] && (
+                            <Badge variant={decisions[r.id].action === "voice" ? "default" : "outline"}>
+                              {decisions[r.id].label}
+                            </Badge>
+                          )}
                           {r.ai_outcome && <Badge variant="secondary">{r.ai_outcome}</Badge>}
                           {r.ai_sentiment && <Badge variant="outline">{r.ai_sentiment}</Badge>}
                           {r.to_number && (
@@ -193,7 +237,7 @@ export default function VoiceAgentFollowupQueue() {
                           <Button size="sm" variant="ghost" onClick={() => copy(d.whatsapp_message, "WhatsApp")}>
                             <Copy className="w-3.5 h-3.5 mr-1" /> Copiază
                           </Button>
-                          {r.to_number && (
+                          {r.to_number && decisions[r.id]?.action === "whatsapp" && (
                             <Button size="sm" variant="outline" asChild>
                               <a href={waLink(r.to_number, d.whatsapp_message) || "#"} target="_blank" rel="noopener noreferrer">
                                 Trimite în WhatsApp →
