@@ -32,23 +32,23 @@ ON CONFLICT (zone_key, rooms) DO UPDATE SET
 UPDATE public.timisoara_market_indices AS mi SET
   nightly_rate_eur = v.nightly, hotel_occupancy = v.occ,
   hotel_net_min_eur_month = v.net_min, hotel_net_max_eur_month = v.net_max,
-  hotel_source = 'Grila calculatorului RealTrust · 2 camere, 55 mp, finisaj standard, ocupare implicită, comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb)', updated_at = now()
+  hotel_source = 'Grila calculatorului RealTrust · 2 camere, 55 mp, finisaj standard, ocupare implicită, comision 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), net cu impozit ilustrativ 7%', updated_at = now()
 FROM (VALUES
-  ('monarch', 73, 0.7, 865, 996),
-  ('nordone', 73, 0.7, 865, 996),
-  ('xcity', 76, 0.7, 910, 1047),
-  ('city-of-mara', 69, 0.7, 820, 945),
-  ('vivalia', 69, 0.7, 820, 945),
-  ('paltim', 63, 0.7, 731, 844),
-  ('ring-residence', 66, 0.7, 775, 895),
-  ('denya-forest', 63, 0.7, 731, 844),
-  ('fructus', 69, 0.7, 820, 945),
-  ('ateneo', 63, 0.7, 731, 844),
-  ('future-residence', 63, 0.7, 731, 844),
-  ('alenia', 63, 0.7, 731, 844),
-  ('central', 79, 0.7, 954, 1098),
-  ('torontalului', 63, 0.7, 731, 844),
-  ('complex-studentesc', 59, 0.7, 686, 793),
-  ('alta-zona', 63, 0.7, 731, 844)
+  ('monarch', 73, 0.7, 804, 926),
+  ('nordone', 73, 0.7, 804, 926),
+  ('xcity', 76, 0.7, 846, 974),
+  ('city-of-mara', 69, 0.7, 763, 879),
+  ('vivalia', 69, 0.7, 763, 879),
+  ('paltim', 63, 0.7, 679, 785),
+  ('ring-residence', 66, 0.7, 721, 832),
+  ('denya-forest', 63, 0.7, 679, 785),
+  ('fructus', 69, 0.7, 763, 879),
+  ('ateneo', 63, 0.7, 679, 785),
+  ('future-residence', 63, 0.7, 679, 785),
+  ('alenia', 63, 0.7, 679, 785),
+  ('central', 79, 0.7, 888, 1021),
+  ('torontalului', 63, 0.7, 679, 785),
+  ('complex-studentesc', 59, 0.7, 638, 738),
+  ('alta-zona', 63, 0.7, 679, 785)
 ) AS v(zone_key, nightly, occ, net_min, net_max)
 WHERE mi.zone_key = v.zone_key AND mi.rooms = 0;

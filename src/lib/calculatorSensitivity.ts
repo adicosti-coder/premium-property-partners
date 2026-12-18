@@ -35,7 +35,7 @@ export function buildSensitivityScenarios(base: UnifiedResult, current: Scenario
   const occupancy = levels.map((o) => {
     const isCurrent = same(o, current.occupancy);
     // Rândul vizitatorului preia exact cifra afișată în rezultatul principal.
-    const netMonthly = isCurrent ? current.netMid : Math.round((
+    const netMonthly = isCurrent ? current.netMid : same(o, base.occupancy) && current.nightlyRate === base.nightlyRate ? base.netMid : Math.round((
       Math.round(scenarioOwnerIncome(base, current.nightlyRate, o, MANAGEMENT_POLICY.commissionMax)) +
       Math.round(scenarioOwnerIncome(base, current.nightlyRate, o, MANAGEMENT_POLICY.commissionMin))
     ) / 2);
