@@ -27,6 +27,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { NO_REFINEMENTS, activeRefinementLabels, type Refinements } from "@/lib/calculatorRefinements";
 import { INTENTS, yieldLabel, annualNetYieldPct, buildCalculatorWhatsappMessage, buildOptimizationTips, estimateSale, fiveYearProjection, gridSaleBenchmark, leadEventForIntent, parseCalculatorPrefill, resolveSaleBenchmark, roomsForType, yieldDisplay, type Intent, type SaleBenchmark } from "@/lib/calculatorValuation";
 import { matchPortfolioProperties, type PortfolioProperty } from "@/lib/portfolioProof";
+import YieldCapNote from "@/components/YieldCapNote";
 import { trackLeadCalculatorEvent } from "@/lib/calculatorAnalytics";
 import { CalculatorRefinePanel } from "@/components/calculator/CalculatorRefinePanel";
 import { CalculatorEstimateCards, saleTierLabel } from "@/components/calculator/CalculatorEstimateCards";
@@ -856,6 +857,8 @@ leadSent ? (
                 </div>
               </>
             )}
+
+            <YieldCapNote variant="standard" language={ro ? "ro" : "en"} />
 
             {isDesktop && leadAction}
             {!focused && <Suspense fallback={null}><SocialFollow dismissible /></Suspense>}

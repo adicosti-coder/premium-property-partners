@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { formatYieldPct } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 import { Label } from "@/components/ui/label";
 
 interface Props {
@@ -276,6 +277,8 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
           </div>
         </div>
       </div>
+
+      <YieldCapNote variant="standard" language={language} className="mt-8" />
 
       {/* CTA Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-10 print:hidden">

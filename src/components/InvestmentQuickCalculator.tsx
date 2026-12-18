@@ -13,6 +13,7 @@ import {
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { formatYieldPct } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 
 const InvestmentQuickCalculator = () => {
   const { language } = useLanguage();
@@ -301,6 +302,8 @@ const InvestmentQuickCalculator = () => {
           <div className="text-[12px] text-muted-foreground"><strong>{t.expertName}</strong> — {t.expertRole}</div>
         </div>
       </div>
+
+      <YieldCapNote variant="standard" language={language} className="mt-6" />
 
       <Button onClick={handleWhatsApp} className="w-full mt-6 py-5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-gray-200 dark:text-slate-900 text-white font-bold text-base rounded-xl">
         {t.cta}

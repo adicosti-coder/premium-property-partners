@@ -7,6 +7,7 @@ import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import { useCompare, type ComparableItem } from "@/contexts/CompareContext";
 import { cn } from "@/lib/utils";
 import { formatStoredRoi } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 
 function getImageUrl(property: NeighborhoodProperty): string | null {
   const propertyImages = [...(property.property_images ?? [])]
@@ -175,6 +176,8 @@ export default function RealPropertyCard({ property }: { property: NeighborhoodP
               Venit estimat: {property.estimated_revenue}
             </div>
           )}
+
+          {roi && <YieldCapNote variant="short" language="ro" />}
 
           {/* CTA link */}
           <div className="flex items-center gap-1 text-xs font-semibold text-primary pt-1">

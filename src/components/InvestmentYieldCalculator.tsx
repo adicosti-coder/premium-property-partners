@@ -9,6 +9,7 @@ import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolic
 import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { formatYieldPct } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 import { INVESTMENT_ASSUMPTIONS, clampPct } from "@/lib/investmentAssumptions";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ro-RO");
@@ -163,6 +164,7 @@ const InvestmentYieldCalculator = () => {
               </div>
             </aside>
           </div>
+          <YieldCapNote variant="standard" language={language} className="px-5 pb-6 md:px-10 md:pb-8" />
         </div>
       </div>
     </section>

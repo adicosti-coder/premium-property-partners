@@ -44,6 +44,7 @@ import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { Download, HelpCircle } from "lucide-react";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
 import { annualRevenueText, formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 import { GUEST_SCORE_RO, figuresVerifiedOnLabel } from "@/lib/businessFacts";
 
 const ROICaseStudy = lazy(() => import("@/components/ROICaseStudy"));
@@ -511,6 +512,10 @@ const Investitii = () => {
                             {annualRevenueText(property.estimated_revenue, language)}
                           </span>
                         </div>
+                      )}
+
+                      {formatStoredRoi(property.roi_percentage, language) && (
+                        <YieldCapNote variant="short" language={language} className="mt-4 text-slate-400" />
                       )}
 
                       {/* Action Buttons */}

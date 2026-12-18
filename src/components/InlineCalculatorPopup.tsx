@@ -6,6 +6,7 @@ import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildQuickInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { consumePendingInlineCalculator, tenYearSeries } from "@/lib/inlineCalculatorTrigger";
 import { formatYieldPct } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 
 /**
  * Inline investor calculator popup, opened from the FAB menu.
@@ -122,6 +123,7 @@ const InlineCalculatorPopup = () => {
               </figure>
             );
           })()}
+          <YieldCapNote variant="short" language="ro" className="mt-3" />
           <p className="mt-2 text-xs text-muted-foreground">Venit net anual estimat: {Math.round(venitNetAnual).toLocaleString("ro-RO")} €</p>
           <CalculatorLeadForm
             request={leadRequest}
