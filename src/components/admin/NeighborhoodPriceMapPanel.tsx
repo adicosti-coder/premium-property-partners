@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { isMedianEligibleListing, median } from "@/lib/priceMapMedian";
 
 // Same district reference points as listing-market-score (approximate centers).
 const ZONES = [
@@ -16,7 +17,6 @@ const ZONES = [
 ];
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const zoneOf = (s: string) => { const n = norm(s); return ZONES.findIndex((z) => z.keys.some((k) => n.includes(k))); };
-const median = (a: number[]) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 const W = 640, H = 520, LAT = [45.715, 45.805], LNG = [21.19, 21.315];
 const xy = (lat: number, lng: number) => ({ x: ((lng - LNG[0]) / (LNG[1] - LNG[0])) * W, y: H - ((lat - LAT[0]) / (LAT[1] - LAT[0])) * H });
@@ -34,13 +34,15 @@ export default function NeighborhoodPriceMapPanel() {
     (async () => {
       const since = new Date(Date.now() - 180 * 86400_000).toISOString();
       const [{ data: sale }, { data: an }] = await Promise.all([
-        (supabase.from("prospect_listings") as any).select("zone, price, size").eq("category", "vanzare")
+        (supabase.from("prospect_listings") as any)
+          .select("zone, price, size, is_active, seller_type, agency_suspicion_score, private_confirmed_at, duplicate_of")
+          .eq("category", "vanzare").eq("is_active", true).is("duplicate_of", null)
           .gte("created_at", since).gte("price", 20000).lte("price", 1500000).gte("size", 15).limit(3000),
         (supabase.from("analyzed_listings") as any).select("id, url, extracted_data").order("created_at", { ascending: false }).limit(200),
       ]);
       const buckets: number[][] = ZONES.map(() => []);
       const all: number[] = [];
-      for (const r of sale ?? []) {
+      for (const r of (sale ?? []).filter(isMedianEligibleListing)) {
         const z = zoneOf(r.zone || ""); const ppm = Number(r.price) / Number(r.size);
         if (ppm > 600 && ppm < 6000) all.push(ppm);
         if (z >= 0 && ppm > 600 && ppm < 6000) buckets[z].push(ppm);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canSendTest, classifyAttention, classifyQueueItem, computeQueueMetrics, countBuckets, filterQueue,
   handoffMessage, isAllowedTestTemplate, isRetryEligible, isWithinSendingHours, maskPhone, metaErrorCode,
-  needsAttention, resolvedConversationPatch, MAX_TEST_SENDS_PER_HOUR,
+  needsAttention, resolvedConversationPatch, testTemplateParams, MAX_TEST_SENDS_PER_HOUR,
 } from "../../supabase/functions/_shared/waHubRules";
 import { ADMIN_GROUPS, WA_HUB_VIEWS, findTab } from "@/components/admin/adminNavConfig";
 import { ADMIN_TAB_KEYS } from "@/components/admin/adminTabLoaders";
@@ -171,9 +171,17 @@ describe("Centru WhatsApp — atenție manuală", () => {
 
 describe("Centru WhatsApp — mesajul de test", () => {
   it("doar șabloanele aprobate", () => {
+    expect(isAllowedTestTemplate("outreach_preluare_vanzare_v1")).toBe(true);
+    expect(isAllowedTestTemplate("outreach_preluare_inchiriere_v1")).toBe(true);
     expect(isAllowedTestTemplate("prospect_intro_premium_v6")).toBe(true);
     expect(isAllowedTestTemplate("andrei_followup_ro")).toBe(true);
     expect(isAllowedTestTemplate("orice_altceva")).toBe(false);
+  });
+  it("preluarea de test are doi parametri, descriere și previzualizare", () => {
+    expect(testTemplateParams("outreach_preluare_vanzare_v1", "Torontalului"))
+      .toEqual(["Torontalului (2 camere)", "https://realtrust.ro/imobiliare"]);
+    expect(testTemplateParams("outreach_preluare_inchiriere_v1", "Centru")).toHaveLength(2);
+    expect(testTemplateParams("prospect_intro_premium_v6", "Cetate")).toEqual(["Cetate"]);
   });
   it("maximum 5 teste pe oră", () => {
     expect(MAX_TEST_SENDS_PER_HOUR).toBe(5);

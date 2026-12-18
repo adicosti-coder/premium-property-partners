@@ -5,24 +5,16 @@ import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FIRST_CONTACT_BUTTONS, FIRST_CONTACT_TEMPLATE_LABELS } from "@/lib/waFirstContactReports";
 
 /**
- * Eficiența mesajului de prim contact, pe șablon (v6 vs. versiunile vechi):
+ * Eficiența mesajului de prim contact, pe șablon (preluare vs. versiunile vechi):
  * trimise → livrate → citite → au răspuns, plus ce buton au apăsat proprietarii.
  */
 
-const BUTTONS: { key: string; label: string; match: RegExp }[] = [
-  { key: "vanzare", label: "Colaborare vânzare", match: /colaborare v[aâ]nzare|v[aâ]nzare asistat/i },
-  { key: "clasic", label: "Închiriere clasică", match: /[iî]nchiriere clasic/i },
-  { key: "hotelier", label: "Regim hotelier", match: /regim hotelier|administrare hotelier/i },
-  { key: "stop", label: "Nu / STOP", match: /^(stop|nu,? mul[tț]umesc|dezabonare)\b/i },
-];
+const BUTTONS = FIRST_CONTACT_BUTTONS;
 
-const LABEL: Record<string, string> = {
-  prospect_intro_premium_v6: "Mesaj nou (v6)",
-  prospect_intro_premium_v5: "Mesaj vechi (v5)",
-  prospect_intro_premium_v3: "Mesaj vechi (v3)",
-};
+const LABEL = FIRST_CONTACT_TEMPLATE_LABELS;
 
 type Row = {
   template: string;
