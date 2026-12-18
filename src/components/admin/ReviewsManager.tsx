@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import { 
   Star, 
   MessageSquare, 
@@ -94,6 +95,8 @@ const ReviewsManager = () => {
   const [filterProperty, setFilterProperty] = useState<string>("all");
   const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
+  const [pendingToggleReview, setPendingToggleReview] = useState<Review | null>(null);
+  const [pendingEditConfirm, setPendingEditConfirm] = useState(false);
   const [replyingReview, setReplyingReview] = useState<Review | null>(null);
   const [replyText, setReplyText] = useState("");
   const [editForm, setEditForm] = useState({
@@ -411,8 +414,19 @@ const ReviewsManager = () => {
     });
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = (confirmed = false) => {
     if (!editingReview) return;
+    // Poartă de confirmare: modificarea ratingului/conținutului unei recenzii
+    // de oaspete nu se salvează dintr-un click, fără consecința scrisă.
+    const changed =
+      editForm.guest_name !== editingReview.guest_name ||
+      editForm.rating !== editingReview.rating ||
+      editForm.title !== (editingReview.title || "") ||
+      editForm.content !== (editingReview.content || "");
+    if (changed && !confirmed) {
+      setPendingEditConfirm(true);
+      return;
+    }
     editMutation.mutate({
       id: editingReview.id,
       ...editForm,
@@ -595,7 +609,7 @@ const ReviewsManager = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => togglePublishMutation.mutate({ id: review.id, isPublished: !review.is_published })}
+                          onClick={() => setPendingToggleReview(review)}
                           title={review.is_published ? t.unpublish : t.publish}
                         >
                           {review.is_published ? (
@@ -693,7 +707,7 @@ const ReviewsManager = () => {
             <Button variant="outline" onClick={() => setEditingReview(null)}>
               {t.cancel}
             </Button>
-            <Button onClick={handleEditSave} disabled={editMutation.isPending}>
+            <Button onClick={() => handleEditSave()} disabled={editMutation.isPending}>
               {editMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {t.save}
             </Button>
@@ -786,6 +800,30 @@ const ReviewsManager = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmActionDialog
+        open={!!pendingToggleReview}
+        onOpenChange={(open) => { if (!open) setPendingToggleReview(null); }}
+        title={pendingToggleReview?.is_published ? "Depublici recenzia?" : "Publici recenzia?"}
+        description={pendingToggleReview?.is_published
+          ? `Recenzia lui ${pendingToggleReview.guest_name} dispare imediat de pe pagina publică a proprietății.`
+          : `Recenzia lui ${pendingToggleReview?.guest_name ?? ""} (${pendingToggleReview?.rating ?? ""} stele) devine vizibilă public pe pagina proprietății.`}
+        confirmLabel={pendingToggleReview?.is_published ? "Depublică recenzia" : "Publică recenzia"}
+        onConfirm={() => {
+          if (pendingToggleReview) togglePublishMutation.mutate({ id: pendingToggleReview.id, isPublished: !pendingToggleReview.is_published });
+          setPendingToggleReview(null);
+        }}
+      />
+      <ConfirmActionDialog
+        open={pendingEditConfirm}
+        onOpenChange={setPendingEditConfirm}
+        title="Salvezi modificările recenziei?"
+        description={editingReview
+          ? `Modifici recenzia oaspetelui ${editingReview.guest_name}${editForm.rating !== editingReview.rating ? `: ratingul se schimbă din ${editingReview.rating} în ${editForm.rating} stele` : ""}. ${editingReview.is_published ? "Recenzia este publicată, deci noul rating/text devine vizibil public imediat." : "Recenzia nu este publicată; noul rating/text va apărea la publicare."}`
+          : ""}
+        confirmLabel="Salvează modificările recenziei"
+        onConfirm={() => { setPendingEditConfirm(false); handleEditSave(true); }}
+      />
     </div>
   );
 };

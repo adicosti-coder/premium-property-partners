@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -107,6 +108,7 @@ const downloadBlob = (blob: Blob, filename: string) => {
 
 const WeeklyConversionReport = () => {
   const [days, setDays] = useState<number>(7);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const { toast } = useToast();
 
   const reportQuery = useQuery({
@@ -300,7 +302,7 @@ const WeeklyConversionReport = () => {
           </Button>
           <Button
             size="sm"
-            onClick={() => emailMutation.mutate()}
+            onClick={() => setConfirmEmail(true)}
             disabled={emailMutation.isPending}
             aria-label="Trimite raportul pe email acum"
           >
@@ -475,6 +477,14 @@ const WeeklyConversionReport = () => {
           </>
         ) : null}
       </CardContent>
+      <ConfirmActionDialog
+        open={confirmEmail}
+        onOpenChange={setConfirmEmail}
+        title="Trimiți raportul pe e-mail?"
+        description={`Digestul de conversii pe ultimele ${days} zile se trimite acum pe e-mail către info@realtrust.ro.`}
+        confirmLabel="Trimite raportul pe e-mail"
+        onConfirm={() => { setConfirmEmail(false); emailMutation.mutate(); }}
+      />
     </Card>
   );
 };

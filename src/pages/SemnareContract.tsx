@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { ContractEmbeddedCheckout } from "@/components/ContractEmbeddedCheckout";
 import { isPaymentsConfigured } from "@/lib/stripe";
+import { managementPackageForPercent } from "@/lib/managementPolicy";
 import { CheckCircle2, FileSignature, Loader2, ShieldCheck } from "lucide-react";
 
 interface LineItem {
@@ -44,6 +45,19 @@ interface PublicContract {
 
 const formatFee = (cents: number, currency: string) =>
   `${(cents / 100).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} ${currency.toUpperCase()}`;
+
+/**
+ * Amount payable at signing. New contracts carry EUR 0 onboarding and only an
+ * informative 0-amount line item for the owner's 50% photo share (settled in
+ * the first monthly statement), so this is 0 and no payment is requested.
+ * Older contracts with a positive onboarding/photo total keep their payment
+ * flow unchanged.
+ */
+const amountDueCentsOf = (c: PublicContract) =>
+  (c.line_items ?? []).reduce((sum, item) => sum + (item.amount_cents ?? 0), 0) ||
+  c.onboarding_fee_cents;
+
+const PHOTO_SHARE_PRICE_ID = "photo_session_owner_share_first_statement";
 
 export default function SemnareContract() {
   const { token = "" } = useParams();
@@ -126,14 +140,21 @@ export default function SemnareContract() {
       toast({ title: "Semnarea a eșuat", description: data?.error || error?.message, variant: "destructive" });
       return;
     }
-    toast({ title: "Contract semnat", description: "Poți continua cu plata taxei de onboarding." });
+    toast({
+      title: "Contract semnat",
+      description:
+        contract && amountDueCentsOf(contract) > 0
+          ? "Poți continua cu plata."
+          : "Nu ai nimic de plată la semnare. Echipa RealTrust preia proprietatea în administrare.",
+    });
     await load();
   };
 
   const statusBadge = useMemo(() => {
     if (!contract) return null;
     if (contract.paid_at) return <Badge className="bg-emerald-500/10 text-emerald-700 border-emerald-500/30">Semnat & plătit</Badge>;
-    if (contract.status === "signed") return <Badge variant="secondary">Semnat — plată în așteptare</Badge>;
+    if (contract.status === "signed" && amountDueCentsOf(contract) > 0) return <Badge variant="secondary">Semnat — plată în așteptare</Badge>;
+    if (contract.status === "signed") return <Badge variant="secondary">Semnat</Badge>;
     return <Badge variant="outline">În așteptare semnătură</Badge>;
   }, [contract]);
 
@@ -157,12 +178,18 @@ export default function SemnareContract() {
 
   const isSigned = contract.status === "signed" || !!contract.paid_at;
   const isPaid = !!contract.paid_at;
+  const amountDueCents = amountDueCentsOf(contract);
+  const hasPaymentDue = amountDueCents > 0;
+  const photoShareItem = (contract.line_items ?? []).find(
+    (item) => item.price_id === PHOTO_SHARE_PRICE_ID,
+  );
+  const pkg = managementPackageForPercent(contract.management_fee_percent);
 
   return (
     <>
       <Helmet>
         <title>Semnare contract administrare | RealTrust Timișoara</title>
-        <meta name="description" content="Semnează digital contractul de administrare RealTrust și achită taxa de onboarding în siguranță." />
+        <meta name="description" content="Semnează digital contractul de administrare RealTrust Timișoara. Setup/onboarding 0 €." />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <PaymentTestModeBanner />
@@ -185,20 +212,26 @@ export default function SemnareContract() {
             <Field label="CNP / CUI" value={contract.owner_tax_id} />
             <Field label="Adresă proprietar" value={contract.owner_address} />
             <Field label="Adresă proprietate" value={contract.property_address} />
-            <Field label="Comision administrare" value={`${contract.management_fee_percent}% ${contract.contract_body?.includes("din încasările nete") ? "+ TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar" : "conform clauzelor contractului"}`} />
+            <Field label="Pachet și comision administrare" value={`${pkg ? `${pkg.name} — ` : ""}${contract.management_fee_percent}% ${contract.contract_body?.includes("din încasările nete") ? "+ TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar" : "conform clauzelor contractului"}`} />
           </CardContent>
         </Card>
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle className="text-lg">Sumar de plată</CardTitle>
+            <CardTitle className="text-lg">
+              {hasPaymentDue ? "Sumar de plată" : "Sumar — nimic de plată la semnare"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="divide-y">
               {(contract.line_items ?? []).map((item) => (
-                <li key={item.price_id} className="flex items-center justify-between py-3">
+                <li key={item.price_id} className="flex items-center justify-between gap-4 py-3">
                   <span className="text-sm">{item.label}</span>
-                  <span className="font-medium">{formatFee(item.amount_cents, contract.currency)}</span>
+                  <span className="shrink-0 font-medium">
+                    {item.price_id === PHOTO_SHARE_PRICE_ID
+                      ? "în primul decont lunar"
+                      : formatFee(item.amount_cents, contract.currency)}
+                  </span>
                 </li>
               ))}
               {(!contract.line_items || contract.line_items.length === 0) && (
@@ -209,13 +242,11 @@ export default function SemnareContract() {
               )}
             </ul>
             <div className="mt-3 flex items-center justify-between border-t pt-3">
-              <span className="font-semibold">Total</span>
+              <span className="font-semibold">
+                {hasPaymentDue ? "Total" : "Total de plată la semnare"}
+              </span>
               <span className="text-lg font-semibold">
-                {formatFee(
-                  (contract.line_items ?? []).reduce((sum, item) => sum + (item.amount_cents ?? 0), 0) ||
-                    contract.onboarding_fee_cents,
-                  contract.currency,
-                )}
+                {formatFee(amountDueCents, contract.currency)}
               </span>
             </div>
           </CardContent>
@@ -314,20 +345,14 @@ export default function SemnareContract() {
           </Card>
         )}
 
-        {isSigned && !isPaid && (
+        {isSigned && !isPaid && hasPaymentDue && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" /> Plată securizată
               </CardTitle>
               <CardDescription>
-                Contract semnat de {contract.signature_name} · {" "}
-                {formatFee(
-                  (contract.line_items ?? []).reduce((sum, item) => sum + (item.amount_cents ?? 0), 0) ||
-                    contract.onboarding_fee_cents,
-                  contract.currency,
-                )}{" "}
-                de achitat
+                Contract semnat de {contract.signature_name} · {formatFee(amountDueCents, contract.currency)} de achitat
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -348,6 +373,24 @@ export default function SemnareContract() {
                   Confirmăm plata... pagina se actualizează automat.
                 </p>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {isSigned && !isPaid && !hasPaymentDue && (
+          <Card className="border-emerald-500/30 bg-emerald-500/5">
+            <CardContent className="flex items-start gap-3 py-6">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 text-emerald-600" aria-hidden="true" />
+              <div>
+                <p className="font-semibold">Contract semnat</p>
+                <p className="text-sm text-muted-foreground">
+                  Îți mulțumim! Nu ai nimic de plată la semnare (setup/onboarding 0 €).
+                  Echipa RealTrust preia proprietatea în administrare și te contactează pentru pașii următori.
+                  {photoShareItem
+                    ? " Partea ta pentru fotografiile profesionale intră în primul decont lunar."
+                    : ""}
+                </p>
+              </div>
             </CardContent>
           </Card>
         )}

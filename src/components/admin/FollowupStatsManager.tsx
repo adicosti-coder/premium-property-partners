@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Mail, MailCheck, TrendingUp, Users, Target, RefreshCw, ArrowRight, Gift, MousePointerClick, Bell, Settings, Send, X, Plus, FileText } from "lucide-react";
 import ConversionRateChart from "./ConversionRateChart";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import { format, subDays, eachDayOfInterval, startOfDay, parseISO, differenceInDays } from "date-fns";
 import { ro, enUS } from "date-fns/locale";
 import {
@@ -97,6 +98,7 @@ const FollowupStatsManager = () => {
   const [newRecipient, setNewRecipient] = useState("");
   const [isSavingReportSettings, setIsSavingReportSettings] = useState(false);
   const [isSendingTestReport, setIsSendingTestReport] = useState(false);
+  const [pendingBulkSend, setPendingBulkSend] = useState<"followup" | "report" | null>(null);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -553,7 +555,7 @@ const FollowupStatsManager = () => {
             <RefreshCw className="w-4 h-4 mr-2" />
             {t.refresh}
           </Button>
-          <Button size="sm" onClick={handleTriggerFollowup} disabled={isTriggering}>
+          <Button size="sm" onClick={() => setPendingBulkSend("followup")} disabled={isTriggering}>
             {isTriggering ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
             ) : (
@@ -862,7 +864,7 @@ const FollowupStatsManager = () => {
             <Button 
               variant="secondary" 
               size="sm" 
-              onClick={handleSendTestReport}
+              onClick={() => setPendingBulkSend("report")}
               disabled={isSendingTestReport || weeklyReportRecipients.length === 0}
             >
               {isSendingTestReport ? (
@@ -1091,6 +1093,22 @@ const FollowupStatsManager = () => {
           )}
         </CardContent>
       </Card>
+      <ConfirmActionDialog
+        open={pendingBulkSend === "followup"}
+        onOpenChange={(open) => { if (!open) setPendingBulkSend(null); }}
+        title="Trimiți e-mailurile follow-up în masă?"
+        description="Se trimit acum e-mailurile follow-up către toți utilizatorii eligibili (primul follow-up + oferta specială). Trimiterea în masă nu poate fi anulată după pornire."
+        confirmLabel="Trimite e-mailurile follow-up"
+        onConfirm={() => { setPendingBulkSend(null); void handleTriggerFollowup(); }}
+      />
+      <ConfirmActionDialog
+        open={pendingBulkSend === "report"}
+        onOpenChange={(open) => { if (!open) setPendingBulkSend(null); }}
+        title="Trimiți raportul pe e-mail?"
+        description={`Raportul săptămânal follow-up se trimite acum pe e-mail către destinatarii configurați (${weeklyReportRecipients.length}: ${weeklyReportRecipients.join(", ")}).`}
+        confirmLabel="Trimite raportul pe e-mail"
+        onConfirm={() => { setPendingBulkSend(null); void handleSendTestReport(); }}
+      />
     </div>
   );
 };

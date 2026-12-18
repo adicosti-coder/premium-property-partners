@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -15,6 +14,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Copy, FilePlus2, Loader2, RefreshCw, AlertTriangle, FileSignature, FileDown } from "lucide-react";
 import { openContractPdf } from "@/lib/contractPdf";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  MANAGEMENT_PACKAGES, PHOTO_SESSION_GRID, photoSessionForRooms,
+} from "@/lib/managementPolicy";
 
 interface LineItem {
   price_id: string;
@@ -83,10 +88,10 @@ export default function ContractManager() {
     owner_tax_id: "",
     owner_address: "",
     property_address: "",
+    // Only the approved packages exist; the server rejects any other commission.
     management_fee_percent: "20",
-    onboarding_fee_lei: "500",
-    photo_session_fee_lei: "500",
-    photo_session_included: true,
+    // Room count drives the 50/50 photo grid (3 = 3+ rooms); no free amounts.
+    rooms: "2",
   });
 
   const contracts = useQuery({
@@ -125,10 +130,10 @@ export default function ContractManager() {
         owner_tax_id: form.owner_tax_id.trim() || null,
         owner_address: form.owner_address.trim() || null,
         property_address: form.property_address.trim() || null,
-        management_fee_percent: Number(form.management_fee_percent) || 20,
-        onboarding_fee_cents: Math.round((Number(form.onboarding_fee_lei) || 0) * 100),
-        photo_session_fee_cents: Math.round((Number(form.photo_session_fee_lei) || 0) * 100),
-        photo_session_included: form.photo_session_included,
+        management_fee_percent: Number(form.management_fee_percent),
+        rooms: Number(form.rooms),
+        // Setup/onboarding is EUR 0 and photos are always 50/50 from the
+        // grid; the server forces both, so no amounts are sent from here.
       };
       if (payload.owner_name.length < 3) throw new Error("Numele proprietarului este obligatoriu.");
       const { data, error } = await supabase.functions.invoke("contract-create", { body: payload });
@@ -175,6 +180,8 @@ export default function ContractManager() {
     };
   }, [contracts.data]);
 
+  const photoTier = photoSessionForRooms(Number(form.rooms)) ?? PHOTO_SESSION_GRID[1];
+
   const openPdf = async (row: ContractRow) => {
     try {
       await openContractPdf(row.id, false);
@@ -193,7 +200,7 @@ export default function ContractManager() {
     <AdminPageShell
       icon={FileSignature}
       title="Contracte & Plăți"
-      description="Generează contracte de administrare pre-completate, urmărește semnăturile digitale, ședința foto și plata taxei de onboarding."
+      description="Generează contracte de administrare pre-completate pe pachetele aprobate, urmărește semnăturile digitale și ședința foto 50/50. Setup/onboarding: 0 €, nimic de plată la semnare."
       actions={
         <div className="flex gap-2">
           <Button
@@ -222,25 +229,51 @@ export default function ContractManager() {
                 <FormField id="owner_tax_id" label="CNP / CUI" value={form.owner_tax_id} onChange={(v) => setForm({ ...form, owner_tax_id: v })} />
                 <FormField id="owner_address" label="Adresă proprietar" value={form.owner_address} onChange={(v) => setForm({ ...form, owner_address: v })} />
                 <FormField id="property_address" label="Adresă proprietate" value={form.property_address} onChange={(v) => setForm({ ...form, property_address: v })} />
-                <FormField id="fee" label="Comision din încasări nete (%) + TVA" value={form.management_fee_percent} onChange={(v) => setForm({ ...form, management_fee_percent: v })} />
-                <FormField id="onboarding" label="Taxă onboarding (RON)" value={form.onboarding_fee_lei} onChange={(v) => setForm({ ...form, onboarding_fee_lei: v })} />
-                <div className="col-span-2 flex items-start gap-3 rounded-md border p-3">
-                  <Checkbox
-                    id="photo-session"
-                    checked={form.photo_session_included}
-                    onCheckedChange={(v) => setForm({ ...form, photo_session_included: v === true })}
-                    aria-label="Include ședința foto în contract"
-                  />
-                  <div className="flex-1">
-                    <Label htmlFor="photo-session" className="text-sm font-medium">
-                      Include ședința foto profesională în suma de plată
-                    </Label>
-                    <p className="text-xs text-muted-foreground">Dacă este bifată, proprietarul plătește onboarding + ședința foto la semnare.</p>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="package" className="text-xs">Pachet (comision din încasări nete)</Label>
+                  <Select
+                    value={form.management_fee_percent}
+                    onValueChange={(v) => setForm({ ...form, management_fee_percent: v })}
+                  >
+                    <SelectTrigger id="package" aria-label="Pachet de administrare">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MANAGEMENT_PACKAGES.map((pkg) => (
+                        <SelectItem key={pkg.name} value={String(pkg.commissionPercent)}>
+                          {pkg.name} — {pkg.commissionPercent}% + TVA
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                {form.photo_session_included && (
-                  <FormField id="photo-fee" label="Ședință foto (RON)" value={form.photo_session_fee_lei} onChange={(v) => setForm({ ...form, photo_session_fee_lei: v })} />
-                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="rooms" className="text-xs">Camere (grila foto 50/50)</Label>
+                  <Select
+                    value={form.rooms}
+                    onValueChange={(v) => setForm({ ...form, rooms: v })}
+                  >
+                    <SelectTrigger id="rooms" aria-label="Număr de camere pentru ședința foto">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PHOTO_SESSION_GRID.map((tier) => (
+                        <SelectItem key={tier.rooms} value={String(tier.rooms)}>
+                          {tier.label} — total {tier.totalEur} € + TVA
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-2 rounded-md border p-3 text-sm">
+                  <p className="font-medium">Setup/onboarding: 0 € — nimic de plată la semnare.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Fotografii profesionale 50/50, niciodată incluse: total {photoTier.totalEur} € + TVA,
+                    proprietarul {photoTier.ownerShareEur} € + TVA în primul decont lunar
+                    {form.management_fee_percent === "25" ? " (Premium: reținut din sumele datorate proprietarului)" : ""},
+                    RealTrust {photoTier.ownerShareEur} € + TVA.
+                  </p>
+                </div>
               </div>
               <DialogFooter>
                 <Button onClick={() => createContract.mutate()} disabled={createContract.isPending}>
@@ -305,7 +338,7 @@ export default function ContractManager() {
               <TableRow>
                 <TableHead>Proprietar</TableHead>
                 <TableHead>Proprietate</TableHead>
-                <TableHead>Total</TableHead>
+                <TableHead>Total la semnare</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Semnat</TableHead>
                 <TableHead>Plătit</TableHead>

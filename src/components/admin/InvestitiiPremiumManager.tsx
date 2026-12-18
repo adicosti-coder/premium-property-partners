@@ -19,6 +19,7 @@ import {
   Phone, User, Mail, Link2, Filter, Search, RotateCcw,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 import { cleanPropertyName, validatePropertyPrices } from "@/lib/propertyDataRules";
 import PropertyImageGallery from "./PropertyImageGallery";
 import MapLocationPicker from "./MapLocationPicker";
@@ -121,6 +122,7 @@ export default function InvestitiiPremiumManager() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [propertyImages, setPropertyImages] = useState<any[]>([]);
+  const [pendingPublishConfirm, setPendingPublishConfirm] = useState(false);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -350,10 +352,16 @@ export default function InvestitiiPremiumManager() {
     : [];
   const priceIssueFor = (field: string) => priceIssues.find((i) => i.field === field)?.message;
 
-  const handleSave = async () => {
+  const handleSave = async (publishConfirmed = false) => {
     if (!editingProperty) return;
     if (priceIssues.length > 0) {
       toast({ title: "Verifică prețurile", description: priceIssues[0].message, variant: "destructive" });
+      return;
+    }
+    // Poartă de confirmare: salvarea care schimbă starea de publicare nu pornește dintr-un click.
+    const wasActive = isNew ? false : (properties.find((p) => p.id === editingProperty.id)?.is_active ?? false);
+    if (editingProperty.is_active !== wasActive && !publishConfirmed) {
+      setPendingPublishConfirm(true);
       return;
     }
     setSaving(true);
@@ -1084,7 +1092,7 @@ export default function InvestitiiPremiumManager() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditOpen(false)}>Anulează</Button>
             <Button 
-              onClick={handleSave} 
+              onClick={() => void handleSave()} 
               disabled={saving || saveSuccess}
               className={`gap-2 ${saveSuccess ? "bg-green-600 hover:bg-green-600" : ""}`}
             >
@@ -1094,6 +1102,16 @@ export default function InvestitiiPremiumManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmActionDialog
+        open={pendingPublishConfirm}
+        onOpenChange={setPendingPublishConfirm}
+        title={editingProperty?.is_active ? "Publici proprietatea?" : "Depublici proprietatea?"}
+        description={editingProperty?.is_active
+          ? `„${editingProperty?.name ?? ""}” devine vizibilă public pe realtrust.ro, împreună cu modificările salvate acum. Confirmă doar dacă acordul proprietarului pentru publicare este înregistrat.`
+          : `„${editingProperty?.name ?? ""}” dispare imediat din paginile publice de pe realtrust.ro, împreună cu modificările salvate acum.`}
+        confirmLabel={editingProperty?.is_active ? "Salvează și publică" : "Salvează și depublică"}
+        onConfirm={() => { setPendingPublishConfirm(false); void handleSave(true); }}
+      />
     </div>
   );
 }

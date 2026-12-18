@@ -3,6 +3,7 @@ import { Loader2, Star, ExternalLink } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { toast } from "@/hooks/use-toast";
 import { properties as staticProps } from "@/data/properties";
+import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
 
 interface Row { id: string; slug: string | null; name: string; seo_title: string | null; image_path: string | null; images: string[] | null }
 
@@ -15,6 +16,7 @@ export default function CoverRotationPanel({ compact = false }: { compact?: bool
   const [extra, setExtra] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [rotateText, setRotateText] = useState(true);
+  const [pendingCover, setPendingCover] = useState<{ row: Row; path: string } | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -90,7 +92,7 @@ export default function CoverRotationPanel({ compact = false }: { compact?: bool
               {current && <img src={toUrl(current)} alt="Coperta actuală" className="w-full h-40 object-cover rounded-lg border-2 border-gold" />}
               <div className="grid grid-cols-5 gap-1.5">
                 {all.slice(0, 20).map((p) => (
-                  <button key={p} type="button" disabled={busy === r.id} onClick={() => setCover(r, p)}
+                  <button key={p} type="button" disabled={busy === r.id} onClick={() => setPendingCover({ row: r, path: p })}
                     aria-label="Setează ca copertă"
                     className={`relative rounded overflow-hidden border-2 ${p === current ? "border-gold" : "border-border hover:border-primary"}`}>
                     <img src={toUrl(p)} alt="" loading="lazy" className="w-full h-14 object-cover" />
@@ -104,6 +106,14 @@ export default function CoverRotationPanel({ compact = false }: { compact?: bool
           );
         })}
       </div>
+      <ConfirmActionDialog
+        open={!!pendingCover}
+        onOpenChange={(open) => { if (!open) setPendingCover(null); }}
+        title="Schimbi coperta publică?"
+        description={`Poza aleasă devine imediat coperta publică a „${pendingCover?.row.name ?? ""}” pe realtrust.ro/cazare.${rotateText ? " Se rotește în același timp și titlul + descrierea SEO live (test A/B)." : ""}`}
+        confirmLabel="Schimbă coperta live"
+        onConfirm={() => { if (pendingCover) void setCover(pendingCover.row, pendingCover.path); setPendingCover(null); }}
+      />
     </div>
   );
 }

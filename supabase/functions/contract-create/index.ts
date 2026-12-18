@@ -1,9 +1,30 @@
 // contract-create
 // Admin-only: generates a draft management contract pre-filled from a lead and
 // returns the public signing token/link.
+//
+// Commercial rules (Adrian, 2026-12-18; see ../_shared/managementPolicy.ts):
+// - Only the approved packages exist: Starter 15%, Esențial 18%, Standard
+//   20%, Premium 25%, each + VAT. Any other commission is rejected with 400;
+//   there is no silent default.
+// - Setup/onboarding is EUR 0, as promised on the site, whatever the caller
+//   sends. Nothing is payable at signing.
+// - Professional photos are split 50/50 owner/RealTrust at every package and
+//   are never included. The caller sends only the room count (1 / 2 / 3+);
+//   the grid total and the owner's half come from the policy, and the owner's
+//   half goes into the first monthly statement (Premium: retained from the
+//   sums owed to the owner).
+// Legacy caller fields (onboarding_fee_cents, photo_session_included,
+// photo_session_fee_cents) are ignored entirely.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { logLeadEvent } from "../_shared/leadEvents.ts";
+import {
+  MANAGEMENT_PACKAGES,
+  managementPackageForPercent,
+  photoSessionForRooms,
+  type ManagementPackage,
+  type PhotoSessionTier,
+} from "../_shared/managementPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,24 +45,21 @@ const randomToken = () =>
 const clean = (v: unknown, max = 300) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
+const eur = (amount: number) =>
+  `${amount.toLocaleString("ro-RO", { minimumFractionDigits: 2 })} EUR`;
+
 function buildContractBody(input: {
   owner_name: string;
   owner_tax_id: string | null;
   owner_address: string | null;
   property_address: string | null;
-  management_fee_percent: number;
-  onboarding_fee_cents: number;
-  photo_session_included: boolean;
-  photo_session_fee_cents: number;
-  currency: string;
+  pkg: ManagementPackage;
+  photo: PhotoSessionTier;
 }) {
-  const onboardingFee = (input.onboarding_fee_cents / 100).toLocaleString("ro-RO", { minimumFractionDigits: 2 });
-  const photoFee = (input.photo_session_fee_cents / 100).toLocaleString("ro-RO", { minimumFractionDigits: 2 });
-  const total = ((input.onboarding_fee_cents + (input.photo_session_included ? input.photo_session_fee_cents : 0)) / 100)
-    .toLocaleString("ro-RO", { minimumFractionDigits: 2 });
-  const photoClause = input.photo_session_included
-    ? `\n\n4.2. ȘEDINȚĂ FOTO PROFESIONALĂ\nProprietarul achită separat suma de ${photoFee} ${input.currency.toUpperCase()} pentru ședința foto profesională a proprietății (fotografiere, selecție și editare imagini), plătibilă odată cu taxa de onboarding.`
-    : "\n\n4.2. ȘEDINȚĂ FOTO PROFESIONALĂ\nȘedința foto profesională nu este inclusă în taxa de onboarding și se poate achita separat la solicitare, la prețul de ${photoFee} ${input.currency.toUpperCase()}.";
+  const { pkg, photo } = input;
+  const photoSettlement = pkg.name === "Premium"
+    ? "Partea Proprietarului se include în primul decont lunar și se reține din sumele datorate Proprietarului."
+    : "Partea Proprietarului se include în primul decont lunar.";
   return `CONTRACT DE ADMINISTRARE ÎN REGIM HOTELIER
 RealTrust Timișoara
 
@@ -52,24 +70,27 @@ Proprietar: ${input.owner_name}${input.owner_tax_id ? ` (CNP/CUI: ${input.owner_
 2. OBIECTUL CONTRACTULUI
 Administrarea completă în regim hotelier a proprietății situate în ${input.property_address ?? "(adresă de completat)"}: listare pe platformele de rezervări, pricing dinamic, comunicarea cu oaspeții, curățenie, mentenanță și raportare financiară lunară.
 
-3. COMISION
-Comisionul Prestatorului este ${input.management_fee_percent}% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) exclusiv din cazare, după comisioanele reținute de platforme și fără taxa de curățenie și lenjerie. Pentru rezervările directe, baza este suma efectiv încasată din cazare, fără taxa de curățenie și lenjerie. Utilitățile și cheltuielile apartamentului sunt costuri ale Proprietarului și nu reduc baza comisionului. Menajul este suportat de oaspete separat, în afara încasărilor din cazare și bazei comisionului. Factura și raportul lunar prezintă separat baza comisionului, comisionul, TVA-ul aferent și costurile proprietarului.
+3. PACHET ȘI COMISION
+Pachetul ales este ${pkg.name}: comisionul Prestatorului este ${pkg.commissionPercent}% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) exclusiv din cazare, după comisioanele reținute de platforme și fără taxa de curățenie și lenjerie. Pentru rezervările directe, baza este suma efectiv încasată din cazare, fără taxa de curățenie și lenjerie. Utilitățile și cheltuielile apartamentului sunt costuri ale Proprietarului și nu reduc baza comisionului. Menajul este suportat de oaspete separat, în afara încasărilor din cazare și bazei comisionului. Factura și raportul lunar prezintă separat baza comisionului, comisionul, TVA-ul aferent și costurile proprietarului.
 
-4. TAXĂ DE ONBOARDING
-Proprietarul achită o taxă unică de setup de ${onboardingFee} ${input.currency.toUpperCase()}, care acoperă crearea și optimizarea anunțurilor pe platformele de rezervări, configurarea sistemului de acces și integrarea proprietății în platforma de management. Ședința foto profesională este facturată separat.${photoClause}
+4. SETUP ȘI ONBOARDING — 0 EUR
+Taxa de setup/onboarding este 0 EUR: crearea și optimizarea anunțurilor pe platformele de rezervări, configurarea sistemului de acces și integrarea proprietății în platforma de management nu se plătesc la semnare și nu se datorează ulterior ca taxă de onboarding.
 
-Total de plată la semnare: ${total} ${input.currency.toUpperCase()}.
+5. FOTOGRAFII PROFESIONALE — 50/50
+Ședința foto profesională a proprietății (${photo.label.toLowerCase()}: fotografiere, selecție și editare imagini) costă în total ${eur(photo.totalEur)} + TVA și este suportată în părți egale, 50/50, la toate pachetele: Proprietarul datorează ${eur(photo.ownerShareEur)} + TVA, iar Prestatorul suportă cealaltă jumătate, ${eur(photo.ownerShareEur)} + TVA. Ședința foto nu este inclusă gratuit în comision sau în onboarding. ${photoSettlement} Nu se plătește nimic pentru fotografii la semnare.
 
-5. DURATĂ ȘI ÎNCETARE
+Total de plată la semnare: 0 EUR.
+
+6. DURATĂ ȘI ÎNCETARE
 Contractul este de 12 luni în total: primele 90 de zile sunt perioada inițială de lansare, urmată de 9 luni, cu prelungire automată pentru perioade de 12 luni. Perioada de lansare nu este o perioadă de probă. Denunțarea se face cu preaviz scris de 30 de zile. La denunțarea în primele 90 de zile, Proprietarul datorează o sumă fixă de 250 EUR + TVA, cu titlu de recuperare a costurilor de lansare suportate efectiv (configurare listări, fotografii, onboarding), nu de penalitate; suma nu se datorează la culpa RealTrust, la neîndeplinirea repetată a angajamentelor, la forță majoră de peste 60 de zile, la vânzarea dovedită a apartamentului sau la neprelungirea la termen. După lansare, denunțarea cu preaviz nu atrage nicio taxă de ieșire. Neprelungirea notificată cu cel puțin 30 de zile înainte nu atrage nicio taxă.
 
-6. RĂSPUNDERE PENTRU DAUNE
+7. RĂSPUNDERE PENTRU DAUNE
 Daunele produse de oaspeți sunt gestionate pe trei niveluri: garanția oaspetelui, asigurarea platformei de rezervări și, în subsidiar, fondul de reparații al Prestatorului, conform politicii de daune comunicate Proprietarului.
 
-7. PROTECȚIA DATELOR
+8. PROTECȚIA DATELOR
 Părțile prelucrează datele personale conform GDPR și a Politicii de confidențialitate publicate pe realtrust.ro.
 
-8. SEMNARE
+9. SEMNARE
 Prezentul contract se semnează digital, prin confirmarea unui cod unic transmis pe adresa de email a Proprietarului. Semnătura digitală are aceeași valoare juridică ca semnătura olografă.`;
 }
 
@@ -92,30 +113,41 @@ Deno.serve(async (req) => {
       return json({ error: "Adresa de email nu este validă." }, 400);
     }
 
-    const feePercent = Number(body?.management_fee_percent);
-    const management_fee_percent = Number.isFinite(feePercent) && feePercent > 0 && feePercent <= 50 ? feePercent : 20;
+    const pkg = managementPackageForPercent(body?.management_fee_percent);
+    if (!pkg) {
+      const approved = MANAGEMENT_PACKAGES.map((p) => `${p.name} ${p.commissionPercent}%`).join(", ");
+      return json(
+        { error: `Comision invalid. Pachetele aprobate sunt: ${approved} (fiecare + TVA).` },
+        400,
+      );
+    }
 
-    const feeCents = Number(body?.onboarding_fee_cents);
-    const onboarding_fee_cents =
-      Number.isFinite(feeCents) && feeCents >= 0 && feeCents <= 10_000_000 ? Math.round(feeCents) : 50_000;
-
-    const photoSessionCents = Number(body?.photo_session_fee_cents);
-    const photo_session_fee_cents =
-      Number.isFinite(photoSessionCents) && photoSessionCents >= 0 && photoSessionCents <= 10_000_000
-        ? Math.round(photoSessionCents)
-        : 50_000;
-    const photo_session_included = body?.photo_session_included === true || body?.photo_session_included === "true";
+    const photo = photoSessionForRooms(body?.rooms);
+    if (!photo) {
+      return json(
+        { error: "Numărul de camere este obligatoriu pentru grila foto: 1 (studio / 1 cameră), 2 sau 3+." },
+        400,
+      );
+    }
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // Nothing is payable at signing (onboarding EUR 0), so line_items carries
+    // no payable amount: a single informative entry records the owner's 50%
+    // photo share due in the first monthly statement, at amount_cents 0. The
+    // signing page renders it as information, never as a payment, and the
+    // checkout function rejects a 0 amount if it is ever invoked.
     const line_items = [
-      { price_id: "onboarding_fee_standard", label: "Taxă onboarding administrare RealTrust", amount_cents: onboarding_fee_cents },
-      ...(photo_session_included
-        ? [{ price_id: "photo_session_standard", label: "Ședință foto profesională", amount_cents: photo_session_fee_cents }]
-        : []),
+      {
+        price_id: "photo_session_owner_share_first_statement",
+        label:
+          `Ședință foto profesională (${photo.label.toLowerCase()}) — total ${eur(photo.totalEur)} + TVA, ` +
+          `suportat 50/50; partea proprietarului ${eur(photo.ownerShareEur)} + TVA, în primul decont lunar`,
+        amount_cents: 0,
+      },
     ];
 
     const payload = {
@@ -126,11 +158,15 @@ Deno.serve(async (req) => {
       owner_tax_id: clean(body?.owner_tax_id, 32),
       owner_address: clean(body?.owner_address),
       property_address: clean(body?.property_address),
-      management_fee_percent,
-      onboarding_fee_cents,
-      photo_session_included,
-      photo_session_fee_cents,
-      currency: "ron",
+      management_fee_percent: pkg.commissionPercent,
+      // Forced to 0 regardless of any onboarding_fee_cents sent by the caller.
+      onboarding_fee_cents: 0,
+      // Photos are never "included": the cost is always split 50/50.
+      photo_session_included: false,
+      // Owner's 50% share in EUR cents (75/100/150 EUR + VAT by room count),
+      // settled in the first monthly statement — not a signing payment.
+      photo_session_fee_cents: photo.ownerShareEur * 100,
+      currency: "eur",
       status: "draft",
       line_items,
       created_by: auth.userId ?? null,
@@ -141,11 +177,8 @@ Deno.serve(async (req) => {
       owner_tax_id: payload.owner_tax_id,
       owner_address: payload.owner_address,
       property_address: payload.property_address,
-      management_fee_percent,
-      onboarding_fee_cents,
-      photo_session_included,
-      photo_session_fee_cents,
-      currency: payload.currency,
+      pkg,
+      photo,
     });
 
     const { data, error } = await admin

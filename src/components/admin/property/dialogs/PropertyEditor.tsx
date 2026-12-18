@@ -33,6 +33,7 @@ import {
   Brain,
 } from "lucide-react";
 import PropertyImageGallery from "../../PropertyImageGallery";
+import { ConfirmActionDialog } from "../../shared/ConfirmActionDialog";
 import PropertyPricingManager from "../../PropertyPricingManager";
 import PropertyBookingsCalendar from "../../PropertyBookingsCalendar";
 import PropertyPremiumFields, {
@@ -136,6 +137,7 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
   const [editingProperty, setEditingProperty] = useState<any | null>(null);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [pendingPublishConfirm, setPendingPublishConfirm] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isLoadingProperty, setIsLoadingProperty] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -156,6 +158,7 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
     setPropertyImages([]);
     setEditingProperty(null);
     setSaveSuccess(false);
+    setPendingPublishConfirm(false);
   }, []);
 
   // Load full property when opening in edit mode.
@@ -402,7 +405,7 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
     ...premiumFields,
   });
 
-  const handleSave = async () => {
+  const handleSave = async (publishConfirmed = false) => {
     const { fields, label } = getRequiredFields(formData.listing_type);
     const missing = fields.some((f) => !String(formData[f] ?? "").trim());
     if (missing || (mode === "edit" && !editingProperty)) {
@@ -419,6 +422,12 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
         description: priceIssues[0].message,
         variant: "destructive",
       });
+      return;
+    }
+    // Poartă de confirmare: salvarea care schimbă starea de publicare nu pornește dintr-un click.
+    const wasActive = mode === "add" ? false : !!editingProperty?.is_active;
+    if (formData.is_active !== wasActive && !publishConfirmed) {
+      setPendingPublishConfirm(true);
       return;
     }
     setIsSaving(true);
@@ -1112,7 +1121,7 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
             {t.admin.cancel}
           </Button>
           <Button
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             disabled={isSaving || saveSuccess || isLoadingProperty}
             className={saveSuccess ? "bg-green-600 hover:bg-green-600" : ""}
           >
@@ -1125,6 +1134,16 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmActionDialog
+        open={pendingPublishConfirm}
+        onOpenChange={setPendingPublishConfirm}
+        title={formData.is_active ? "Publici proprietatea?" : "Depublici proprietatea?"}
+        description={formData.is_active
+          ? `„${formData.name}” devine vizibilă public pe realtrust.ro, împreună cu modificările salvate acum. Confirmă doar dacă acordul proprietarului pentru publicare este înregistrat.`
+          : `„${formData.name}” dispare imediat din paginile publice de pe realtrust.ro, împreună cu modificările salvate acum.`}
+        confirmLabel={formData.is_active ? "Salvează și publică" : "Salvează și depublică"}
+        onConfirm={() => { setPendingPublishConfirm(false); void handleSave(true); }}
+      />
     </Dialog>
   );
 }
