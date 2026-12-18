@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { logAudit } from "../_shared/auditLog.ts";
 import { verifyTwilioRequest } from "../_shared/twilioVerify.ts";
 import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { relayToMake } from "../_shared/makeRelay.ts";
+import { postCallWhatsAppDecision } from "../_shared/postCallNotifyPolicy.ts";
 
 async function pushDebugLog(supabase: any, sessionId: string, entry: Record<string, unknown>) {
   try {
@@ -55,7 +57,6 @@ serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const LOVABLE_API_KEY = aiChatKey();
-    const MAKE_WEBHOOK_URL = Deno.env.get("MAKE_WEBHOOK_URL");
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
     const form = twilioForm ?? new URLSearchParams();
@@ -561,22 +562,22 @@ serve(async (req) => {
           }).catch((e) => console.error("Email notify failed:", e));
         }
 
-        if (notifySettings?.notify_whatsapp_enabled !== false && MAKE_WEBHOOK_URL) {
-          fetch(MAKE_WEBHOOK_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              type: "voice_call_admin_summary",
-              to_number: session.to_number,
-              duration_seconds: duration || session.call_duration_seconds || 0,
-              outcome: parsed.outcome,
-              sentiment: parsed.sentiment,
-              summary: parsed.summary,
-              next_action: parsed.next_action,
-              recording_url: recordingLink,
-              session_id: sessionId,
-            }),
-          }).catch((e) => console.error("WhatsApp admin notify failed:", e));
+        // Prin relay-ul Make (circuit breaker + DLQ), nu direct spre webhook:
+        // scenariile Make sunt oprite din octombrie 2026 până la reactivarea
+        // decisă de Adrian, deci evenimentul se păstrează fără pierdere tăcută,
+        // iar sumarul ajunge pe email. Doar la comutator pornit explicit.
+        if (postCallWhatsAppDecision(notifySettings?.notify_whatsapp_enabled).send) {
+          relayToMake("voice_call_admin_summary", {
+            type: "voice_call_admin_summary",
+            to_number: session.to_number,
+            duration_seconds: duration || session.call_duration_seconds || 0,
+            outcome: parsed.outcome,
+            sentiment: parsed.sentiment,
+            summary: parsed.summary,
+            next_action: parsed.next_action,
+            recording_url: recordingLink,
+            session_id: sessionId,
+          }, supabase).catch((e) => console.error("WhatsApp admin notify failed:", e));
         }
       } catch (notifyErr) {
         console.error("Post-call notification error:", notifyErr);

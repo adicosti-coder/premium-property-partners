@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { COLLECTION_TOOL_LINKS, COLD_CALLING_STORAGE_KEY, coldCallingVisible } from "@/lib/voiceAgentLayout";
+import { POST_CALL_WHATSAPP_HINT, POST_CALL_WHATSAPP_LABEL } from "../../../supabase/functions/_shared/postCallNotifyPolicy";
 import VoiceAgentScriptsEditor from "./VoiceAgentScriptsEditor";
 import VoiceAgentMonitoring from "./VoiceAgentMonitoring";
 import CronMonitor from "./CronMonitor";
@@ -870,7 +871,7 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
             onBlur={(e) => saveSettings({ notify_email: e.target.value })}
           />
           <div className="flex items-center justify-between p-3 rounded-lg border">
-            <div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-green-600" /><div><div className="text-sm font-medium">WhatsApp cu rezumat scurt</div><div className="text-xs text-muted-foreground">Via webhook Make.com</div></div></div>
+            <div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-muted-foreground" /><div><div className="text-sm font-medium">{POST_CALL_WHATSAPP_LABEL}</div><div className="text-xs text-muted-foreground">{POST_CALL_WHATSAPP_HINT}</div></div></div>
             <Switch checked={!!autoSettings?.notify_whatsapp_enabled} onCheckedChange={(v) => saveSettings({ notify_whatsapp_enabled: v })} />
           </div>
         </CardContent>
