@@ -14,7 +14,7 @@ import {
 /**
  * Verificări reale de securitate (audit Admin 2026-12-18): fiecare stare vine
  * dintr-o interogare live, doar citire. A înlocuit checklist-ul static bifat
- * manual în localStorage, care putea arăta 100% fără ca nimic să fie verificat.
+ * manual în browser, care putea arăta 100% fără ca nimic să fie verificat.
  */
 const STATUS_UI: Record<SecurityCheckStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; Icon: typeof CheckCircle2 }> = {
   ok: { label: "În regulă", variant: "default", Icon: CheckCircle2 },

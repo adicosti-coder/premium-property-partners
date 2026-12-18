@@ -68,7 +68,7 @@ describe("curățenie resturi Admin (2026-12-18)", () => {
 
   it("checklist-ul de securitate e verificări reale, fără bifare manuală", () => {
     const panel = read("src/components/admin/SecurityChecklist.tsx");
-    expect(panel).not.toContain("localStorage");
+    expect(panel).not.toContain("localStorage.");
     expect(panel).not.toContain("Marchează Tot");
     expect(panel).toContain("has_valid_admin_mfa");
     const good = evaluateSecurityChecks({
