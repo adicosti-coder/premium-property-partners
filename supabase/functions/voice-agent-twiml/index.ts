@@ -8,6 +8,7 @@ import { signSessionId, verifySessionSig } from "../_shared/twimlWebhookSig.ts";
 import { andreiConversationPolicy, andreiListingObjections } from "../_shared/andreiConversationPolicy.ts";
 import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { logLanguageViolation } from "../_shared/voiceLanguageDiagnostics.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 async function logTtsError(
   supabase: any,
@@ -175,11 +176,11 @@ async function retryInRomanian(
   systemPrompt: string,
   history: Array<{ role: string; content: string }>,
 ): Promise<string> {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-3.8-flash",
+      model: aiChatModel("google/gemini-3.8-flash"),
       messages: [
         { role: "system", content: systemPrompt },
         ...history,
@@ -659,7 +660,7 @@ serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const AI_API_KEY = aiChatKey(); // Gemini direct gratuit; rezerva Lovable doar fara cheia Gemini
     const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
@@ -1236,7 +1237,7 @@ serve(async (req) => {
         aiReply = "Mă auziți?";
       }
       aiRawReply = aiReply;
-    } else if (LOVABLE_API_KEY) {
+    } else if (AI_API_KEY) {
       const history = transcript.filter((t: any) => !t.empty).slice(-10).map((t: any) => ({ role: t.role === "user" ? "user" : "assistant", content: t.text }));
       const u = userSpeech.toLowerCase();
       const wantsDetail = /(de ce|cum|explica|spune-?mi mai|detalii|exact|mai multe|cât|ce înseamnă|cum funcționează|nu am înțeles|nu înțeleg)/i.test(u);
@@ -1265,12 +1266,12 @@ serve(async (req) => {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 4500);
         try {
-          const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          const r = await fetch(aiChatUrl(), {
             method: "POST",
             signal: ctrl.signal,
-            headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+            headers: { Authorization: `Bearer ${AI_API_KEY}`, "Content-Type": "application/json" },
             body: JSON.stringify({
-              model: "google/gemini-3.1-flash-lite",
+              model: aiChatModel("google/gemini-3.1-flash-lite"),
               max_tokens: 90,
               temperature: 0.5,
               messages: [
@@ -1302,7 +1303,7 @@ serve(async (req) => {
         }
         if (aiRawReply && !isRomanianReply(aiRawReply)) {
           await logLanguageViolation(supabase, sessionId, turn, "english_in_turn");
-          const retried = await retryInRomanian(LOVABLE_API_KEY, systemPrompt, history);
+          const retried = await retryInRomanian(AI_API_KEY, systemPrompt, history);
           if (retried && isRomanianReply(retried)) aiRawReply = retried;
         }
         aiRawReply = aiRawReply.replace(/\{\{[^}]*\}\}/g, "").replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
@@ -1316,7 +1317,7 @@ serve(async (req) => {
         aiReply = "Vă rog să mă scuzați, puteți repeta?";
       }
     } else {
-      aiError = "LOVABLE_API_KEY missing";
+      aiError = "AI key missing (GEMINI_API_KEY/LOVABLE_API_KEY)";
       aiReply = "Mulțumesc pentru timp. La revedere.";
       shouldHangup = true;
     }
