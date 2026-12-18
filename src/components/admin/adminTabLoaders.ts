@@ -138,6 +138,10 @@ const loaders: Record<string, Loader> = {
   "not-found-logs": () => import("@/components/admin/NotFoundLogsPanel"),
   "property-analyses": () => import("@/components/admin/PropertyAnalysesPanel"),
   "auto-publish-logs": () => import("@/components/admin/AutoPublishLogsDashboard"),
+  // Panouri orfane arhivate reversibil (2026-12-18): accesibile doar prin adresa directă.
+  "referral-manager": () => import("@/components/admin/ReferralManager"),
+  "twilio-calls-log": () => import("@/components/admin/TwilioCallsLog").then((m) => ({ default: m.TwilioCallsLog })),
+  "andrei-profile-scores": () => import("@/components/admin/AndreiProfileScoresChart"),
 };
 
 for (const key of [

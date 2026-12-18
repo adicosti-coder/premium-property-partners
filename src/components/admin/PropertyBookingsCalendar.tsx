@@ -26,6 +26,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { ro } from "date-fns/locale";
+import { getLegacyBookingPropertyId } from "@/lib/legacyBookingPropertyId";
 
 interface Booking {
   id: string;
@@ -62,11 +63,18 @@ export default function PropertyBookingsCalendar({ propertyId, propertyName }: P
 
   const fetchBookings = async () => {
     setIsLoading(true);
-    // bookings table uses integer property_id, but we need to match by property name or find the mapping
-    // For now, fetch all bookings and filter - ideally we'd have a UUID reference
+    // bookings.property_id e întreg (schema veche): maparea UUID → întreg e cea
+    // partajată cu pagina Oaspeți și instrumentele vocale, niciodată id hardcodat.
+    const legacyPropertyId = getLegacyBookingPropertyId(propertyId);
+    if (legacyPropertyId === null) {
+      setBookings([]);
+      setIsLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from("bookings")
       .select("*")
+      .eq("property_id", legacyPropertyId)
       .order("check_in", { ascending: true });
 
     if (!error && data) {
@@ -85,9 +93,14 @@ export default function PropertyBookingsCalendar({ propertyId, propertyName }: P
       return;
     }
 
+    const legacyPropertyId = getLegacyBookingPropertyId(propertyId);
+    if (legacyPropertyId === null) {
+      toast({ title: "Proprietate neidentificată", description: "Rezervarea nu a fost salvată: lipsește maparea proprietății.", variant: "destructive" });
+      return;
+    }
     setIsSaving(true);
     const { error } = await supabase.from("bookings").insert({
-      property_id: 1, // TODO: map UUID to integer
+      property_id: legacyPropertyId,
       guest_name: newBooking.guest_name || null,
       check_in: newBooking.check_in,
       check_out: newBooking.check_out,

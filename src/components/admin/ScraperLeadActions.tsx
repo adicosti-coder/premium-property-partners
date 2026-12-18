@@ -1,3 +1,4 @@
+// ARHIVAT reversibil (audit Admin 2026-12-18): acțiuni lead cu props, fără apelant; păstrat pentru reconectare. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";

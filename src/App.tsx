@@ -376,8 +376,8 @@ const App = () => (
                     <Route path="/admin/anunt-proprietar/:id" element={<RouteSuspense><AdminMfaRoute><AnuntProprietar /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/admin/call-dashboard" element={<RouteSuspense><AdminMfaRoute><CallDashboard /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/admin/lead-dashboard" element={<RouteSuspense><AdminMfaRoute><AdminLeadDashboard /></AdminMfaRoute></RouteSuspense>} />
-                    <Route path="/admin/stare-baza" element={<RouteSuspense><DbHealth /></RouteSuspense>} />
-                    <Route path="/admin/viteza-site" element={<RouteSuspense><WebVitalsAdmin /></RouteSuspense>} />
+                    <Route path="/admin/stare-baza" element={<RouteSuspense><AdminMfaRoute><DbHealth /></AdminMfaRoute></RouteSuspense>} />
+                    <Route path="/admin/viteza-site" element={<RouteSuspense><AdminMfaRoute><WebVitalsAdmin /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/admin/properties/fast-review" element={<RouteSuspense><AdminMfaRoute><FastReview /></AdminMfaRoute></RouteSuspense>} />
                     <Route path="/prospect-listings" element={<RedirectWithQuery to="/admin/prospect-listings" />} />
                     <Route path="/contact" element={<RouteSuspense><ContactPage /></RouteSuspense>} />

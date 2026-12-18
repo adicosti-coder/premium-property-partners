@@ -1,3 +1,4 @@
+// ARHIVAT reversibil (audit Admin 2026-12-18): grafic scoruri fără apelant; accesibil prin tabul arhivat „andrei-profile-scores”. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

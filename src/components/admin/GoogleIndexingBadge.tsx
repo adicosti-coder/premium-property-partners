@@ -1,3 +1,4 @@
+// ARHIVAT reversibil (audit Admin 2026-12-18): badge indexare cu props, fără apelant; păstrat pentru reconectare. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import * as React from "react";
 import { Search, CheckCircle2, AlertCircle, CircleDashed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

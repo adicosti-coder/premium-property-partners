@@ -40,7 +40,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Save,
   Trash2,
   X,
 } from "lucide-react";
@@ -48,6 +47,7 @@ import HubPreviewEditor from "./HubPreviewEditor";
 import { BlogLiveActivity } from "./blog/BlogLiveActivity";
 import { BlogSEOAnalyticsPanel } from "./blog/BlogSEOAnalyticsPanel";
 import { useBlogAdminShortcuts } from "@/hooks/useBlogAdminShortcuts";
+import { reauditWithRecovery, supabaseReauditDeps } from "@/lib/seoReaudit";
 import { AdminPagination } from "./shared/AdminPagination";
 import type { PageSize } from "@/hooks/admin/usePaginatedQuery";
 import {
@@ -331,13 +331,8 @@ const BlogManager = () => {
     }
   };
 
-  const handleBulkSave = () => {
-    if (selectedIds.size === 0) return;
-    toast({
-      title: "Salvare bulk",
-      description: `${selectedIds.size} articole marcate pentru salvare (deschide fiecare pentru editare individuală).`,
-    });
-  };
+  // „Salvare bulk" a fost scoasă (audit Admin 2026-12-18): nu salva nimic, doar un
+  // toast. Editarea se salvează individual, din dialogul articolului.
 
   const handleBulkReaudit = async () => {
     if (selectedIds.size === 0) {
@@ -354,11 +349,10 @@ const BlogManager = () => {
       const article = articles.find((a) => a.id === id);
       if (!article) continue;
       try {
-        const { error } = await supabase.functions.invoke("seo-audit", {
-          body: { url: `https://realtrust.ro/blog/${article.slug}` },
-        });
-        if (error) fail++;
-        else ok++;
+        // Calea reală de re-audit (aceeași ca în panoul SEO), nu funcția
+        // inexistentă „seo-audit" invocată înainte (audit Admin 2026-12-18).
+        await reauditWithRecovery(`/blog/${article.slug}`, "ro", "www.realtrust.ro", supabaseReauditDeps(supabase));
+        ok++;
       } catch {
         fail++;
       }
@@ -451,7 +445,6 @@ const BlogManager = () => {
   };
 
   useBlogAdminShortcuts({
-    onBulkSave: handleBulkSave,
     onReaudit: handleBulkReaudit,
   });
 
@@ -652,10 +645,6 @@ const BlogManager = () => {
                 <span className="font-medium">{selectedIds.size}</span> selectate
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <Button size="sm" variant="outline" onClick={handleBulkSave}>
-                  <Save className="h-4 w-4 mr-2" /> Salvează bulk
-                  <kbd className="ml-2 rounded border bg-muted px-1.5 py-0.5 text-[10px]">⌘A</kbd>
-                </Button>
                 <Button size="sm" variant="outline" onClick={handleBulkReaudit} disabled={isReauditing}>
                   {isReauditing ? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />

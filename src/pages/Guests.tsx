@@ -16,6 +16,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { properties as staticProperties } from "@/data/properties";
 import { supabase } from "@/lib/supabaseClient";
+import { getLegacyBookingPropertyId } from "@/lib/legacyBookingPropertyId";
 import { toast } from "sonner";
 import SEOHead from "@/components/SEOHead";
 import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
@@ -63,17 +64,6 @@ const normalizeSearchValue = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
-
-const getLegacyBookingPropertyId = (propertyId: string) => {
-  const compactId = propertyId.replace(/-/g, "").slice(0, 8);
-  const parsed = Number.parseInt(compactId, 16);
-
-  if (!Number.isFinite(parsed)) {
-    return null;
-  }
-
-  return parsed % 1000000;
-};
 
 const getLocationSearchTerms = (value: string) => {
   const normalizedValue = normalizeSearchValue(value);

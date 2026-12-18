@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabaseClient";
 import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { getLegacyBookingPropertyId } from "@/lib/legacyBookingPropertyId";
 
 /**
  * Client tools for ElevenLabs voice agent.
@@ -38,12 +39,6 @@ async function findPropertyByName(name: string) {
       return words.some((w) => w.length > 3 && p.name.toLowerCase().includes(w));
     })
   );
-}
-
-function getLegacyBookingPropertyId(propertyId: string) {
-  const compactId = propertyId.replace(/-/g, "").slice(0, 8);
-  const parsed = Number.parseInt(compactId, 16);
-  return Number.isNaN(parsed) ? null : parsed % 1000000;
 }
 
 async function checkConflicts(propertyId: string, checkIn: string, checkOut: string) {
