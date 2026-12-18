@@ -121,7 +121,7 @@ export default function AndreiBatchCampaignControl() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Lansezi campania secvențială?</AlertDialogTitle>
-            <AlertDialogDescription>Andrei sună pe rând doar proprietarii fără WhatsApp livrat, cei fără răspuns la cererea de acord și anunțurile de reverificat. Doar proprietari privați verificați, scor > 60, prag agenție 85, numere mobile, fără cei de pe lista „nu mai contacta”, Luni–Sâmbătă, 09:00–19:00, în capul comun de prim contact (WhatsApp + voce, maximum 10/zi).</AlertDialogDescription>
+            <AlertDialogDescription>Andrei sună pe rând doar proprietarii fără WhatsApp livrat, cei fără răspuns la cererea de acord și anunțurile de reverificat. Doar proprietari privați verificați, scor &gt; 60, prag agenție 85, numere mobile, fără cei de pe lista „nu mai contacta”, Luni–Sâmbătă, 09:00–19:00, în capul comun de prim contact (WhatsApp + voce, maximum 10/zi).</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-12">Renunță</AlertDialogCancel>
