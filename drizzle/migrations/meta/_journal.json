@@ -1555,6 +1555,13 @@
       "when": 1797534223828,
       "tag": "0221_blog_articles_delete_requires_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1797577569732,
+      "tag": "0222_contor_comun_prim_contact",
+      "breakpoints": true
     }
   ]
 }

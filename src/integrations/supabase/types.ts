@@ -4988,6 +4988,52 @@ export type Database = {
           },
         ]
       }
+      owner_first_contact_claims: {
+        Row: {
+          claimed_at: string
+          claimed_on: string
+          phone_normalized: string
+          prospect_listing_id: string | null
+          queue_id: string | null
+          source: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          claimed_on: string
+          phone_normalized: string
+          prospect_listing_id?: string | null
+          queue_id?: string | null
+          source: string
+          status?: string
+        }
+        Update: {
+          claimed_at?: string
+          claimed_on?: string
+          phone_normalized?: string
+          prospect_listing_id?: string | null
+          queue_id?: string | null
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_first_contact_claims_prospect_listing_id_fkey"
+            columns: ["prospect_listing_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_first_contact_claims_prospect_listing_id_fkey"
+            columns: ["prospect_listing_id"]
+            isOneToOne: false
+            referencedRelation: "v_prospect_funnel"
+            referencedColumns: ["prospect_id"]
+          },
+        ]
+      }
       owner_outreach_messages: {
         Row: {
           channel: string
@@ -13843,6 +13889,15 @@ export type Database = {
         Args: { p_channel: string; p_lead_id: string; p_retry?: boolean }
         Returns: number
       }
+      claim_owner_first_contact: {
+        Args: {
+          p_phone: string
+          p_prospect_listing_id?: string
+          p_queue_id?: string
+          p_source: string
+        }
+        Returns: Json
+      }
       claim_verified_poi_import: {
         Args: { p_importer: string; p_share_code: string }
         Returns: Json
@@ -14821,6 +14876,10 @@ export type Database = {
         Returns: undefined
       }
       redeem_owner_code: { Args: { p_code: string }; Returns: Json }
+      release_owner_first_contact: {
+        Args: { p_phone: string; p_queue_id: string }
+        Returns: boolean
+      }
       reset_prospect_invalid_status: {
         Args: { p_prospect_id: string }
         Returns: Json
