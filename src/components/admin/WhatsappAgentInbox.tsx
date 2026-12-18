@@ -15,6 +15,7 @@ import {
 import {
   MessageSquare, Send, PhoneCall, PauseCircle, RefreshCw, Bot, Settings, FileText, User2, ExternalLink,
 } from "lucide-react";
+import { promptSaveViolations } from "../../../supabase/functions/_shared/promptSaveGuard";
 
 type Conv = {
   id: string;
@@ -269,6 +270,12 @@ export default function WhatsappAgentInbox() {
 
   const saveSettings = async () => {
     if (!settings) return;
+    // Garda cifrelor aprobate la salvare (decizie Adrian, 18 dec 2026).
+    const violations = promptSaveViolations(settings.system_prompt);
+    if (violations.length) {
+      toast({ variant: "destructive", title: "Salvare blocată de garda cifrelor aprobate", description: violations.join(" ") });
+      return;
+    }
     setSavingSettings(true);
     const { error } = await supabase.from("wa_agent_settings").update({
       enabled: settings.enabled,

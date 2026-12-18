@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import VoiceAgentABTests from "./VoiceAgentABTests";
+import { promptSaveViolations } from "../../../supabase/functions/_shared/promptSaveGuard";
 
 interface VoiceScript {
   id: string;
@@ -114,6 +115,8 @@ function validateScript(name: string, prompt: string, language: string = "ro"): 
   if (!p) errors.push("System prompt-ul nu poate fi gol.");
   if (p.length < 80) errors.push(`System prompt-ul e prea scurt (${p.length} caractere, minim 80).`);
   if (p.length > 8000) errors.push(`System prompt-ul e prea lung (${p.length} caractere, maxim 8000).`);
+  // Garda cifrelor aprobate la salvare (decizie Adrian, 18 dec 2026).
+  errors.push(...promptSaveViolations(p));
   // Unbalanced braces or backticks
   const openBraces = (p.match(/\{/g) || []).length;
   const closeBraces = (p.match(/\}/g) || []).length;
@@ -306,6 +309,11 @@ export default function VoiceAgentScriptsEditor() {
 
   const handleActivate = async () => {
     if (!selected) return;
+    const violations = promptSaveViolations(selected.system_prompt);
+    if (violations.length) {
+      toast({ title: "Activare blocată de garda cifrelor aprobate", description: violations.join(" "), variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const { error: deactErr } = await supabase
       .from("voice_agent_scripts").update({ is_active: false })
@@ -329,6 +337,11 @@ export default function VoiceAgentScriptsEditor() {
 
   const handleRollback = async (v: ScriptVersion) => {
     if (!selected) return;
+    const violations = promptSaveViolations(v.system_prompt);
+    if (violations.length) {
+      toast({ title: "Rollback blocat de garda cifrelor aprobate", description: violations.join(" "), variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const { error } = await supabase
       .from("voice_agent_scripts")
