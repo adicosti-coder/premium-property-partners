@@ -1,3 +1,4 @@
+// ARHIVAT reversibil (audit Admin 2026-12-18): jurnal apeluri duplicat; accesibil prin tabul arhivat „twilio-calls-log”. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

@@ -1,3 +1,4 @@
+// ARHIVAT reversibil (audit Admin 2026-12-18): paletă de comenzi cu props, fără apelant; păstrată pentru reconectare. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {

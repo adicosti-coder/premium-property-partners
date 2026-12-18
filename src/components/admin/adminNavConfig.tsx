@@ -361,7 +361,44 @@ const HUB_TABS: Array<{ group: string; before: string; tab: AdminTab; views: str
  * - andrei-training-lab: Training Lab e în pagina Voice Agent, lângă lecții
  * - ai-memory: fără legătură cu fluxul viu
  */
-export const ARCHIVED_TABS = new Set(["dashboard", "owner-search", "andrei-training-lab", "ai-memory"]);
+export const ARCHIVED_TABS = new Set([
+  "dashboard", "owner-search", "andrei-training-lab", "ai-memory",
+  // Secțiuni fără intrare în meniu (audit Admin 2026-12-18): loaderul exista, dar fără
+  // definiție de tab adresa veche cădea pe „Astăzi". Arhivate reversibil: adresa directă
+  // funcționează, meniul rămâne curat, nimic șters.
+  "prospects", "scraper-status", "agency-ai", "prospect-pipeline", "scraper-monitor",
+  // Panouri orfane fără niciun apelant, arhivate la fel (funcția unică rămâne accesibilă).
+  "referral-manager", "twilio-calls-log", "andrei-profile-scores",
+]);
+
+/** Definițiile taburilor arhivate de mai sus (nu apar în meniu, doar adresa directă). */
+const ARCHIVED_SECTION_TABS: AdminTab[] = [
+  { value: "prospects", label: "Prospecte (arhivat)", icon: Users, keywords: ["prospecte", "arhivat"] },
+  { value: "scraper-status", label: "Stare colectare (arhivat)", icon: Radar, keywords: ["scraper", "colectare", "arhivat"] },
+  { value: "agency-ai", label: "Detectare agenții AI (arhivat)", icon: Brain, keywords: ["agentii", "detectare", "arhivat"] },
+  { value: "prospect-pipeline", label: "Pipeline prospecte (arhivat)", icon: Radar, keywords: ["pipeline", "prospecte", "arhivat"] },
+  { value: "scraper-monitor", label: "Monitor colectare (arhivat)", icon: Activity, keywords: ["monitor", "colectare", "arhivat"] },
+  { value: "referral-manager", label: "Recomandări proprietari (arhivat)", icon: Users, keywords: ["recomandari", "referral", "arhivat"] },
+  { value: "twilio-calls-log", label: "Jurnal apeluri Twilio (arhivat)", icon: Phone, keywords: ["twilio", "apeluri", "arhivat"] },
+  { value: "andrei-profile-scores", label: "Scoruri profil Andrei (arhivat)", icon: BarChart3, keywords: ["andrei", "scoruri", "arhivat"] },
+];
+
+/** Rute admin autonome fără link în meniu: găsite prin căutare, deschise pe ruta lor. */
+export const ARCHIVED_ROUTE_TABS: AdminTab[] = [
+  { value: "stare-baza", label: "Stare bază de date", icon: Activity, externalRoute: "/admin/stare-baza", keywords: ["baza", "db", "health"] },
+  { value: "lead-dashboard", label: "Dashboard lead-uri", icon: Users, externalRoute: "/admin/lead-dashboard", keywords: ["lead", "dashboard"] },
+  { value: "anunturi-gasite", label: "Anunțuri găsite", icon: Radar, externalRoute: "/admin/anunturi-gasite", keywords: ["anunturi", "gasite"] },
+];
+
+/**
+ * Componente Admin orfane (niciun apelant), arhivate reversibil 2026-12-18 — nefolosit
+ * nu înseamnă inutil, nimic nu e șters. Cele fără props au tab arhivat mai sus; cele cu
+ * props rămân în cod pentru reconectare.
+ */
+export const ARCHIVED_COMPONENTS = [
+  "ReferralManager", "TwilioCallsLog", "AndreiProfileScoresChart",
+  "ScraperLeadActions", "GoogleIndexingBadge", "AdminCommandPalette",
+] as const;
 
 const HIDDEN = new Set([...HUB_TABS.flatMap((h) => h.views), ...ARCHIVED_TABS]);
 
@@ -375,7 +412,7 @@ export const ADMIN_GROUPS: AdminGroup[] = RAW_GROUPS.map((g) => {
 });
 
 /** Include și paginile ascunse din meniu, ca adresele vechi și taburile din pagini combinate să aibă titlu. */
-export const ALL_TABS: AdminTab[] = [...ADMIN_GROUPS.flatMap((g) => g.items), ...RAW_GROUPS.flatMap((g) => g.items).filter((t) => HIDDEN.has(t.value)), ...LEGACY_HUB_TABS];
+export const ALL_TABS: AdminTab[] = [...ADMIN_GROUPS.flatMap((g) => g.items), ...RAW_GROUPS.flatMap((g) => g.items).filter((t) => HIDDEN.has(t.value)), ...LEGACY_HUB_TABS, ...ARCHIVED_SECTION_TABS, ...ARCHIVED_ROUTE_TABS];
 
 export function findTab(value: string): AdminTab | undefined {
   return ALL_TABS.find((t) => t.value === value);
