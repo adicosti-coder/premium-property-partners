@@ -14,9 +14,12 @@
 // randament de 12%”) sunt legitime și NU blochează: o potrivire precedată
 // în aceeași frază de o negație e ignorată.
 // Modul pur (fără importuri Deno/DB), testat din src/lib/promptSaveGuard.test.ts.
+// Atenție: \b din JS nu recunoaște diacriticele ca litere, deci după un
+// grup terminat în diacritică (există, fără, inclusă, privată) granița se
+// scrie ca lookahead negativ pe litere, nu \b — altfel potrivirea pică.
 
 const NEGATION_BEFORE =
-  /\b(nu|niciodat[aă]|interzis[aă]?|evit[aă]|f[aă]r[aă]|niciun|nicio)\b[^.!?\n]{0,80}$/i;
+  /\b(nu|niciodat[aă]|interzis[aă]?|evit[aă]|f[aă]r[aă]|niciun|nicio)(?![a-zA-ZăâîșțĂÂÎȘȚ])[^.!?\n]{0,80}$/i;
 
 /** True dacă potrivirea de la `index` e precedată de o negație în frază. */
 function isNegated(text: string, index: number): boolean {
@@ -119,11 +122,11 @@ export function promptSaveViolations(prompt: unknown): string[] {
 
   // Fotografii gratuite/incluse — sunt 50/50 la toate pachetele.
   scan(
-    /\b(fotografii\w*|poze\w*|foto)\b[^.!?\n]{0,30}?\b(gratuite?|incluse?|inclus[aă])\b/gi,
+    /\b(fotografi\w*|poze\w*|foto)\b[^.!?\n]{0,30}?\b(gratuite?|incluse?|inclus[aă])(?![a-zA-ZăâîșțĂÂÎȘȚ])/gi,
     () => "Fotografii gratuite/incluse — aprobate sunt 50/50 la toate pachetele, niciodată incluse.",
   );
   scan(
-    /\b(gratuite?|incluse?)\b[^.!?\n]{0,30}?\b(fotografii\w*|poze\w*|foto)\b/gi,
+    /\b(gratuite?|incluse?)\b[^.!?\n]{0,30}?\b(fotografi\w*|poze\w*|foto)\b/gi,
     () => "Fotografii gratuite/incluse — aprobate sunt 50/50 la toate pachetele, niciodată incluse.",
   );
 
@@ -140,18 +143,18 @@ export function promptSaveViolations(prompt: unknown): string[] {
 
   // Clienți existenți inventați pentru un apartament concret.
   scan(
-    /\b(avem|exist[aă]|caut[aă]|a[șs]teapt[aă])\b[^.!?\n]{0,50}?\b(cump[aă]r[aă]tori|chiria[șs]i|investitori|clien[țt]i verifica[țt]i|clien[țt]i califica[țt]i)\b/gi,
+    /\b(avem|exist[aă]|caut[aă]|a[șs]teapt[aă])(?![a-zA-ZăâîșțĂÂÎȘȚ])[^.!?\n]{0,50}?\b(cump[aă]r[aă]tori|chiria[șs]i|investitori|clien[țt]i verifica[țt]i|clien[țt]i califica[țt]i)\b/gi,
     () => "Clienți existenți inventați — nu se afirmă cumpărători/chiriași/investitori existenți pentru un apartament concret.",
   );
   scan(
-    /\bcump[aă]r[aă]tori cu finan[țt]are pre-?aprobat[aă]\b/gi,
+    /\bcump[aă]r[aă]tori cu finan[țt]are pre-?aprobat[aă](?![a-zA-ZăâîșțĂÂÎȘȚ])/gi,
     () => "Clienți existenți inventați — nu se afirmă cumpărători cu finanțare pre-aprobată.",
   );
 
   // Cod promoțional neaplicat și formulări respinse.
   scan(/\bdirect5\b/gi, () => "DIRECT5 — codul nu e aplicat în totalul paginii, nu se promite.");
   scan(
-    /\b(re[țt]ea privat[aă]|pre[țt] premium|peste pia[țt][aă])\b/gi,
+    /\b(re[țt]ea privat[aă]|pre[țt] premium|peste pia[țt][aă])(?![a-zA-ZăâîșțĂÂÎȘȚ])/gi,
     (m) => `Formulare respinsă: „${m[1]}”.`,
   );
 
