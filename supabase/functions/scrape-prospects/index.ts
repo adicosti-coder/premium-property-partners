@@ -2,6 +2,7 @@ import { isApifyAuthFailure, shouldAttemptApify } from "./apifyPolicy.ts";
 import { runScope, createRunState, runState, tally } from "./runScope.ts";
 import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { FIRECRAWL_SEARCH_URL, firecrawlSearchBody, isFirecrawlInfraFailure, parseFirecrawlSearchResults } from "../_shared/firecrawlV2.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
@@ -1774,6 +1775,8 @@ interface FcSearchResult { url: string; title?: string; markdown?: string; descr
 interface FcSearchOutcome {
   ok: boolean;
   results: FcSearchResult[];
+  /** 410 = retired endpoint: infrastructure failure, never a zero-result keyword. */
+  infraFailure?: boolean;
   status?: number;
   errorBody?: string;
   errorMessage?: string;
@@ -1785,14 +1788,11 @@ async function firecrawlSearchOnce(query: string, key: string, maxResults: numbe
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const resp = await firecrawlFetch('https://api.firecrawl.dev/v1/search', {
+    const resp = await firecrawlFetch(FIRECRAWL_SEARCH_URL, {
       method: 'POST',
       signal: controller.signal,
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query, limit: maxResults, lang: 'ro', country: 'ro',
-        scrapeOptions: { formats: ['markdown'] },
-      }),
+      body: JSON.stringify(firecrawlSearchBody(query, maxResults, { scrapeMarkdown: true })),
     });
     return resp;
   } finally { clearTimeout(timer); }
@@ -1850,7 +1850,7 @@ async function firecrawlSearchWithRetry(
         const json = await resp.json().catch(() => ({}));
         return {
           ok: true,
-          results: (json?.data || []) as FcSearchResult[],
+          results: parseFirecrawlSearchResults(json),
           attempts: attempt,
           source: 'firecrawl',
         };
@@ -1871,20 +1871,23 @@ async function firecrawlSearchWithRetry(
     }
   }
 
-  // Attempt fallback when Firecrawl is fully unusable (key/quota/persistent failure)
-  const shouldFallback = lastStatus === 401 || lastStatus === 402 || lastStatus === undefined ||
+  // Attempt fallback when Firecrawl is fully unusable (key/quota/persistent
+  // failure, or 410 = retired endpoint: infrastructure failure, not a keyword
+  // with zero results — it must never inflate consecutive_zero).
+  const infraFailure = isFirecrawlInfraFailure(lastStatus);
+  const shouldFallback = infraFailure || lastStatus === 401 || lastStatus === 402 || lastStatus === undefined ||
     (typeof lastStatus === 'number' && TRANSIENT_HTTP.has(lastStatus));
   if (shouldFallback) {
     opts.logger?.({ kind: 'firecrawl_fallback_invoked', last_status: lastStatus, query: query.slice(0, 120) });
     const fallback = await basicFallbackSearch(query, maxResults);
     if (fallback.length > 0) {
-      return { ok: true, results: fallback, attempts: maxAttempts, source: 'fallback_duckduckgo', status: lastStatus, errorMessage: lastMsg };
+      return { ok: true, results: fallback, attempts: maxAttempts, source: 'fallback_duckduckgo', status: lastStatus, errorMessage: lastMsg, infraFailure };
     }
   }
 
   return {
     ok: false, results: [], attempts: maxAttempts, source: 'none',
-    status: lastStatus, errorBody: lastBody, errorMessage: lastMsg,
+    status: lastStatus, errorBody: lastBody, errorMessage: lastMsg, infraFailure,
   };
 }
 
@@ -2724,7 +2727,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               console.log(`[auto-fallback] firecrawl rescued ${platform} [${query.slice(0, 60)}] free=${freeUrlCount}<${autoFallbackThreshold} → ${fc.results.length} URL`);
             } else {
               engineStats.firecrawl.errors++;
-              if (fc.status === 402 || fc.status === 401 || fc.status === 403) {
+              if (fc.infraFailure || fc.status === 402 || fc.status === 401 || fc.status === 403) {
                 firecrawlDisabled = true;
                 console.warn(`[auto-fallback] firecrawl disabled for rest of scan (status=${fc.status})`);
               }
@@ -2744,9 +2747,15 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             }
             jobErrors.push({
               platform, keyword: query, http_status: outcome.status ?? null,
-              message: msg, phase: `${scanMode}_search`, retryable: ![400, 401, 402, 403, 404].includes(outcome.status ?? 0), attempts: outcome.attempts,
+              message: msg, phase: `${scanMode}_search`, retryable: outcome.infraFailure || ![400, 401, 402, 403, 404].includes(outcome.status ?? 0), attempts: outcome.attempts,
             });
             errors.push(`${platform} [${query.slice(0, 60)}]: ${msg}`);
+            // Defecțiune de infrastructură (410, endpoint retras): nu e un cuvânt
+            // fără rezultate — nu umfla consecutive_zero și nu parca keywords bune.
+            if (outcome.infraFailure) {
+              console.warn(JSON.stringify({ kind: 'search_infra_failure', platform, keyword: query.slice(0, 80), status: outcome.status }));
+              return;
+            }
             // Auto-improve: înregistrează 0 rezultate pentru cuvântul original (15 consecutiv → auto-disable)
             try {
               const { error: rpcErr } = await supabase.rpc('record_keyword_outcome', {

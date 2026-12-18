@@ -1,4 +1,5 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { FIRECRAWL_SCRAPE_URL, firecrawlScrapeBody, parseFirecrawlLinks } from "../_shared/firecrawlV2.ts";
 /**
  * auto-publish-listing-worker — single-prospect Fan-out worker.
  *
@@ -56,10 +57,10 @@ async function firecrawlScrape(url: string, key: string, timeoutMs = 22000): Pro
     const to = setTimeout(() => ctl.abort(), timeoutMs);
     try {
       const direct = attempt === 0 ? await directScrape(url) : null;
-      const resp = direct && String((direct as any).data?.markdown ?? "").length > 800 ? new Response(JSON.stringify(direct)) : await firecrawlFetch("https://api.firecrawl.dev/v1/scrape", {
+      const resp = direct && String((direct as any).data?.markdown ?? "").length > 800 ? new Response(JSON.stringify(direct)) : await firecrawlFetch(FIRECRAWL_SCRAPE_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ url, formats: ["markdown", "html", "links"], waitFor: 2000, onlyMainContent: false, timeout: 18000 }),
+        body: JSON.stringify(firecrawlScrapeBody(url, ["markdown", "html", "links"], { waitFor: 2000, onlyMainContent: false, timeout: 18000 })),
         signal: ctl.signal,
       });
       if (!resp.ok) {
@@ -71,7 +72,7 @@ async function firecrawlScrape(url: string, key: string, timeoutMs = 22000): Pro
       const md = data?.data?.markdown || data?.markdown || "";
       const html = data?.data?.html || data?.html || "";
       const meta = data?.data?.metadata || data?.metadata || {};
-      const links: string[] = data?.data?.links || [];
+      const links: string[] = parseFirecrawlLinks(data);
       const images = links.filter((l) => /\.(jpe?g|png|webp|avif)(\?|$)/i.test(l));
       const re = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g;
       let m;
