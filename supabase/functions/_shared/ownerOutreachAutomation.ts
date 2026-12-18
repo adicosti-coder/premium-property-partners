@@ -8,7 +8,7 @@
 // la orice interacțiune inbound anterioară), raport zilnic la 08:00.
 //
 // Ruta: WhatsApp direct prin Meta Cloud API, coada `wa_outbound_queue`,
-// șablonul `outreach_proprietar_butoane_v1` — fără Make.
+// șabloanele de preluare vânzare/închiriere — fără Make.
 // Comutator fail-closed, implicit oprit: cheia `owner_outreach_automation`
 // din `app_settings` deschide automatizarea DOAR cu valoarea explicită
 // `enabled` (sau `{"enabled":true}`); lipsa rândului, o valoare neclară

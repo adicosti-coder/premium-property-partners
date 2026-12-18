@@ -1,6 +1,7 @@
 // outreach-dispatch — pune primul mesaj către un proprietar privat în coada
 // WhatsApp directă Meta (`wa_outbound_queue`, sursa `owner_outreach_auto`,
-// șablonul `outreach_proprietar_butoane_v1`) și marchează "outreach_pending".
+// șabloanele de preluare `outreach_preluare_vanzare_v1` /
+// `outreach_preluare_inchiriere_v1`, după tipul anunțului) și marchează "outreach_pending".
 // Fără Make (decizie Adrian, 17 dec 2026). Doar proprietar particular
 // confirmat (seller_type=privat) cu scor > 60 și anunț complet; agențiile →
 // `blocked_agency` (prag 85). Apelat de triggerul trg_fire_make_outreach
@@ -24,7 +25,7 @@ import {
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
 import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
-import { WA_OWNER_OUTREACH_TEMPLATE, WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl } from "../_shared/waOwnerOutreachTemplate.ts";
+import { WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl, ownerOutreachTemplateForCategory } from "../_shared/waOwnerOutreachTemplate.ts";
 import {
   ANDREI_MESSAGE_MODEL, andreiListingMessagePrompt, fallbackAndreiListingMessage,
   listingImageUrls, parseAndreiListingMessage, personalizedTemplateZone, suspiciousSurface,
@@ -171,9 +172,10 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     rooms: p.rooms != null ? String(p.rooms) : "",
     // Textul primului mesaj pentru închiriere (informativ, pentru Admin/dry-run).
     message: p.category === "vanzare" ? "" : rentalFirstMessage(p.rooms, p.zone),
-    // Șablonul Meta cu 3 butoane: {{1}} = template_zone, {{2}} = preview_url.
+    // Șablonul Meta de preluare (APPROVED, comutat la decizia lui Adrian,
+    // 18 dec 2026), după tipul anunțului; {{1}} = template_zone, {{2}} = preview_url.
     // Worker-ul notează `request_template` la trimitere, ca răspunsul „DA” scris să conteze ca acord.
-    template_name: WA_OWNER_OUTREACH_TEMPLATE,
+    template_name: ownerOutreachTemplateForCategory(p.category),
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
     // {{1}} personalizat factual de Andrei (zonă + camere/mp + observația
     // din anunț și poze); la trimiterea reală observația se generează și se
@@ -262,13 +264,13 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     // aplică gărziile finale (agenție, DNC, răspuns anterior, deduplicare).
     const { data: queued, error: qErr } = await sb.from("wa_outbound_queue").insert({
       phone_normalized: `+${phone}`, prospect_listing_id: id,
-      template_name: WA_OWNER_OUTREACH_TEMPLATE, template_language: WA_OWNER_OUTREACH_LANGUAGE,
+      template_name: payload.template_name, template_language: WA_OWNER_OUTREACH_LANGUAGE,
       template_params: [payload.template_zone, payload.preview_url],
       status: "pending", priority: 5, source: OWNER_OUTREACH_AUTO_SOURCE,
     }).select("id").maybeSingle();
     if (qErr) throw new Error(qErr.message);
     if (!testPhone) await markPhoneSent(sb, phone, OUTREACH_COOLDOWN_KIND, { prospect_id: id });
-    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_zone: payload.template_zone, personalized_by_andrei: personalized.fromModel } };
+    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_name: payload.template_name, template_zone: payload.template_zone, personalized_by_andrei: personalized.fromModel } };
   } catch (e) {
     if (!testPhone) await releasePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND);
     await sb.from("prospect_listings").update({ outreach_status: "failed", outreach_status_at: new Date().toISOString(), outreach_error: String(e).slice(0, 300) }).eq("id", id);

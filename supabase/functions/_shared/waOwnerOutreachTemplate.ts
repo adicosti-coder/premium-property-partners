@@ -22,15 +22,15 @@ export const WA_OWNER_OUTREACH_BODY =
 export const WA_OWNER_OUTREACH_FOOTER = "Răspundeți DA pentru publicare sau NU. Retragere: RETRAG";
 
 /**
- * Șabloanele noi de preluare (forma finală aprobată de Adrian, 17 dec 2026) —
- * NU se trimit încă. Ordinea aprobată: întâi acordul de preluare a anunțului
+ * Șabloanele de preluare (forma finală aprobată de Adrian, 17 dec 2026),
+ * APPROVED la Meta și comutate în trimitere la decizia lui din 18 dec 2026.
+ * Ordinea aprobată: întâi acordul de preluare a anunțului
  * pe realtrust.ro, alternativa de regim hotelier vine separat, după o
  * zi-două; de aceea butonul de calcul hotelier dispare din primul mesaj.
  * Dovada e vechimea agenției, nu cazările administrate (decizie Adrian).
- * Activarea cere, în ordine: crearea și aprobarea ambelor șabloane la Meta
- * (`wa-create-owner-outreach-template` cu { templates: "preluare" }), abia
- * apoi comutarea trimiterii în `outreach-dispatch` pe
- * `ownerOutreachTemplateForCategory`, cu decizia lui Adrian. Recunoașterea
+ * `outreach-dispatch` trimite șablonul potrivit tipului de anunț prin
+ * `ownerOutreachTemplateForCategory`; v1 rămâne doar pentru recunoașterea
+ * răspunsurilor la mesajele vechi. Recunoașterea
  * acordului acceptă deja noile șabloane, alături de v1, ca răspunsurile la
  * mesajele vechi să rămână valide după comutare.
  */
@@ -89,7 +89,7 @@ export const WA_OWNER_TAKEOVER_TEMPLATES = [
   { name: WA_OWNER_TAKEOVER_TEMPLATE_RENT, body: WA_OWNER_TAKEOVER_BODY_RENT, components: WA_OWNER_TAKEOVER_COMPONENTS_RENT },
 ] as const;
 
-/** Șablonul de preluare potrivit tipului de anunț (pentru comutarea trimiterii). */
+/** Șablonul de preluare potrivit tipului de anunț (trimiterea automată). */
 export function ownerOutreachTemplateForCategory(category?: string | null): string {
   return /vanzare|sale/i.test(String(category ?? ""))
     ? WA_OWNER_TAKEOVER_TEMPLATE_SALE
