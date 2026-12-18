@@ -109,7 +109,11 @@ export function parseAnuntulList(html: string, max: number, seen = new Set<strin
     // Nearest fact to the anchor wins, so the previous card's specs (which
     // sit between the two anchors) never bleed into this listing.
     const priceRe = /(\d[\d.]{2,})\s*(€|EUR\b|lei\b|RON\b)/gi;
-    const price = [...beforeText.matchAll(priceRe)].pop() || afterText.match(priceRe);
+    // matchAll on both sides: String.match with /g returns full-match strings,
+    // not capture groups, so a price only after the anchor made price[1]
+    // undefined and crashed the whole list on .trim() (17 dec 2026, both
+    // evening runs, 0 cards). The live card puts the price after the anchor.
+    const price = [...beforeText.matchAll(priceRe)].pop() ?? [...afterText.matchAll(priceRe)][0];
     const surface = parseSurfaceSqm(afterText) ?? parseSurfaceSqm(beforeText);
     const rooms = cardText.match(/(\d+)\s*camere/i);
     const img = card.match(/https?:\/\/stor\d*\.anuntul\.ro\/[^"'\s]+\.(?:jpe?g|png|webp)/i)?.[0]

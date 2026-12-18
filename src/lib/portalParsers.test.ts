@@ -49,6 +49,22 @@ describe("continuous collector list parsers", () => {
     expect(r[1].markdown).not.toContain('169.900');
   });
 
+  it("Anuntul: price after the anchor does not crash the list (17 dec 2026 trim crash)", () => {
+    // Live card order is anchor first, price after it; String.match with /g
+    // returned full-match strings, price[1] was undefined and .trim() threw,
+    // killing both evening runs with 0 cards. A price-less card must survive too.
+    const html = `<div class="card"><a href="/anunt-vanzare-penthouse-timisoara-botanic-aBc456">Penthouse pozitionat pe partea de Sud-Vest Botanic</a>
+      <p>Suprafata 177 mp An 2024</p></div>
+      <div class="card"><a href="/anunt-vanzare-apartament-2-camere-timisoara-ateneo-xYz123">Apartament 2 camere Ateneo Timisoara open space</a>
+      <span>115.000 €</span><p>Suprafata 55 mp An 2024 Etaj 10 din 11</p></div>`;
+    const r = parseAnuntulList(html, 10);
+    expect(r).toHaveLength(2);
+    expect(r[0].markdown).toContain('Suprafață: 177 mp');
+    expect(r[0].markdown).not.toContain('115.000');
+    expect(r[1].markdown).toContain('Preț: 115.000 €');
+    expect(r[1].markdown).toContain('Suprafață: 55 mp');
+  });
+
   it("Publi24: surface is the m2 after the pipe, not EUR/m2 (16 dec 2026)", () => {
     const html = `<div class="article-item">
       <a href="https://www.publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/apartament-4-camere-elisabetin/abc123.html"><img src="https://s3.publi24.ro/vertical-ro-x/top/20260912/1106/foto.webp" alt="Apartament 4 camere zona Elisabetin"></a>
