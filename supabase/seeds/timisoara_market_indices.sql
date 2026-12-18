@@ -46,7 +46,7 @@ FROM (VALUES
   ('ateneo', 63, 0.7, 679, 785),
   ('future-residence', 63, 0.7, 679, 785),
   ('alenia', 63, 0.7, 679, 785),
-  ('central', 79, 0.7, 888, 1021),
+  ('central', 69, 0.7, 763, 879),
   ('torontalului', 63, 0.7, 679, 785),
   ('complex-studentesc', 59, 0.7, 638, 738),
   ('alta-zona', 63, 0.7, 679, 785)

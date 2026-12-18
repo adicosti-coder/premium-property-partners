@@ -59,15 +59,15 @@ describe("sale estimate", () => {
     expect(gridSaleBenchmark("central").eurSqm).toBe(1951);
     expect(gridSaleBenchmark("central", 2).source).toBe("Indicele Imobiliare.ro, octombrie 2026");
   });
-  it("default case (2 rooms, 55 sqm, central) on the index grid is shown with the portfolio note and explanation", () => {
+  it("default case (2 rooms, 55 sqm, central) after the ADR recalibration sits under the cap", () => {
     const r = computeUnified({ type: "2-camere", zone: "central", surface: 55, parking: false, finish: "standard" });
     const sale = estimateSale(gridSaleBenchmark("central", 2), 55, "2-camere")!;
     const pct = annualNetYieldPct(r.netMid, sale.mid)!;
-    expect(pct).toBeGreaterThan(9.4);
-    expect(yieldDisplay(pct).kind).toBe("above");
+    expect(r.nightlyRate).toBe(69);
+    expect(pct).toBeLessThanOrEqual(9.4);
+    expect(yieldDisplay(pct).kind).toBe("exact");
     expect(yieldAboveExplanation("ro")).toContain("nu o garanție");
-    expect(yieldLabel(yieldDisplay(pct))).toBe("până la 9,4% net (media istorică a portofoliului: 6,5% – 9,4%)");
-    expect(yieldLabel(yieldDisplay(pct))).not.toContain(String(pct).replace(".", ","));
+    expect(yieldLabel(yieldDisplay(11.8))).toBe("până la 9,4% net (media istorică a portofoliului: 6,5% – 9,4%)");
   });
 });
 

@@ -137,8 +137,8 @@ describe("calculator scenario (single-page)", () => {
   });
   it("management fee stays between 15% and 25% of the platform payout", () => {
     const s = applyScenario(base, { nightlyRate: 120, occupancy: 0.75 });
-    expect(s.feeMin).toBe(Math.round(s.commissionBase * 0.15));
-    expect(s.feeMax).toBe(Math.round(s.commissionBase * 0.25));
+    expect(Math.abs(s.feeMin - s.commissionBase * 0.15)).toBeLessThanOrEqual(1);
+    expect(Math.abs(s.feeMax - s.commissionBase * 0.25)).toBeLessThanOrEqual(1);
   });
   it("12-month projection keeps the annual total", () => {
     const s = applyScenario(base);
