@@ -6,7 +6,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isRoMobileE164, toE164 } from "../_shared/andreiQueue.ts";
-import { queueVoiceFallback } from "../_shared/voiceFallback.ts";
 import { autoOutreachBlockReason, OUTREACH_MIN_SCORE } from "../_shared/ownerOutreachEligibility.ts";
 
 const cors = {
@@ -24,6 +23,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const ids: string[] = Array.isArray(body.prospect_ids) ? body.prospect_ids.filter((x: unknown) => typeof x === "string" && UUID.test(x)) : [];
     const scenario = typeof body.scenario === "string" ? body.scenario.slice(0, 80) : null;
+    const dryRun = body.dry_run === true;
     if (!ids.length) return json({ error: "Selectează cel puțin un anunț." }, 400);
     if (ids.length > 100) return json({ error: "Maxim 100 de anunțuri odată." }, 400);
 
@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
         : r.andrei_queued_at || tags.includes("apelat-andrei") ? "deja trimis la Andrei"
         : null;
       if (reason) { skipped.push({ id: r.id, reason }); continue; }
+      if (dryRun) { whatsapp++; continue; }
 
       // Un singur canal de WhatsApp: outreach-dispatch → Make (fără trimiteri duble).
       const res = await fetch(`${url}/functions/v1/outreach-dispatch`, {
@@ -64,17 +65,16 @@ Deno.serve(async (req) => {
       const out = await res.json().catch(() => ({})) as { ok?: boolean; skipped?: string[]; error?: string };
       if (res.ok && out.ok) { whatsapp++; continue; }
       if (res.ok && out.skipped?.length) {
-        const s = out.skipped;
-        // Fără webhook WhatsApp configurat → mesajul nu poate pleca, deci fallback pe apel.
-        if (s.includes("webhook_not_configured") && await queueVoiceFallback(sb, r.id, scenario)) { fallback++; continue; }
-        skipped.push({ id: r.id, reason: `WhatsApp sărit: ${s.join(", ")}` });
+        // Contorul comun / comutatorul / fereastra au oprit mesajul: vocea NU
+        // ocolește poarta ca prim contact (WhatsApp întâi, voce după răspuns).
+        skipped.push({ id: r.id, reason: `WhatsApp sărit: ${out.skipped.join(", ")}` });
         continue;
       }
-      // Trimiterea WhatsApp a eșuat → Andrei sună ca fallback.
-      if (await queueVoiceFallback(sb, r.id, scenario)) fallback++;
-      else skipped.push({ id: r.id, reason: `WhatsApp eșuat: ${String(out.error ?? res.status).slice(0, 120)}` });
+      // Eșec tehnic WhatsApp: fără fallback vocal ca prim contact.
+      skipped.push({ id: r.id, reason: `WhatsApp eșuat: ${String(out.error ?? res.status).slice(0, 120)}` });
     }
 
+    if (dryRun) return json({ success: true, dry_run: true, would_send: whatsapp, voice_fallback: 0, skipped });
     await sb.from("admin_audit_log").insert({
       action: "andrei_bulk_whatsapp", actor_user_id: admin.userId ?? null, entity_type: "prospect_listings", severity: "info",
       details: { whatsapp, voice_fallback: fallback, skipped: skipped.length, scenario },

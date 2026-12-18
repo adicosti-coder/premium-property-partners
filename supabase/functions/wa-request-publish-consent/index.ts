@@ -9,7 +9,10 @@ import { isExpressOptOut } from "../_shared/dncPolicy.ts";
 import { publishConsentRequestText } from "../_shared/waAutoReply.ts";
 import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
-import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import { autoOutreachBlockReason, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import {
+  bucharestDayStartUtc, FIRST_CONTACT_SOURCES, OWNER_OUTREACH_DAILY_CAP,
+} from "../_shared/ownerOutreachAutomation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,7 +55,7 @@ Deno.serve(async (req) => {
     if (!auth.ok) return auth.response!;
   }
 
-  let body: { prospect_ids?: string[] } = {};
+  let body: { prospect_ids?: string[]; dry_run?: boolean } = {};
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
 
   const ids = (body.prospect_ids || []).filter((x) => typeof x === "string").slice(0, 50);
@@ -60,12 +63,27 @@ Deno.serve(async (req) => {
 
   const { data: prospects, error } = await supabase
     .from("prospect_listings")
-    .select("id, title, zone, rooms, source_url, short_code, phone_normalized, contact_phone, do_not_call, do_not_call_reason, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, tags, outreach_status")
+    .select("id, title, zone, rooms, source_url, short_code, phone_normalized, contact_phone, do_not_call, do_not_call_reason, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, tags, outreach_status, lead_score, auto_blacklisted_at")
     .in("id", ids);
   if (error) return json({ error: error.message }, 500);
 
   const results: { id: string; status: string }[] = [];
   const nowIso = new Date().toISOString();
+
+  // Contorul comun de prim contact pentru cererile puse în coadă (fereastra
+  // de 24h deschisă = proprietarul a răspuns deja, nu e prim contact).
+  const dayStart = bucharestDayStartUtc(new Date()).toISOString();
+  const [{ count: sentToday }, { count: pendingFirst }] = await Promise.all([
+    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStart),
+    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]),
+  ]);
+  let remainingToday = Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0) - (pendingFirst ?? 0));
+  const firstContact = {
+    cap: OWNER_OUTREACH_DAILY_CAP, sent_today: sentToday ?? 0,
+    pending_first_contact: pendingFirst ?? 0, remaining_today: remainingToday,
+  };
 
   for (const p of prospects ?? []) {
     // Agențiile nu primesc niciun mesaj automat.
@@ -80,6 +98,33 @@ Deno.serve(async (req) => {
     const phone = normalizePhone(p.phone_normalized || p.contact_phone);
     if (!phone) {
       results.push({ id: p.id, status: "invalid_phone" });
+      continue;
+    }
+    // Fereastra de conversație deschisă se verifică înainte de orice scriere,
+    // ca eligibilitatea să difere corect: răspuns existent = continuare
+    // (proprietar verificat + prag 85), altfel prim contact complet.
+    const { data: convEarly } = await supabase
+      .from("wa_conversations")
+      .select("id, window_expires_at")
+      .eq("phone_normalized", phone)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const windowOpenEarly = !!convEarly?.window_expires_at &&
+      new Date(convEarly.window_expires_at).getTime() > Date.now();
+    const block = autoOutreachBlockReason(p);
+    if (windowOpenEarly ? (block === "blocked_agency" || block === "not_private") : !!block) {
+      results.push({ id: p.id, status: block === "blocked_agency" ? "blocked_agency" : block! });
+      continue;
+    }
+    if (p.auto_blacklisted_at) { results.push({ id: p.id, status: "excluded" }); continue; }
+    if (!windowOpenEarly && remainingToday <= 0) {
+      results.push({ id: p.id, status: "daily_cap" });
+      continue;
+    }
+    if (body.dry_run) {
+      results.push({ id: p.id, status: windowOpenEarly ? "would_send" : "would_queue" });
+      if (!windowOpenEarly) remainingToday -= 1;
       continue;
     }
 
@@ -172,8 +217,9 @@ Deno.serve(async (req) => {
       source: "publish_consent_request",
     });
     if (qErr) console.error("[wa-request-publish-consent] queue insert failed:", qErr);
+    else remainingToday -= 1;
     results.push({ id: p.id, status: qErr ? "queue_failed" : "queued" });
   }
 
-  return json({ ok: true, results });
+  return json({ ok: true, dry_run: !!body.dry_run, results, first_contact: firstContact });
 });

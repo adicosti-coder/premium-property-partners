@@ -911,7 +911,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const triggeredRef = useMemo(() => new Set<string>(), []);
   useEffect(() => {
     if (!detectionSettings?.enabled) return;
-    const threshold = detectionSettings.suspicion_threshold ?? 70;
+    const threshold = detectionSettings.suspicion_threshold ?? 85;
     // Map suspicion level (0..3) → coarse score (0/33/66/99) so the slider
     // semantics in the settings panel keep working for the auto-trigger.
     const candidates = enriched.filter((p) => {
@@ -1628,7 +1628,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
       }
       toast({
         title: "💬 Mesaj WhatsApp programat",
-        description: "Apare în „Coadă WhatsApp” și se trimite în fereastra 09:00–20:00, luni–sâmbătă.",
+        description: "Apare în „Coadă WhatsApp” și se trimite în fereastra 09:00–19:00, în limita contorului comun de prim contact (maximum 10/zi).",
       });
     } catch (e: any) {
       toast({ title: "Trimitere eșuată", description: e.message, variant: "destructive" });

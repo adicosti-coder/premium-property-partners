@@ -130,11 +130,11 @@ describe("răspunsuri automate după mesajul cu butoane", () => {
 });
 
 describe("intervalul de trimitere și limita pe număr", () => {
-  it("09:00–19:30 ora României; în afara intervalului → 09:05", () => {
+  it("09:00–19:00 ora României; în afara intervalului → 09:05", () => {
     // 11 nov 2026: ora României = UTC+2
     expect(outreachWindow(new Date("2026-11-11T07:00:00Z")).open).toBe(true);   // 09:00
-    expect(outreachWindow(new Date("2026-11-11T17:30:00Z")).open).toBe(true);   // 19:30
-    const late = outreachWindow(new Date("2026-11-11T17:31:00Z"));             // 19:31
+    expect(outreachWindow(new Date("2026-11-11T16:59:00Z")).open).toBe(true);   // 18:59
+    const late = outreachWindow(new Date("2026-11-11T17:00:00Z"));             // 19:00
     expect(late.open).toBe(false);
     expect(late.nextSendAt.toISOString()).toBe("2026-11-12T07:05:00.000Z");
     const early = outreachWindow(new Date("2026-11-11T05:00:00Z"));            // 07:00

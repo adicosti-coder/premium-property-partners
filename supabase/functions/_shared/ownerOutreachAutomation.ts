@@ -21,6 +21,40 @@ import { autoFirstMessageSkip, validOutreachMobile, type AutoOutreachCandidate }
 export const OWNER_OUTREACH_AUTO_SOURCE = "owner_outreach_auto";
 export const OWNER_OUTREACH_AUTOMATION_SETTING = "owner_outreach_automation";
 export const OWNER_OUTREACH_DAILY_CAP = 10;
+
+/**
+ * Sursele de PRIM contact către proprietari (decizie Adrian, 18 dec 2026).
+ * Toate trec prin același contor comun: maximum 10/zi, 09:00–19:00,
+ * o singură dată per proprietar (vreodată), proprietar verificat, prag
+ * agenție 85 — indiferent de cale (automatizare, bulk manual, coada Meta,
+ * force/flush/retry, cereri de acord în masă). Reamintirile și reluările
+ * după un prim contact (followup, recontact, estimate_followup, reminder
+ * de acord, andrei_followup după apel) nu sunt prim contact și nu intră
+ * în contor, dar rămân în fereastra 09:00–19:00 prin politicile lor.
+ */
+export const FIRST_CONTACT_SOURCES = [
+  "owner_outreach_auto", "scraper", "auto_import", "auto_score", "publish_consent_request",
+] as const;
+
+export function isFirstContactSource(source: unknown): boolean {
+  return (FIRST_CONTACT_SOURCES as readonly string[]).includes(String(source ?? ""));
+}
+
+export type FirstContactGateReason = "outside_window" | "daily_cap" | "already_contacted";
+
+/** Decizia contorului comun pentru un prim contact, sau null dacă poate pleca. */
+export function firstContactGateDecision(input: {
+  source: unknown;
+  sentToday: number;
+  alreadyContacted?: boolean;
+  now?: Date;
+}): FirstContactGateReason | null {
+  if (!isFirstContactSource(input.source)) return null;
+  if (input.alreadyContacted) return "already_contacted";
+  if (!automationWindowOpen(input.now ?? new Date())) return "outside_window";
+  if (dailyCapReached(input.sentToday, 0)) return "daily_cap";
+  return null;
+}
 const TZ = "Europe/Bucharest";
 const OPEN_MIN = 9 * 60;   // 09:00
 const CLOSE_MIN = 19 * 60; // 19:00 (exclusiv: ultimul minut de trimitere 18:59)

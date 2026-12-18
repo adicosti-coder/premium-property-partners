@@ -25,7 +25,7 @@ describe("boții de previzualizare Open Graph nu contează ca deschidere", () =>
   });
 });
 
-describe("programarea la 24 de ore, doar 09:00–19:30", () => {
+describe("programarea la 24 de ore, doar 09:00–19:00", () => {
   it("deschis la 10:00 → follow-up a doua zi la 10:00", () => {
     // 22 nov 2026, 10:00 ora României = 08:00 UTC
     expect(estimateFollowupDueAt(new Date("2026-11-22T08:00:00Z")).toISOString()).toBe("2026-11-23T08:00:00.000Z");
@@ -36,9 +36,9 @@ describe("programarea la 24 de ore, doar 09:00–19:30", () => {
   it("deschis la 07:30 → a doua zi 07:30 e prea devreme, pleacă la 09:00 aceeași zi", () => {
     expect(estimateFollowupDueAt(new Date("2026-11-22T05:30:00Z")).toISOString()).toBe("2026-11-23T07:00:00.000Z");
   });
-  it("19:30 e încă în interval; 19:31 nu", () => {
-    expect(estimateFollowupDueAt(new Date("2026-11-22T17:30:00Z")).toISOString()).toBe("2026-11-23T17:30:00.000Z");
-    expect(estimateFollowupDueAt(new Date("2026-11-22T17:31:00Z")).toISOString()).toBe("2026-11-24T07:00:00.000Z");
+  it("18:59 e încă în interval; 19:00 nu", () => {
+    expect(estimateFollowupDueAt(new Date("2026-11-22T16:59:00Z")).toISOString()).toBe("2026-11-23T16:59:00.000Z");
+    expect(estimateFollowupDueAt(new Date("2026-11-22T17:00:00Z")).toISOString()).toBe("2026-11-24T07:00:00.000Z");
   });
   it("ora de vară: deschis la 10:00 în iulie → a doua zi 10:00 (07:00 UTC)", () => {
     expect(estimateFollowupDueAt(new Date("2026-07-10T07:00:00Z")).toISOString()).toBe("2026-07-11T07:00:00.000Z");

@@ -15,10 +15,9 @@
 // anulează primul contact). Nimic nu pleacă până la activarea lui Adrian.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { toOutreachPhone, phoneVariants, reservePhoneSend, markPhoneSent, releasePhoneSend } from "../_shared/waPhone.ts";
-import { OUTREACH_COOLDOWN_DAYS, OUTREACH_COOLDOWN_KIND } from "../_shared/ownerOutreachPolicy.ts";
+import { toOutreachPhone, phoneVariants } from "../_shared/waPhone.ts";
 import {
-  automationWindowOpen, bucharestDayStartUtc, dailyCapReached, isCompleteListing,
+  automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES, isCompleteListing,
   isOwnerOutreachAutomationEnabled, nextAutomationSendAt, OWNER_OUTREACH_AUTO_SOURCE,
   OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
@@ -190,7 +189,16 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   const winOpen = automationWindowOpen(new Date());
   const enabled = await isOwnerOutreachAutomationEnabled(sb);
   if (opts.dryRun) {
-    return { status: 200, body: { ok: true, dry_run: true, payload, surface_suspect: surfaceSuspect, automation_enabled: enabled, window_open: winOpen, next_send_at: nextAutomationSendAt(new Date()).toISOString() } };
+    // Contorul comun: trimise azi pe TOATE căile de prim contact.
+    const dayStartDry = bucharestDayStartUtc(new Date()).toISOString();
+    const [{ count: sentTodayDry }, { count: queuedTodayDry }] = await Promise.all([
+      sb.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStartDry),
+      sb.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]).gte("created_at", dayStartDry),
+    ]);
+    return { status: 200, body: { ok: true, dry_run: true, payload, surface_suspect: surfaceSuspect, automation_enabled: enabled, window_open: winOpen, next_send_at: nextAutomationSendAt(new Date()).toISOString(),
+      first_contact: { cap: OWNER_OUTREACH_DAILY_CAP, sent_today: sentTodayDry ?? 0, queued_today: queuedTodayDry ?? 0, remaining_today: Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentTodayDry ?? 0) - (queuedTodayDry ?? 0)), sources: [...FIRST_CONTACT_SOURCES] } } };
   }
   if (surfaceSuspect) console.warn(`[outreach-dispatch] ${surfaceSuspect} (anunț ${id}) — omisă din mesaj, de corectat în coadă`);
   // Comutator fail-closed: fără activarea explicită a lui Adrian nimic nu pleacă
@@ -208,7 +216,6 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
 
   // O singură dată per proprietar, vreodată (orice anunț al aceluiași număr),
   // plus capul zilnic aprobat de 10 mesaje.
-  const cooldownMs = OUTREACH_COOLDOWN_DAYS * 86400000;
   const testPhone = isTestPhone(phone);
   if (!testPhone) {
     const variants = phoneVariants(phone);
@@ -228,13 +235,14 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     if (everContacted || everQueued) return skip(["already_contacted_owner"]);
     const dayStart = bucharestDayStartUtc(new Date()).toISOString();
     const [{ count: sentToday }, { count: queuedToday }] = await Promise.all([
+      // Contorul comun numără toate căile de prim contact, nu doar automatizarea.
       sb.from("wa_outbound_queue")
         .select("id", { count: "exact", head: true })
-        .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+        .in("source", [...FIRST_CONTACT_SOURCES])
         .in("status", ["sent", "replied"]).gte("sent_at", dayStart),
       sb.from("wa_outbound_queue")
         .select("id", { count: "exact", head: true })
-        .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+        .in("source", [...FIRST_CONTACT_SOURCES])
         .in("status", ["pending", "sending"]).gte("created_at", dayStart),
     ]);
     if (dailyCapReached(sentToday ?? 0, queuedToday ?? 0)) {
@@ -249,7 +257,8 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     const { count: unsub } = await sb.from("prospect_listings")
       .select("id", { count: "exact", head: true }).or(ors).eq("outreach_status", "unsubscribed");
     if (unsub) return skip(["unsubscribed"]);
-    if (!await reservePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND, cooldownMs, { prospect_id: id })) return skip(["already_contacted_owner"]);
+    // O dată per proprietar, vreodată: claim-ul atomic îl face worker-ul la
+    // trimitere (contorul comun); aici verificăm istoricul de mai sus.
   }
 
   // Andrei citește anunțul și pozele abia aici, după toate gărziile și capul
@@ -269,10 +278,8 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
       status: "pending", priority: 5, source: OWNER_OUTREACH_AUTO_SOURCE,
     }).select("id").maybeSingle();
     if (qErr) throw new Error(qErr.message);
-    if (!testPhone) await markPhoneSent(sb, phone, OUTREACH_COOLDOWN_KIND, { prospect_id: id });
     return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_name: payload.template_name, template_zone: payload.template_zone, personalized_by_andrei: personalized.fromModel } };
   } catch (e) {
-    if (!testPhone) await releasePhoneSend(sb, phone, OUTREACH_COOLDOWN_KIND);
     await sb.from("prospect_listings").update({ outreach_status: "failed", outreach_status_at: new Date().toISOString(), outreach_error: String(e).slice(0, 300) }).eq("id", id);
     return { status: 502, body: { ok: false, error: String(e) } };
   }
