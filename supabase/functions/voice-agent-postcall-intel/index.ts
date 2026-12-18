@@ -4,6 +4,7 @@
 // and persists it on the session for admin one-click approval.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,7 +29,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
 
     const { data: session, error } = await supabase
       .from("voice_call_sessions")
@@ -197,11 +198,11 @@ ${transcriptText || "(transcript indisponibil)"}
 
 Generează acum pachetul de follow-up.`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiRes = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userMsg },
@@ -266,7 +267,7 @@ Generează acum pachetul de follow-up.`;
     }
 
     draft.generated_at = new Date().toISOString();
-    draft.model = "google/gemini-3.8-flash";
+    draft.model = aiChatModel("google/gemini-3.8-flash");
     draft.is_callback_recovery = isSuccessfulCallback;
     if (isSuccessfulCallback && previousAttempt) {
       draft.previous_attempt = previousAttempt;

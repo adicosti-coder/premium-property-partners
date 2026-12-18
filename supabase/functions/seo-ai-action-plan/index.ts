@@ -2,6 +2,7 @@
 // Cached on the opportunity row (ai_generated_at) to avoid recomputing within 7 days.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) return json({ error: "AI not configured" }, 503);
 
     const sb = createClient(SUPABASE_URL, SERVICE_KEY);
@@ -78,11 +79,11 @@ Output STRICT JSON:
   "reasoning": "1-2 propoziții despre de ce vor funcționa"
 }`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiRes = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [
           { role: "system", content: "Răspunzi DOAR cu JSON valid în limba română. Niciun text în afara JSON-ului." },
           { role: "user", content: prompt },

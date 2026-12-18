@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isSeoAutoApplyEnabled } from "../_shared/seoAutoApplyGate.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const LOVABLE_API_KEY = aiChatKey();
 
 const STATIC_HUB_PAGES: Array<{ path: string; title: string; topic: string }> = [
   { path: "/", title: "Acasă RealTrust", topic: "Investiții imobiliare Timișoara, regim hotelier, ROI 9.4%" },
@@ -192,11 +193,11 @@ ${dedup.map((c) => `- ${c.path} | ${c.title} | ${c.topic}`).join("\n")}
 
 Output JSON: {"suggestions":[{"target_url_path":"/...", "anchor_text":"...", "reason":"...", "relevance_score": 1-100}]}`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [
           { role: "system", content: "Răspunzi DOAR cu JSON valid în limba română." },
           { role: "user", content: prompt },

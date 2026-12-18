@@ -6,6 +6,7 @@ import { analyzeLocalGeo } from "./localGeo.ts";
 import { isClearlyBrokenScrape, isObviouslyInvalidCachedAudit, pickBestScrapeResult } from "./scrapeQuality.ts";
 import { applyActiveOverride, countPageHeadings, overrideNewerThan, overridePromptNote } from "./auditInputs.ts";
 import { canonicalAuditPath, canonicalAuditUrl, normalizeAuditPath } from "../_shared/seoAuditTarget.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,7 +33,7 @@ const CONFIG = {
   SCRAPE_TIMEOUT_MS: 25_000,
   SCRAPE_MAX_RETRIES: 1,
   CRON_BATCH: 4,                               // stale URLs scheduled per cron tick
-  AI_MODEL: "google/gemini-3.1-pro-preview",
+  AI_MODEL: aiChatModel("google/gemini-3.1-pro-preview"),
 };
 
 serve(async (req) => {
@@ -110,7 +111,7 @@ serve(async (req) => {
     const url = canonicalAuditUrl(requestedUrl);
     const resolvedFrom = url !== requestedUrl ? requestedUrl : null;
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
     if (!LOVABLE_API_KEY) return json({ error: "AI not configured" }, 500);
 
@@ -720,7 +721,7 @@ Returnează EXCLUSIV JSON valid (fără markdown):
 CRITIC: Verifică keyword_gaps și local_geo_keywords împotriva textului. Dacă apar deja, OMITE-le.`;
 
   const { res, attempts } = await fetchWithRetry(
-    "https://ai.gateway.lovable.dev/v1/chat/completions",
+    aiChatUrl(),
     {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

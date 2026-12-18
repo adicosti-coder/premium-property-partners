@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { applyRateLimit } from "../_shared/rateLimiter.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const normalizeText = (value: string | null | undefined) =>
   (value || "")
@@ -73,7 +74,7 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     // Step 1: Ask Gemini to extract structured filters from natural language
@@ -97,7 +98,7 @@ Default listing_type to "cazare" unless the user mentions buying, selling, renti
 Respond with ONLY the JSON object. No explanation.`;
 
     const aiResponse = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      aiChatUrl(),
       {
         method: "POST",
         headers: {
@@ -105,7 +106,7 @@ Respond with ONLY the JSON object. No explanation.`;
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: aiChatModel("google/gemini-3-flash-preview"),
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: query },

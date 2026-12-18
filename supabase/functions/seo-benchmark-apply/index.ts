@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { canApplySeoChange, SEO_AUTO_APPLY_DISABLED } from "../_shared/seoAutoApplyGate.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const json = (b: unknown, s = 200) =>
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const LOVABLE_API_KEY = aiChatKey();
 
 const PATH_RE = /^\/[a-z0-9/_-]*$/;
 const MAX_ANCHOR = 160;
@@ -48,11 +49,11 @@ Context brand: RealTrust = imobiliare premium Timișoara, regim hotelier, ROI 9.
 Stil: profesional, persuasiv, factual. Include 1 keyword local (Timișoara/cartier) și 1 CTA subtil.
 Răspunde DOAR cu textul paragrafului, fără markdown.`;
   try {
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [{ role: "user", content: prompt }],
       }),
     });

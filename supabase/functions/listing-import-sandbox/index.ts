@@ -15,6 +15,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { loadImportConfig, sanitizeListingText, type ImportConfigRow } from "../_shared/listingSanitizer.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -104,7 +105,7 @@ async function rewriteWithAI(
   hints: string[],
   compiledPrompt: string | null,
 ): Promise<{ title?: string; short?: string; full?: string; raw?: string } | null> {
-  const key = Deno.env.get('LOVABLE_API_KEY');
+  const key = aiChatKey();
   if (!key || !sanitized || sanitized.length < 80) return null;
   try {
     const hintBlock = hints.length > 0
@@ -128,11 +129,11 @@ ${hintBlock}
 TITLU ORIGINAL: ${title}
 DESCRIERE: ${sanitized.substring(0, 3000)}`;
 
-    const resp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const resp = await fetch(aiChatUrl(), {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'google/gemini-3.8-flash',
+        model: aiChatModel('google/gemini-3.8-flash'),
         messages: [
           { role: 'system', content: sysPrompt },
           { role: 'user', content: userPrompt },

@@ -8,6 +8,7 @@ import { Image, decode } from "https://deno.land/x/imagescript@1.2.17/mod.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { toWebp } from "../_shared/webpEncode.ts";
 import { fetchStoriaDetail } from "../_shared/storiaDetail.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -107,7 +108,7 @@ function buildAlt(p: ProspectRow, idx: number): string {
 }
 
 async function rewriteWithAI(p: ProspectRow): Promise<{ title: string; description: string } | null> {
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
+  const apiKey = aiChatKey();
   if (!apiKey) {
     console.warn("LOVABLE_API_KEY missing — skip text rewrite");
     return null;
@@ -133,11 +134,11 @@ CERINȚE STRICTE:
 4. INTERZIS să incluzi (anunțul apare pe site de agenție): "proprietar", "proprietari", "persoană fizică", "persoane fizice", "fără comision", "comision 0%", "comision zero", "fără agenții", "fără intermediari", "nu doresc colaborare", "nu vreau agenții", "doar persoane fizice", "owner", "no agents", "no commission" sau orice variantă similară. Nu menționa cine este vânzătorul; descrie doar proprietatea.
 5. Returnează STRICT JSON: {"title":"...","description":"..."} — fără backticks, fără text adițional.`;
 
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const r = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-3.8-flash",
+      model: aiChatModel("google/gemini-3.8-flash"),
       messages: [
         { role: "system", content: "Ești copywriter imobiliar premium pentru RealTrust Timișoara (AGENȚIE). Nu menționezi niciodată proprietar, persoană fizică, comision sau agenții. Returnezi DOAR JSON valid." },
         { role: "user", content: prompt },

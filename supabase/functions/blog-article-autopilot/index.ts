@@ -6,12 +6,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const JOB_KEY = "blog.article_draft_autopilot";
 const AUTHOR = "RealTrust Auto-Pilot";
 const MAX_PENDING_DRAFTS = 15;
-const AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.8-flash";
+const AI_URL = aiChatUrl();
+const MODEL = aiChatModel("google/gemini-3.8-flash");
 
 // Zone canonice (mem: doar Centru/Cetate, Iosefin, Fabric, Dumbrăvița, Aradului).
 // Tokenii includ repere stradale frecvente în `properties.location` (adrese complete).
@@ -139,7 +140,7 @@ Răspunde STRICT JSON conform schemei.`;
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+      Authorization: `Bearer ${aiChatKey()}`,
     },
     body: JSON.stringify({
       model: MODEL,

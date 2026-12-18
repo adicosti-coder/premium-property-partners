@@ -2,6 +2,7 @@
 // and returns a structured evaluation (score, estimated hotel-regime revenue, recommendations).
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { issueTicket } from "../_shared/signedTicket.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -301,7 +302,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const LOVABLE_API_KEY = aiChatKey();
   if (!LOVABLE_API_KEY) return json({ error: "ai_not_configured" }, 500);
 
   let payload: { mode?: string; url?: string; images?: unknown; context?: string };
@@ -433,9 +434,9 @@ Deno.serve(async (req) => {
   }
 
   const MODELS = [
-    "google/gemini-3.8-flash",
-    "google/gemini-3.1-flash-lite",
-    "openai/gpt-6-luna",
+    aiChatModel("google/gemini-3.8-flash"),
+    aiChatModel("google/gemini-3.1-flash-lite"),
+    aiChatModel("openai/gpt-6-luna"),
   ];
 
   try {
@@ -444,7 +445,7 @@ Deno.serve(async (req) => {
     let usedModel: string | null = null;
 
     for (const model of MODELS) {
-      const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const aiRes = await fetch(aiChatUrl(), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${LOVABLE_API_KEY}`,

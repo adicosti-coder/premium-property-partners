@@ -9,6 +9,7 @@ const corsHeaders = {
 
 // --- prompt builder extracted for clarity ---
 import { buildPrompt, type PropertyData } from "./prompt.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -28,7 +29,7 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) {
       return new Response(
         JSON.stringify({ success: false, error: "LOVABLE_API_KEY not configured" }),
@@ -71,14 +72,14 @@ serve(async (req) => {
     // --- AI generation ---
     const prompt = buildPrompt(propertyData, listingType, tone);
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(aiChatUrl(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: aiChatModel("google/gemini-3-flash-preview"),
         messages: [
           {
             role: "system",

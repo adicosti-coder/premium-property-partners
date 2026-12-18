@@ -1,5 +1,5 @@
 // ai-vision handlers shared by `ai-vision` and the legacy function URLs.
-import { callAI, MODELS, AIError, aiKey } from "./aiClient.ts";
+import { callAI, MODELS, AIError, lovableImageKey } from "./aiClient.ts";
 import { isUrlAllowed, fetchWithSizeCap } from "./urlGuard.ts";
 
 export const VISION_SCHEMA = {
@@ -57,7 +57,7 @@ export async function enhanceImage(imageUrl: unknown, mode = "enhance", style = 
   const prompt = (PROMPTS[mode] ?? PROMPTS.enhance)(String(style).slice(0, 40));
   const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
     method: "POST",
-    headers: { Authorization: `Bearer ${aiKey()}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${lovableImageKey()}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: MODELS.image,
       contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: f.contentType || "image/jpeg", data: btoa(bin) } }] }],

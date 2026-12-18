@@ -20,10 +20,10 @@ interface ScanRequest {
   triggered_by?: string;
 }
 
-const LOVABLE_API = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const LOVABLE_API = aiChatUrl();
 
 async function discoverViaGemini(query: string, platform: string, maxResults: number) {
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
+  const apiKey = aiChatKey();
   if (!apiKey) throw new Error("LOVABLE_API_KEY missing");
 
   const platformDomain = platform === "airbnb" ? "airbnb.com" : "booking.com";
@@ -63,7 +63,7 @@ Reguli:
       "Authorization": `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "google/gemini-3.1-flash-lite",
+      model: aiChatModel("google/gemini-3.1-flash-lite"),
       messages: [
         { role: "system", content: "Ești un asistent care găsește anunțuri reale de cazare și returnează doar JSON valid." },
         { role: "user", content: prompt },
@@ -181,6 +181,7 @@ function matchCompetitor(lead: any, blocklist: string[]): string | null {
 }
 
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

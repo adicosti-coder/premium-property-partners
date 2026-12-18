@@ -2,6 +2,7 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 // Ghosting Detection: scans recent calls, flags 3+ consecutive no-answer profiles,
 // generates a Last Chance WhatsApp draft via Gemini, queues for admin approval.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ Deno.serve(async (req) => {
   if (!__auth.ok) return __auth.response!;
 
   try {
-    const KEY = Deno.env.get("LOVABLE_API_KEY");
+    const KEY = aiChatKey();
     if (!KEY) return json({ error: "LOVABLE_API_KEY missing" }, 500);
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -79,11 +80,11 @@ Note anterioare: ${summaries || "—"}
 
 Reguli: tu (informal, dar respectuos), fără emoji excesive, oferă un singur CTA clar (răspuns DA/NU sau buton de programare). Nu menționa "ultimul apel". Răspunde DOAR cu textul mesajului, fără ghilimele.`;
 
-      const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const r = await fetch(aiChatUrl(), {
         method: "POST",
         headers: { "Authorization": `Bearer ${KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "google/gemini-3.1-flash-lite",
+          model: aiChatModel("google/gemini-3.1-flash-lite"),
           messages: [
             { role: "system", content: "Ești copywriter WhatsApp. Răspunzi doar cu textul mesajului." },
             { role: "user", content: prompt },

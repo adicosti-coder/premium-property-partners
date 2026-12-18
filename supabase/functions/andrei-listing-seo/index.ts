@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdminMfa } from "../_shared/adminAuth.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +23,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const key = Deno.env.get("LOVABLE_API_KEY");
+    const key = aiChatKey();
     if (!key) return json({ success: false, error: "AI indisponibil" }, 500);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -47,11 +48,11 @@ serve(async (req) => {
       `Descriere actuală: ${clip(p.long_description_ro || p.description_ro, 2500)}`,
     ].join("\n");
 
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const r = await fetch(aiChatUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         reasoning_effort: "low",
         response_format: { type: "json_object" },
         messages: [

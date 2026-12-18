@@ -4,6 +4,7 @@
 import { createOpenAI } from "npm:@ai-sdk/openai@3";
 import { streamText } from "npm:ai@6";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import { aiChatBaseUrl, aiChatKey, aiChatModel } from "../_shared/freeAi.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ const corsHeaders = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const MODEL = "google/gemini-3.8-flash";
+const MODEL = aiChatModel("google/gemini-3.8-flash");
 
 // ---------- Sanitizare deterministă ----------
 const PHONE = /(?:\+?\d[\d\s.\-()]{7,}\d)/g;
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
   const denied = await requireInternalOrAdmin(req, corsHeaders);
   if (denied) return denied;
 
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
+  const apiKey = aiChatKey();
   if (!apiKey) return json({ error: "LOVABLE_API_KEY lipsește" }, 500);
 
   const body = await req.json().catch(() => null);
@@ -103,9 +104,9 @@ Deno.serve(async (req) => {
 
   let runId: string | undefined = req.headers.get("X-Lovable-AIG-Run-ID")?.trim() || undefined;
   const provider = createOpenAI({
-    baseURL: "https://ai.gateway.lovable.dev/v1",
+    baseURL: aiChatBaseUrl(),
     apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    headers: {},
     fetch: async (input, init) => {
       const h = new Headers(init?.headers);
       if (runId && !h.has("X-Lovable-AIG-Run-ID")) h.set("X-Lovable-AIG-Run-ID", runId);

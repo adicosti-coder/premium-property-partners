@@ -5,10 +5,12 @@
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { AI_LOOP_CAPS } from "../_shared/aiCostPolicy.ts";
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
-const MODEL = "google/gemini-3.1-flash-lite";
-const BATCH = 10;
+const LOVABLE_API_KEY = aiChatKey()!;
+const MODEL = aiChatModel("google/gemini-3.1-flash-lite");
+const BATCH = AI_LOOP_CAPS.seoAutoFillPerRun;
 const SITE = "https://realtrust.ro";
 
 type Audit = {
@@ -38,7 +40,7 @@ Reguli:
 
 Răspunde DOAR JSON: {"title":"...","meta_description":"...","rationale":"max 100 char"}`;
 
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const resp = await fetch(aiChatUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Lovable-API-Key": LOVABLE_API_KEY },
     body: JSON.stringify({

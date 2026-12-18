@@ -5,8 +5,9 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const LOVABLE_API_KEY = aiChatKey();
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -92,14 +93,14 @@ Format răspuns Markdown:
 ### 🛠️ Recomandări
 1. ...`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const aiRes = await fetch(aiChatUrl(), {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3.1-flash-lite",
+        model: aiChatModel("google/gemini-3.1-flash-lite"),
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: "Date drill-down (JSON):\n```json\n" + JSON.stringify(context, null, 2) + "\n```" },

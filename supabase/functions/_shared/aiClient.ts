@@ -1,9 +1,9 @@
-// Shared Lovable AI Gateway client: one key lookup, primary + fallback model,
-// bounded retries on 429/5xx (via fetchWithRetry), structured JSON output and
-// uniform error mapping. 402/403 are terminal and never fall back.
+// Shared AI client: Gemini direct gratuit când cheia există, gateway-ul
+// Lovable doar ca rezervă (politica: aiCostPolicy.ts). Primary + fallback
+// model, bounded retries on 429/5xx (via fetchWithRetry), structured JSON
+// output and uniform error mapping. 402/403 are terminal and never fall back.
 import { fetchWithRetry } from "./fetchRetry.ts";
-
-export const AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+import { aiChatKey, aiChatModel, aiChatUrl } from "./freeAi.ts";
 export const MODELS = {
   vision: "google/gemini-3.8-flash",
   image: "google/gemini-3.1-flash-lite-image",
@@ -17,6 +17,13 @@ export class AIError extends Error {
 }
 
 export function aiKey(): string {
+  const k = aiChatKey();
+  if (!k) throw new AIError(500, "Nicio cheie AI configurată (GEMINI_API_KEY / LOVABLE_API_KEY)");
+  return k;
+}
+
+/** Cheia gateway-ului Lovable, doar pentru generarea de imagini (plătită). */
+export function lovableImageKey(): string {
   const k = Deno.env.get("LOVABLE_API_KEY");
   if (!k) throw new AIError(500, "LOVABLE_API_KEY not configured");
   return k;
@@ -32,11 +39,11 @@ export interface CallOpts {
 }
 
 async function once(model: string, o: CallOpts) {
-  const body: Record<string, unknown> = { model, messages: o.messages };
+  const body: Record<string, unknown> = { model: aiChatModel(model), messages: o.messages };
   if (o.schema) {
     body.response_format = { type: "json_schema", json_schema: { name: o.schema.name, strict: true, schema: o.schema.schema } };
   }
-  return await fetchWithRetry(AI_URL, {
+  return await fetchWithRetry(aiChatUrl(), {
     method: "POST",
     headers: { Authorization: `Bearer ${aiKey()}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),

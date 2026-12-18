@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { ADVISOR_GEO_VERSION, buildAdvisorGeoContext } from "../_shared/advisorGeo.ts";
+import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { promptYieldLabel } from "../_shared/aiCostPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,7 +32,7 @@ Vei primi date despre o proprietate și vei genera un JSON cu exact această str
 }
 
 Generează exact 5 FAQ-uri relevante pentru un cumpărător premium.
-Pentru investmentMetrics: dacă primești un câmp "roi" în datele proprietății, folosește EXACT acea valoare pentru "netYield". Nu estima un ROI diferit — folosește valoarea oficială din baza de date.
+Pentru investmentMetrics: câmpul "roi" primit e deja plafonat la randamentul aprobat (până la 9,4% net estimat); folosește-l ca atare pentru "netYield", fără să estimezi un ROI mai mare.
 IMPORTANT: Răspunde DOAR cu JSON valid, fără markdown, fără backticks, fără explicații.`;
 
 const SYSTEM_PROMPT_RENTAL = `Ești un consultant imobiliar premium din Timișoara, specializat în închirieri pe termen lung.
@@ -180,7 +182,7 @@ serve(async (req) => {
 
     const propertyContext = propertySlug ? propertyContextMap[propertySlug] : undefined;
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const LOVABLE_API_KEY = aiChatKey();
     if (!LOVABLE_API_KEY) {
       return new Response(JSON.stringify({ error: "LOVABLE_API_KEY not configured" }), {
         status: 500,
@@ -199,7 +201,7 @@ Floor: ${floor || "N/A"}
 Year built: ${yearBuilt || "N/A"}
 Energy class: ${energyClass || "N/A"}
 Price/night: ${pricePerNight || "N/A"} EUR
-Estimated ROI: ${roi || "N/A"}
+Estimated yield (capped, approved): ${promptYieldLabel(roi) || "N/A"}
 Listing type: ${listingType || "cazare"}
 Amenities: ${(amenities || []).join(", ") || "standard"}
 Verified local context: ${propertyContext?.positioning || "Use only the provided location and keep local references coherent."}
@@ -217,7 +219,7 @@ Etaj: ${floor || "N/A"}
 Anul construcției: ${yearBuilt || "N/A"}
 Clasa energetică: ${energyClass || "N/A"}
 Preț/noapte: ${pricePerNight || "N/A"} EUR
-ROI estimat: ${roi || "N/A"}
+Randament estimat (plafonat, aprobat): ${promptYieldLabel(roi) || "N/A"}
 Tip listing: ${listingType || "cazare"}
 Dotări: ${(amenities || []).join(", ") || "standard"}
 Context local verificat: ${propertyContext?.positioning || "Folosește exclusiv locația primită și menține reperele locale coerente."}
@@ -226,14 +228,14 @@ Context de cumpărător: ${propertyContext?.buyerProfile || "Menține un ton pre
 
 Răspunde DOAR cu JSON valid.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(aiChatUrl(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3.8-flash",
+        model: aiChatModel("google/gemini-3.8-flash"),
         messages: [
           { role: "system", content: lang === "en"
               ? (listingType === "inchiriere" ? SYSTEM_PROMPT_RENTAL_EN : SYSTEM_PROMPT_DEFAULT_EN)
