@@ -6,6 +6,7 @@ import {
   formatYieldPct,
   parseEstimatedRevenue,
   parsePercentValue,
+  yieldCapNote,
 } from "./yieldDisplay";
 
 describe("parseEstimatedRevenue — intervalul nu se concatenează niciodată", () => {
@@ -100,5 +101,26 @@ describe("calculateInvestmentRoi — politica partajată, nu brut × 0,73", () =
   it("date lipsă sau invalide → null", () => {
     expect(calculateInvestmentRoi({ nightlyRate: null, capital: 100_000 })).toBeNull();
     expect(calculateInvestmentRoi({ nightlyRate: 50, capital: 0 })).toBeNull();
+  });
+});
+
+describe("yieldCapNote — nota explicativă a plafonului, forma lui Adrian", () => {
+  it("varianta standard, sub calculatoare și pe /investitii", () => {
+    expect(yieldCapNote("standard", "ro")).toContain("Notă metodologică privind plafonul de 9,4%");
+    expect(yieldCapNote("standard", "ro")).toContain("promisiune unitară și realistă");
+    expect(yieldCapNote("standard", "ro")).toContain("prag de prudență");
+    expect(yieldCapNote("standard", "en")).toContain("Methodological note on the 9.4% cap");
+    expect(yieldCapNote("standard", "en")).toContain("prudence threshold");
+  });
+  it("varianta scurtă, pe carduri", () => {
+    expect(yieldCapNote("short", "ro")).toBe(
+      "Randament net anualizat plafonat conservator la 9,4% pentru comparabilitate uniformă; scenariile brute sau cele care includ aprecierea capitalului / efectul de levier pot depăși acest prag.",
+    );
+    expect(yieldCapNote("short", "en")).toContain("conservatively capped at 9.4%");
+  });
+  it("implicit standard în română, cu virgulă zecimală", () => {
+    expect(yieldCapNote()).toBe(yieldCapNote("standard", "ro"));
+    expect(yieldCapNote("standard", "ro")).not.toContain("9.4%");
+    expect(yieldCapNote("short", "ro")).not.toContain("9.4%");
   });
 });

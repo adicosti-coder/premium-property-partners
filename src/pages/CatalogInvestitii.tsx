@@ -20,6 +20,7 @@ import { useRegisterFAQs } from "@/hooks/useFAQSchema";
 import { toast } from "sonner";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
 import { formatStoredRoi, parsePercentValue } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 import {
   TrendingUp, Building, Star, ArrowRight, Download, MapPin,
   BedDouble, Bath, Users, Euro, CheckCircle2, Shield, BarChart3,
@@ -963,6 +964,10 @@ const PropertyCard = ({ property, t, index, rangeOnly = false, language = "ro" }
             </span>
           )}
         </div>
+
+        {formatStoredRoi(property.roi_percentage, language) && !rangeOnly && (
+          <YieldCapNote variant="short" language={language} className="mb-3" />
+        )}
 
         {property.booking_rating && (
           <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${isTopRated ? "bg-primary/10 border border-primary/20" : "bg-muted/50"}`}>

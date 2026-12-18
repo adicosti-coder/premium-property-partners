@@ -19,6 +19,7 @@ import {
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
 import { calculateManagedIncome } from "@/lib/managementPolicy";
 import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
+import YieldCapNote from "@/components/YieldCapNote";
 import { INVESTMENT_ASSUMPTIONS, clampNonNegative, clampPct, exitProfit, investmentAssumptionsText, monthlyLoanPayment, netWealthAfterYears } from "@/lib/investmentAssumptions";
 
 interface Props {
@@ -841,6 +842,8 @@ const InvestmentEngineV34 = ({
                 </table>
               </div>
             )}
+
+            <YieldCapNote variant="standard" language={language} className="border-t border-border pt-5" />
 
             {/* Legal Disclaimer */}
             <div className="border-t border-border pt-5 text-[10px] text-muted-foreground leading-snug text-justify print:block">

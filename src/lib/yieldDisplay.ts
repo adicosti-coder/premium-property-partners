@@ -20,6 +20,31 @@ import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 export const YIELD_DISPLAY_CAP_PCT = MANAGEMENT_POLICY.yieldMax * 100; // 9.4
 export const YIELD_CATALOGUE_EXCEPTION_PCT = 11.0;
 
+/**
+ * Explanatory note for the 9.4% cap (Adrian's wording, 18 Dec 2026), so the
+ * cap reads as a prudence threshold, not an arbitrary cut. Standard variant
+ * under the calculators and on /investitii; short variant on cards.
+ */
+export type YieldCapNoteVariant = "standard" | "short";
+
+export const YIELD_CAP_NOTE: Record<YieldCapNoteVariant, Record<YieldLanguage, string>> = {
+  standard: {
+    ro: "Notă metodologică privind plafonul de 9,4%: Toate estimările afișate în calculatoarele RealTrust sunt plafonate conservator la un randament net anualizat de 9,4%, astfel încât să oferim o promisiune unitară și realistă la nivelul întregului portofoliu. Anumite proprietăți sau simulări pot genera în scenarii specifice randamente brute mai mari (sau un ROI superior atunci când se includ aprecierea valorii imobilului ori efectul de levier bancar), însă pentru proiecțiile standard folosim acest prag de prudență.",
+    en: "Methodological note on the 9.4% cap: All estimates shown in the RealTrust calculators are conservatively capped at a 9.4% annualised net yield, so that we offer a single, realistic promise across the whole portfolio. Certain properties or simulations may generate higher gross yields in specific scenarios (or a higher ROI when property appreciation or bank leverage is included), but for standard projections we use this prudence threshold.",
+  },
+  short: {
+    ro: "Randament net anualizat plafonat conservator la 9,4% pentru comparabilitate uniformă; scenariile brute sau cele care includ aprecierea capitalului / efectul de levier pot depăși acest prag.",
+    en: "Annualised net yield conservatively capped at 9.4% for uniform comparability; gross scenarios or those including capital appreciation / leverage may exceed this threshold.",
+  },
+};
+
+export function yieldCapNote(
+  variant: YieldCapNoteVariant = "standard",
+  language: YieldLanguage = "ro",
+): string {
+  return YIELD_CAP_NOTE[variant][language];
+}
+
 export type YieldLanguage = "ro" | "en";
 
 function pctNumber(value: number, language: YieldLanguage, decimals: number): string {
