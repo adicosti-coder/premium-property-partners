@@ -29,7 +29,6 @@ import { INTENTS, yieldLabel, annualNetYieldPct, buildCalculatorWhatsappMessage,
 import { matchPortfolioProperties, type PortfolioProperty } from "@/lib/portfolioProof";
 import YieldCapNote from "@/components/YieldCapNote";
 import NetDefinitionNote from "@/components/NetDefinitionNote";
-import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { trackLeadCalculatorEvent } from "@/lib/calculatorAnalytics";
 import { CalculatorRefinePanel } from "@/components/calculator/CalculatorRefinePanel";
 import { CalculatorEstimateCards, saleTierLabel } from "@/components/calculator/CalculatorEstimateCards";

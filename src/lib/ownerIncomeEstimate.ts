@@ -56,8 +56,6 @@ export interface EstimateResult {
   classicRent: number;
   /** Chiria clasică netă, după costuri/goluri 5% și impozit ilustrativ 8%. */
   classicNet: number;
-  /** Chiria clasică netă, după costuri/goluri 5% și impozit ilustrativ 8%. */
-  classicNet: number;
   nightlyRate: number;
   occupancy: number;
   grossHotel: number;
@@ -84,7 +82,6 @@ export function estimateOwnerIncome(i: EstimateInput): EstimateResult {
 
   return {
     classicRent: Math.round(classic),
-    classicNet: Math.round(classicNet),
     classicNet: Math.round(classicNet),
     nightlyRate: Math.round(nightly),
     occupancy: MANAGEMENT_POLICY.occupancyDefault,

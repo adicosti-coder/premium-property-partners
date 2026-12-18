@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateClassicNetIncome,
   calculateHotelNetIncome,
-  calculateClassicNetIncome,
-  calculateHotelNetIncome,
   calculateManagedIncome,
-  netDefinitionText,
   netDefinitionText,
   contractTermsText,
   isApprovedCommissionPercent,
