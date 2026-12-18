@@ -143,6 +143,8 @@ const loaders: Record<string, Loader> = {
 for (const key of [
   "hub-wa-conversations", "hub-wa-sending", "hub-wa-reports", "hub-make",
   "hub-market-listings", "hub-bookings", "hub-reviews", "hub-conversions", "hub-tracking",
+  "hub-leads", "hub-properties", "hub-social", "hub-email", "hub-blog",
+  "hub-security", "hub-system-health",
 ]) {
   loaders[key] = () => import("@/components/admin/AdminHub").then((m) => ({ default: m.makeHub(key) as ComponentType<unknown> }));
 }

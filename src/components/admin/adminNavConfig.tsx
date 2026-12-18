@@ -331,18 +331,39 @@ const LEGACY_HUB_TABS: AdminTab[] = [
   { value: "hub-wa-reports", label: "Rapoarte WhatsApp", icon: BarChart3, subgroup: "WhatsApp & Andrei" },
 ];
 
-/** Pagini combinate: înlocuiesc în meniu paginile listate în `views` (adresele vechi rămân valide). */
+/**
+ * Pagini combinate: înlocuiesc în meniu paginile listate în `views` (adresele vechi rămân valide).
+ * Contopiri 2026-12-18 (decizia lui Adrian, audit Admin): o singură intrare în meniu per
+ * subiect, paginile existente devin taburi în hub, nimic șters — reversibil din această listă.
+ */
 const HUB_TABS: Array<{ group: string; before: string; tab: AdminTab; views: string[] }> = [
+  { group: "operational", before: "leads", tab: { value: "hub-leads", label: "Lead-uri", icon: Users, badgeKey: "newLeads", keywords: ["lead", "meta", "receptie", "chat", "discutii", "oferte whatsapp", "crm"] }, views: ["leads", "meta-receipt", "chat-inbox", "wa-offers"] },
   { group: "operational", before: "bookings", tab: { value: "hub-bookings", label: "Rezervări", icon: CalendarDays, keywords: ["rezervari", "cereri", "ical"] }, views: ["bookings", "booking-requests", "ical-sync"] },
   { group: "operational", before: "make-queue", tab: { value: "hub-make", label: "Make.com", icon: Zap, keywords: ["make", "coada", "webhook", "scenariu"] }, views: ["make-queue", "make-status", "make-leads"] },
   { group: "operational", before: "reviews", tab: { value: "hub-reviews", label: "Recenzii", icon: Star, keywords: ["recenzii", "reviews", "booking", "poi", "moderare"] }, views: ["reviews", "poi-reviews", "poi-review-notifications", "booking-scrape", "booking-reviews"] },
   { group: "properties", before: "saved-listings", tab: { value: "hub-market-listings", label: "Piața anunțurilor", icon: Clock, keywords: ["salvate", "extern", "expirate", "scaderi", "preturi", "platforma"] }, views: ["saved-listings", "external-published", "price-drops", "daily-price-trends", "platform-daily", "expired-listings"] },
+  { group: "properties", before: "properties", tab: { value: "hub-properties", label: "Proprietăți", icon: Building, keywords: ["proprietati", "cazare", "investitii premium", "editor", "coperta", "rotire", "studio foto"] }, views: ["properties", "cazare", "investitii-premium", "cover-rotation", "photo-studio"] },
+  { group: "ai-scraper", before: "social-drafts", tab: { value: "hub-social", label: "Social Engine", icon: Sparkles, subgroup: "AI Tools", keywords: ["social", "facebook", "instagram", "draft", "postari publicate", "reels", "make", "programare"] }, views: ["social-engine", "social-drafts", "social-posts", "reel-studio"] },
   { group: "ai-scraper", before: "whatsapp-andrei", tab: { value: "hub-whatsapp", label: "Centru WhatsApp", icon: MessageSquare, subgroup: "WhatsApp & Andrei", keywords: ["whatsapp", "wa", "coada", "trimiteri", "atentie", "operator", "comision", "negociere", "rapoarte", "test", "131042", "deblocheaza", "reincearca", "chat", "andrei", "discutii"] }, views: [...WA_HUB_VIEWS] },
-  { group: "marketing", before: "leads-analytics", tab: { value: "hub-conversions", label: "Conversii & Funnel", icon: Target, keywords: ["conversii", "funnel", "cta", "vizualizari", "utm"] }, views: ["conversion-report", "listing-conversions", "leads-analytics", "funnel-analytics", "cta-analytics", "property-views", "evaluare-engagement"] },
+  { group: "marketing", before: "leads-analytics", tab: { value: "hub-conversions", label: "Conversii & Funnel", icon: Target, keywords: ["conversii", "funnel", "cta", "vizualizari", "utm", "trafic google", "trafic site"] }, views: ["conversion-report", "listing-conversions", "leads-analytics", "funnel-analytics", "cta-analytics", "property-views", "evaluare-engagement", "organic-traffic", "site-traffic"] },
   { group: "marketing", before: "tracking-qa", tab: { value: "hub-tracking", label: "Tracking", icon: Activity, keywords: ["ga4", "meta", "tracking", "alerte"] }, views: ["tracking-qa", "tracking-alerts"] },
+  { group: "marketing", before: "followup-stats", tab: { value: "hub-email", label: "E-mail & Follow-up", icon: MailCheck, keywords: ["email", "newsletter", "follow-up", "ab testing", "campanii"] }, views: ["followup-stats", "email-campaigns", "newsletter", "ab-testing"] },
+  { group: "marketing", before: "blog", tab: { value: "hub-blog", label: "Blog", icon: FileText, keywords: ["blog", "articole", "autopilot", "cta ab", "hub clicks", "auto-publish", "logs"] }, views: ["blog", "blog-autopilot", "blog-cta-ab", "blog-hub-clicks", "auto-publish-logs"] },
+  { group: "system", before: "security", tab: { value: "hub-security", label: "Securitate", icon: ShieldCheck, keywords: ["securitate", "checklist", "ai security", "scan"] }, views: ["security", "ai-security"] },
+  { group: "system", before: "system-health", tab: { value: "hub-system-health", label: "Stare sistem", icon: Activity, keywords: ["health", "captcha", "stare email", "erori frontend", "404", "istoric analize", "cron", "monitor"] }, views: ["system-health", "captcha", "email-health", "blog-error-feed", "not-found-logs", "property-analyses"] },
 ];
 
-const HIDDEN = new Set(HUB_TABS.flatMap((h) => h.views));
+/**
+ * Arhivate reversibil din meniu (2026-12-18): funcția trăiește în ecranul canonic,
+ * adresa veche rămâne validă. Nefolosit nu înseamnă inutil — nimic nu e șters.
+ * - dashboard: duplică „Astăzi” (centrul de comandă zilnic)
+ * - owner-search: căutarea de anunțuri trăiește în „Flux proprietari”
+ * - andrei-training-lab: Training Lab e în pagina Voice Agent, lângă lecții
+ * - ai-memory: fără legătură cu fluxul viu
+ */
+export const ARCHIVED_TABS = new Set(["dashboard", "owner-search", "andrei-training-lab", "ai-memory"]);
+
+const HIDDEN = new Set([...HUB_TABS.flatMap((h) => h.views), ...ARCHIVED_TABS]);
 
 export const ADMIN_GROUPS: AdminGroup[] = RAW_GROUPS.map((g) => {
   const items: AdminTab[] = [];
