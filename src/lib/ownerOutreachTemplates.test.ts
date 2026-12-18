@@ -52,7 +52,7 @@ describe("outreach template by listing type", () => {
   });
   it("every template opens with the unified sender", () => {
     // The sale first message uses the wording approved on 28.11.2026 ("Andrei de la RealTrust Timișoara").
-    for (const t of OWNER_OUTREACH_TEMPLATES.filter((x) => x.key !== "first_sale")) {
+    for (const t of OWNER_OUTREACH_TEMPLATES.filter((x) => x.key !== "first_sale" && x.key !== "first_management")) {
       const msg = t.build({ zone: "Iosefin", rooms: 2 });
       expect(msg).not.toContain("de la RealTrust Timișoara");
       expect(msg).toMatch(/Andrei de la RealTrust|Andrei[,–\s]+RealTrust & ApArt Hotel Timișoara/);

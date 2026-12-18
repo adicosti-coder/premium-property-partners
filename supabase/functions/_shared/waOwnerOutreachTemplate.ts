@@ -1,7 +1,7 @@
 // Șabloanele primului mesaj către proprietari. Trimiterea rulează pe
 // șabloanele de preluare aprobate; v1 rămâne doar pentru recunoașterea
-// răspunsurilor la mesajele vechi (corpul vechi, cu clienți calificați/
-// investitori existenți, nu mai există în cod și nu mai poate fi recreat).
+// răspunsurilor la mesajele vechi (corpul vechi, cu clienți existenți inventați,
+// nu mai există în cod și nu mai poate fi recreat).
 import { estimateShortUrl } from "./estimateShortLink.ts";
 
 export const WA_OWNER_OUTREACH_TEMPLATE = "outreach_proprietar_butoane_v1";

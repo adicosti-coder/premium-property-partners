@@ -4,7 +4,7 @@ import { WA_BUSINESS_ACCOUNT_ID, WA_API_VERSION, waToken } from "./waConfig.ts";
 import { WA_OWNER_OUTREACH_FOOTER } from "./waOwnerOutreachTemplate.ts";
 import { autoOutreachBlockReason } from "./ownerOutreachEligibility.ts";
 
-// v2: corpul vechi promitea clienți calificați/investitori existenți; textul nou
+// v2: corpul vechi promitea clienți existenți inventați; textul nou
 // e preluare întâi, fără clienți inventați, deci șablon nou la Meta.
 export const WA_OWNER_RECONTACT_TEMPLATE = "outreach_proprietar_reluare_v2";
 export const WA_OWNER_RECONTACT_LANGUAGE = "ro";
