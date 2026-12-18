@@ -89,12 +89,47 @@ export const HUBS: Record<string, { title: string; description: string; views: s
   "hub-conversions": {
     title: "Conversii & Funnel",
     description: "De unde vin cererile și câte vizite devin contact.",
-    views: ["conversion-report", "listing-conversions", "leads-analytics", "funnel-analytics", "cta-analytics", "property-views", "evaluare-engagement"],
+    views: ["conversion-report", "listing-conversions", "leads-analytics", "funnel-analytics", "cta-analytics", "property-views", "evaluare-engagement", "organic-traffic", "site-traffic"],
   },
   "hub-tracking": {
     title: "Tracking",
     description: "Verificarea măsurătorilor GA4/Meta și alertele de scădere.",
     views: ["tracking-qa", "tracking-alerts"],
+  },
+  "hub-leads": {
+    title: "Lead-uri",
+    description: "CRM-ul canonic, recepția Meta, discuțiile de chat și ofertele WhatsApp.",
+    views: ["leads", "meta-receipt", "chat-inbox", "wa-offers"],
+  },
+  "hub-properties": {
+    title: "Proprietăți",
+    description: "Un singur editor: proprietăți, cazare, investiții premium, coperți și studio foto.",
+    views: ["properties", "cazare", "investitii-premium", "cover-rotation", "photo-studio"],
+  },
+  "hub-social": {
+    title: "Social Engine",
+    description: "Motorul social unic: programare, drafturi, postări publicate și reels.",
+    views: ["social-engine", "social-drafts", "social-posts", "reel-studio"],
+  },
+  "hub-email": {
+    title: "E-mail & Follow-up",
+    description: "Follow-up, campanii e-mail, newsletter și testele A/B.",
+    views: ["followup-stats", "email-campaigns", "newsletter", "ab-testing"],
+  },
+  "hub-blog": {
+    title: "Blog",
+    description: "Articole, auto-pilot, CTA A/B, hub clicks și jurnalul de publicare automată.",
+    views: ["blog", "blog-autopilot", "blog-cta-ab", "blog-hub-clicks", "auto-publish-logs"],
+  },
+  "hub-security": {
+    title: "Securitate",
+    description: "Checklist-ul de securitate și scanarea AI.",
+    views: ["security", "ai-security"],
+  },
+  "hub-system-health": {
+    title: "Stare sistem",
+    description: "Sănătatea sistemului, captcha, e-mail, erori frontend, 404 și istoricul analizelor AI.",
+    views: ["system-health", "captcha", "email-health", "blog-error-feed", "not-found-logs", "property-analyses"],
   },
 };
 
