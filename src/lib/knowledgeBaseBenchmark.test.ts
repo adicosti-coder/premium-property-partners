@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildBenchmarkChunks,
+  canonicalZoneKey,
   isCleanBenchmarkListing,
   normalizeZoneKey,
   selectKnowledgeFragment,
+  zoneKeyVariants,
   type KbListingRow,
 } from "../../supabase/functions/_shared/knowledgeBaseBenchmark";
 
@@ -87,5 +89,42 @@ describe("Knowledge Base pe regula de benchmark (Adrian, 18 dec 2026)", () => {
     // Altă zonă sau categorie greșită: nicio cifră.
     expect(selectKnowledgeFragment(withMedian, { zone: "Iosefin", rooms: 2, category: "vanzare" })).toBeNull();
     expect(selectKnowledgeFragment(withMedian, { zone: "Torontalului", rooms: 2, category: "hotelier" })).toBeNull();
+  });
+
+  it("aliasurile de zonă, ca în calculator: Centru prinde indicele central", () => {
+    expect(canonicalZoneKey("Centru")).toBe("central");
+    expect(canonicalZoneKey("Ultracentral")).toBe("central");
+    expect(canonicalZoneKey("Cetate")).toBe("central");
+    expect(canonicalZoneKey("Iosefin")).toBe("central");
+    expect(canonicalZoneKey("Nord One")).toBe("nordone");
+    expect(canonicalZoneKey("Calea Torontalului")).toBe("torontalului");
+    expect(canonicalZoneKey("Complexul Studențesc")).toBe("complex-studentesc");
+    // Zona fără alias rămâne cheia ei exactă, niciodată altă zonă.
+    expect(canonicalZoneKey("Lipovei")).toBe("lipovei");
+    expect(zoneKeyVariants("Centru")).toContain("central");
+    expect(zoneKeyVariants("")).toEqual([]);
+    const indices = [{ zone_key: "central", rooms: 0, sale_eur_sqm: 2400, rent_eur_month: 650, source: "VDI.ro oct. 2026" }];
+    const chunks = buildBenchmarkChunks(many(3, { zone: "Centru" }), indices);
+    const frag = selectKnowledgeFragment(chunks, { zone: "Centru", rooms: 2, category: "vanzare" });
+    expect(frag).toContain("Indice extern");
+    expect(frag).toContain("2.400 €/mp");
+    // Altă zonă fără alias spre central: tot null.
+    expect(selectKnowledgeFragment(chunks, { zone: "Lipovei", rooms: 2, category: "vanzare" })).toBeNull();
+  });
+
+  it("mediana grupează aliasurile aceleiași zone canonice, camerele rămân exacte", () => {
+    const chunks = buildBenchmarkChunks(
+      [...many(5, { zone: "Centru" }), ...many(5, { zone: "Iosefin" })],
+      [],
+    );
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0].zone).toBe("central");
+    expect(chunks[0].metadata.sample_size).toBe(10);
+    // 9 pe aliasuri + 5 agenții nu fac pragul.
+    const mixed = buildBenchmarkChunks(
+      [...many(9, { zone: "Centru" }), ...many(5, { zone: "Cetate", seller_type: "agentie" })],
+      [],
+    );
+    expect(mixed).toHaveLength(0);
   });
 });
