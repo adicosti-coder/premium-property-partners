@@ -37,7 +37,9 @@ const buildReportInput = ({ name, rooms, zone }: Props): YieldReportInput => {
   const utilities = 120;
   const managementCost = calculateManagedIncome({ gross: grossRevenue, channelFees: grossRevenue * PLATFORM_FEE / 100, utilities }).managementFee;
   const platformCost = (grossRevenue * PLATFORM_FEE) / 100;
-  const totalCosts = managementCost + platformCost + cleaningCosts + utilities;
+  const preTaxProfit = grossRevenue - managementCost - platformCost - cleaningCosts - utilities;
+  const illustrativeTax = Math.max(0, preTaxProfit) * 0.07;
+  const totalCosts = managementCost + platformCost + cleaningCosts + utilities + illustrativeTax;
   const netProfit = grossRevenue - totalCosts;
 
   return {

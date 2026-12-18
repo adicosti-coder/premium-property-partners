@@ -105,3 +105,44 @@ export function calculateManagedIncome(input: {
   const ownerIncome = gross - channelFees - utilities - managementFee - cleaningFromGross - positive(input.otherCosts ?? 0);
   return { gross, channelFees, utilities, commissionBase, commissionRate, managementFee, cleaningFromGross, ownerIncome };
 }
+/**
+ * Definiția unică a lui „net” în toate calculatoarele (decizia lui Adrian,
+ * 18 decembrie 2026). Regim hotelier: după canale, utilități estimate,
+ * administrare din încasările nete Booking/Airbnb și impozit ilustrativ pe
+ * venitul rămas. Chirie clasică netă: după costuri/goluri și impozit
+ * ilustrativ. Înainte de TVA pe comision; menajul e suportat separat de
+ * oaspete, taxa de ședere și reparațiile nu sunt incluse.
+ * `calculateManagedIncome` rămâne venitul de decont, înainte de impozitul
+ * proprietarului — nu este „netul” din calculatoare.
+ */
+export const NET_DEFINITION = {
+  channelFeeRate: 0.15,
+  utilitiesMonthly: 120,
+  hotelTaxRate: 0.07,
+  classicTaxRate: 0.08,
+  classicCostRate: 0.05,
+} as const;
+
+export const netDefinitionText = {
+  ro: "Definiția unică a lui «net»: regim hotelier — după canale 15%, utilități estimate (120 €/lună implicit sau suma introdusă), administrare din încasările nete Booking/Airbnb (pachetul ales; Standard 20% unde e un singur scenariu) și impozit ilustrativ 7% pe venitul rămas; chirie clasică netă — după costuri/goluri 5% și impozit ilustrativ 8%. Înainte de TVA pe comision; menajul e suportat separat de oaspete, taxa de ședere și reparațiile nu sunt incluse.",
+  en: "The single definition of \u201cnet\u201d: short-term rental — after 15% channel fees, estimated utilities (€120/month by default or the amount entered), management on net Booking/Airbnb receipts (the chosen package; Standard 20% where there is a single scenario) and illustrative 7% tax on the remaining income; net long-term rent — after 5% costs/vacancy and illustrative 8% tax. Before VAT on the management fee; cleaning is paid separately by the guest, the stay tax and repairs are not included.",
+} as const;
+
+/** Venitul net din calculatoare, regim hotelier: decontul minus impozitul ilustrativ. */
+export function calculateHotelNetIncome(input: Parameters<typeof calculateManagedIncome>[0] & { taxRate?: number }) {
+  const managed = calculateManagedIncome(input);
+  const taxRate = Number.isFinite(input.taxRate) ? Math.min(1, Math.max(0, input.taxRate as number)) : NET_DEFINITION.hotelTaxRate;
+  const illustrativeTax = Math.max(0, managed.ownerIncome) * taxRate;
+  return { ...managed, preTaxIncome: managed.ownerIncome, taxRate, illustrativeTax, netIncome: managed.ownerIncome - illustrativeTax };
+}
+
+/** Chiria clasică netă: după costuri/goluri și impozitul ilustrativ. */
+export function calculateClassicNetIncome(grossRent: number, options?: { costRate?: number; taxRate?: number }) {
+  const gross = Number.isFinite(grossRent) ? Math.max(0, grossRent) : 0;
+  const costRate = Number.isFinite(options?.costRate) ? Math.min(1, Math.max(0, options?.costRate as number)) : NET_DEFINITION.classicCostRate;
+  const taxRate = Number.isFinite(options?.taxRate) ? Math.min(1, Math.max(0, options?.taxRate as number)) : NET_DEFINITION.classicTaxRate;
+  const costs = gross * costRate;
+  const preTaxIncome = gross - costs;
+  const illustrativeTax = Math.max(0, preTaxIncome) * taxRate;
+  return { gross, costs, preTaxIncome, taxRate, illustrativeTax, netIncome: preTaxIncome - illustrativeTax };
+}

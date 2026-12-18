@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { ArrowRight, Calculator, TrendingUp, Info } from "lucide-react";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 
 /**
  * OwnerRoiEstimator — estimator interactiv de venit: chirie clasică vs regim hotelier RealTrust.
@@ -38,7 +38,7 @@ const ZONES: { key: string; slug: string; factor: number; ro: string; en: string
 ];
 
 const OCCUPANCY = MANAGEMENT_POLICY.occupancyDefault;
-const CLASSIC_NET_FACTOR = 0.95; // mici cheltuieli/goluri la chiria clasică
+// Definiția unică a lui „net”: chirie clasică după costuri/goluri 5% + impozit ilustrativ 8%; hotelier după canale, utilități, administrare și impozit ilustrativ 7%.
 
 const fmt = (value: number, isRo: boolean) =>
   new Intl.NumberFormat(isRo ? "ro-RO" : "en-GB", {
@@ -62,9 +62,9 @@ const OwnerRoiEstimator = () => {
 
   const result = useMemo(() => {
     const classicAnnualGross = rent * 12;
-    const classicAnnualNet = classicAnnualGross * CLASSIC_NET_FACTOR;
+    const classicAnnualNet = calculateClassicNetIncome(classicAnnualGross).netIncome;
     const hotelAnnualGross = rent * 12 * selectedType.mult * selectedZone.factor * OCCUPANCY / .75;
-    const hotelAnnualNet = calculateManagedIncome({ gross: hotelAnnualGross, channelFees: hotelAnnualGross * .15, utilities: 120 * 12 }).ownerIncome;
+    const hotelAnnualNet = calculateHotelNetIncome({ gross: hotelAnnualGross, channelFees: hotelAnnualGross * .15, utilities: 120 * 12 }).netIncome;
     const extra = hotelAnnualNet - classicAnnualNet;
     const upliftPct = Math.round((extra / classicAnnualNet) * 100);
     return {
@@ -94,7 +94,7 @@ const OwnerRoiEstimator = () => {
         uplift: "mai mult venit net",
         cta: "Solicită o evaluare exactă gratuită",
         ctaSecondary: "Vreau această estimare",
-        assumptions: `Ipoteze: ocupare ${Math.round(OCCUPANCY * 100)}%, canale 15%, utilități estimate 120 €/lună, administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), fără deducerea utilităților din baza comisionului. Comision contractual 15–25% + TVA. Menaj suportat separat de oaspete; impozitul personal și reparațiile nu sunt incluse. Estimare orientativă, înainte de TVA pe comision.`,
+        assumptions: `Ipoteze: ocupare ${Math.round(OCCUPANCY * 100)}%, canale 15%, utilități estimate 120 €/lună, administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), fără deducerea utilităților din baza comisionului. Comision contractual 15–25% + TVA. Menaj suportat separat de oaspete; venitul net include impozitul ilustrativ (7% hotelier, 8% chirie clasică după 5% costuri/goluri); taxa de ședere și reparațiile nu sunt incluse. Estimare orientativă, înainte de TVA pe comision.`,
       }
     : {
         badge: "ROI calculator",
@@ -112,7 +112,7 @@ const OwnerRoiEstimator = () => {
         uplift: "more net income",
         cta: "Request a free exact valuation",
         ctaSecondary: "I want this estimate",
-        assumptions: `Assumptions: ${Math.round(OCCUPANCY * 100)}% occupancy, 15% channel fees, estimated utilities €120/month, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities never reduce the fee base. Contract fee 15–25% + VAT. Cleaning paid separately by guests; personal taxes and repairs not included. Indicative estimate, before VAT on the fee.`,
+        assumptions: `Assumptions: ${Math.round(OCCUPANCY * 100)}% occupancy, 15% channel fees, estimated utilities €120/month, Standard 20% + VAT of net receipts (actual Booking/Airbnb payout); owner utilities never reduce the fee base. Contract fee 15–25% + VAT. Cleaning paid separately by guests; net income includes illustrative tax (7% short-term, 8% long-term rent after 5% costs/vacancy); the stay tax and repairs are not included. Indicative estimate, before VAT on the fee.`,
       };
 
   const handlePrefillCta = () => {

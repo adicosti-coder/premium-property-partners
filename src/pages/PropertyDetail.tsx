@@ -1,5 +1,6 @@
 import { filterPropertyImages, PROPERTY_IMAGE_PLACEHOLDER } from "@/utils/propertyImageFilter";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateHotelNetIncome } from "@/lib/managementPolicy";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { formatStoredRoi, formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 import { resolvePropertyImageUrl } from "@/utils/resolvePropertyImageUrl";
 import GoogleMapEmbed from "@/components/maps/GoogleMapEmbed";
@@ -1280,8 +1281,8 @@ const PropertyDetail = () => {
                   const taxRate = 0.07;
                   const invTotal = price * 1.02;
                   const annualGross = hotelMonthlyGross * 12;
-                  const managed = calculateManagedIncome({ gross: annualGross, channelFees: annualGross * .15, utilities: 120 * 12, commissionRate: managementFee });
-                  const annualNet = managed.ownerIncome * (1 - taxRate);
+                  const managed = calculateHotelNetIncome({ gross: annualGross, channelFees: annualGross * .15, utilities: 120 * 12, commissionRate: managementFee, taxRate });
+                  const annualNet = managed.netIncome;
                   const yieldNet = (annualNet / invTotal) * 100;
                   const monthlyNet = annualNet / 12;
                   const paybackYears = annualNet > 0 ? invTotal / annualNet : 0;
@@ -1368,7 +1369,7 @@ const PropertyDetail = () => {
                             </tr>
                             <tr className="border-b border-border">
                               <td className="px-4 py-2.5 text-muted-foreground font-medium">{language === 'ro' ? 'Impozit (7% Forfetar)' : 'Tax (7% Flat Rate)'}</td>
-                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.ownerIncome * taxRate / 12).toLocaleString('ro-RO')}</td>
+                              <td className="px-4 py-2.5 font-bold text-right">-€{Math.round(managed.illustrativeTax / 12).toLocaleString('ro-RO')}</td>
                             </tr>
                             <tr className="border-b border-border bg-primary/5">
                               <td className="px-4 py-2.5 text-foreground font-bold">{language === 'ro' ? 'Venit Net Anual' : 'Annual Net Income'}</td>
@@ -1386,6 +1387,8 @@ const PropertyDetail = () => {
                         </table>
                       </div>
 
+                      <NetDefinitionNote language={language === 'ro' ? "ro" : "en"} className="mb-3" />
+                      <NetDefinitionNote language={language === 'ro' ? "ro" : "en"} className="mb-3" />
                       <p className="text-xs text-muted-foreground italic mb-4">
                         {language === 'ro'
                           ? `* Calculele presupun tarif ${nightlyRate}€/noapte, ocupare ${occupancyPct}%, avans 25%, dobândă 6.5%, 25 ani. Cifrele sunt estimative.`

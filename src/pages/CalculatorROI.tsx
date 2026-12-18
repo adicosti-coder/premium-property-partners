@@ -55,7 +55,7 @@ const CalculatorROI = () => {
     },
     {
       question: "Ce costuri operaționale sunt incluse în calcul?",
-      answer: "Calculatorul instant folosește canale estimate 15%, utilități proprietar estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile nu reduc baza comisionului. Menajul separat este suportat de oaspete; TVA pe comision, impozitele personale și reparațiile nu sunt incluse. Comisionul contractual este 15–25% + TVA.",
+      answer: "Calculatorul instant folosește canale estimate 15%, utilități proprietar estimate 120 €/lună și administrare Standard 20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb). Utilitățile nu reduc baza comisionului. Menajul separat este suportat de oaspete; venitul net include impozitul ilustrativ 7% (chiria clasică netă: costuri/goluri 5% + impozit ilustrativ 8%); TVA pe comision, taxa de ședere și reparațiile nu sunt incluse. Comisionul contractual este 15–25% + TVA.",
     },
     {
       question: "Chirie vs hotelier în Timișoara: ce aduce mai mult?",

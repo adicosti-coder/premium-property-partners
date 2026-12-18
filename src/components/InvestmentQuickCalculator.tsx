@@ -11,9 +11,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome } from "@/lib/managementPolicy";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 import YieldCapNote from "@/components/YieldCapNote";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 
 const InvestmentQuickCalculator = () => {
   const { language } = useLanguage();
@@ -54,11 +55,11 @@ const InvestmentQuickCalculator = () => {
     if (strategy === "hotel") {
       if (!nightlyRate) return null;
       cBruta = nightlyRate * 30 * (occupancyPct / 100);
-      factorNet = cBruta > 0 ? calculateManagedIncome({ gross: cBruta, channelFees: cBruta * .15, utilities: 120 }).ownerIncome / cBruta * .93 : 0;
+      factorNet = cBruta > 0 ? calculateHotelNetIncome({ gross: cBruta, channelFees: cBruta * .15, utilities: 120 }).netIncome / cBruta : 0;
     } else {
       if (!chirie) return null;
       cBruta = chirie;
-      factorNet = 0.95;
+      factorNet = cBruta > 0 ? calculateClassicNetIncome(cBruta).netIncome / cBruta : 0;
     }
 
     const invTotal = pret * 1.02;
@@ -303,7 +304,8 @@ const InvestmentQuickCalculator = () => {
         </div>
       </div>
 
-      <YieldCapNote variant="standard" language={language} className="mt-6" />
+      <NetDefinitionNote language={language} className="mt-6" />
+      <YieldCapNote variant="standard" language={language} className="mt-2" />
 
       <Button onClick={handleWhatsApp} className="w-full mt-6 py-5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-gray-200 dark:text-slate-900 text-white font-bold text-base rounded-xl">
         {t.cta}

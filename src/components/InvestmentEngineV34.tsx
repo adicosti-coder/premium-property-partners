@@ -17,9 +17,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getNightlyRate, getPropertyTypeOptions, getCapacityRange, type PropertyType } from "@/utils/nightlyRatePricing";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome } from "@/lib/managementPolicy";
 import { formatYieldPct, parseEstimatedRevenue } from "@/lib/yieldDisplay";
 import YieldCapNote from "@/components/YieldCapNote";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { INVESTMENT_ASSUMPTIONS, clampNonNegative, clampPct, exitProfit, investmentAssumptionsText, monthlyLoanPayment, netWealthAfterYears } from "@/lib/investmentAssumptions";
 
 interface Props {
@@ -117,10 +118,9 @@ const InvestmentEngineV34 = ({
       venitBrutAnual = chirieEfectiva * occMonths;
     }
 
-    const venitDupaManagement = strategy === "hotel"
-      ? calculateManagedIncome({ gross: venitBrutAnual, channelFees: venitBrutAnual * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: managementFactor }).ownerIncome
-      : venitBrutAnual * (1 - managementFactor);
-    const venitNetAnual = venitDupaManagement * (1 - tax);
+    const venitNetAnual = strategy === "hotel"
+      ? calculateHotelNetIncome({ gross: venitBrutAnual, channelFees: venitBrutAnual * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: managementFactor, taxRate: tax }).netIncome
+      : calculateClassicNetIncome(venitBrutAnual, { taxRate: tax }).netIncome;
 
     // Credit
     const avansBani = budget * (advance / 100);
@@ -188,7 +188,7 @@ const InvestmentEngineV34 = ({
           monthlyGross = rent;
           mgmtFactor = INVESTMENT_ASSUMPTIONS.classicCostRate;
           const brut = rent * occMonths;
-          const net = brut * (1 - mgmtFactor) * (1 - tax);
+          const net = calculateClassicNetIncome(brut, { taxRate: tax }).netIncome;
           const creditP = price * (1 - advance / 100);
           const pmt = monthlyLoanPayment(creditP, interest);
           const netM = (net / 12) - pmt;
@@ -196,7 +196,7 @@ const InvestmentEngineV34 = ({
           return { name: p.name, price, yieldVal: yv, netMonthly: netM };
         }
         const brut = monthlyGross * 12;
-        const net = calculateManagedIncome({ gross: brut, channelFees: brut * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: mgmtFactor }).ownerIncome * (1 - tax);
+        const net = calculateHotelNetIncome({ gross: brut, channelFees: brut * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly * 12, commissionRate: mgmtFactor, taxRate: tax }).netIncome;
         const creditP = price * (1 - advance / 100);
         const pmt = monthlyLoanPayment(creditP, interest);
         const netM = (net / 12) - pmt;
@@ -843,7 +843,8 @@ const InvestmentEngineV34 = ({
               </div>
             )}
 
-            <YieldCapNote variant="standard" language={language} className="border-t border-border pt-5" />
+            <NetDefinitionNote language={language} className="border-t border-border pt-5" />
+            <YieldCapNote variant="standard" language={language} className="pt-2" />
 
             {/* Legal Disclaimer */}
             <div className="border-t border-border pt-5 text-[10px] text-muted-foreground leading-snug text-justify print:block">

@@ -75,7 +75,7 @@ export default function OwnerIncomeQuickCalc() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Estimare orientativă: valoarea apartamentului din prețul mediu pe m² al cartierului, chiria din anunțurile de închiriere din zonă.
+            Estimare orientativă: valoarea apartamentului din prețul mediu pe m² al cartierului, chiria din anunțurile de închiriere din zonă. Net = după canale 15%, utilități estimate 120 €/lună, administrare și impozit ilustrativ 7%, înainte de TVA pe comision.
           </p>
           <Button asChild size="lg" className="min-h-12 w-full sm:w-auto gap-2">
             <a href={`https://wa.me/40799069256?text=${wa}`} target="_blank" rel="noopener noreferrer">
