@@ -4,27 +4,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import AndreiTrainingSimulation from "./AndreiTrainingSimulation";
+import { regressionSummary } from "@/lib/trainingLab";
 import {
   GraduationCap, Play, Loader2, RefreshCw, TrendingUp, TrendingDown, Minus,
   ShieldCheck, AlertTriangle, CheckCircle2, XCircle, BookOpen, Brain, Target,
-  Activity, FileText, Sparkles, History, Download, Repeat, Settings2,
+  Activity, FileText, Sparkles, History, Download, Repeat, FlaskConical,
 } from "lucide-react";
-
-type GatingMode = "all_auto" | "low_only" | "low_medium" | "all_manual";
-const GATING_KEY = "voice_agent_gating_mode";
-const GATING_LABEL: Record<GatingMode, string> = {
-  all_auto: "Toate automat",
-  low_only: "Doar Low automat",
-  low_medium: "Low + Medium automat (default)",
-  all_manual: "Tot manual (necesită aprobare)",
-};
 
 type Category = "obiectii_clasice" | "knowledge_timisoara" | "compliance_ton";
 
@@ -68,19 +59,8 @@ export default function VoiceAgentTrainingLab() {
   const [runningAll, setRunningAll] = useState(false);
   const [computingKpi, setComputingKpi] = useState(false);
   const [detail, setDetail] = useState<DrillRun | null>(null);
-  const [autoMode, setAutoMode] = useState(true);
-  const [gatingMode, setGatingMode] = useState<GatingMode>(() => {
-    if (typeof window === "undefined") return "low_medium";
-    return ((localStorage.getItem(GATING_KEY) as GatingMode) || "low_medium");
-  });
   const [replayingId, setReplayingId] = useState<string | null>(null);
   const [kpiAlert, setKpiAlert] = useState<{ kind: string; current: number; avg: number; drop: number } | null>(null);
-  const persistGating = (m: GatingMode) => {
-    setGatingMode(m);
-    try { localStorage.setItem(GATING_KEY, m); } catch {}
-    toast({ title: "Prag auto-aplicare actualizat", description: GATING_LABEL[m] });
-  };
-
   // KPI alert: detect >15% drop vs 7-day average for success rate or drill pass-rate
   useEffect(() => {
     if (!kpis.length && !daily.length) return;
@@ -168,8 +148,7 @@ export default function VoiceAgentTrainingLab() {
     const data = await runDrill({ all: true });
     setRunningAll(false);
     if (data) {
-      const passed = (data.results || []).filter((r: any) => r.passed).length;
-      toast({ title: "🎓 Drill complet", description: `${passed}/${data.ran} trecute` });
+      const sum = regressionSummary(data.results || []); toast({ title: "🎓 Regresie completă", description: `${sum.passed}/${sum.total} trecute (${sum.passRate}%)` });
       loadAll();
     }
   };
@@ -323,7 +302,7 @@ export default function VoiceAgentTrainingLab() {
               <Badge variant="secondary" className="ml-2">Perfecționare continuă</Badge>
             </CardTitle>
             <CardDescription>
-              Auto-corecție post-apel + drill-uri zilnice + scoreboard KPI. Lecțiile cu severitate ≤ medium se aplică automat sub control; cele critice așteaptă aprobare.
+              Un singur laborator: simulare de conversație, scenarii de drill ca teste de regresie și scoreboard KPI. Nicio lecție nu se auto-aplică: toate așteaptă aprobarea ta.
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
@@ -345,9 +324,10 @@ export default function VoiceAgentTrainingLab() {
           </div>
         )}
         <Tabs defaultValue="scoreboard">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="scoreboard"><Activity className="h-3.5 w-3.5 mr-1" /> Scoreboard</TabsTrigger>
-            <TabsTrigger value="drills"><Target className="h-3.5 w-3.5 mr-1" /> Drill-uri</TabsTrigger>
+            <TabsTrigger value="simulare"><FlaskConical className="h-3.5 w-3.5 mr-1" /> Simulare</TabsTrigger>
+            <TabsTrigger value="regresie"><Target className="h-3.5 w-3.5 mr-1" /> Teste de regresie</TabsTrigger>
             <TabsTrigger value="lessons">
               <Brain className="h-3.5 w-3.5 mr-1" /> Lecții
               {pendingLessons.length > 0 && <Badge variant="destructive" className="ml-1 h-4 px-1 text-[9px]">{pendingLessons.length}</Badge>}
@@ -515,11 +495,16 @@ export default function VoiceAgentTrainingLab() {
             </div>
           </TabsContent>
 
-          {/* DRILLS */}
-          <TabsContent value="drills" className="space-y-4">
+          {/* SIMULARE */}
+          <TabsContent value="simulare">
+            <AndreiTrainingSimulation onLessonsProposed={loadAll} />
+          </TabsContent>
+
+          {/* TESTE DE REGRESIE (scenariile de drill) */}
+          <TabsContent value="regresie" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="text-xs text-muted-foreground">
-                {scenarios.length} scenarii active · acoperire: obiecții clasice + knowledge Timișoara + compliance/ton
+                {scenarios.length} scenarii de regresie active · acoperire: obiecții clasice + knowledge Timișoara + compliance/ton. Rulează-le după fiecare schimbare de prompt sau lecție aprobată.
               </div>
               <Button size="sm" onClick={runAll} disabled={runningAll}>
                 {runningAll ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Play className="h-3 w-3 mr-1" />}
@@ -576,28 +561,8 @@ export default function VoiceAgentTrainingLab() {
 
           {/* LESSONS */}
           <TabsContent value="lessons" className="space-y-4">
-            <div className="p-3 border rounded-lg bg-muted/30 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold flex items-center gap-1.5"><Settings2 className="h-3.5 w-3.5" /> Auto-aplicare sub control</div>
-                  <div className="text-xs text-muted-foreground">Activează bucla de auto-aplicare a lecțiilor.</div>
-                </div>
-                <Switch checked={autoMode} onCheckedChange={setAutoMode} />
-              </div>
-              <div className="flex items-center justify-between gap-3 pt-2 border-t">
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold">Prag de gating (severitate auto-aplicată)</div>
-                  <div className="text-[11px] text-muted-foreground">Restul lecțiilor așteaptă aprobare manuală.</div>
-                </div>
-                <Select value={gatingMode} onValueChange={(v) => persistGating(v as GatingMode)} disabled={!autoMode}>
-                  <SelectTrigger className="w-[230px] h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(GATING_LABEL) as GatingMode[]).map((k) => (
-                      <SelectItem key={k} value={k} className="text-xs">{GATING_LABEL[k]}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="p-3 border rounded-lg bg-muted/30 text-xs text-muted-foreground">
+              Fără auto-aplicare: fiecare lecție din simulare, drill-uri sau auto-corecție așteaptă aprobarea ta aici înainte să ajungă pe vreun canal.
             </div>
 
             {pendingLessons.length > 0 && (

@@ -287,21 +287,19 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const body = await req.json().catch(() => ({}));
 
-    if (body.action === "apply") {
+    if (body.action === "propose" || body.action === "apply") {
+      // Fără auto-aplicare (Adrian, 18 dec 2026): chiar și sugestiile bifate
+      // manual în simulare doar se propun; devin active abia după aprobare
+      // în tabul Lecții al Training Lab-ului unic.
       const lessons = (Array.isArray(body.lessons) ? body.lessons : [])
         .map((l: unknown) => String(l ?? "").trim()).filter((l: string) => andreiLessonGuard(l) && !badCommission(l)).slice(0, 5);
-      if (!lessons.length) return json({ error: "Nicio sugestie validă de aplicat" }, 400);
-      const { count: approvedCount } = await supabase.from("voice_agent_playbook_addendum")
-        .select("id", { count: "exact", head: true }).eq("is_active", true).eq("awaiting_approval", false);
-      if ((approvedCount ?? 0) + lessons.length > 5) {
-        return json({ error: `Maximum 5 lecții aprobate pe toate canalele; acum sunt ${approvedCount ?? 0}. Dezactivează una înainte.` }, 400);
-      }
+      if (!lessons.length) return json({ error: "Nicio sugestie validă de propus" }, 400);
       const { error } = await supabase.from("voice_agent_playbook_addendum").insert(lessons.map((lesson: string) => ({
-        lesson, severity: "warning", is_active: true, auto_applied: false, awaiting_approval: false, applied_at: new Date().toISOString(),
-        profile_summary: `Training Lab · ${String(body.persona || "").slice(0, 40)}`,
+        lesson, severity: "warning", is_active: false, auto_applied: false, awaiting_approval: true, applied_at: null,
+        profile_summary: `Training Lab · propusă spre aprobare · ${String(body.persona || "").slice(0, 40)}`,
       })));
       if (error) return json({ error: error.message }, 500);
-      return json({ applied: lessons.length });
+      return json({ proposed: lessons.length });
     }
 
     if (body.action === "campaign_profiles") {
