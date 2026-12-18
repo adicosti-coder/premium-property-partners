@@ -1,4 +1,5 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { FIRECRAWL_SCRAPE_URL, firecrawlScrapeBody } from "../_shared/firecrawlV2.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -75,18 +76,13 @@ function parseRatingFromMarkdown(md: string): { rating: number | null; reviews: 
 async function scrapeWithFirecrawl(url: string, prompt: string, firecrawlKey: string): Promise<Record<string, any> | null> {
   try {
     console.log(`Scraping: ${url}`);
-    const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
+    const response = await firecrawlFetch(FIRECRAWL_SCRAPE_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        url,
-        formats: ['json'],
-        jsonOptions: { prompt },
-        waitFor: 5000,
-      }),
+      body: JSON.stringify(firecrawlScrapeBody(url, ['json'], { jsonPrompt: prompt, waitFor: 5000 })),
     });
 
     const data = await response.json();

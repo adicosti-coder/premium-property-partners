@@ -1,4 +1,5 @@
 import { directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
+import { FIRECRAWL_SCRAPE_URL, firecrawlScrapeBody } from "../_shared/firecrawlV2.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { saveBookingAggregate, canonicalBookingUrl, parseBookingPropertyHtml, resolveShareUrl, scrapeDoHtml, validBookingAggregate } from "../_shared/bookingPage.ts";
@@ -90,9 +91,9 @@ async function readPage(url: string, firecrawlKey: string): Promise<{ html: stri
     lastFirecrawlError = 'Pagina nu a putut fi citită prin Scrape.do.';
   }
   if (!firecrawlKey) return null;
-  const response = await firecrawlFetch('https://api.firecrawl.dev/v1/scrape', {
+  const response = await firecrawlFetch(FIRECRAWL_SCRAPE_URL, {
     method: 'POST', headers: { Authorization: `Bearer ${firecrawlKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, formats: ['markdown', 'rawHtml'], waitFor: 3000 }),
+    body: JSON.stringify(firecrawlScrapeBody(url, ['markdown', 'rawHtml'], { waitFor: 3000 })),
     signal: AbortSignal.timeout(25000),
   });
   if (!response.ok) { noteFirecrawlIssue(response.status, await response.text()); return null; }
