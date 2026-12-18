@@ -17,7 +17,8 @@ describe("curățenie resturi Admin (2026-12-18)", () => {
     }
     // Nicio rută /admin/* fără gardă (redirecturile spre rute păzite sunt ok).
     for (const line of app.split("\n")) {
-      if (line.includes('path="/admin/') && !line.includes("RedirectWithQuery")) {
+      // /admin/:adminTab e shell-ul Admin, păzit intern de AdminMFAGuard.
+      if (line.includes('path="/admin/') && !line.includes("RedirectWithQuery") && !line.includes('path="/admin/:adminTab"')) {
         expect(line, line.trim()).toContain("AdminMfaRoute");
       }
     }
