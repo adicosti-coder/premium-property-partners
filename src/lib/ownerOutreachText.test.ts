@@ -9,13 +9,13 @@ import {
   isOwnerOutreachTemplate, ownerOutreachConsentCheck, ownerOutreachTemplateForCategory,
 } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
-// Textul către proprietari (Adrian, 17 dec 2026): v1 rămâne șablonul trimis;
-// șabloanele de preluare (vânzare/închiriere) sunt pregătite pentru Meta, în
-// forma finală aprobată de Adrian, și intră în trimitere doar după aprobarea
-// Meta și decizia lui de comutare. Ordinea: întâi preluarea pe realtrust.ro,
-// alternativa de regim hotelier după o zi-două.
+// Textul către proprietari (Adrian, 17–18 dec 2026): șabloanele de preluare
+// (vânzare/închiriere), în forma finală aprobată de Adrian și APPROVED la
+// Meta, sunt șabloanele trimise automat, după tipul anunțului; v1 rămâne
+// doar pentru recunoașterea răspunsurilor vechi. Ordinea: întâi preluarea
+// pe realtrust.ro, alternativa de regim hotelier după o zi-două.
 describe("șabloanele de preluare pentru Meta", () => {
-  it("trimiterea rămâne pe șablonul aprobat v1 până la comutare", () => {
+  it("trimiterea e comutată pe șabloanele de preluare, după tipul anunțului", () => {
     expect(WA_OWNER_OUTREACH_TEMPLATE).toBe("outreach_proprietar_butoane_v1");
     expect(WA_OWNER_TAKEOVER_TEMPLATE_SALE).toBe("outreach_preluare_vanzare_v1");
     expect(WA_OWNER_TAKEOVER_TEMPLATE_RENT).toBe("outreach_preluare_inchiriere_v1");
@@ -66,7 +66,7 @@ describe("șabloanele de preluare pentru Meta", () => {
       .toBe("not_applicable");
   });
 
-  it("v1 rămâne neschimbat până la comutare", () => {
+  it("v1 rămâne neschimbat, doar pentru răspunsurile vechi", () => {
     expect(WA_OWNER_OUTREACH_BODY).toContain("0 lei costuri, 0% comision proprietar, fără exclusivitate");
   });
 
