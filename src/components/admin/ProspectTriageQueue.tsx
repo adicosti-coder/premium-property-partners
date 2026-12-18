@@ -8,11 +8,16 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, RefreshCw, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
+import {
+  confirmProspectPrivate, isAgencyOverrideError, undoConfirmProspectPrivate,
+  updateProspectPhone,
+} from "@/lib/prospectDecision";
 
 interface QualityAnalysis {
   quality_score?: number;
@@ -78,17 +83,20 @@ export default function ProspectTriageQueue() {
     }
     setSavingPhoneId(row.id);
     try {
-      const { error } = await supabase
-        .from("prospect_listings")
-        .update({ contact_phone: normalized, phone_normalized: normalized, phone_source: "manual_admin" })
-        .eq("id", row.id);
-      if (error) throw error;
+      // Calea unică: RPC-ul auditat din Triere anulează trimiterile către
+      // vechiul număr și reevaluează eligibilitatea, fără trimitere automată.
+      const r = await updateProspectPhone(row.id, normalized);
+      const cancelled = Number(r.cancelled_wa ?? 0) + Number(r.cancelled_owner_outreach ?? 0)
+        + Number(r.cancelled_calls ?? 0);
       setRows(prev => prev.map(r => (r.id === row.id
         ? { ...r, contact_phone: normalized, phone_normalized: normalized }
         : r)));
       setManualPhone(prev => ({ ...prev, [row.id]: "" }));
       queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
-      toast({ title: "Telefon salvat", description: `${normalized} — anunțul poate fi contactat.` });
+      toast({
+        title: "Telefon salvat",
+        description: `${normalized} — anunțul poate fi contactat.${cancelled ? ` Am anulat ${cancelled} ${cancelled === 1 ? "programare" : "programări"} către vechiul număr.` : ""} Nu s-a trimis niciun mesaj automat.`,
+      });
     } catch (e: any) {
       toast({ title: "Eroare salvare telefon", description: e.message ?? String(e), variant: "destructive" });
     } finally {
@@ -146,35 +154,61 @@ export default function ProspectTriageQueue() {
 
   useEffect(() => { load(); }, [load]);
 
-  const approve = async (row: TriageRow) => {
+  /**
+   * Confirmarea proprietarului trece DOAR prin RPC-ul auditat din Triere
+   * (calea unică, 18 decembrie 2026): audit, undo exact, curățarea listei de
+   * agenții și a marcajului de agenție. Confirmarea nu trimite nimic singură;
+   * primul mesaj pleacă prin automatizare, în regulile aprobate
+   * (proprietar verificat, complet, scor peste 60, cap 10/zi pe toate
+   * căile, 09:00–19:00, o dată per proprietar).
+   */
+  const approve = async (row: TriageRow, overrideAgency = false) => {
     setActingId(row.id);
     try {
-      const { error } = await supabase
-        .from("prospect_listings")
-        .update({
-          prospect_type: "proprietar",
-          // Confirmarea ta = proprietar particular; cu scor peste 60 pleacă automat primul mesaj (09:00–19:30).
-          seller_type: "privat",
-          seller_type_reason: "Confirmat manual de administrator",
-          ai_score_breakdown: { ...(row.ai_score_breakdown && typeof row.ai_score_breakdown === "object" ? row.ai_score_breakdown : {}), explicit_owner_signal: true },
-          lifecycle_status: "new",
-          rejection_reason: null,
-          is_active: true,
-        })
-        .eq("id", row.id);
-      if (error) throw error;
+      const r = await confirmProspectPrivate(row.id, overrideAgency);
       queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
+      const unblocked = Number(r.siblings_unblocked ?? 0);
       toast({
         title: "Proprietar confirmat",
-        description: (row.lead_score ?? 0) > 60
-          ? "Primul mesaj WhatsApp pleacă automat (09:00–19:30), dacă nu e agenție și numărul n-a mai fost contactat."
-          : "Scor de 60 sau mai mic: nu pleacă mesaj automat.",
+        description: [
+          (row.lead_score ?? 0) > 60
+            ? "Primul mesaj poate pleca automat în fereastra 09:00–19:00, în capul comun de 10/zi, dacă anunțul e complet și numărul n-a mai fost contactat."
+            : "Scor de 60 sau mai mic: nu pleacă mesaj automat.",
+          r.blocklist_removed ? "Numărul a fost scos din lista de agenții." : "",
+          unblocked > 0 ? `Am deblocat încă ${unblocked} ${unblocked === 1 ? "anunț" : "anunțuri"} cu același număr.` : "",
+        ].filter(Boolean).join(" "),
+        action: (
+          <ToastAction altText="Anulează confirmarea" onClick={() => { void undoApprove(row); }}>
+            Anulează
+          </ToastAction>
+        ),
+        duration: 10000,
       });
-      setRows(prev => prev.filter(r => r.id !== row.id));
+      setRows(prev => prev.filter(r2 => r2.id !== row.id));
     } catch (e: any) {
+      // Marcaj de agenție: confirmarea separată, ca în Triere. Refuzul pentru
+      // cuvinte de agenție în titlu/nume rămâne definitiv (fără override).
+      if (!overrideAgency && isAgencyOverrideError(e?.message)) {
+        setActingId(null);
+        if (window.confirm("Anunțul e marcat ca agenție. Confirmi separat că ai verificat că e proprietarul? Agențiile nu primesc niciodată mesaje.")) {
+          void approve(row, true);
+        }
+        return;
+      }
       toast({ title: "Eroare aprobare", description: e.message, variant: "destructive" });
     } finally {
       setActingId(null);
+    }
+  };
+
+  const undoApprove = async (row: TriageRow) => {
+    try {
+      await undoConfirmProspectPrivate(row.id);
+      toast({ title: "Confirmarea a fost anulată", description: "Anunțul și numărul au revenit exact cum erau." });
+      queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
+      void load();
+    } catch (e: any) {
+      toast({ title: "Confirmarea nu a putut fi anulată", description: e.message, variant: "destructive" });
     }
   };
 

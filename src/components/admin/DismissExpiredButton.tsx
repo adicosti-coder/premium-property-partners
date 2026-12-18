@@ -4,7 +4,7 @@ import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/lib/supabaseClient";
+import { dismissProspect, restoreProspect } from "@/lib/prospectDecision";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -27,9 +27,10 @@ interface Props {
 }
 
 /**
- * "Renunță (expirat)" — sets is_active=false, lifecycle_status='expired',
- * appends an admin_notes line and logs to admin_audit_log.
- * Uses a 5-second sonner Undo toast (works in iframe; no window.confirm).
+ * "Renunță (expirat)" — calea unică de decizie: RPC-ul auditat din Triere
+ * `admin_dismiss_prospect` (inactiv + expired, trimiterile programate anulate,
+ * starea anterioară păstrată pentru undo exact prin `admin_restore_prospect`).
+ * Păstrează fereastra de 5 secunde cu Undo înainte de commit.
  */
 export function DismissExpiredButton({
   id,
@@ -55,42 +56,34 @@ export function DismissExpiredButton({
     if (cancelledRef.current) return;
     setPending(true);
     try {
-      const noteLine = `[${new Date().toISOString().slice(0, 16).replace("T", " ")}] dismissed (${reason})${contextLabel ? ` · ${contextLabel}` : ""}`;
-      const { data: existing } = await supabase
-        .from("prospect_listings")
-        .select("admin_notes")
-        .eq("id", id)
-        .maybeSingle();
-      const newNotes = existing?.admin_notes ? `${existing.admin_notes}\n${noteLine}` : noteLine;
-
-      const { error } = await supabase
-        .from("prospect_listings")
-        .update({
-          is_active: false,
-          lifecycle_status: reason === "expired" ? "expired" : "rejected",
-          admin_notes: newNotes,
-        } as any)
-        .eq("id", id);
-
-      if (error) {
-        toast.error(`Eroare: ${error.message}`);
-        onUndo?.();
-        return;
-      }
-
-      // Audit log (best-effort)
-      try {
-        await supabase.from("admin_audit_log").insert({
-          action: reason === "expired" ? "prospect_dismissed_expired" : "prospect_dismissed_manual",
-          entity_id: id,
-          details: { title, context: contextLabel ?? null },
-        } as any);
-      } catch { /* ignore */ }
-
-      toast.success(`🗑️ Renunțat (${reason === "expired" ? "expirat" : "manual"}).`);
-      invalidateKeys?.forEach((key) => {
+      const r = await dismissProspect(id, reason);
+      const cancelled = Number(r.cancelled_wa ?? 0) + Number(r.cancelled_owner_outreach ?? 0)
+        + Number(r.cancelled_calls ?? 0);
+      const invalidate = () => invalidateKeys?.forEach((key) => {
         queryClient.invalidateQueries({ queryKey: Array.isArray(key) ? [...key] : [key] });
       });
+      toast.success(`🗑️ Renunțat (${reason === "expired" ? "expirat" : "manual"}).`, {
+        description: (cancelled
+          ? `Am anulat ${cancelled} ${cancelled === 1 ? "trimitere programată" : "trimiteri programate"}.`
+          : "Nu avea trimiteri programate.") + (contextLabel ? ` (${contextLabel})` : ""),
+        duration: 8000,
+        action: {
+          label: "Anulează",
+          onClick: () => {
+            void (async () => {
+              try {
+                await restoreProspect(id);
+                toast.success("Anunț readus în listă");
+                onUndo?.();
+                invalidate();
+              } catch (err: any) {
+                toast.error(err?.message || "Anunțul nu a putut fi readus");
+              }
+            })();
+          },
+        },
+      });
+      invalidate();
     } catch (err: any) {
       toast.error(err?.message || "Eroare la renunțare.");
       onUndo?.();

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { markAsAgency, type MarkAsAgencyInput } from "@/lib/markAsAgency";
+import { undoMarkProspectAgency } from "@/lib/prospectDecision";
 import { cn } from "@/lib/utils";
 
 interface Props extends MarkAsAgencyInput {
@@ -52,10 +53,29 @@ export function MarkAsAgencyButton({
         return;
       }
       const phoneLabel = res.blockedPhone || payload.rawPhone || "—";
-      toast.success(`🏢 ${phoneLabel} marcat ca agenție și șters din index.`);
-      invalidateKeys?.forEach((key) => {
+      const invalidate = () => invalidateKeys?.forEach((key) => {
         queryClient.invalidateQueries({ queryKey: Array.isArray(key) ? [...key] : [key] });
       });
+      toast.success(res.undoable ? res.message : `🏢 ${phoneLabel} marcat ca agenție și șters din index.`, {
+        duration: 10000,
+        // Undo exact prin RPC-ul din Triere, doar pe calea auditată.
+        action: res.undoable && payload.id ? {
+          label: "Anulează",
+          onClick: () => {
+            void (async () => {
+              try {
+                await undoMarkProspectAgency(payload.id as string);
+                toast.success("Marcajul de agenție a fost anulat", { description: "Nu s-a trimis niciun mesaj." });
+                onUndo?.();
+                invalidate();
+              } catch (err: any) {
+                toast.error(err?.message || "Marcajul nu a putut fi anulat");
+              }
+            })();
+          },
+        } : undefined,
+      });
+      invalidate();
     } catch (err: any) {
       toast.error(err?.message || "Eroare la marcarea ca agenție.");
       onUndo?.();

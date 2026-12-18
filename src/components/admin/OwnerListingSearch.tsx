@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChevronDown, Download, ExternalLink, Images, Loader2, Search, X, XCircle } from "lucide-react";
 import { csvFileName, downloadCsv } from "@/utils/exportCsv";
 import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+import { dismissProspect, restoreProspect } from "@/lib/prospectDecision";
 import { PROSPECT_REFRESH_EVENT } from "./KeywordRadarNewListings";
 import AddAgencyPhoneDialog from "./AddAgencyPhoneDialog";
 import MarkAsAgencyButton from "./MarkAsAgencyButton";
@@ -239,7 +241,7 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
   /** Interval exact pentru data publicării (opțional). */
   const [publishedFrom, setPublishedFrom] = useState("");
   const [publishedTo, setPublishedTo] = useState("");
-  /** Scanare automată: caută periodic și adaugă anunțurile noi fără click. */
+  /** Actualizare live: anunțurile noi colectate apar singure în listă (fără rescanare). */
   const [autoLive, setAutoLive] = useState<boolean>(() => {
     try { return window.localStorage.getItem("rt_owner_search_auto") !== "0"; } catch { return true; }
   });
@@ -747,19 +749,48 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
       toast({ title: "Ascuns din rezultate", description: "Anunțul nu are link, deci nu era salvat în listă." });
       return;
     }
-    const { data, error } = await supabase
+    // Calea unică de decizie: anunțul salvat se renunță prin RPC-ul auditat
+    // din Triere (trimiterile programate anulate, undo exact), nu prin
+    // scriere directă după URL.
+    const variants = [...new Set([url, normalizeOwnerListingUrl(url), `${normalizeOwnerListingUrl(url)}/`])];
+    const { data: found, error: findError } = await supabase
       .from("prospect_listings")
-      .update({ is_active: false, lifecycle_status: "expired" } as never)
-      .in("source_url", [...new Set([url, normalizeOwnerListingUrl(url), `${normalizeOwnerListingUrl(url)}/`])])
-      .select("id");
-    if (error) {
-      toast({ title: "Nu am putut marca anunțul", description: error.message, variant: "destructive" });
+      .select("id")
+      .in("source_url", variants);
+    if (findError) {
+      toast({ title: "Nu am putut marca anunțul", description: findError.message, variant: "destructive" });
+      return;
+    }
+    const ids = (found ?? []).map(r => r.id as string);
+    try {
+      for (const id of ids) await dismissProspect(id, "expired");
+    } catch (e: any) {
+      toast({ title: "Nu am putut marca anunțul", description: e.message, variant: "destructive" });
       return;
     }
     setResults(prev => (prev ? prev.filter(x => (x.url || "").trim() !== url) : prev));
     toast({
       title: "Marcat ca expirat",
-      description: data?.length ? "Anunțul a fost scos din listă." : "Anunțul nu era salvat, dar a fost ascuns din rezultate.",
+      description: ids.length ? "Anunțul a fost scos din listă." : "Anunțul nu era salvat, dar a fost ascuns din rezultate.",
+      duration: 8000,
+      action: ids.length ? (
+        <ToastAction
+          altText="Anulează marcarea ca expirat"
+          onClick={() => {
+            void (async () => {
+              try {
+                for (const id of ids) await restoreProspect(id);
+                toast({ title: "Anunț readus în listă" });
+                window.dispatchEvent(new Event(PROSPECT_REFRESH_EVENT));
+              } catch (e: any) {
+                toast({ title: "Anunțul nu a putut fi readus", description: e.message, variant: "destructive" });
+              }
+            })();
+          }}
+        >
+          Anulează
+        </ToastAction>
+      ) : undefined,
     });
     window.dispatchEvent(new Event(PROSPECT_REFRESH_EVENT));
   };
@@ -946,25 +977,12 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
     }
   };
 
-  // Referință la ultima versiune a căutării, pentru rescanarea automată.
-  const runRef = useRef(run);
-  runRef.current = run;
-  // Termenul curent, ca să nu repornim cronometrul la fiecare literă scrisă.
-  const searchRef = useRef(search);
-  searchRef.current = search;
-
-  /** Scanare automată la fiecare 2 minute, cât timp pagina este deschisă. */
+  // Fără rescanare automată din browser (18 decembrie 2026): căutarea pe
+  // portaluri pornește doar manual; anunțurile noi colectate de joburi apar
+  // singure în listă prin canalul realtime de mai jos, fără credite de
+  // scanare la fiecare 2 minute cât timp pagina e deschisă.
   useEffect(() => {
     try { window.localStorage.setItem("rt_owner_search_auto", autoLive ? "1" : "0"); } catch { /* ignorăm */ }
-    if (!autoLive) return;
-    const tick = () => {
-      if (document.hidden) return;
-      const base = (lastTermRef.current || searchRef.current).trim();
-      if (base.length < 3) return;
-      void runRef.current(base, { quiet: true });
-    };
-    const id = window.setInterval(tick, 120_000);
-    return () => window.clearInterval(id);
   }, [autoLive]);
 
   /** Anunțurile salvate de scraper apar imediat în listă, fără reîncărcare. */
@@ -1056,7 +1074,7 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
         </Button>
       </div>
 
-      {/* Scanare automată */}
+      {/* Actualizare live */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -1066,11 +1084,11 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
           className="min-h-12 text-xs"
           onClick={() => setAutoLive(v => !v)}
         >
-          {autoLive ? "Scanare automată: pornită" : "Scanare automată: oprită"}
+          {autoLive ? "Actualizare live: pornită" : "Actualizare live: oprită"}
         </Button>
         <span className="text-[11px] text-muted-foreground">
           {autoLive
-            ? "Caută singură la fiecare 2 minute și adaugă anunțurile noi în listă."
+            ? "Anunțurile noi colectate apar singure în listă. Căutarea pe portaluri pornește doar când apeși „Caută anunțuri”."
             : "Rezultatele se actualizează doar când apeși „Caută anunțuri”."}
           {lastAutoAt && ` Ultima actualizare: ${lastAutoAt.toLocaleTimeString("ro-RO")}.`}
         </span>
