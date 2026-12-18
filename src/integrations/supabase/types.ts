@@ -6695,6 +6695,49 @@ export type Database = {
           },
         ]
       }
+      property_roi_recalculation_log: {
+        Row: {
+          batch: string
+          capital: number | null
+          created_at: string
+          id: string
+          new_estimated_revenue: string | null
+          new_roi_percentage: string | null
+          nightly_rate: number | null
+          old_estimated_revenue: string | null
+          old_roi_percentage: string | null
+          property_id: string
+          slug: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          batch: string
+          capital?: number | null
+          created_at?: string
+          id?: string
+          new_estimated_revenue?: string | null
+          new_roi_percentage?: string | null
+          nightly_rate?: number | null
+          old_estimated_revenue?: string | null
+          old_roi_percentage?: string | null
+          property_id: string
+          slug?: string | null
+        }
+        Update: {
+          batch?: string
+          capital?: number | null
+          created_at?: string
+          id?: string
+          new_estimated_revenue?: string | null
+          new_roi_percentage?: string | null
+          nightly_rate?: number | null
+          old_estimated_revenue?: string | null
+          old_roi_percentage?: string | null
+          property_id?: string
+          slug?: string | null
+        }
+        Relationships: []
+      }
       property_sale_offers: {
         Row: {
           amount_eur: number
