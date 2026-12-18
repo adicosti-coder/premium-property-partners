@@ -1,4 +1,4 @@
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
+import { calculateHotelNetIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 
 /**
  * Single display/parsing policy for public yield figures.
@@ -181,13 +181,13 @@ export function calculateInvestmentRoi(input: {
     return null;
   }
   const monthlyGross = rate * 30 * MANAGEMENT_POLICY.occupancyDefault;
-  const managed = calculateManagedIncome({
+  const managed = calculateHotelNetIncome({
     gross: monthlyGross,
     channelFees: monthlyGross * 0.15,
     utilities: 120,
     commissionRate: MANAGEMENT_POLICY.commissionDefault,
   });
-  const monthlyNet = managed.ownerIncome * 0.93; // illustrative tax 7%, as disclosed
+  const monthlyNet = managed.netIncome; // definiția unică a lui „net”, cu impozit ilustrativ 7%
   const roiPct = (monthlyNet * 12 / capital) * 100;
   return {
     roiPct,

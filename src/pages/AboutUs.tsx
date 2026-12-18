@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { GUEST_SCORE_EN, GUEST_SCORE_RO, REAL_ESTATE_SINCE } from "@/lib/businessFacts";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { calculateHotelNetIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -713,8 +713,8 @@ const AboutUs = () => {
                 </h2>
                 <p className="text-muted-foreground">
                   {language === "ro"
-                    ? "Exemplu ilustrativ — apartament 2 camere, zona Centru/Iosefin. Cifrele nu includ TVA pe comision, impozite sau reparații."
-                    : "Illustrative example — 2-room apartment, Centru/Iosefin area. Figures exclude VAT on the fee, taxes and repairs."}
+                    ? "Exemplu ilustrativ — apartament 2 camere, zona Centru/Iosefin. Net = definiția unică: după canale, utilități, administrare și impozit ilustrativ 7%; cifrele nu includ TVA pe comision, taxa de ședere sau reparații."
+                    : "Illustrative example — 2-room apartment, Centru/Iosefin area. Net = the single definition: after channels, utilities, management and illustrative 7% tax; figures exclude VAT on the fee, the stay tax and repairs."}
                 </p>
               </div>
 
@@ -737,7 +737,8 @@ const AboutUs = () => {
                       <li className="flex justify-between border-b border-border py-2"><span className="text-muted-foreground">{language === "ro" ? "Comision platforme" : "Platform fees"}</span><span className="font-medium">−€2.520</span></li>
                       <li className="flex justify-between border-b border-border py-2"><span className="text-muted-foreground">{language === "ro" ? "Utilități (menaj separat suportat de oaspete)" : "Utilities (guest-paid cleaning separate)"}</span><span className="font-medium">−€2.400</span></li>
                       <li className="flex justify-between border-b border-border py-2 gap-4"><span className="text-muted-foreground">{language === "ro" ? "Standard 20% + TVA din încasări nete (14.280 € virate de platforme)" : "Standard 20% + VAT on net receipts (€14,280 paid by platforms)"}</span><span className="font-medium">−€2.856</span></li>
-                      <li className="flex justify-between py-2 text-base gap-4"><span className="font-semibold">{language === "ro" ? "Venit după comision și utilități proprietar" : "Income after management and owner utilities"}</span><span className="font-bold text-primary">€{calculateManagedIncome({ gross: 16800, channelFees: 2520, utilities: 2400 }).ownerIncome.toLocaleString("ro-RO")} · 8,7%</span></li>
+                      <li className="flex justify-between border-b border-border py-2"><span className="text-muted-foreground">{language === "ro" ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)"}</span><span className="font-medium">−€632</span></li>
+                      <li className="flex justify-between py-2 text-base gap-4"><span className="font-semibold">{language === "ro" ? "Venit net (definiția unică)" : "Net income (single definition)"}</span><span className="font-bold text-primary">€{Math.round(calculateHotelNetIncome({ gross: 16800, channelFees: 2520, utilities: 2400 }).netIncome).toLocaleString("ro-RO")} · {language === "ro" ? "8,1%" : "8.1%"}</span></li>
                     </ul>
                   </div>
                   <div className="md:col-span-2 flex flex-col sm:flex-row gap-3 pt-4 border-t border-border">

@@ -26,7 +26,8 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useRegisterFAQs } from "@/hooks/useFAQSchema";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome } from "@/lib/managementPolicy";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 import { REAL_ESTATE_AGENT_REF } from "@/lib/orgIdentity";
 import { PUBLIC_ROUTE_SEO } from "@/lib/publicRouteSeo";
@@ -60,7 +61,7 @@ const scenarioCards = [
 const sensitivityMatrix = [65, 70, 75].map(occupancy => {
   const yieldFor = (rate: number) => {
     const gross = rate * 365 * occupancy / 100;
-    return formatYieldPct(calculateManagedIncome({ gross, channelFees: gross * .15, utilities: 1440 }).ownerIncome / 125000 * 100, "ro") ?? "—";
+    return formatYieldPct(calculateHotelNetIncome({ gross, channelFees: gross * .15, utilities: 1440 }).netIncome / 125000 * 100, "ro") ?? "—";
   };
   return { occupancy: `${occupancy}%`, adr60: yieldFor(60), adr75: yieldFor(75), adr90: yieldFor(90) };
 });
@@ -122,9 +123,9 @@ const AnalizaROIApartament = () => {
   useRegisterFAQs("analiza-roi-apartament", faqItems);
 
   const calculations = useMemo(() => {
-    const classicAnnual = monthlyRent * 12;
+    const classicAnnual = calculateClassicNetIncome(monthlyRent * 12).netIncome;
     const hotelGross = nightlyRate * 365 * (occupancy / 100);
-    const hotelNet = calculateManagedIncome({ gross: hotelGross, channelFees: hotelGross * .15, utilities: 120 * 12 }).ownerIncome;
+    const hotelNet = calculateHotelNetIncome({ gross: hotelGross, channelFees: hotelGross * .15, utilities: 120 * 12 }).netIncome;
     const classicRoi = (classicAnnual / purchasePrice) * 100;
     const hotelRoi = (hotelNet / purchasePrice) * 100;
     const appreciation = (purchasePrice * annualGrowth) / 100;
@@ -277,7 +278,7 @@ const AnalizaROIApartament = () => {
             <Card className="border-primary/20 bg-primary/5">
               <CardContent className="p-6">
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div><p className="text-sm text-muted-foreground">Randament chirie clasică</p><p className="text-3xl font-bold text-foreground">{calculations.classicRoi}%</p></div>
+                  <div><p className="text-sm text-muted-foreground">Randament net chirie clasică</p><p className="text-3xl font-bold text-foreground">{calculations.classicRoi}%</p></div>
                   <div><p className="text-sm text-muted-foreground">Randament net regim hotelier</p><p className="text-3xl font-bold text-primary">{calculations.hotelRoi}%</p></div>
                   <div><p className="text-sm text-muted-foreground">Diferență anuală</p><p className="text-3xl font-bold text-foreground">+{calculations.delta.toLocaleString("ro-RO")}€</p></div>
                 </div>
@@ -286,6 +287,7 @@ const AnalizaROIApartament = () => {
                   <div><p className="text-xs text-muted-foreground">Recuperare capital</p><p className="text-lg font-semibold text-foreground">{calculations.paybackYears} ani</p></div>
                   <div><p className="text-xs text-muted-foreground">Ocupare break-even</p><p className="text-lg font-semibold text-foreground">{calculations.breakevenOccupancy}%</p></div>
                 </div>
+                <NetDefinitionNote language="ro" className="mt-5" />
                 <div className="mt-8 h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={comparisonData}>

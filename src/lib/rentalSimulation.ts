@@ -1,4 +1,4 @@
-import { calculateManagedIncome } from "./managementPolicy";
+import { calculateHotelNetIncome } from "./managementPolicy";
 
 export interface ProfitSimulationInput {
   adr: number;
@@ -18,7 +18,7 @@ export function calculateProfitSimulation(input: ProfitSimulationInput) {
   const numberOfStays = Math.round(occupiedDays / Math.max(1, input.avgStayDuration));
   const grossRevenue = input.adr * occupiedDays;
   const paymentCost = grossRevenue * (input.paymentProcessingFee ?? 0) / 100;
-  const managed = calculateManagedIncome({
+  const managed = calculateHotelNetIncome({
     gross: grossRevenue,
     channelFees: grossRevenue * input.platformFee / 100,
     utilities: input.monthlyFixedCosts ?? 0,
@@ -33,10 +33,10 @@ export function calculateProfitSimulation(input: ProfitSimulationInput) {
     utilities: managed.utilities, paymentCost,
     cleaningCosts: 0,
     guestCleaningCharges: input.cleaningCost * numberOfStays,
-    totalCosts: grossRevenue - managed.ownerIncome,
-    netProfit: managed.ownerIncome,
+    totalCosts: grossRevenue - managed.netIncome,
+    netProfit: managed.netIncome,
     yearlyGross: grossRevenue * 12,
-    yearlyNet: managed.ownerIncome * 12,
+    yearlyNet: managed.netIncome * 12,
   };
 }
 
@@ -70,6 +70,7 @@ export function calculateAdvancedSimulation(input: AdvancedSimulationInput) {
   const grossWithout = Math.round(input.occupancyWithoutSystem / 100 * input.daysPerMonth) * input.nightlyRate;
   const netWithoutSystem = Math.round(grossWithout * (1 - input.platformCommission / 100 - input.paymentProcessingFee / 100) - input.monthlyFixedCosts);
   const netWithSystem = Math.round(managed.netProfit);
+  // classicRent e introdus deja net de utilizator (eticheta din calculatorul avansat).
   const diffVsClassic = netWithSystem - input.classicRent;
   return {
     classicRent: input.classicRent, netWithoutSystem, netWithSystem,

@@ -48,8 +48,10 @@ describe("computeUnified", () => {
     const r = computeUnified({ type: "2-camere", zone: "central", surface: 55, parking: false, finish: "standard", manual: { classicRent: 500, nightlyRate: 70 } });
     // gross = 70 × 30.4 × 0.70 = 1489.6; platform payout = gross − 15% = 1266.16; utilities 120 are owner costs
     expect(r.grossHotel).toBe(1490);
-    expect(r.netMin).toBe(Math.round(1266.16 * 0.75 - 120));
-    expect(r.netMax).toBe(Math.round(1266.16 * 0.85 - 120));
+    // Definiția unică a lui „net”: după impozitul ilustrativ de 7%.
+    expect(r.netMin).toBe(Math.round((1266.16 * 0.75 - 120) * 0.93));
+    expect(r.netMax).toBe(Math.round((1266.16 * 0.85 - 120) * 0.93));
+    expect(r.classicNet).toBe(Math.round(500 * 0.95 * 0.92));
   });
   it("lower bound never exceeds upper bound for complexes", () => {
     const r = computeUnified({ type: "3-camere", zone: "monarch", surface: 75, parking: true, finish: "premium" });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateClassicNetIncome,
+  calculateHotelNetIncome,
+  calculateClassicNetIncome,
+  calculateHotelNetIncome,
   calculateManagedIncome,
+  netDefinitionText,
+  netDefinitionText,
   contractTermsText,
   isApprovedCommissionPercent,
   MANAGEMENT_PACKAGES,
@@ -160,5 +166,27 @@ describe("professional photo grid (50/50, never included)", () => {
       expect(photoSessionForRooms(bad)).toBeNull();
       expect(photoOwnerShareEur(bad)).toBeNull();
     }
+  });
+});
+describe("single net definition", () => {
+  it("hotel net deducts channels, utilities, management and illustrative 7% tax", () => {
+    const r = calculateHotelNetIncome({ gross: 1800, channelFees: 270, utilities: 120 });
+    expect(r.preTaxIncome).toBe(1104);
+    expect(r.illustrativeTax).toBeCloseTo(77.28);
+    expect(r.netIncome).toBeCloseTo(1026.72);
+    // Statement income stays pre-tax: RealTrust does not deduct the owner's tax.
+    expect(calculateManagedIncome({ gross: 1800, channelFees: 270, utilities: 120 }).ownerIncome).toBe(1104);
+  });
+  it("classic net deducts 5% costs/vacancy and illustrative 8% tax", () => {
+    const r = calculateClassicNetIncome(500);
+    expect(r.costs).toBe(25);
+    expect(r.illustrativeTax).toBeCloseTo(38);
+    expect(r.netIncome).toBeCloseTo(437);
+  });
+  it("names the definition in Romanian and English", () => {
+    expect(netDefinitionText.ro).toContain("impozit ilustrativ 7%");
+    expect(netDefinitionText.ro).toContain("costuri/goluri 5%");
+    expect(netDefinitionText.en).toContain("illustrative 7% tax");
+    expect(netDefinitionText.en).toContain("5% costs/vacancy");
   });
 });

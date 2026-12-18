@@ -60,8 +60,8 @@ export function CalculatorSensitivity({ data, language }: { data: SensitivitySce
 
       <p className="mt-2 text-xs text-muted-foreground">
         {ro
-          ? "Interval realist anual de ocupare: 65–75%. Valorile de 55% și 85% arată cât de sensibil este rezultatul, nu o prognoză. Cifrele nu includ TVA pe comision, impozitele și reparațiile."
-          : "Realistic annual occupancy range: 65–75%. The 55% and 85% values show how sensitive the result is, not a forecast. Figures exclude VAT on the fee, taxes and repairs."}
+          ? "Interval realist anual de ocupare: 65–75%. Valorile de 55% și 85% arată cât de sensibil este rezultatul, nu o prognoză. Venitul net include impozitul ilustrativ 7%; cifrele nu includ TVA pe comision, taxa de ședere și reparațiile."
+          : "Realistic annual occupancy range: 65–75%. The 55% and 85% values show how sensitive the result is, not a forecast. Net income includes illustrative 7% tax; figures exclude VAT on the fee, the stay tax and repairs."}
         {data.aboveHistoricRange && (ro
           ? ` Randamentul se afișează plafonat la ${sensitivityPct(YIELD_RANGE.max, "ro")}%: media istorică a portofoliului este ${sensitivityPct(YIELD_RANGE.min, "ro")}% – ${sensitivityPct(YIELD_RANGE.max, "ro")}% net/an.`
           : ` Yield is shown capped at ${YIELD_RANGE.max}%: the historical portfolio average is ${YIELD_RANGE.min}% – ${YIELD_RANGE.max}% net/yr.`)}

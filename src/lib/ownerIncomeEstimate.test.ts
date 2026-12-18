@@ -17,11 +17,12 @@ describe("estimateOwnerIncome", () => {
     expect(result.nightlyRate).toBe(adr);
     expect(result.occupancy).toBe(0.7);
   });
-  it("aplică Standard 20% după canale, cu utilități separate la proprietar", () => {
+  it("aplică Standard 20% după canale, utilități la proprietar și impozit ilustrativ 7% (definiția unică a lui net)", () => {
     const r = estimateOwnerIncome({ ...base, channelFeeRate: .15, utilities: 120 });
     expect(r.occupancy).toBe(.70);
     expect(r.grossHotel).toBe(1475);
-    expect(r.netRealTrust).toBe(883);
+    expect(r.netRealTrust).toBe(821);
+    expect(r.classicNet).toBe(Math.round(598 * 0.95 * 0.92));
   });
   it("chirie clasică 2 camere City of Mara 55 mp standard = 598 € (mediană reală 600 €)", () => {
     expect(estimateOwnerIncome(base).classicRent).toBe(598);

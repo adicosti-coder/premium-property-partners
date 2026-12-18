@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { calculateManagedIncome } from "../_shared/managementPolicy.ts";
+import { calculateClassicNetIncome, calculateHotelNetIncome } from "../_shared/managementPolicy.ts";
 import { promptYieldLabel } from "../_shared/aiCostPolicy.ts";
 
 /** Shared Supabase client for tool functions */
@@ -276,8 +276,8 @@ export function calculateROI(args: {
 
   const monthly = (baseRevenue[type] || 1400) * zoneMultipliers[zoneKey].mult;
   const managementFee = 0.20;
-  const managed = calculateManagedIncome({ gross: monthly, channelFees: monthly * .15, utilities: 120, commissionRate: managementFee });
-  const netMonthly = Math.round(managed.ownerIncome);
+  const managed = calculateHotelNetIncome({ gross: monthly, channelFees: monthly * .15, utilities: 120, commissionRate: managementFee });
+  const netMonthly = Math.round(managed.netIncome);
   const netYearly = netMonthly * 12;
 
   const purchasePrice = args.purchase_price || null;
@@ -292,7 +292,8 @@ export function calculateROI(args: {
     "apartament": 450,
   };
   const classic = classicRent[type] || 450;
-  const advantage = Math.round(((netMonthly - classic) / classic) * 100);
+  const classicNet = calculateClassicNetIncome(classic).netIncome;
+  const advantage = Math.round(((netMonthly - classicNet) / classicNet) * 100);
 
   return JSON.stringify({
     property_type: type,
@@ -304,7 +305,7 @@ export function calculateROI(args: {
     management_commission_base: managed.commissionBase,
     platform_fees: managed.channelFees,
     owner_utilities: managed.utilities,
-    fee_disclosure: "20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar; cifrele nu includ TVA pe comision",
+    fee_disclosure: "20% + TVA din încasările nete (ce virează efectiv Booking/Airbnb); utilități la proprietar; net = după canale 15%, utilități estimate 120 €/lună, administrare și impozit ilustrativ 7%, înainte de TVA pe comision",
     net_monthly_income: netMonthly,
     net_yearly_income: netYearly,
     purchase_price: purchasePrice,

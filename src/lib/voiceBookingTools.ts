@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { calculateHotelNetIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { getLegacyBookingPropertyId } from "@/lib/legacyBookingPropertyId";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 
@@ -331,9 +331,9 @@ const submit_review = async (params: { rating: number; feedback?: string; proper
 export function calculateVoiceRoiEstimate(nightlyRate: number) {
   const occupiedNights = Math.round(30 * MANAGEMENT_POLICY.occupancyDefault);
   const grossMonthly = occupiedNights * nightlyRate;
-  const managed = calculateManagedIncome({ gross: grossMonthly, channelFees: grossMonthly * .15, utilities: 120 });
-  const estimatedTax = Math.max(0, managed.ownerIncome) * .07;
-  return { occupiedNights, grossMonthly, managed, estimatedTax, netYearly: Math.round((managed.ownerIncome - estimatedTax) * 12) };
+  const managed = calculateHotelNetIncome({ gross: grossMonthly, channelFees: grossMonthly * .15, utilities: 120 });
+  const estimatedTax = managed.illustrativeTax;
+  return { occupiedNights, grossMonthly, managed, estimatedTax, netYearly: Math.round(managed.netIncome * 12) };
 }
 
 const calculate_roi = async (params: {

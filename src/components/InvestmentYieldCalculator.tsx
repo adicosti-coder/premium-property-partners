@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { TrendingUp, Download } from "lucide-react";
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
+import { calculateHotelNetIncome, MANAGEMENT_POLICY } from "@/lib/managementPolicy";
 import { CalculatorLeadForm } from "@/components/CalculatorLeadForm";
 import { buildInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 import YieldCapNote from "@/components/YieldCapNote";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { INVESTMENT_ASSUMPTIONS, clampPct } from "@/lib/investmentAssumptions";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ro-RO");
@@ -38,8 +39,8 @@ const InvestmentYieldCalculator = () => {
   // Formula dedicată (neschimbată): canale 15%, utilități 120 €, administrare 20%, impozit ilustrativ 7%.
   const investitieTotala = pret + renovare;
   const monthlyGross = nightlyRate * 30 * (occupancyPct / 100);
-  const managed = calculateManagedIncome({ gross: monthlyGross, channelFees: monthlyGross * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly });
-  const venitAnual = managed.ownerIncome * 12 * (1 - INVESTMENT_ASSUMPTIONS.hotelTaxRate);
+  const managed = calculateHotelNetIncome({ gross: monthlyGross, channelFees: monthlyGross * INVESTMENT_ASSUMPTIONS.channelFeeRate, utilities: INVESTMENT_ASSUMPTIONS.utilitiesMonthly });
+  const venitAnual = managed.netIncome * 12;
   const yieldAnual = investitieTotala > 0 ? (venitAnual / investitieTotala) * 100 : 0;
   const aniAmortizare = venitAnual > 0 ? investitieTotala / venitAnual : 0;
 
@@ -48,7 +49,7 @@ const InvestmentYieldCalculator = () => {
     [ro ? "Comisioane platforme (15%)" : "Channel fees (15%)", managed.channelFees * 12, true],
     [ro ? "Utilități estimate" : "Estimated utilities", managed.utilities * 12, true],
     [ro ? "Standard 20% + TVA din încasări nete" : "Standard 20% + VAT of net receipts", managed.managementFee * 12, true],
-    [ro ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)", managed.ownerIncome * 12 * INVESTMENT_ASSUMPTIONS.hotelTaxRate, true],
+    [ro ? "Impozit ilustrativ (7%)" : "Illustrative tax (7%)", managed.illustrativeTax * 12, true],
   ] as const;
 
   const years = useMemo(() => Array.from({ length: 10 }, (_, i) => venitAnual * (i + 1)), [venitAnual]);
@@ -164,7 +165,8 @@ const InvestmentYieldCalculator = () => {
               </div>
             </aside>
           </div>
-          <YieldCapNote variant="standard" language={language} className="px-5 pb-6 md:px-10 md:pb-8" />
+          <NetDefinitionNote language={language} className="px-5 md:px-10" />
+          <YieldCapNote variant="standard" language={language} className="px-5 pb-6 pt-2 md:px-10 md:pb-8" />
         </div>
       </div>
     </section>

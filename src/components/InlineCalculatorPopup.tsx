@@ -7,10 +7,12 @@ import { buildQuickInvestmentLeadRequest } from "@/lib/calculatorLeads";
 import { consumePendingInlineCalculator, tenYearSeries } from "@/lib/inlineCalculatorTrigger";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 import YieldCapNote from "@/components/YieldCapNote";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
+import { calculateClassicNetIncome } from "@/lib/managementPolicy";
 
 /**
  * Inline investor calculator popup, opened from the FAB menu.
- * Dedicated formula kept: chirie × (12 − luni libere) × 0.95.
+ * Chirie clasică netă, definiția unică: chirie × (12 − luni libere), după costuri/goluri 5% și impozit ilustrativ 8%.
  */
 const InlineCalculatorPopup = () => {
   const [visible, setVisible] = useState(false);
@@ -20,7 +22,7 @@ const InlineCalculatorPopup = () => {
   const [vacanta, setVacanta] = useState(1);
 
   const investitieTotala = pret + renovare;
-  const venitNetAnual = (chirie * (12 - vacanta)) * 0.95;
+  const venitNetAnual = calculateClassicNetIncome(chirie * (12 - vacanta)).netIncome;
   const yieldAnual = investitieTotala > 0 ? (venitNetAnual / investitieTotala) * 100 : 0;
   const aniAmortizare = venitNetAnual > 0 ? investitieTotala / venitNetAnual : 0;
 
@@ -123,7 +125,8 @@ const InlineCalculatorPopup = () => {
               </figure>
             );
           })()}
-          <YieldCapNote variant="short" language="ro" className="mt-3" />
+          <NetDefinitionNote language="ro" className="mt-3" />
+          <YieldCapNote variant="short" language="ro" className="mt-2" />
           <p className="mt-2 text-xs text-muted-foreground">Venit net anual estimat: {Math.round(venitNetAnual).toLocaleString("ro-RO")} €</p>
           <CalculatorLeadForm
             request={leadRequest}

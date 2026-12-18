@@ -2,9 +2,10 @@ import { useState, useMemo } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { calculateManagedIncome } from "@/lib/managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome } from "@/lib/managementPolicy";
 import { formatYieldPct } from "@/lib/yieldDisplay";
 import YieldCapNote from "@/components/YieldCapNote";
+import NetDefinitionNote from "@/components/NetDefinitionNote";
 import { Label } from "@/components/ui/label";
 
 interface Props {
@@ -26,7 +27,7 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
     if (!pret || !chirie) return null;
 
     const cBruta = strategy === "hotel" ? chirie * 1.65 * .70 / .75 : chirie;
-    const monthlyNet = strategy === "hotel" ? calculateManagedIncome({ gross: cBruta, channelFees: cBruta * .15, utilities: expenses }).ownerIncome : cBruta * .95;
+    const monthlyNet = strategy === "hotel" ? calculateHotelNetIncome({ gross: cBruta, channelFees: cBruta * .15, utilities: expenses }).netIncome : calculateClassicNetIncome(cBruta).netIncome;
     const invTotal = pret * 1.02;
 
     const vNetAnual = monthlyNet * 12;
@@ -278,7 +279,8 @@ const PropertyInvestmentCalculator = ({ propertyName, propertyCode, defaultPrice
         </div>
       </div>
 
-      <YieldCapNote variant="standard" language={language} className="mt-8" />
+      <NetDefinitionNote language={language} className="mt-8" />
+      <YieldCapNote variant="standard" language={language} className="mt-2" />
 
       {/* CTA Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-10 print:hidden">

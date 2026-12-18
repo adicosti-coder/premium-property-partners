@@ -1,9 +1,9 @@
 /**
  * Estimare venit proprietari Timișoara: chirie clasică vs. regim hotelier RealTrust.
  * Coeficienți pe tip, zonă/complex, suprafață, parcare și finisaje.
- * Administrare + TVA din încasările platformelor; utilități la proprietar; estimări fără TVA, ocupare 70%.
+ * Net = definiția unică: canale, utilități, administrare și impozit ilustrativ 7%; înainte de TVA pe comision, ocupare 70%.
  */
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 export const PROPERTY_TYPES = [
   { value: "garsoniera", label: "Garsonieră", refSqm: 32, classicRent: 340, adr: 52 },
   { value: "2-camere", label: "2 camere", refSqm: 55, classicRent: 460, adr: 66 },
@@ -54,6 +54,10 @@ export interface EstimateInput {
 
 export interface EstimateResult {
   classicRent: number;
+  /** Chiria clasică netă, după costuri/goluri 5% și impozit ilustrativ 8%. */
+  classicNet: number;
+  /** Chiria clasică netă, după costuri/goluri 5% și impozit ilustrativ 8%. */
+  classicNet: number;
   nightlyRate: number;
   occupancy: number;
   grossHotel: number;
@@ -75,16 +79,19 @@ export function estimateOwnerIncome(i: EstimateInput): EstimateResult {
   const nightly = t.adr * z.adr * Math.sqrt(size) * (premium ? 1.2 : 1) * (i.parking ? (i.parkingAdrFactor ?? 1.05) : 1);
   const gross = nightly * DAYS_PER_MONTH * MANAGEMENT_POLICY.occupancyDefault;
   // Existing operating assumptions are exposed to the visitor; not commercial prices.
-  const net = calculateManagedIncome({ gross, channelFees: gross * (i.channelFeeRate ?? .15), utilities: i.utilities ?? 120, commissionRate: i.commissionRate }).ownerIncome;
+  const net = calculateHotelNetIncome({ gross, channelFees: gross * (i.channelFeeRate ?? .15), utilities: i.utilities ?? 120, commissionRate: i.commissionRate }).netIncome;
+  const classicNet = calculateClassicNetIncome(classic).netIncome;
 
   return {
     classicRent: Math.round(classic),
+    classicNet: Math.round(classicNet),
+    classicNet: Math.round(classicNet),
     nightlyRate: Math.round(nightly),
     occupancy: MANAGEMENT_POLICY.occupancyDefault,
     grossHotel: Math.round(gross),
     netRealTrust: Math.round(net),
     netMin: Math.round(net * 0.9),
     netMax: Math.round(net * 1.1),
-    monthlyDelta: Math.round(net - classic),
+    monthlyDelta: Math.round(net - classicNet),
   };
 }

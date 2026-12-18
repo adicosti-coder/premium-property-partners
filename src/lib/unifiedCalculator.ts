@@ -2,7 +2,7 @@
  * Logica comună a calculatorului unificat: toate căile de intrare (manual/ansamblu,
  * link, foto) produc aceleași date, iar rezultatul aplică grila oficială 15–25% + TVA.
  */
-import { calculateManagedIncome, MANAGEMENT_POLICY } from "./managementPolicy";
+import { calculateClassicNetIncome, calculateHotelNetIncome, MANAGEMENT_POLICY } from "./managementPolicy";
 import { estimateOwnerIncome, PROPERTY_TYPES, ZONES, type Finish, type PropertyTypeValue, type ZoneValue } from "./ownerIncomeEstimate";
 import { refinementFactors, type Refinements } from "./calculatorRefinements";
 
@@ -94,6 +94,8 @@ export interface UnifiedInput {
 
 export interface UnifiedResult {
   classicRent: number;
+  /** Chiria clasică netă (costuri/goluri 5% + impozit ilustrativ 8%), pentru comparații net-la-net. */
+  classicNet: number;
   nightlyRate: number;
   occupancy: number;
   grossHotel: number;
@@ -123,29 +125,31 @@ export function computeUnified(i: UnifiedInput): UnifiedResult {
     const occupancy = Math.min(MANAGEMENT_POLICY.occupancyMax, MANAGEMENT_POLICY.occupancyDefault + f.occupancyBonus);
     const gross = Math.max(0, nightlyRate) * DAYS_PER_MONTH * occupancy;
     const at = (rate: number) =>
-      calculateManagedIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: rate }).ownerIncome;
+      calculateHotelNetIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: rate }).netIncome;
     const netMin = Math.round(at(MANAGEMENT_POLICY.commissionMax));
     const netMax = Math.round(at(MANAGEMENT_POLICY.commissionMin));
     const netMid = Math.round((netMin + netMax) / 2);
     return {
       classicRent: Math.round(Math.max(0, classicRent)),
+      classicNet: Math.round(calculateClassicNetIncome(Math.max(0, classicRent)).netIncome),
       nightlyRate: Math.round(nightlyRate),
       occupancy,
       grossHotel: Math.round(gross),
       netMin, netMax, netMid,
-      monthlyDelta: Math.round(netMid - classicRent),
+      monthlyDelta: Math.round(netMid - calculateClassicNetIncome(Math.max(0, classicRent)).netIncome),
     };
   }
   const netMid = Math.round((hi.netRealTrust + lo.netRealTrust) / 2);
   return {
     classicRent: hi.classicRent,
+    classicNet: hi.classicNet,
     nightlyRate: hi.nightlyRate,
     occupancy: hi.occupancy,
     grossHotel: hi.grossHotel,
     netMin: hi.netRealTrust,
     netMax: lo.netRealTrust,
     netMid,
-    monthlyDelta: netMid - hi.classicRent,
+    monthlyDelta: netMid - hi.classicNet,
   };
 }
 
@@ -231,6 +235,9 @@ export interface ScenarioBreakdown {
   commissionBase: number;
   feeMin: number;
   feeMax: number;
+  /** Impozit ilustrativ 7% la comision maxim / minim. */
+  taxMin: number;
+  taxMax: number;
   netMin: number;
   netMax: number;
   netMid: number;
@@ -246,7 +253,7 @@ export interface ScenarioBreakdown {
 export function scenarioOwnerIncome(base: UnifiedResult, nightlyRate: number, occupancy: number, commissionRate: number): number {
   const factor = base.nightlyRate > 0 && base.occupancy > 0 ? (nightlyRate * occupancy) / (base.nightlyRate * base.occupancy) : 1;
   const gross = base.grossHotel * factor;
-  return calculateManagedIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate }).ownerIncome;
+  return calculateHotelNetIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate }).netIncome;
 }
 
 /** Recalculează venitul pentru tariful/ocuparea aleasă, pornind de la brutul estimat al rezultatului de bază. */
@@ -255,12 +262,12 @@ export function applyScenario(base: UnifiedResult, scenario?: { nightlyRate?: nu
   const occupancy = clampOccupancy(scenario?.occupancy ?? base.occupancy);
   const factor = base.nightlyRate > 0 && base.occupancy > 0 ? (nightlyRate * occupancy) / (base.nightlyRate * base.occupancy) : 1;
   const gross = base.grossHotel * factor;
-  const hi = calculateManagedIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: MANAGEMENT_POLICY.commissionMax });
-  const lo = calculateManagedIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: MANAGEMENT_POLICY.commissionMin });
+  const hi = calculateHotelNetIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: MANAGEMENT_POLICY.commissionMax });
+  const lo = calculateHotelNetIncome({ gross, channelFees: gross * CHANNEL_FEE_RATE, utilities: UTILITIES, commissionRate: MANAGEMENT_POLICY.commissionMin });
   // Fără ajustare păstrăm exact cifrele estimării de bază (evită diferențe de rotunjire).
   const unchanged = nightlyRate === base.nightlyRate && occupancy === base.occupancy;
-  const netMin = unchanged ? base.netMin : Math.round(hi.ownerIncome);
-  const netMax = unchanged ? base.netMax : Math.round(lo.ownerIncome);
+  const netMin = unchanged ? base.netMin : Math.round(hi.netIncome);
+  const netMax = unchanged ? base.netMax : Math.round(lo.netIncome);
   const netMid = unchanged ? base.netMid : Math.round((netMin + netMax) / 2);
   return {
     nightlyRate, occupancy,
@@ -270,9 +277,11 @@ export function applyScenario(base: UnifiedResult, scenario?: { nightlyRate?: nu
     commissionBase: Math.round(hi.commissionBase),
     feeMin: Math.round(lo.managementFee),
     feeMax: Math.round(hi.managementFee),
+    taxMin: Math.round(hi.illustrativeTax),
+    taxMax: Math.round(lo.illustrativeTax),
     netMin, netMax, netMid,
     classicRent: base.classicRent,
-    monthlyDelta: netMid - base.classicRent,
+    monthlyDelta: netMid - base.classicNet,
   };
 }
 
