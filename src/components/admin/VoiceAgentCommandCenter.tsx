@@ -1,8 +1,9 @@
 /**
  * Voice Agent Command Center
  * ──────────────────────────
- * Single-pane "Today View" for Andrei: KPIs, root-cause diagnosis, top 5 hot
- * prospects, callbacks due, and pre-call quality filters. Built because the
+ * Single-pane "Today View" for Andrei: KPIs, root-cause diagnosis, top 5
+ * owners who already replied with interest on WhatsApp (voice follows the
+ * reply, never cold-calls), callbacks due, and pre-call quality filters.
  * old Manager tab had 15+ sub-sections but no clear daily action focus, which
  * led to many calls but ~0 closed leads.
  */
@@ -22,6 +23,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VoiceProspectCard, { type VoiceProspectSummary } from "./VoiceProspectCard";
+import { selectTop5CallNow } from "../../../supabase/functions/_shared/top5CallNow";
 
 const VoiceAgentManager = lazy(() => import("./VoiceAgentManager"));
 const VoiceAgentTrainingLab = lazy(() => import("./VoiceAgentTrainingLab"));
@@ -205,11 +207,7 @@ export default function VoiceAgentCommandCenter() {
   const [skipPreviouslyCalled, setSkipPreviouslyCalled] = useState(
     typeof window !== "undefined" && localStorage.getItem("va_skip_called_3x") !== "false",
   );
-  const [requireScoreThreshold, setRequireScoreThreshold] = useState(
-    typeof window !== "undefined" && localStorage.getItem("va_min_score_70") !== "false",
-  );
   useEffect(() => { localStorage.setItem("va_skip_called_3x", String(skipPreviouslyCalled)); }, [skipPreviouslyCalled]);
-  useEffect(() => { localStorage.setItem("va_min_score_70", String(requireScoreThreshold)); }, [requireScoreThreshold]);
 
   // ── Load data ────────────────────────────────────────────────────────────
   const loadAll = async () => {
@@ -250,30 +248,55 @@ export default function VoiceAgentCommandCenter() {
       setStats(computeStats(c7 || []));
       setStatsAll(computeStats(c30 || []));
 
-      // Hot prospects: active, has phone, not agency, not DNC, status open
-      let q = supabase.from("prospect_listings")
-        .select("id, title, zone, price, lead_score, phone_normalized, contact_phone, contact_name, source_url, source_platform, predictive_score, conversion_probability, last_retry_at, retry_count")
-        .eq("is_active", true)
-        .not("phone_normalized", "is", null)
-        .neq("prospect_type", "agentie")
-        .neq("do_not_call", true)
-        .in("lifecycle_status", ["new", "callback", "interested", "scoring"]);
+      // Top 5 — sună acum (decizie Adrian, 18 dec 2026): doar proprietari
+      // verificați privat, scor > 60, suspiciune agenție sub 85, fără
+      // do_not_call, care au răspuns deja cu interes pe WhatsApp. Regula
+      // completă e în _shared/top5CallNow.ts (testată); aici doar citim
+      // candidații și ultimele răspunsuri primite.
+      const [{ data: candidates }, { data: conversations }] = await Promise.all([
+        supabase.from("prospect_listings")
+          .select("id, title, zone, price, lead_score, phone_normalized, contact_phone, contact_name, source_url, source_platform, predictive_score, conversion_probability, last_retry_at, retry_count, seller_type, agency_suspicion_score, prospect_type, tags, do_not_call, is_active, outreach_status")
+          .eq("is_active", true)
+          .eq("seller_type", "privat")
+          .gt("lead_score", 60)
+          .or("agency_suspicion_score.is.null,agency_suspicion_score.lt.85")
+          .not("phone_normalized", "is", null)
+          .neq("do_not_call", true)
+          .in("lifecycle_status", ["new", "callback", "interested", "scoring"])
+          .order("predictive_score", { ascending: false, nullsFirst: false })
+          .order("lead_score", { ascending: false }).limit(200),
+        supabase.from("wa_conversations")
+          .select("id, phone_normalized")
+          .not("last_inbound_at", "is", null)
+          .order("last_inbound_at", { ascending: false }).limit(500),
+      ]);
 
-      if (requireScoreThreshold) q = q.gte("lead_score", 70);
-      if (skipPreviouslyCalled) q = q.or("retry_count.is.null,retry_count.lt.3");
+      const phoneByConversation = new Map<string, string>(
+        (conversations || []).map((c: any) => [c.id, c.phone_normalized]),
+      );
+      const { data: inbound } = phoneByConversation.size
+        ? await supabase.from("wa_messages")
+            .select("conversation_id, content, created_at")
+            .eq("direction", "inbound")
+            .in("conversation_id", [...phoneByConversation.keys()])
+            .order("created_at", { ascending: false }).limit(2000)
+        : { data: [] as any[] };
+      const replies = (inbound || []).map((m: any) => ({
+        phone_normalized: phoneByConversation.get(m.conversation_id),
+        content: m.content, created_at: m.created_at,
+      }));
 
-      const { data: hot } = await q.order("predictive_score", { ascending: false, nullsFirst: false })
-        .order("lead_score", { ascending: false }).limit(5);
-
-      setHotProspects((hot || []).map((p: any) => ({
-        id: p.id, title: p.title, zone: p.zone, price: p.price,
-        lead_score: p.lead_score, phone_normalized: p.phone_normalized,
-        contact_phone: p.contact_phone, contact_name: p.contact_name,
-        source_url: p.source_url, source_platform: p.source_platform,
-        predictive_score: p.predictive_score,
-        conversion_probability: p.conversion_probability,
-        last_call_at: p.last_retry_at, call_attempts: p.retry_count || 0,
-      })));
+      setHotProspects(selectTop5CallNow(candidates || [], replies, { skipPreviouslyCalled })
+        .map(({ prospect: p, replyLabel }) => ({
+          id: p.id, title: p.title, zone: p.zone, price: p.price,
+          lead_score: p.lead_score, phone_normalized: p.phone_normalized,
+          contact_phone: p.contact_phone, contact_name: p.contact_name,
+          source_url: p.source_url, source_platform: p.source_platform,
+          predictive_score: p.predictive_score,
+          conversion_probability: p.conversion_probability,
+          last_call_at: p.last_retry_at, call_attempts: p.retry_count || 0,
+          wa_reply_label: replyLabel,
+        })));
 
       // Callbacks due today
       const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999);
@@ -314,7 +337,7 @@ export default function VoiceAgentCommandCenter() {
     }
   };
 
-  useEffect(() => { loadAll(); }, [skipPreviouslyCalled, requireScoreThreshold]);
+  useEffect(() => { loadAll(); }, [skipPreviouslyCalled]);
 
   // ── Quick call ────────────────────────────────────────────────────────────
   const callNow = async (prospectId: string, source = "command_center") => {
@@ -542,16 +565,16 @@ export default function VoiceAgentCommandCenter() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Target className="h-4 w-4 text-amber-500" /> Top 5 prospecți — sună acum
+              <Target className="h-4 w-4 text-amber-500" /> Top 5 — sună acum
             </CardTitle>
             <CardDescription>
-              Sortați după probabilitate de conversie + lead score, filtrați după calitate.
+              Doar proprietari verificați care au răspuns deja cu interes pe WhatsApp (acord, întrebare sau răspuns scris), scor peste 60, fără agenții. Vocea vine după răspuns, nu sunăm la rece.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {hotProspects.length === 0 ? (
               <p className="text-sm text-muted-foreground italic py-4 text-center">
-                Niciun prospect calificat. Relaxează filtrele de mai jos sau rulează Keyword Radar.
+                Niciun proprietar cu răspuns interesat pe WhatsApp acum. Lista se umple din răspunsurile la mesajele de preluare.
               </p>
             ) : hotProspects.map((p, idx) => (
               <VoiceProspectCard key={p.id} prospect={p} rank={idx + 1}
@@ -610,7 +633,7 @@ export default function VoiceAgentCommandCenter() {
             <Settings2 className="h-4 w-4 text-muted-foreground" /> Filtre calitate pre-call
           </CardTitle>
           <CardDescription>
-            Reduc apelurile irelevante către lead-uri slabe sau imposibile. Aplicate live pe lista de hot prospects.
+            Reduc apelurile irelevante. Aplicate live pe lista Top 5 — sună acum.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -623,10 +646,10 @@ export default function VoiceAgentCommandCenter() {
           </div>
           <div className="flex items-center justify-between gap-4 p-3 rounded-md border border-border">
             <div>
-              <Label className="font-medium">Doar lead-uri cu score ≥ 70</Label>
-              <p className="text-xs text-muted-foreground mt-0.5">Concentrează Andrei pe prospecți cu potențial real de conversie.</p>
+              <Label className="font-medium">Doar proprietari verificați, scor peste 60, care au răspuns pe WhatsApp</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">Pragurile aprobate, aplicate permanent pe lista Top 5. Fără răspuns interesat, Andrei nu sună.</p>
             </div>
-            <Switch checked={requireScoreThreshold} onCheckedChange={setRequireScoreThreshold} />
+            <Badge variant="outline" className="text-green-600 border-green-500/30">Activ</Badge>
           </div>
           <div className="flex items-center justify-between gap-4 p-3 rounded-md border border-amber-500/30 bg-amber-500/5">
             <div className="flex items-start gap-2">

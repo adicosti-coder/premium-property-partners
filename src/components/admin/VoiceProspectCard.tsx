@@ -27,6 +27,7 @@ export interface VoiceProspectSummary {
   conversion_probability: number | null;
   last_call_at: string | null;
   call_attempts: number;
+  wa_reply_label?: string | null;
 }
 
 export default function VoiceProspectCard({ prospect: p, rank, calling, onCall, onMarked, onPhoneSaved }: {
@@ -103,6 +104,7 @@ export default function VoiceProspectCard({ prospect: p, rank, calling, onCall, 
         </Button>
         <MarkAsAgencyButton id={p.id} phone={p.phone_normalized} variant="icon" onMarked={onMarked} />
       </div>
+      {p.wa_reply_label && <Badge variant="outline" className="text-green-700 border-green-500/40">{p.wa_reply_label}</Badge>}
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {p.zone && <span>{p.zone}</span>}
         {p.price != null && <span>{p.price.toLocaleString("ro-RO")} €</span>}
