@@ -80,7 +80,7 @@ describe("approved performance figures across the site and Andrei", () => {
     expect(voice).not.toMatch(/70% mai mare|ROI NET de 9\.4%/);
   });
 
-  it("first owner messages keep the approved 30–40% above classic rent", () => {
-    expect(read("src/lib/ownerOutreachTemplates.ts")).toMatch(/30[–-]40%/);
+  it("first owner messages make no 30–40% above classic rent claim", () => {
+    expect(read("src/lib/ownerOutreachTemplates.ts")).not.toMatch(/30[–-]40%|40-60%/);
   });
 });

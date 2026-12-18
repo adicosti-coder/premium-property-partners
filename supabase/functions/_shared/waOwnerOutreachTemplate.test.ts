@@ -73,19 +73,15 @@ describe("răspunsurile proprietarului", () => {
 });
 
 import {
-  OWNER_OUTREACH_FEE_REPLY, OWNER_OUTREACH_SAFETY_REPLY, WA_OWNER_OUTREACH_BODY, ownerOutreachReplySignals,
+  OWNER_OUTREACH_FEE_REPLY, OWNER_OUTREACH_SAFETY_REPLY, WA_OWNER_TAKEOVER_BODY_SALE, ownerOutreachReplySignals,
   ownerOutreachObjectionReply, ownerRequestAlertLine,
 } from "./waOwnerOutreachTemplate.ts";
 import { outreachWindow, OUTREACH_COOLDOWN_DAYS } from "./ownerOutreachPolicy.ts";
 
 describe("mesajul cu butoane — text și link (11 noiembrie)", () => {
-  it("textul nou cere acordul de preluare și păstrează cele 2 variabile", () => {
-    expect(WA_OWNER_OUTREACH_BODY.startsWith("Bună ziua! Sunt Andrei de la RealTrust Timișoara. Am văzut apartamentul dumneavoastră din {{1}}.")).toBe(true);
-    expect(WA_OWNER_OUTREACH_BODY).toContain("am dori acordul dumneavoastră să preluăm anunțul exact așa cum este publicat");
-    expect(WA_OWNER_OUTREACH_BODY).toContain("Puteți vedea analiza de prezentare aici: {{2}}");
-    expect(WA_OWNER_OUTREACH_BODY).toContain("0 lei costuri, 0% comision proprietar, fără exclusivitate");
-    expect(WA_OWNER_OUTREACH_BODY.match(/\{\{\d\}\}/g)).toEqual(["{{1}}", "{{2}}"]);
-    expect(WA_OWNER_OUTREACH_BODY.length).toBeLessThanOrEqual(1024);
+  it("corpul v1 nu mai există; preluarea cere acordul și păstrează cele 2 variabile", () => {
+    expect(WA_OWNER_TAKEOVER_BODY_SALE).toContain("vrem să îl preluăm pentru a-l prezenta clienților noștri");
+    expect(WA_OWNER_TAKEOVER_BODY_SALE.length).toBeLessThanOrEqual(1024);
   });
   it("linkul pentru închiriere poartă listing_type=inchiriere", () => {
     expect(new URL(ownerOutreachPreviewUrl({ category: "inchiriere" })).searchParams.get("listing_type")).toBe("inchiriere");

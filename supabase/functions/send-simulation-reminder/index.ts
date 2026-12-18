@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
               
               <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 4px solid #d4a853;">
                 <p style="margin: 0; font-weight: 600; color: #92400e;">💡 Știai că?</p>
-                <p style="margin: 10px 0 0 0; color: #78350f;">Proprietarii care colaborează cu noi câștigă în medie cu <strong>40% mai mult</strong> decât prin închiriere tradițională.</p>
+                <p style="margin: 10px 0 0 0; color: #78350f;">Randamentul net estimat al portofoliului este de 6,5–9,4% pe an, fără garanție de venit.</p>
               </div>
               
               <p>Hai să discutăm despre cum putem transforma simularea ta în profit real:</p>

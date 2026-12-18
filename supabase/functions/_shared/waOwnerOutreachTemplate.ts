@@ -1,5 +1,7 @@
-// Primul mesaj de outreach către proprietari (trimis de Make cu acest șablon Meta).
-// Conține 3 butoane de răspuns rapid; răspunsurile sunt procesate în wa-andrei-webhook.
+// Șabloanele primului mesaj către proprietari. Trimiterea rulează pe
+// șabloanele de preluare aprobate; v1 rămâne doar pentru recunoașterea
+// răspunsurilor la mesajele vechi (corpul vechi, cu clienți existenți inventați,
+// nu mai există în cod și nu mai poate fi recreat).
 import { estimateShortUrl } from "./estimateShortLink.ts";
 
 export const WA_OWNER_OUTREACH_TEMPLATE = "outreach_proprietar_butoane_v1";
@@ -11,12 +13,6 @@ export const OWNER_OUTREACH_BUTTONS = {
   hotelCalc: "Calcul Regim Hotelier",
   decline: "Nu doresc",
 } as const;
-
-export const WA_OWNER_OUTREACH_BODY =
-  "Bună ziua! Sunt Andrei de la RealTrust Timișoara. Am văzut apartamentul dumneavoastră din {{1}}.\n\n" +
-  "Pentru că avem clienți calificați și investitori care caută exact în această zonă, am dori acordul dumneavoastră să preluăm anunțul exact așa cum este publicat, pentru a-l prezenta direct cumpărătorilor și chiriașilor noștri interesați.\n\n" +
-  "Puteți vedea analiza de prezentare aici: {{2}}\n\n" +
-  "Promovarea este 100% gratuită (0 lei costuri, 0% comision proprietar, fără exclusivitate). Dacă doriți să corectăm sau să adăugăm ceva la detalii sau preț, ne puteți scrie direct aici.";
 
 /** Subsol: cererea de acord rămâne explicită și retragerea e anunțată de la început. */
 export const WA_OWNER_OUTREACH_FOOTER = "Răspundeți DA pentru publicare sau NU. Retragere: RETRAG";
@@ -132,23 +128,6 @@ export function ownerOutreachPreviewUrl(p?: {
   if (/^https:\/\//i.test(src)) params.set("url", src.slice(0, 500));
   return `https://realtrust.ro/analiza-anunt?${params.toString()}`;
 }
-
-export const WA_OWNER_OUTREACH_COMPONENTS = [
-  {
-    type: "BODY",
-    text: WA_OWNER_OUTREACH_BODY,
-    example: { body_text: [["Iosefin", "https://realtrust.ro/e/k7m2qx9a"]] },
-  },
-  { type: "FOOTER", text: WA_OWNER_OUTREACH_FOOTER },
-  {
-    type: "BUTTONS",
-    buttons: [
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.consent },
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.hotelCalc },
-      { type: "QUICK_REPLY", text: OWNER_OUTREACH_BUTTONS.decline },
-    ],
-  },
-];
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 

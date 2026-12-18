@@ -4,15 +4,19 @@ import { WA_BUSINESS_ACCOUNT_ID, WA_API_VERSION, waToken } from "./waConfig.ts";
 import { WA_OWNER_OUTREACH_FOOTER } from "./waOwnerOutreachTemplate.ts";
 import { autoOutreachBlockReason } from "./ownerOutreachEligibility.ts";
 
-export const WA_OWNER_RECONTACT_TEMPLATE = "outreach_proprietar_reluare_v1";
+// v2: corpul vechi promitea clienți existenți inventați; textul nou
+// e preluare întâi, fără clienți inventați, deci șablon nou la Meta.
+export const WA_OWNER_RECONTACT_TEMPLATE = "outreach_proprietar_reluare_v2";
 export const WA_OWNER_RECONTACT_LANGUAGE = "ro";
 export const OWNER_RECONTACT_AFTER_DAYS = 30;
 export const OWNER_RECONTACT_SOURCE = "owner_recontact";
 
 // Meta nu acceptă o variabilă la finalul corpului → încheiem cu „Vă mulțumim!”.
 export const WA_OWNER_RECONTACT_BODY =
-  "Bună ziua! Am văzut că apartamentul dumneavoastră din {{1}} este încă disponibil. " +
-  "Avem noi cereri de la investitori și clienți calificați în zonă. Doriți să îl prezentăm acestora? {{2}}\n\nVă mulțumim!";
+  "Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. " +
+  "Am văzut că apartamentul dumneavoastră din {{1}} este încă disponibil și vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, " +
+  "exact cu prețul/chiria și detaliile din anunțul dumneavoastră, cu 0 lei la listare și retragere oricând printr-un mesaj aici. " +
+  "Vedeți aici previzualizarea: {{2}}. Îl putem publica în forma asta?\n\nVă mulțumim!";
 
 export const WA_OWNER_RECONTACT_COMPONENTS = [
   {

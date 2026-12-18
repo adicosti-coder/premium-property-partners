@@ -40,10 +40,10 @@ describe("outreach template by listing type", () => {
   it("short first message uses the full sender name and listing data", () => {
     expect(getTemplate("first_short").build({ zone: "Cetate", rooms: 1 })).toBe("Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara. Referitor la apartamentul dumneavoastră de o cameră din zona Cetate: vă putem oferi o estimare gratuită de venit net lunar (regim hotelier / chirie). Vă pot trimite calculul exact pe WhatsApp?");
   });
-  it("rental offer asks for non-exclusive collaboration with the approved wording", () => {
+  it("rental offer is takeover-first, without verified tenants", () => {
     const msg = getTemplate("first_rent_offer").build({ zone: "Lipovei", rooms: 2, platform: "storia" });
     expect(msg).toBe(
-      "Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara.\n\nAm văzut anunțul dumneavoastră pentru apartamentul de 2 camere din zona Lipovei publicat pe Storia.\n\nAvem clienți chiriași verificați în căutare pe această zonă. Doriți să promovăm și noi proprietatea în regim de colaborare deschisă (neexclusivă), cu 0% comision din partea dumneavoastră?\n\nDacă sunteți de acord, ne puteți confirma printr-un simplu răspuns sau ne puteți spune când putem stabili o vizionare."
+      "Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara.\n\nAm văzut anunțul dumneavoastră pentru apartamentul de 2 camere din zona Lipovei publicat pe Storia.\n\nVrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu chiria și detaliile din anunțul dumneavoastră, cu 0 lei la listare și retragere oricând printr-un mesaj aici. Îl putem publica în forma asta?\n\nDacă sunteți de acord, ne puteți confirma printr-un simplu răspuns sau ne puteți spune când putem stabili o vizionare."
     );
     expect(msg).not.toMatch(/garant/i);
   });
@@ -52,7 +52,7 @@ describe("outreach template by listing type", () => {
   });
   it("every template opens with the unified sender", () => {
     // The sale first message uses the wording approved on 28.11.2026 ("Andrei de la RealTrust Timișoara").
-    for (const t of OWNER_OUTREACH_TEMPLATES.filter((x) => x.key !== "first_sale")) {
+    for (const t of OWNER_OUTREACH_TEMPLATES.filter((x) => x.key !== "first_sale" && x.key !== "first_management")) {
       const msg = t.build({ zone: "Iosefin", rooms: 2 });
       expect(msg).not.toContain("de la RealTrust Timișoara");
       expect(msg).toMatch(/Andrei de la RealTrust|Andrei[,–\s]+RealTrust & ApArt Hotel Timișoara/);
@@ -68,13 +68,13 @@ describe("outreach template by listing type", () => {
 import { rentalFirstMessage as rfm } from "./ownerOutreachTemplates";
 import { rentalFirstMessage as edgeRfm } from "../../supabase/functions/_shared/rentalIntroMessage";
 describe("rentalFirstMessage", () => {
-  it("folosește formularea aprobată cu camerele și zona din anunț", () => {
-    expect(rfm(2, "Iosefin")).toBe("Bună ziua! Sunt Andrei, RealTrust & ApArt Hotel Timișoara. Vă contactez în legătură cu apartamentul de 2 camere din zona Iosefin. Oferim servicii complete de administrare în regim hotelier (promovare Booking/Airbnb, curățenie, mentenanță), cu un venit net estimat cu 30-40% mai mare decât chiria clasică. Vă pot trimite gratuit o simulare de randament net pentru zona dumneavoastră?");
+  it("preluare întâi, cu camerele și zona din anunț, fără venit 30-40%", () => {
+    expect(rfm(2, "Iosefin")).toBe("Bună ziua! Sunt Andrei de la RealTrust Timișoara, agenție imobiliară cu peste 25 de ani de activitate în Timișoara. Am văzut apartamentul de 2 camere din zona Iosefin la închiriere și vrem să îl preluăm pentru a-l prezenta clienților noștri pe realtrust.ro, exact cu chiria și detaliile din anunțul dumneavoastră. Cu retragerea oricând printr-un mesaj aici, 0 lei la listare, iar noi filtrăm toate cererile, ca să primiți doar clienții relevanți. Îl putem publica în forma asta?");
   });
   it("folosește textul de rezervă când lipsește zona sau camerele", () => {
-    expect(rfm(2, "")).toContain("apartamentul de 2 camere din Timișoara.");
-    expect(rfm(null, "Cetate")).toContain("apartamentul dumneavoastră din zona Cetate.");
-    expect(rfm(null, null)).toContain("apartamentul dumneavoastră din Timișoara.");
+    expect(rfm(2, "")).toContain("apartamentul de 2 camere din Timișoara la închiriere");
+    expect(rfm(null, "Cetate")).toContain("apartamentul dumneavoastră din zona Cetate la închiriere");
+    expect(rfm(null, null)).toContain("apartamentul dumneavoastră din Timișoara la închiriere");
   });
   it("mesajul trimis automat prin Make este identic cu cel din panou", () => {
     for (const [r, z] of [[2, "Iosefin"], [1, ""], [null, "Fabric"]] as const) expect(edgeRfm(r, z)).toBe(rfm(r, z));
