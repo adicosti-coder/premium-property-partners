@@ -1,6 +1,7 @@
 // Fallback vocal: când WhatsApp nu poate livra mesajul (număr fără WhatsApp,
 // eroare de trimitere), proprietarul intră o singură dată în coada lui Andrei.
-// Apelul pleacă tot prin `voice-batch-campaign-tick` (L–S 09–20, câte unul).
+// Apelul pleacă tot prin `voice-batch-campaign-tick` (L–S 09:00–19:00, câte unul,
+// în capul comun de prim contact WhatsApp + voce, maximum 10/zi).
 // deno-lint-ignore no-explicit-any
 type Sb = any;
 

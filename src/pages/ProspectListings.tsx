@@ -725,7 +725,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const [pendingTypeFilter, setPendingTypeFilter] = useState<ProspectTypeFilter | null>(null);
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [explainerData, setExplainerData] = useState<AgencyExplainerInput | null>(null);
-  const CAMPAIGN_LIMIT = 30;
+  const CAMPAIGN_LIMIT = 10; // capul zilnic comun de prim contact
 
   const openAgencyExplainer = (p: any) => {
     const blob = `${p.title || ""}  ${p.description || ""}  ${p.contact_name || ""}`.toLowerCase();
@@ -1685,7 +1685,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         (old || []).map((p) => ids.includes(p.id) ? { ...p, lifecycle_status: "calling", auto_call_triggered_at: new Date().toISOString() } : p)
       );
       const { data, error } = await supabase.functions.invoke("voice-agent-bulk-campaign", {
-        body: { prospect_ids: ids, zone: zoneFilter === "all" ? null : zoneFilter },
+        body: { prospect_ids: ids, zone: zoneFilter === "all" ? null : zoneFilter, manual_override: true },
       });
       if (error) throw error;
       if (data?.campaign_id) setCurrentCampaignId(data.campaign_id);
@@ -1848,7 +1848,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
               className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg hover:shadow-xl font-semibold border-2 border-orange-300/50"
             >
               {campaignRunning ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Rocket className="h-4 w-4 mr-1" />}
-              🚀 Lansează Campanie Secvențială (WhatsApp + Apel Fallback)
+              🚀 Campanie vocală directă (override manual)
             </Button>
             {campaignRunning && (
               <Button
@@ -3106,11 +3106,12 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>
-                  Ești sigur că vrei să suni <strong>{campaignTargets.length} proprietari</strong>
+                  <strong>Override manual conștient:</strong> suni direct <strong>{campaignTargets.length} proprietari</strong>, fără WhatsApp întâi, ocolind ordinea aprobată (WhatsApp → voce doar după răspuns interesat)
                   {zoneFilter !== "all" ? <> din zona <strong>{zoneFilter}</strong></> : <> din toate zonele filtrate</>}?
                 </p>
                 <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                  <div>📞 Voice Agent va apela secvențial cu pauză de 1.5s</div>
+                  <div>📞 Voice Agent va apela secvențial cu pauză de 1.5s, doar Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie</div>
+                  <div>🔒 Doar proprietari privați verificați, scor &gt; 60, prag agenție 85; neeligibilii sunt săriți pe server</div>
                   <div>🔒 Lead-urile vor fi marcate <code className="bg-background px-1 rounded">calling</code> imediat</div>
                   <div>📊 Rezultatele apar în <strong>Call Dashboard</strong> live</div>
                   <div>⚠️ Acțiunea <strong>nu poate fi anulată</strong> odată inițiată</div>
