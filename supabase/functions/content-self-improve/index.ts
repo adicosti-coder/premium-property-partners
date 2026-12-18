@@ -10,6 +10,8 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 import { analyzeWhatsapp, gatherWhatsappAudit } from "./whatsapp.ts";
 import { analyzeSiteChat, gatherSiteChatAudit } from "./siteChat.ts";
 import { analyzeObjections, unsafeReply } from "./objections.ts";
+import { analyzeOutreachRate, measureOutreachRateLesson } from "./outreachRate.ts";
+import { OWNER_RATE_LESSONS } from "../_shared/ownerOutreachRate.ts";
 import { analyzeMarket } from "./market.ts";
 import { WA_AUDIT_RULES } from "../_shared/waConversationAudit.ts";
 import { SITE_CHAT_AUDIT_RULES } from "../_shared/siteChatAudit.ts";
@@ -58,6 +60,10 @@ async function measureOutcomes(db: any) {
       const audit = await gatherSiteChatAudit(db, r.decided_at);
       const signals = audit.counts[r.proposed_value.code as keyof typeof audit.counts] ?? 0;
       outcome = { ...outcome, signals_before: r.current_value?.signals_before, signals_after: signals, conversations_after: audit.conversations, comparison: "Eșantioane limitate; nu dovedește cauzalitate" };
+    }
+    if (r.kind === "insight" && r.proposed_value?.scope === "owner_rate") {
+      const after = await measureOutreachRateLesson(db, r.decided_at);
+      outcome = { ...outcome, rate_before: r.current_value ?? null, rate_after: after };
     }
     if (r.kind === "andrei_rule") {
       const d = new Date(r.decided_at);
@@ -134,6 +140,7 @@ async function analyze(db: any) {
   try { const sc = await analyzeSiteChat(db); whatsapp.created += sc.created; (whatsapp as any).site_chat = sc; } catch (e) { console.error("site_chat", e); }
   try { whatsapp.created += (await analyzeMarket(db)).created; } catch (e) { console.error("market", e); }
   try { const ob = await analyzeObjections(db); whatsapp.created += ob.created; } catch (e) { console.error("objections", e); }
+  try { const or = await analyzeOutreachRate(db); whatsapp.created += or.created; (whatsapp as any).outreach_rate = or; } catch (e) { console.error("outreach_rate", e); }
   const ctx = await gatherContext(db);
   const key = Deno.env.get("LOVABLE_API_KEY");
   if (!key) return { measured, created: whatsapp.created, whatsapp, warning: "AI indisponibil; audit WhatsApp efectuat" };
@@ -345,10 +352,12 @@ async function apply(db: any, id: string, userId: string) {
     const next = JSON.stringify([...list, { code: p.code, objection: p.objection, reply: p.reply }]);
     baseline = { previous_replies: old?.value ?? "[]", applied_replies: next };
     err = (await db.from("app_settings").upsert({ key: "wa_objection_replies", value: next }, { onConflict: "key" })).error?.message ?? null;
-  } else if (r.kind === "insight" && (p.scope === "whatsapp" || p.scope === "site_chat")) {
+  } else if (r.kind === "insight" && (p.scope === "whatsapp" || p.scope === "site_chat" || p.scope === "owner_rate")) {
     const canonical = p.scope === "site_chat"
       ? SITE_CHAT_AUDIT_RULES[p.code as keyof typeof SITE_CHAT_AUDIT_RULES]
-      : WA_AUDIT_RULES[p.code as keyof typeof WA_AUDIT_RULES];
+      : p.scope === "owner_rate"
+        ? OWNER_RATE_LESSONS[p.code as keyof typeof OWNER_RATE_LESSONS]
+        : WA_AUDIT_RULES[p.code as keyof typeof WA_AUDIT_RULES];
     if (!canonical || p.lesson !== canonical.lesson) return { ok: false, error: "Regulă de conversație invalidă" };
     const { data: old, error: readErr } = await db.from("app_settings").select("value").eq("key", "wa_conversation_lessons").maybeSingle();
     if (readErr) return { ok: false, error: readErr.message };
@@ -414,7 +423,7 @@ async function rollback(db: any, id: string) {
     const { data: restored, error } = await db.from("app_settings").update({ value: b.previous_replies ?? "[]" })
       .eq("key", "wa_objection_replies").eq("value", b.applied_replies).select("key");
     err = error?.message ?? (restored?.length ? null : "Replicile s-au schimbat între timp; anulează întâi ultima aplicare");
-  } else if (r.kind === "insight" && (r.proposed_value?.scope === "whatsapp" || r.proposed_value?.scope === "site_chat")) {
+  } else if (r.kind === "insight" && ["whatsapp", "site_chat", "owner_rate"].includes(r.proposed_value?.scope)) {
     const { data: restored, error } = await db.from("app_settings").update({ value: b.previous_lessons ?? "[]" })
       .eq("key", "wa_conversation_lessons").eq("value", b.applied_lessons).select("key");
     err = error?.message ?? (restored?.length ? null : "Regulile s-au schimbat între timp; anulează întâi ultima aplicare");
@@ -557,6 +566,7 @@ Deno.serve(async (req) => {
     if (body?.action === "analyze_objections") return json({ success: true, measured: 0, ...(await analyzeObjections(db)) });
     if (body?.action === "analyze_whatsapp") return json({ success: true, measured: 0, ...(await analyzeWhatsapp(db)) });
     if (body?.action === "analyze_site_chat") return json({ success: true, measured: 0, ...(await analyzeSiteChat(db)) });
+    if (body?.action === "analyze_outreach_rate") return json({ success: true, measured: 0, ...(await analyzeOutreachRate(db)) });
     return json({ success: true, ...(await analyze(db)) });
   } catch (e) {
     console.error("content-self-improve", e);

@@ -176,7 +176,7 @@ export function dailyCapReached(sentToday: number, queuedToday: number, cap = OW
  * conversațiilor reale. Restul propunerilor „insight” (piață/colectare, Make,
  * fără scop) nu sunt lecții și nu intră în numărătoarea din raportul zilnic.
  */
-export const LESSON_PROPOSAL_SCOPES = ["whatsapp", "wa_objection", "site_chat"] as const;
+export const LESSON_PROPOSAL_SCOPES = ["whatsapp", "wa_objection", "site_chat", "owner_rate"] as const;
 
 export function countPendingLessonProposals(
   rows: Array<{ proposed_value?: { scope?: unknown } | null }> | null | undefined,

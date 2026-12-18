@@ -10,8 +10,9 @@ import { dailyQueueReport, dailyQueueReportText, type ModerationQueueRow } from 
 import { dailyPriceDropReport, priceDropsForRows } from "../_shared/crossSourceDedup.ts";
 import {
   bucharestDayStartUtc, countPendingLessonProposals, dailyOutreachReportText,
-  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
+  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE, OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
+import { gatherOwnerOutreachRate, outreachRateReportText } from "../_shared/ownerOutreachRate.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -97,6 +98,16 @@ Deno.serve(async (req) => {
       failedYesterday: failedQ.count ?? 0,
       queuedNow: queuedQ.count ?? 0,
     })}`;
+    // Rata de răspuns pe cohorta ultimelor 14 zile (decizie Adrian, 18 dec
+    // 2026): per tip de anunț și per buton, cu pragurile de propunere a
+    // capului. Eșecul citirii nu blochează raportul zilnic.
+    try {
+      const cohortStart = new Date(dayStart.getTime() - 14 * 86400000).toISOString();
+      const rate = await gatherOwnerOutreachRate(supabase, cohortStart, dayStartIso);
+      dailyReportText = `${dailyReportText}\n${outreachRateReportText(rate, OWNER_OUTREACH_DAILY_CAP)}`;
+    } catch (e) {
+      console.error("outreach_rate", e);
+    }
   }
 
   const mail = moderationDigestEmail({ since, until, rows: rows ?? [], queueTotal: count ?? 0, dailyReportText });
