@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { markProspectAgency } from "@/lib/prospectDecision";
 
 export interface MarkAsAgencyInput {
   /** ID of the prospect/lead row (optional, used to update the source row) */
@@ -21,6 +22,10 @@ export interface MarkAsAgencyResult {
   blockedDomain?: string | null;
   message: string;
   error?: string;
+  /** Anunțuri cu același număr marcate odată cu acesta (calea RPC auditată). */
+  siblingsMarked?: number;
+  /** True când marcajul se poate anula exact prin RPC-ul de undo din Triere. */
+  undoable?: boolean;
 }
 
 export function extractAgencyDomain(url?: string | null): string | null {
@@ -85,8 +90,34 @@ export async function markAsAgency(input: MarkAsAgencyInput): Promise<MarkAsAgen
     return { ok: false, message: "Lipsește ID-ul, numărul de telefon sau URL-ul pentru arhivare.", error: "missing_identifiers" };
   }
 
-  // 1. Persist removal first. Blocklist is best-effort; the visible row must never survive a duplicate/permission error.
   const source = input.source || "prospect_listings";
+
+  // Calea unică de decizie (18 decembrie 2026): un anunț din prospect_listings
+  // se marchează ca agenție DOAR prin RPC-ul auditat din Triere — propagare pe
+  // același număr, anularea trimiterilor programate, blocklist și undo exact.
+  // Calea veche, cu scrieri directe, rămâne doar pentru arhiva scraper,
+  // apelurile vocale și marcajele fără anunț (doar număr/domeniu).
+  if (input.id && source === "prospect_listings") {
+    try {
+      const r = await markProspectAgency(input.id);
+      const siblings = Number(r.siblings_marked ?? 0);
+      return {
+        ok: true,
+        blockedPhone: phone,
+        blockedDomain: domain,
+        siblingsMarked: siblings,
+        undoable: true,
+        message: siblings > 0
+          ? `🏢 Marcat ca agenție, plus încă ${siblings} ${siblings === 1 ? "anunț" : "anunțuri"} cu același număr.`
+          : "🏢 Marcat ca agenție — nu primește mesaje.",
+      };
+    } catch (e) {
+      const message = (e as Error)?.message || "Eroare la marcarea ca agenție.";
+      return { ok: false, message: `Eroare marcare agenție: ${message}`, error: message };
+    }
+  }
+
+  // 1. Persist removal first. Blocklist is best-effort; the visible row must never survive a duplicate/permission error.
   if (input.id) {
     if (source === "scraper_leads_archive_2026") {
       const { error: sourceErr } = await supabase
@@ -94,43 +125,21 @@ export async function markAsAgency(input: MarkAsAgencyInput): Promise<MarkAsAgen
         .update({ prospect_category: "agentie", status: "archived" } as any)
         .eq("id", input.id);
       if (sourceErr) return { ok: false, message: `Eroare arhivare lead: ${sourceErr.message}`, error: sourceErr.message };
-    } else if (source === "prospect_listings") {
-      const { error: sourceErr } = await supabase
-        .from("prospect_listings" as any)
-        .update({
-          prospect_type: "agentie",
-          is_active: false,
-          lifecycle_status: "expired",
-          auto_blacklisted_at: nowIso,
-          auto_blacklist_reason: reason,
-        } as any)
-        .eq("id", input.id);
-      if (sourceErr) return { ok: false, message: `Eroare arhivare prospect: ${sourceErr.message}`, error: sourceErr.message };
     }
   }
 
-  // 2. Mirror by phone / exact URL so the same contact disappears from every current source.
-  const archivePayload = {
-    prospect_type: "agentie",
-    is_active: false,
-    lifecycle_status: "expired",
-    auto_blacklisted_at: nowIso,
-    auto_blacklist_reason: reason,
-  } as any;
-  const mirrors: Array<PromiseLike<any>> = [];
+  // 2. Oglindirea atinge doar arhiva scraper. Anunțurile din prospect_listings
+  // nu se mai scriu direct de aici: fără id de anunț, numărul intră în
+  // blocklist (pasul 3) și clasificarea din bază le blochează; cu id, calea
+  // e RPC-ul auditat de mai sus.
   if (url) {
-    mirrors.push(
+    await Promise.allSettled([
       supabase
         .from("scraper_leads_archive_2026" as any)
         .update({ prospect_category: "agentie", status: "archived" } as any)
         .eq("url", url),
-    );
-    mirrors.push(supabase.from("prospect_listings" as any).update(archivePayload).eq("source_url", url));
+    ]);
   }
-  if (phone) {
-    mirrors.push(supabase.from("prospect_listings" as any).update(archivePayload).eq("phone_normalized", phone));
-  }
-  await Promise.allSettled(mirrors);
 
   // 3. Check existing blocklist to avoid duplicates.
   const orParts: string[] = [];

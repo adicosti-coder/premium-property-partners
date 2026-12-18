@@ -3,7 +3,6 @@ import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -13,6 +12,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { ro } from "date-fns/locale";
 import { matchesUnifiedFilters, useUnifiedPipelineFilters } from "./UnifiedPipelinePanel";
+import { capForcePublishIds, MAX_MANUAL_FORCE_PUBLISH } from "@/lib/prospectDecision";
 
 type Stats = {
   since_hours: number;
@@ -46,9 +46,7 @@ const WINDOWS = [
 ];
 
 // Storage keys for user preferences (persistent per browser)
-const LS_AUTO_RECONCILE = "pipeline_recon.auto_enabled";
 const LS_ERROR_THRESHOLD = "pipeline_recon.error_threshold";
-const AUTO_RECONCILE_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
 
 // Generate a UUID-ish idempotency key (crypto.randomUUID with safe fallback).
 const newIdempotencyKey = (prefix: string) => {
@@ -80,17 +78,13 @@ export default function PipelineReconciliationPanel() {
   const dispatchedKeys = useRef<Set<string>>(new Set());
   const inflightIds = useRef<Set<string>>(new Set());
 
-  // Auto-reconciliation & error threshold settings (persisted in localStorage).
-  const [autoEnabled, setAutoEnabled] = useState<boolean>(() => {
-    try { return localStorage.getItem(LS_AUTO_RECONCILE) === "1"; } catch { return false; }
-  });
+  // Error threshold setting (persisted in localStorage).
   const [errorThreshold, setErrorThreshold] = useState<number>(() => {
     try {
       const v = parseInt(localStorage.getItem(LS_ERROR_THRESHOLD) || "5", 10);
       return Number.isFinite(v) && v > 0 ? v : 5;
     } catch { return 5; }
   });
-  const [lastAutoRun, setLastAutoRun] = useState<Date | null>(null);
   const alertedRef = useRef<string | null>(null); // dedupe alert toasts per session/window
 
   const load = async () => {
@@ -116,48 +110,12 @@ export default function PipelineReconciliationPanel() {
 
   // Persist settings
   useEffect(() => {
-    try { localStorage.setItem(LS_AUTO_RECONCILE, autoEnabled ? "1" : "0"); } catch { /* noop */ }
-  }, [autoEnabled]);
-  useEffect(() => {
     try { localStorage.setItem(LS_ERROR_THRESHOLD, String(errorThreshold)); } catch { /* noop */ }
   }, [errorThreshold]);
 
-  // Auto-reconciliation loop (6h) — republishes orphans without user interaction.
-  useEffect(() => {
-    if (!autoEnabled) return;
-    let cancelled = false;
-    const tick = async () => {
-      if (cancelled) return;
-      try {
-        // Refresh stats + orphans first
-        const { data: orphanData } = await supabase.rpc("list_orphan_prospects", { _since_hours: 24, _limit: 100 });
-        const ids = ((orphanData as Orphan[]) || []).map(o => o.id);
-        if (ids.length > 0) {
-          const idempotency_key = newIdempotencyKey("auto-recon-bulk");
-          await supabase.functions.invoke("auto-publish-listings", {
-            body: {
-              prospect_ids: ids, force: true, use_ai_rewrite: true,
-              triggered_by: "auto_reconciliation_6h",
-              idempotency_key,
-            },
-          });
-          if (!cancelled) {
-            setLastAutoRun(new Date());
-            toast({ title: "Reconciliere automată executată", description: `${ids.length} anunțuri orfane reintroduse în flux.` });
-            setTimeout(load, 8000);
-          }
-        } else if (!cancelled) {
-          setLastAutoRun(new Date());
-        }
-      } catch (e: any) {
-        console.warn("[auto-reconcile] failed:", e?.message);
-      }
-    };
-    const interval = setInterval(tick, AUTO_RECONCILE_INTERVAL_MS);
-    // Kick off a first check ~30s after enabling (not immediately, to avoid surprise).
-    const initial = setTimeout(tick, 30_000);
-    return () => { cancelled = true; clearInterval(interval); clearTimeout(initial); };
-  }, [autoEnabled]);
+  // Fără reconciliere automată din browser (18 decembrie 2026): bucla la 6h
+  // republica orfane cu force + rescriere AI cât timp tab-ul era deschis.
+  // Republicarea rămâne manuală, cu confirmare și plafon pe rulare.
 
   // Critical error threshold alert (in-UI toast + banner).
   const errorRateExceeded = useMemo(() => {
@@ -178,8 +136,17 @@ export default function PipelineReconciliationPanel() {
   }, [stats, errorRateExceeded, errorThreshold, win]);
 
   const forcePublish = async (ids: string[], reason: string) => {
+    // Plafon manual pe rulare: republicarea forțată nu mai pleacă în val de
+    // până la 100 odată; restul rămâne pentru o rulare următoare, confirmată.
+    const capped = capForcePublishIds(ids);
+    if (capped.truncated > 0) {
+      toast({
+        title: `Plafon de ${MAX_MANUAL_FORCE_PUBLISH} anunțuri pe rulare`,
+        description: `${capped.truncated} anunțuri rămân pentru o rulare următoare.`,
+      });
+    }
     // Dedupe: skip IDs already in-flight
-    const filtered = ids.filter(id => !inflightIds.current.has(id));
+    const filtered = capped.ids.filter(id => !inflightIds.current.has(id));
     if (filtered.length === 0) {
       toast({ title: "Deja în procesare", description: "Aceste anunțuri sunt deja trimise la worker." });
       return;
@@ -345,22 +312,13 @@ export default function PipelineReconciliationPanel() {
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
             <TimerReset className="w-4 h-4 text-primary" />
-            Automatizare & Alerte
+            Alerte
           </CardTitle>
           <CardDescription>
-            Reconciliere periodică pe fundal (la 6h) + prag critic pentru notificări instantanee.
+            Republicarea orfanelor e manuală, cu confirmare și plafon pe rulare. Prag critic pentru notificări instantanee.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <Label htmlFor="auto-recon" className="text-sm font-medium">Reconciliere automată la 6h</Label>
-              <p className="text-xs text-muted-foreground">
-                Reintrodu automat în flux anunțurile orfane. {lastAutoRun && <>Ultima rulare: {formatDistanceToNow(lastAutoRun, { locale: ro, addSuffix: true })}.</>}
-              </p>
-            </div>
-            <Switch id="auto-recon" checked={autoEnabled} onCheckedChange={setAutoEnabled} />
-          </div>
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <Label htmlFor="err-threshold" className="text-sm font-medium">Prag critic erori worker</Label>
