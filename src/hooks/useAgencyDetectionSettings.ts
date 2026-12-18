@@ -17,7 +17,7 @@ export interface AgencyKeyword {
 }
 
 const DEFAULTS: AgencyDetectionSettings = {
-  suspicion_threshold: 70,
+  suspicion_threshold: 85, // prag unic aprobat (Adrian, 16 dec 2026)
   multi_listing_threshold: 3,
   multi_listing_window_days: 14,
   enabled: true,

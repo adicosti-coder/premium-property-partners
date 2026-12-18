@@ -4,7 +4,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isExpressOptOut } from "../_shared/dncPolicy.ts";
-import { preferredIntroTemplate } from "../_shared/waPreferredTemplate.ts";
+import { autoOutreachBlockReason } from "../_shared/ownerOutreachEligibility.ts";
+import {
+  bucharestDayStartUtc, FIRST_CONTACT_SOURCES, OWNER_OUTREACH_DAILY_CAP,
+} from "../_shared/ownerOutreachAutomation.ts";
+import {
+  ownerOutreachPreviewUrl, ownerOutreachTemplateForCategory, WA_OWNER_OUTREACH_LANGUAGE,
+} from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +49,7 @@ Deno.serve(async (req) => {
     template_language?: string;
     limit?: number;
     priority?: number;
+    dry_run?: boolean;
   } = {};
   try {
     body = await req.json();
@@ -50,8 +57,7 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON" }, 400);
   }
 
-  const templateName = (body.template_name || await preferredIntroTemplate()).trim();
-  const templateLanguage = (body.template_language || "ro").trim();
+  const templateLanguage = (body.template_language || WA_OWNER_OUTREACH_LANGUAGE).trim();
   const priority = Number.isFinite(body.priority) ? Number(body.priority) : 0;
   const limit = Math.min(200, Math.max(1, Number(body.limit) || 50));
 
@@ -64,7 +70,7 @@ Deno.serve(async (req) => {
   // Candidați: prospecți cu telefon valid, care nu sunt agenții și nu sunt deja contactați.
   let query = supabase
     .from("prospect_listings")
-    .select("id, title, zone, rooms, phone_normalized, contact_phone, lifecycle_status, do_not_call, do_not_call_reason")
+    .select("id, title, zone, rooms, size, category, source_url, short_code, phone_normalized, contact_phone, lifecycle_status, do_not_call, do_not_call_reason, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, tags, lead_score, outreach_status, auto_blacklisted_at")
     .limit(limit);
 
   if (body.prospect_ids?.length) {
@@ -81,6 +87,22 @@ Deno.serve(async (req) => {
   const rows: Record<string, unknown>[] = [];
   const skipped: { id: string; reason: string }[] = [];
 
+  // Contorul comun de prim contact: nu punem în coadă peste restul de azi
+  // (trimise azi pe toate căile + deja în coadă). Worker-ul rămâne poarta
+  // finală cu claim atomic; aici oprim valul de 100–200 odată.
+  const dayStart = bucharestDayStartUtc(new Date()).toISOString();
+  const [{ count: sentToday }, { count: pendingFirst }] = await Promise.all([
+    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStart),
+    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]),
+  ]);
+  let remainingToday = Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0) - (pendingFirst ?? 0));
+  const firstContact = {
+    cap: OWNER_OUTREACH_DAILY_CAP, sent_today: sentToday ?? 0,
+    pending_first_contact: pendingFirst ?? 0, remaining_today: remainingToday,
+  };
+
   for (const p of prospects ?? []) {
     // Cerere expresă de a nu fi contactat → blocăm TOATE canalele, inclusiv WhatsApp.
     // Blocaj strict tehnic (fix/VoIP/invalid/AMD) → apelul e blocat, WhatsApp rămâne permis.
@@ -88,6 +110,12 @@ Deno.serve(async (req) => {
       skipped.push({ id: p.id, reason: "express_opt_out" });
       continue;
     }
+    // Doar proprietari verificați, scor > 60, prag agenție 85 — pe toate căile.
+    const block = autoOutreachBlockReason(p);
+    if (block) { skipped.push({ id: p.id, reason: block }); continue; }
+    if (p.auto_blacklisted_at) { skipped.push({ id: p.id, reason: "excluded" }); continue; }
+    if (p.outreach_status) { skipped.push({ id: p.id, reason: "already_contacted" }); continue; }
+    if (remainingToday <= 0) { skipped.push({ id: p.id, reason: "daily_cap" }); continue; }
 
 
     const phone = normalizePhone(p.phone_normalized || p.contact_phone);
@@ -108,22 +136,28 @@ Deno.serve(async (req) => {
     }
 
 
+    remainingToday -= 1;
     rows.push({
       phone_normalized: phone,
       prospect_listing_id: p.id,
-      template_name: templateName,
+      // Primul contact pleacă pe șabloanele de preluare aprobate, după tip.
+      template_name: ownerOutreachTemplateForCategory(p.category),
       template_language: templateLanguage,
-      // v6 personalizează primul mesaj cu zona proprietății. Worker-ul păstrează
-      // compatibilitatea cu șabloanele vechi până când Meta aprobă v6.
-      template_params: [String(p.zone || "Timișoara").trim() || "Timișoara"],
+      template_params: [
+        `${String(p.zone || "Timișoara").trim() || "Timișoara"}${p.rooms ? ` (${p.rooms} camere${p.size ? `, ${p.size} mp` : ""})` : ""}`,
+        ownerOutreachPreviewUrl(p),
+      ],
       status: "pending",
       priority,
       source: "scraper",
     });
   }
 
+  if (body.dry_run) {
+    return json({ ok: true, dry_run: true, would_enqueue: rows.length, skipped, first_contact: firstContact });
+  }
   if (rows.length === 0) {
-    return json({ ok: true, enqueued: 0, skipped });
+    return json({ ok: true, enqueued: 0, skipped, first_contact: firstContact });
   }
 
   // Unique partial index pe (phone_normalized) where status='pending' → ignoră duplicatele.
@@ -142,6 +176,6 @@ Deno.serve(async (req) => {
     enqueued: inserted?.length ?? 0,
     candidates: rows.length,
     skipped,
-    template: templateName,
+    first_contact: firstContact,
   });
 });

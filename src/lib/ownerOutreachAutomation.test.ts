@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   automationSkip, automationWindowOpen, bucharestDayStartUtc, countPendingLessonProposals, dailyCapReached,
-  dailyOutreachReportText, isCompleteListing, nextAutomationSendAt, parseAutomationSwitch,
+  dailyOutreachReportText, firstContactGateDecision, isCompleteListing, isFirstContactSource,
+  nextAutomationSendAt, parseAutomationSwitch,
 } from "../../supabase/functions/_shared/ownerOutreachAutomation";
 
 const now = new Date("2026-12-17T10:00:00Z"); // 12:00 ora României
@@ -53,6 +54,21 @@ describe("ownerOutreachAutomation", () => {
     expect(dailyCapReached(9, 1)).toBe(true);
     expect(dailyCapReached(10, 0)).toBe(true);
     expect(dailyCapReached(0, 0)).toBe(false);
+  });
+
+  it("contorul comun acoperă toate căile de prim contact, nu reamintirile", () => {
+    for (const source of ["owner_outreach_auto", "scraper", "auto_import", "auto_score", "publish_consent_request"]) {
+      expect(isFirstContactSource(source)).toBe(true);
+      expect(firstContactGateDecision({ source, sentToday: 9, now })).toBeNull();
+      expect(firstContactGateDecision({ source, sentToday: 10, now })).toBe("daily_cap");
+      expect(firstContactGateDecision({ source, sentToday: 0, alreadyContacted: true, now })).toBe("already_contacted");
+      expect(firstContactGateDecision({ source, sentToday: 0, now: new Date("2026-12-17T17:00:00Z") })).toBe("outside_window"); // 19:00
+      expect(firstContactGateDecision({ source, sentToday: 0, now: new Date("2026-12-17T06:59:00Z") })).toBe("outside_window"); // 08:59
+    }
+    for (const source of ["followup", "followup2", "owner_recontact", "estimate_followup", "publish_consent_reminder", "andrei_followup"]) {
+      expect(isFirstContactSource(source)).toBe(false);
+      expect(firstContactGateDecision({ source, sentToday: 99, alreadyContacted: true, now })).toBeNull();
+    }
   });
 
   it("raportul zilnic spune starea comutatorului, trimisele și răspunsurile", () => {

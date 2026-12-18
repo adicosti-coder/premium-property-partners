@@ -213,7 +213,7 @@ export const AgencyDetectionSettings = () => {
               <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
                 <span>0 · permisiv</span>
                 <span className="text-amber-600">50</span>
-                <span className="text-orange-600">70 · default</span>
+                <span className="text-orange-600">85 · prag aprobat</span>
                 <span className="text-red-600">100 · strict</span>
               </div>
             </CardContent>

@@ -16,10 +16,14 @@ import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reser
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import {
-  automationWindowOpen, bucharestDayStartUtc, dailyCapReached,
-  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
+  automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES,
+  isFirstContactSource, isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
+  OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
-import { WA_OWNER_OUTREACH_TEMPLATE, isOwnerOutreachTemplate } from "../_shared/waOwnerOutreachTemplate.ts";
+import {
+  WA_OWNER_OUTREACH_TEMPLATE, isOwnerOutreachTemplate, ownerOutreachPreviewUrl,
+  ownerOutreachTemplateForCategory,
+} from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,7 +49,7 @@ Deno.serve(async (req) => {
     if (!auth.ok) return auth.response!;
   }
 
-  let body: { batch_size?: number; queue_id?: string; force?: boolean; test_single?: boolean } = {};
+  let body: { batch_size?: number; queue_id?: string; force?: boolean; test_single?: boolean; dry_run?: boolean } = {};
   try {
     body = await req.json();
   } catch {
@@ -53,11 +57,41 @@ Deno.serve(async (req) => {
   }
   const batchSize = Math.min(50, Math.max(1, Number(body.batch_size) || 10));
   const force = body.force === true;
+  const dryRun = body.dry_run === true;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const internalSecret = Deno.env.get("WA_ANDREI_INTERNAL_SECRET") || "";
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  // ── Dry-run: starea contorului comun de prim contact, fără scrieri ────────
+  if (dryRun) {
+    const sbDry = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const dayStart = bucharestDayStartUtc(new Date()).toISOString();
+    const [{ count: sentToday }, { data: pendingRows }, { data: settingsRow }] = await Promise.all([
+      sbDry.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStart),
+      sbDry.from("wa_outbound_queue").select("source, status")
+        .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "failed"]),
+      sbDry.from("wa_agent_settings").select("outbound_paused, outbound_max_per_day, outbound_send_end_hour").eq("id", 1).maybeSingle(),
+    ]);
+    const pendingBySource: Record<string, number> = {};
+    for (const r of pendingRows ?? []) pendingBySource[String(r.source)] = (pendingBySource[String(r.source)] ?? 0) + 1;
+    return json({
+      ok: true, dry_run: true,
+      first_contact: {
+        sources: [...FIRST_CONTACT_SOURCES], cap: OWNER_OUTREACH_DAILY_CAP,
+        sent_today: sentToday ?? 0,
+        remaining_today: Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0)),
+        window_open: automationWindowOpen(new Date()), window: "09:00-19:00 Europe/Bucharest",
+        pending_by_source: pendingBySource,
+        force_bypasses_gate: false,
+      },
+      outbound_paused: settingsRow?.outbound_paused ?? null,
+      settings_max_per_day: settingsRow?.outbound_max_per_day ?? null,
+      settings_send_end_hour: settingsRow?.outbound_send_end_hour ?? null,
+    });
+  }
 
   // ── Mesaje rămase „în trimitere” după un timeout de funcție ────────────────
   // NU le mai repunem automat în coadă: apelul către Meta poate să fi plecat
@@ -298,7 +332,7 @@ Deno.serve(async (req) => {
   }
 
   const SELECT_COLS =
-    "id, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status)";
+    "id, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, rooms, size, source_url, short_code)";
   let query = supabase.from("wa_outbound_queue").select(SELECT_COLS);
 
   if (body.queue_id) {
@@ -381,7 +415,7 @@ Deno.serve(async (req) => {
       if (automationSentToday === null) {
         const { count } = await supabase.from("wa_outbound_queue")
           .select("id", { count: "exact", head: true })
-          .eq("source", OWNER_OUTREACH_AUTO_SOURCE)
+          .in("source", [...FIRST_CONTACT_SOURCES])
           .in("status", ["sent", "replied"])
           .gte("sent_at", bucharestDayStartUtc(new Date()).toISOString());
         automationSentToday = count ?? 0;
@@ -562,6 +596,49 @@ Deno.serve(async (req) => {
       await new Promise((r) => setTimeout(r, waitMs));
     }
 
+    // ── Contorul comun de prim contact (decizie Adrian, 18 dec 2026) ────────
+    // Toate căile (automatizare, bulk, coada Meta, force/flush/retry, acorduri
+    // în masă) trec pe aici: claim atomic în bază = maximum 10/zi, fereastră
+    // 09:00–19:00, o singură dată per proprietar. `force` NU ocolește poarta,
+    // nici pauza outbound pentru prim contact.
+    let firstContactClaimed = false;
+    if (isFirstContactSource(item.source)) {
+      if (settings?.outbound_paused === true) {
+        results.push({ id: item.id, status: "deferred", reason: "outbound_paused" });
+        continue;
+      }
+      const { data: gate, error: gateErr } = await supabase.rpc("claim_owner_first_contact", {
+        p_phone: canon, p_source: String(item.source),
+        p_prospect_listing_id: item.prospect_listing_id, p_queue_id: item.id,
+      });
+      const decision = (gate ?? {}) as { allowed?: boolean; reason?: string; sent_today?: number; cap?: number };
+      T("Contor comun prim contact", !gateErr && decision.allowed === true,
+        gateErr ? `Eroare poartă: ${gateErr.message}` : decision.allowed ? `Permis (${decision.sent_today ?? "?"}/${decision.cap ?? OWNER_OUTREACH_DAILY_CAP} azi)` : `Amânat/blocat: ${decision.reason ?? "necunoscut"}`);
+      if (gateErr || decision.allowed !== true) {
+        const reason = gateErr ? "first_contact_gate_error" : String(decision.reason ?? "first_contact_blocked");
+        if (reason === "already_contacted") {
+          await supabase.from("wa_outbound_queue")
+            .update({ status: "cancelled", last_error: "blocat: proprietarul a mai primit un prim contact (o dată per proprietar)" })
+            .eq("id", item.id).in("status", ["pending", "failed"]);
+          results.push({ id: item.id, status: "blocked_already_contacted" });
+        } else {
+          // Cap atins / în afara ferestrei / eroare de poartă: rămâne în coadă
+          // pentru următoarea fereastră, nu se anulează și nu se trimite.
+          await supabase.from("wa_outbound_queue")
+            .update({ last_error: `amânat de contorul comun: ${reason}`, scheduled_at: new Date(Date.now() + 30 * 60_000).toISOString() })
+            .eq("id", item.id).in("status", ["pending", "failed"]);
+          results.push({ id: item.id, status: "deferred", reason });
+        }
+        continue;
+      }
+      firstContactClaimed = true;
+    }
+    const releaseFirstContactClaim = async () => {
+      if (!firstContactClaimed) return;
+      firstContactClaimed = false;
+      await supabase.rpc("release_owner_first_contact", { p_phone: canon, p_queue_id: item.id });
+    };
+
     // Claim optimist: doar dacă e încă 'pending' (sau 'failed' la force send)
     const { data: claimed } = await supabase
       .from("wa_outbound_queue")
@@ -571,7 +648,7 @@ Deno.serve(async (req) => {
 
       .select("id")
       .maybeSingle();
-    if (!claimed) continue;
+    if (!claimed) { await releaseFirstContactClaim(); continue; }
 
     // ── Rezervare număr ÎNAINTE de apelul către Meta ─────────────────────────
     // Orice altă rulare (paralelă sau ulterioară) vede imediat că numărul e
@@ -585,7 +662,7 @@ Deno.serve(async (req) => {
         .update({ status: "sent", last_error: "duplicat: număr deja în curs de trimitere / trimis — nu se retrimite" })
         .eq("id", item.id).eq("status", "sending");
       results.push({ id: item.id, status: "skipped_duplicate_reserved" });
-      continue;
+      continue; // claim-ul rămâne: numărul e deja în curs de contactare
     }
     let apiCalled = false;
 
@@ -612,12 +689,25 @@ Deno.serve(async (req) => {
         conversationId = conv.id;
       }
 
-      const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup || item.source === OWNER_OUTREACH_AUTO_SOURCE
+      // Primul contact pleacă întotdeauna pe șabloanele de preluare aprobate
+      // (vânzare/închiriere), indiferent de calea care l-a pus în coadă;
+      // cererea de acord își păstrează șablonul dedicat de acord.
+      const plForTemplate = (item as any).prospect_listings ?? null;
+      const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup
         ? item.template_name
         : item.source === "publish_consent_request"
           ? await preferredPublishConsentTemplate()
-          : await preferredIntroTemplate();
+          : isFirstContactSource(item.source)
+            ? ownerOutreachTemplateForCategory(plForTemplate?.category)
+            : await preferredIntroTemplate();
       let templateParams = Array.isArray(item.template_params) ? item.template_params : [];
+      if (isFirstContactSource(item.source) && item.source !== "publish_consent_request" &&
+          isOwnerOutreachTemplate(selectedTemplate) && templateParams.length < 2) {
+        templateParams = [
+          String(templateParams[0] || plForTemplate?.zone || "Timișoara"),
+          ownerOutreachPreviewUrl(plForTemplate ?? {}),
+        ];
+      }
       if (isPublishConsentTemplate(selectedTemplate) ||
         (selectedTemplate === "prospect_intro_premium_v6" && (templateParams.length === 0 || item.source === "publish_consent_request"))) {
         const { data: prospect } = item.prospect_listing_id
@@ -704,7 +794,7 @@ Deno.serve(async (req) => {
         }, supabase);
 
         consecutiveFailures = 0;
-        if (item.source === OWNER_OUTREACH_AUTO_SOURCE) {
+        if (isFirstContactSource(item.source)) {
           automationSentToday = (automationSentToday ?? 0) + 1;
           // Dovada trimiterii șablonului cu butoane, ca înainte prin callback-ul
           // Make (`outreach-status`): anunțul devine `whatsapp_sent`, iar cererea
@@ -740,8 +830,10 @@ Deno.serve(async (req) => {
           results.push({ id: item.id, status: "failed_uncertain", error: err });
           continue;
         }
-        // Meta a respins clar mesajul → nimic nu a plecat, eliberăm rezervarea.
+        // Meta a respins clar mesajul → nimic nu a plecat, eliberăm rezervarea
+        // și claim-ul contorului comun (reîncercarea va conta din nou).
         await releasePhoneSend(supabase, phoneDigits, reserveKind);
+        await releaseFirstContactClaim();
         // Eroarea 132001 = șablonul nu exista la Meta; reîncercarea nu ajută.
         const permanent = /132001|does not exist in the translation|Template name does not exist|http_404/i.test(err);
         // Erori recuperabile (rate limit Meta / prea multe cereri): după epuizarea
@@ -825,6 +917,7 @@ Deno.serve(async (req) => {
         continue;
       }
       await releasePhoneSend(supabase, phoneDigits, reserveKind);
+      await releaseFirstContactClaim();
       await supabase
         .from("wa_outbound_queue")
         .update({

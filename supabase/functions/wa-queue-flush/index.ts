@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
   const auth = await requireAdmin(req, corsHeaders);
   if (!auth.ok) return auth.response!;
 
+  const body = await req.json().catch(() => ({})) as { dry_run?: boolean };
   const url = Deno.env.get("SUPABASE_URL")!;
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const sb = createClient(url, key, { auth: { persistSession: false } });
@@ -33,6 +34,16 @@ Deno.serve(async (req) => {
   // 1) Mesaje pregătite → coada activă
   const { data: prepared } = await sb.from("owner_outreach_messages")
     .select("id, prospect_listing_id").eq("status", "auto_queued").eq("channel", "whatsapp").limit(200);
+  if (body.dry_run) {
+    const { data: failedDry } = await sb.from("wa_outbound_queue").select("id, last_error, source").eq("status", "failed").limit(200);
+    const retryDry = (failedDry ?? []).filter((f) => !NON_RETRYABLE.test(f.last_error ?? ""));
+    const workerDry = await call("wa-outbound-queue-worker", { dry_run: true });
+    return json({
+      ok: true, dry_run: true, prepared: prepared?.length ?? 0,
+      would_retry: retryDry.length, definitive_failed: (failedDry ?? []).length - retryDry.length,
+      worker: workerDry.data,
+    });
+  }
   const pids = [...new Set((prepared ?? []).map((p) => p.prospect_listing_id).filter(Boolean))];
   let enqueue: any = { enqueued: 0, skipped: [] };
   if (pids.length) {

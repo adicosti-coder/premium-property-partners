@@ -20,7 +20,7 @@ export const BLOCKED_AGENCY_STATUS = "blocked_agency";
 
 /** Surse de prim contact / reluare la rece din coada WhatsApp (nu răspunsuri cerute de proprietar). */
 export const COLD_OUTREACH_SOURCES = new Set([
-  "auto_import", "auto_score", "scraper", "owner_recontact", "followup", "followup2", "estimate_followup", "owner_outreach_auto",
+  "auto_import", "auto_score", "scraper", "owner_recontact", "followup", "followup2", "estimate_followup", "owner_outreach_auto", "publish_consent_request",
 ]);
 
 export type OutreachProspect = {
@@ -131,7 +131,8 @@ export const AUTO_OUTREACH_BLOCK_LABELS: Record<AutoOutreachBlock, string> = {
 // Pragul de vechime: 30 de zile (decizie Adrian, 17 dec 2026; anunțurile încă
 // active pe portal la 3–4 săptămâni nu sunt vechi). Garda `inactive_on_source`
 // oprește separat anunțurile scoase de pe portal.
-// Fereastra 09:00–19:30, limita de 30 de zile pe număr și dezabonările le aplică `outreach-dispatch`.
+// Fereastra 09:00–19:00, contorul comun de prim contact (10/zi, o dată per
+// proprietar) și dezabonările le aplică poarta din worker + RPC-ul de claim.
 export const AUTO_OUTREACH_MAX_AGE_DAYS = 30;
 export const NEEDS_PHONE_TAG = "necesita-telefon";
 const CLOSED_LIFECYCLE = new Set(["rejected", "expired", "failed", "posted"]);

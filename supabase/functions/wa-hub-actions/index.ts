@@ -107,6 +107,10 @@ Deno.serve(async (req) => {
       if (isRetryEligible(row, mode)) eligible.push(row.id);
       else { const b = classifyQueueItem(row); skipped[b] = (skipped[b] ?? 0) + 1; }
     }
+    if (body.dry_run === true) {
+      const workerDry = await call("wa-outbound-queue-worker", { dry_run: true });
+      return json({ ok: true, dry_run: true, mode, would_retry: eligible.length, skipped, worker: workerDry.data });
+    }
     if (eligible.length) {
       const { error: upErr } = await sb.from("wa_outbound_queue")
         .update({ status: "pending", last_error: null, scheduled_at: new Date().toISOString() })

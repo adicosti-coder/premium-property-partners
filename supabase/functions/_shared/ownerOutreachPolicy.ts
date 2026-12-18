@@ -1,11 +1,12 @@
 // Reguli de trimitere pentru primul mesaj WhatsApp către proprietari (outreach-dispatch):
-// interval orar 09:00–19:30 (ora României) și cel mult un mesaj la 30 de zile pe număr.
+// interval orar 09:00–19:00 (ora României, decizie Adrian 18 dec 2026).
+// Constantele de cooldown 30 de zile rămân doar pentru reluarea (recontact);
 
 export const OUTREACH_COOLDOWN_DAYS = 30;
 export const OUTREACH_COOLDOWN_KIND = "owner_outreach_30d";
 const TZ = "Europe/Bucharest";
 const OPEN_MIN = 9 * 60;          // 09:00
-const CLOSE_MIN = 19 * 60 + 30;   // 19:30 (inclusiv)
+const CLOSE_MIN = 19 * 60;        // 19:00 (exclusiv: ultimul minut 18:59)
 const QUEUE_H = 9, QUEUE_M = 5;   // mesajele amânate pleacă la 09:05
 
 function localParts(d: Date) {
@@ -33,13 +34,13 @@ function bucharestLocalToUtc(y: number, m: number, d: number, h: number, min: nu
 }
 
 /**
- * `open` = se poate trimite acum (09:00–19:30 ora României).
+ * `open` = se poate trimite acum (09:00–19:00 ora României).
  * `nextSendAt` = următorul 09:05: azi dacă e înainte de 09:00, altfel mâine.
  */
 export function outreachWindow(now: Date = new Date()): { open: boolean; nextSendAt: Date } {
   const p = localParts(now);
   const minutes = p.h * 60 + p.min;
-  const open = minutes >= OPEN_MIN && minutes <= CLOSE_MIN;
+  const open = minutes >= OPEN_MIN && minutes < CLOSE_MIN;
   const base = new Date(Date.UTC(p.y, p.m - 1, p.d) + (minutes < OPEN_MIN ? 0 : 86400000));
   const nextSendAt = bucharestLocalToUtc(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), QUEUE_H, QUEUE_M);
   return { open, nextSendAt };
