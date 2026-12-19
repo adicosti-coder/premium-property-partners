@@ -6,6 +6,7 @@ import {
   AUTO_VERIFY_WINDOW_DAYS,
   CLASSIFY_WINDOW_DAYS,
   PHONE_RECOVERY_WINDOW_DAYS,
+  isIndividualListingUrl,
   isKnownAgency,
   matchesAutoVerifyPlatform,
   mergeClassifyCandidates,
@@ -108,6 +109,10 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(recovery).toContain("rankPhoneRecoveryCandidates");
     expect(recovery).toContain("AbortSignal.timeout");
     expect(recovery).not.toContain("!/recover-phone/");
+    // Lotul folosește calea puternică cu reluări, nu încercarea unică.
+    expect(recovery).toContain("prospect-listings-fetch-phone");
+    expect(recovery).not.toContain("functions/v1/prospect-recover-phone");
+    expect(recovery).toContain("isIndividualListingUrl");
 
     const enrichment = read("supabase/functions/enrichment-backlog-worker/index.ts");
     expect(enrichment).toContain("requireInternalOrAdmin");
@@ -132,6 +137,40 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
       2,
     );
     expect(dup.map((r) => r.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("individual listing URLs cover every collected portal", () => {
+    // 19 dec 2026 seara: imobiliare.ro lipsea din regexul lotului,
+    // 11 anunțuri fără telefon nu erau încercate niciodată.
+    for (const url of [
+      "https://olx.ro/d/oferta/apartament-IDabc.html",
+      "https://www.storia.ro/ro/oferta/apartament-IDabc",
+      "https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/x/123",
+      "https://anuntul.ro/anunt-apartament-123",
+      "https://www.imobiliare.ro/vanzare-apartamente/timisoara/apartament-2-camere/1234567",
+      "https://homezz.ro/anunt/apartament-12345",
+    ]) {
+      expect(isIndividualListingUrl(url)).toBe(true);
+    }
+    expect(isIndividualListingUrl("https://publi24.ro/anunturi/imobiliare")).toBe(false);
+    expect(isIndividualListingUrl(null)).toBe(false);
+  });
+
+  it("fetch-phone marks count as recovery attempts", () => {
+    const now = Date.parse("2026-12-19T18:00:00Z");
+    const strongNotFound =
+      "[fetch-phone 2026-12-19T10:01] 3 încercări (proxy stealth + UA rotation) — nimic găsit";
+    expect(phoneRecoveryDecision(strongNotFound, now)).toEqual({
+      eligible: false,
+      attempts: 1,
+      reason: "too_soon",
+    });
+    const mixed = [
+      "[recover-phone 2026-12-10T10:01] niciun telefon găsit",
+      "[fetch-phone 2026-12-12T10:01] 3 încercări — nimic găsit",
+      "[fetch-phone 2026-12-14T10:01] 3 încercări — nimic găsit · ultima eroare: timeout",
+    ].join("\n");
+    expect(phoneRecoveryDecision(mixed, now).reason).toBe("attempts_exhausted");
   });
 
   it("phone recovery skips known agencies and ranks likely owners first", () => {

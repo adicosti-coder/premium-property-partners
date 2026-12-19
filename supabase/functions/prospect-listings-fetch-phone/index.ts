@@ -212,7 +212,7 @@ async function tryExtract(url: string, apiKey: string, attempt: number): Promise
   const ua = USER_AGENTS[attempt % USER_AGENTS.length];
   const { markdown, html, rawHtml } = await firecrawlScrape(url, apiKey, ua);
   const htmlBlob = `${html}\n${rawHtml}`;
-  const telLinks = (htmlBlob.match(/(?:tel:|callto:|whatsapp:\/\/send\?phone=)[^"'<>\s]+/gi) ?? []).join(" ");
+  const telLinks = (htmlBlob.match(/(?:tel:|callto:|whatsapp:\/\/send\?phone=|wa\.me\/|api\.whatsapp\.com\/send\?phone=)[^"'<>\s]+/gi) ?? []).join(" ");
   const jsonPhones = (htmlBlob.match(/"(?:phone|telephone|phoneNumber|contactPhone|mobile|sellerPhone)"\s*:\s*"([^"]+)"/gi) ?? []).join(" ");
   const corpus = `${telLinks}\n${jsonPhones}\n${markdown}\n${html}\n${rawHtml}`;
   return { phones: extractPhones(corpus), ua };

@@ -1,5 +1,7 @@
-// Recuperare automată a telefonului pentru anunțurile noi fără număr (OLX/Storia/Publi24...).
-// Rulează din cron; apelează prospect-recover-phone (simulare „Arată telefonul”) pentru
+// Recuperare automată a telefonului pentru anunțurile noi fără număr, toate
+// portalurile colectate. Rulează din cron; apelează
+// prospect-listings-fetch-phone (calea puternică: 3 reluări, rotație UA,
+// proxy stealth) pentru
 // anunțurile individuale neîncercate sau scadente la reluare (eroare
 // tranzitorie după 6h, „niciun telefon” după 48h, cel mult 3 încercări —
 // vezi verificationQueuePolicy). Telefonul găsit pornește automat
@@ -8,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   PHONE_RECOVERY_WINDOW_DAYS,
+  isIndividualListingUrl,
   isKnownAgency,
   phoneRecoveryDecision,
   rankPhoneRecoveryCandidates,
@@ -20,8 +23,7 @@ const corsHeaders = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const INDIVIDUAL = /olx\.ro\/d\/oferta\/|storia\.ro\/ro\/oferta\/|publi24\.ro\/anunturi\/.+\/anunt\/|anuntul\.ro\/anunt|bursaimobiliara\.ro\/.+\d{5,}/i;
-const BATCH = 6;
+const BATCH = 8;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -50,8 +52,8 @@ Deno.serve(async (req) => {
 
   // Lotul mic (6 apeluri scumpe) merge întâi la proprietarii probabili
   // compleți; agențiile cunoscute nu mai consumă recuperări deloc.
-  const individual = (data ?? []).filter(
-    (p) => p.source_url && INDIVIDUAL.test(p.source_url),
+  const individual = (data ?? []).filter((p) =>
+    isIndividualListingUrl(p.source_url)
   );
   const skippedAgencies = individual.filter((p) => isKnownAgency(p)).length;
   const eligible = individual.filter(
@@ -62,12 +64,12 @@ Deno.serve(async (req) => {
   const results: Array<{ id: string; found: boolean; error?: string }> = [];
   for (const p of todo) {
     try {
-      const r = await fetch(`${url}/functions/v1/prospect-recover-phone`, {
+      const r = await fetch(`${url}/functions/v1/prospect-listings-fetch-phone`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-webhook-secret": key },
-        body: JSON.stringify({ prospect_id: p.id }),
-        // Un apel blocat nu mai ține tot lotul pe loc.
-        signal: AbortSignal.timeout(45_000),
+        body: JSON.stringify({ prospect_id: p.id, max_attempts: 3 }),
+        // 3 reluări x 45s + pauze; un apel blocat nu ține tot lotul.
+        signal: AbortSignal.timeout(170_000),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j?.success === false) {
