@@ -21,6 +21,7 @@ import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor
 import { BookingEmbeddedCheckout } from "@/components/BookingEmbeddedCheckout";
 import { isPaymentsConfigured } from "@/lib/stripe";
 import { useQuery } from "@tanstack/react-query";
+import { onTurnstilePreviewHost } from "@/lib/turnstilePreview";
 
 interface BookingFormProps {
   isOpen: boolean;
@@ -100,6 +101,11 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
   // Turnstile state
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  // Preview only (Adrian, 19 Dec 2026): Turnstile cannot connect on the
+  // id-preview host, so a signed-in admin session replaces the widget there;
+  // the server verifies JWT + admin role. Production keeps Turnstile.
+  const previewHost = onTurnstilePreviewHost();
+  const [previewSignedIn, setPreviewSignedIn] = useState(false);
 
   // Fetch Turnstile site key
   useEffect(() => {
@@ -113,10 +119,14 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
       }
     };
     if (isOpen) {
-      fetchSiteKey();
+      if (previewHost) {
+        supabase.auth.getSession().then(({ data }) => setPreviewSignedIn(!!data.session));
+      } else {
+        fetchSiteKey();
+      }
       trackStep("booking_form_open", { propertyName });
     }
-  }, [isOpen]);
+  }, [isOpen, previewHost]);
 
   // Calendar selection populates the form each time the dialog opens.
   useEffect(() => {
@@ -294,7 +304,15 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
       return;
     }
 
-    if (!captchaToken) {
+    if (previewHost && !previewSignedIn) {
+      toast({
+        title: language === 'en' ? "Admin sign-in required on preview" : "Autentificare admin necesară pe preview",
+        description: language === 'en' ? "On preview, the anti-spam check is replaced by the admin session. Sign in and return." : "Pe preview, verificarea anti-spam e înlocuită cu sesiunea admin. Autentifică-te și revino.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!previewHost && !captchaToken) {
       toast({
         title: language === 'en' ? "Verification required" : "Verificare necesară",
         description: language === 'en' ? "Please complete the captcha verification" : "Vă rugăm să completați verificarea captcha",
@@ -687,7 +705,13 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
           {/* Turnstile widget */}
           <div className="flex flex-col items-center gap-2 pt-2">
-            {turnstileSiteKey ? (
+            {previewHost ? (
+              <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground text-center">
+                {previewSignedIn
+                  ? (language === 'en' ? "Preview: anti-spam check replaced by the signed-in admin session (sandbox payment)." : "Preview: verificarea anti-spam e înlocuită cu sesiunea admin autentificată (plată sandbox).")
+                  : <>{language === 'en' ? "Preview: sign in as admin for the sandbox test. " : "Preview: autentifică-te ca admin pentru testul sandbox. "}<Link to="/auth?redirect=/rezervare" className="text-primary underline">{language === 'en' ? "Sign in" : "Autentificare"}</Link></>}
+              </p>
+            ) : turnstileSiteKey ? (
               <>
                 <Turnstile
                   siteKey={turnstileSiteKey}
@@ -733,7 +757,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !captchaToken || !turnstileSiteKey || rangeBlocked}
+              disabled={isSubmitting || (previewHost ? !previewSignedIn : (!captchaToken || !turnstileSiteKey)) || rangeBlocked}
               className="flex-1 bg-primary hover:bg-primary/90"
             >
               {isSubmitting ? (
