@@ -215,3 +215,63 @@ export function dedupeDirectIntentQueries<T extends { platform: string; query: s
     return true;
   });
 }
+
+/**
+ * Slow direct-portal queries first. Diagnostic 19 dec 2026, 12:00 run:
+ * the imobiliare.ro proxy search finished at 10:00:53 UTC, 47 s into a
+ * run with a 42 s soft budget — the runtime guard then discarded 14 of
+ * the 15 fetched cards unprocessed (1 category page tallied, 0 new,
+ * 0 updated), although the proxy call had already been paid for. The
+ * 06:00 run processed only 8 of 15 the same way. Blocked-host direct
+ * searches (imobiliare.ro/OLX, proxy-bound) must start in the first
+ * batch, not behind fast portals whose cards process in seconds.
+ * Stable partition: relative order inside each group is preserved.
+ */
+export function prioritizeSlowDirectQueries<T extends { platform: string }>(queries: T[]): T[] {
+  const slow = (p: string) => /imobiliare\.ro/i.test(p) && !/anunturi-imobiliare/i.test(p) || /^olx$/i.test(p.trim());
+  return [...queries.filter((q) => slow(q.platform)), ...queries.filter((q) => !slow(q.platform))];
+}
+
+/**
+ * Fetched-card grace past the soft runtime budget. Cards already read
+ * through the paid proxy from a blocked host's owner list are processed
+ * up to 20 s past the budget (same ceiling as detail hydration) instead
+ * of being discarded uncounted; known duplicates are one cheap update,
+ * new cards stay bounded by the per-query detail cap. Anything else
+ * keeps the hard guard.
+ */
+export function shouldProcessFetchedResult(opts: {
+  elapsedMs: number;
+  maxRuntimeMs: number;
+  url: string;
+  ownerList?: boolean;
+}): boolean {
+  if (opts.elapsedMs <= opts.maxRuntimeMs) return true;
+  return opts.ownerList === true
+    && isKnownBlockedHost(opts.url)
+    && opts.elapsedMs <= opts.maxRuntimeMs + 20_000;
+}
+
+/**
+ * Identity key for an already-known listing URL. Stored rows mix
+ * www/bare hosts (378 www vs 148 bare imobiliare.ro rows on 19 dec
+ * 2026) while fetched cards are normalised to the bare host, so a raw
+ * string match missed known listings and would re-insert them as
+ * duplicates once processing resumed. Compare normalised keys; keep
+ * the stored source_url itself for updates.
+ */
+export function existingUrlKey(raw: string | null | undefined): string {
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    url.hash = '';
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (/^(utm_|fbclid$|gclid$|ref$|source$)/i.test(key)) url.searchParams.delete(key);
+    }
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    url.pathname = url.pathname.replace(/\/$/, '');
+    return url.toString();
+  } catch {
+    return raw.trim();
+  }
+}
