@@ -11,6 +11,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { csvFileName, downloadCsv } from "@/utils/exportCsv";
 import { consentDate, consentPhone, consentPhoneVariants, listingSource, matchesConsentSearch, originalListingUrl } from "./autoConsentedListingUtils";
 import { toast } from "sonner";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 type ConsentRow = {
   id: string;
@@ -50,6 +51,7 @@ export default function AutoConsentedListings({ title = "Anunțuri Preluate Auto
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(defaultStatus);
   const [editId, setEditId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const confirm = useConfirmAction();
 
   const q = useQuery({
     queryKey: ["auto-consented-listings"],
@@ -141,6 +143,7 @@ export default function AutoConsentedListings({ title = "Anunțuri Preluate Auto
 
   return (
     <div className="rounded-lg border bg-card">
+      {confirm.dialog}
       <div className="p-4 border-b flex flex-wrap items-center gap-3">
         <h3 className="font-semibold">{title}</h3>
         <Badge variant="secondary">Total anunțuri preluate: {rows.length}</Badge>
@@ -230,7 +233,12 @@ export default function AutoConsentedListings({ title = "Anunțuri Preluate Auto
                     ) : null}
                     {r.published && (
                       <Button size="sm" variant="outline" className="min-h-12" disabled={busy !== null || !r.prospect_listing_id}
-                        onClick={() => { if (window.confirm("Re-publici anunțul pe realtrust.ro? Conținutul și pozele se regenerează.")) void publishNow(r.prospect_listing_id, true); }}>
+                        onClick={() => confirm.ask({
+                          title: "Re-publici anunțul pe realtrust.ro?",
+                          description: "Conținutul și pozele anunțului public se regenerează din anunțul original; varianta actuală de pe site e înlocuită.",
+                          confirmLabel: "Re-publică anunțul",
+                          onConfirm: () => { void publishNow(r.prospect_listing_id, true); },
+                        })}>
                         <RefreshCw className="h-4 w-4 mr-1" />
                         {busy !== null && busy === r.prospect_listing_id ? "Se re-publică…" : "Re-publică"}
                       </Button>
