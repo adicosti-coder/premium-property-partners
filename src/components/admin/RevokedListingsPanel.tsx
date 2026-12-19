@@ -4,6 +4,7 @@ import { Archive, Loader2, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 type Row = {
   id: string;
@@ -25,6 +26,7 @@ export default function RevokedListingsPanel() {
   const [active, setActive] = useState<Row[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const confirm = useConfirmAction();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,8 +42,17 @@ export default function RevokedListingsPanel() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const retract = async (row: Row) => {
-    if (!window.confirm("Retragi anunțul de pe realtrust.ro? Proprietarul nu primește mesaj.")) return;
+  const retract = (row: Row) => {
+    confirm.ask({
+      title: "Retragi anunțul de pe realtrust.ro?",
+      description: "Anunțul dispare de pe site și proprietatea e dezactivată. Proprietarul nu primește niciun mesaj.",
+      confirmLabel: "Retrage de pe site",
+      destructive: true,
+      onConfirm: () => { void doRetract(row); },
+    });
+  };
+
+  const doRetract = async (row: Row) => {
     setBusy(row.id);
     const now = new Date().toISOString();
     const { error } = await (supabase as any).from("wa_publish_consents")
@@ -56,6 +67,7 @@ export default function RevokedListingsPanel() {
 
   return (
     <div className="space-y-4">
+      {confirm.dialog}
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Undo2 className="h-4 w-4" /> Retragere manuală ({active.length} publicate)</CardTitle></CardHeader>
         <CardContent className="space-y-2">
