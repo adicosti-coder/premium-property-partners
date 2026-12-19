@@ -33,6 +33,7 @@ import { SEOCompetitorGapPanel } from "./SEOCompetitorGapPanel";
 import { SEOAutoLinkingPanel } from "./SEOAutoLinkingPanel";
 import { SEOPremiumPlusPanel } from "./SEOPremiumPlusPanel";
 import { SEOAutoPilot } from "./SEOAutoPilot";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 import { SEOTrafficROIPanel } from "./SEOTrafficROIPanel";
 import { GlobalCanonicalFixButton } from "./GlobalCanonicalFixButton";
 import { RobotsCacheStatus } from "./RobotsCacheStatus";
@@ -113,6 +114,7 @@ const SEOOptimizerManager = () => {
   const [revertConfirm, setRevertConfirm] = useState<string | null>(null);
   const [editedMeta, setEditedMeta] = useState<Record<string, string>>({});
   const [serpPreview, setSerpPreview] = useState<AuditRow | null>(null);
+  const confirm = useConfirmAction();
 
   // Trim a meta description to <=target chars (default 155) at the nearest
   // sentence boundary, falling back to the last word boundary. Never cuts
@@ -259,7 +261,7 @@ const SEOOptimizerManager = () => {
   };
 
   const applyMutation = useMutation({
-    mutationFn: async (a: AuditRow) => {
+    mutationFn: async ({ audit: a, allowLongMeta = false }: { audit: AuditRow; allowLongMeta?: boolean }) => {
       const path = urlToPath(a.url);
 
       // Use edited meta if user adjusted it inline, else fall back to AI suggestion.
@@ -270,11 +272,8 @@ const SEOOptimizerManager = () => {
           `Meta description prea lungă (${metaLen} caractere). Maxim 200, optim ~160. Folosește butonul "Generează meta optim" sau editează manual.`
         );
       }
-      if (metaLen > 160) {
-        const ok = window.confirm(
-          `Meta description are ${metaLen} caractere (optim ≤160). Google va trunchia la afișare. Continui?`
-        );
-        if (!ok) throw new Error("Aplicare anulată — meta peste limita optimă.");
+      if (metaLen > 160 && !allowLongMeta) {
+        throw new Error("Aplicare anulată — meta peste limita optimă, fără confirmare separată.");
       }
 
       const extra_keywords = [
@@ -698,12 +697,36 @@ const SEOOptimizerManager = () => {
     return "outline";
   };
 
+  // Meta peste 160 de caractere se aplică doar după confirmare separată,
+  // cu consecința scrisă; mutația refuză fără acest acord explicit.
+  const requestApply = (a: AuditRow) => {
+    const proceed = (allowLongMeta: boolean) => {
+      toast.info("Se aplică sugestiile SEO…", {
+        description: `URL: ${urlToPath(a.url)}`,
+        duration: 2500,
+      });
+      applyMutation.mutate({ audit: a, allowLongMeta });
+    };
+    const metaLen = (editedMeta[a.id] ?? a.suggested_meta ?? "").trim().length;
+    if (metaLen > 160 && metaLen <= 200) {
+      confirm.ask({
+        title: "Meta description peste limita optimă",
+        description: `Meta description are ${metaLen} caractere (optim ≤160). Google o va trunchia la afișare, dar se aplică pe pagina live așa cum e.`,
+        confirmLabel: "Aplică meta lungă",
+        onConfirm: () => proceed(true),
+      });
+      return;
+    }
+    proceed(false);
+  };
+
   const scoreDelta = previousAudit && selectedAudit
     ? (selectedAudit.overall_score ?? 0) - (previousAudit.overall_score ?? 0)
     : null;
 
   return (
     <div className="space-y-6">
+      {confirm.dialog}
       {/* 1. Decizii: alertele de indexare/404 întâi. „Active” = nerezolvate;
           cele vechi pot descrie probleme deja dispărute — verifică data. */}
       <section aria-label="Decizii SEO" className="space-y-3">
@@ -968,13 +991,7 @@ const SEOOptimizerManager = () => {
                           size="sm"
                           variant="default"
                           disabled={!canApply || applyMutation.isPending}
-                          onClick={() => {
-                            toast.info("Se aplică sugestiile SEO…", {
-                              description: `URL: ${urlToPath(selectedAudit.url)}`,
-                              duration: 2500,
-                            });
-                            applyMutation.mutate(selectedAudit);
-                          }}
+                          onClick={() => requestApply(selectedAudit)}
                           title={canApply ? "Aplică title, meta description și keywords pe pagina live" : "Audit fără sugestii — generează unul nou"}
                         >
                           {applyMutation.isPending ? (
@@ -1489,7 +1506,7 @@ const SEOOptimizerManager = () => {
                 const path = urlToPath(a.url);
                 const existing = overrideMap.get(path);
                 const canApply = !!(a.suggested_title || a.suggested_meta);
-                const isPending = applyMutation.isPending && applyMutation.variables?.id === a.id;
+                const isPending = applyMutation.isPending && applyMutation.variables?.audit.id === a.id;
                 return (
                 <div
                   key={a.id}
@@ -1517,11 +1534,7 @@ const SEOOptimizerManager = () => {
                       disabled={!canApply || isPending}
                       onClick={(e) => {
                         e.stopPropagation();
-                        toast.info("Se aplică sugestiile SEO…", {
-                          description: `URL: ${path}`,
-                          duration: 2500,
-                        });
-                        applyMutation.mutate(a);
+                        requestApply(a);
                       }}
                       title={canApply ? (existing ? "Reaplică sugestiile pe pagina live" : "Implementează automat title, meta și keywords") : "Audit fără sugestii"}
                       className="min-h-[36px]"
