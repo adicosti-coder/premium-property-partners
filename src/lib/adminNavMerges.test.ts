@@ -127,4 +127,41 @@ describe("contopiri Admin (2026-12-18)", () => {
     expect(sidebar.indexOf("Favorite")).toBeLessThan(sidebar.indexOf("ADMIN_GROUPS.map"));
     expect(sidebar).not.toContain("pinnedTabs.length > 0 && isOpen");
   });
+
+  it("etichetele din meniu și taburi sunt în română, adresele neschimbate", () => {
+    // Adrian, 2026-12-19: etichete EN rămase (Automation, Social Engine,
+    // Voice Agent, POI) traduse; valorile (adresele ?view= / /admin/<tab>)
+    // și cuvintele-cheie de căutare EN rămân, ca vechile adrese și căutările
+    // după numele vechi să meargă în continuare.
+    expect(findTab("automation")?.label).toBe("Automatizări");
+    expect(findTab("hub-social")?.label).toBe("Rețele sociale");
+    expect(findTab("social-engine")?.label).toBe("Motor rețele sociale (Make.com)");
+    expect(findTab("voice-agent")?.label).toBe("Agent vocal Andrei");
+    expect(findTab("poi")?.label).toBe("Locuri de interes");
+    expect(findTab("hub-tracking")?.label).toBe("Urmărire conversii");
+    expect(findTab("hub-email")?.label).toBe("E-mail și urmărire");
+    expect(findTab("hub-conversions")?.label).toBe("Conversii și parcurs");
+    expect(ADMIN_GROUPS.map((g) => g.label)).toEqual([
+      "Flux zilnic", "Operațional", "Proprietăți și anunțuri",
+      "AI și colectare", "Marketing și analize", "Site și sistem",
+    ]);
+    const englishLabels = [
+      "Automation", "Social Engine", "Voice Agent", "POI", "Dashboard",
+      "Tracking", "Funnel", "Newsletter", "Captcha", "System Health",
+      "Training Lab Andrei", "AI Cache", "AI Memory", "Pipeline Unificat",
+      "Reviews", "Follow-up", "Hero Video & Text", "Marketing & Analytics",
+    ];
+    for (const tab of ALL_TABS) {
+      expect(englishLabels, tab.value).not.toContain(tab.label);
+      expect(tab.label, tab.value).not.toContain(" & ");
+    }
+    for (const hub of Object.values(HUBS)) {
+      expect(englishLabels, hub.title).not.toContain(hub.title);
+      expect(hub.title).not.toContain(" & ");
+    }
+    // Adresele vechi rămân valide după redenumire.
+    for (const value of ["automation", "social-engine", "voice-agent", "poi"]) {
+      expect(ADMIN_TAB_KEYS).toContain(value);
+    }
+  });
 });
