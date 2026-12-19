@@ -610,7 +610,13 @@ function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onR
             {badPrice && <Badge variant="destructive" className="text-[10px]">Preț de verificat</Badge>}
             {priceDropLabel && <Badge variant="outline" className="border-primary bg-primary/10 text-[10px] text-primary">{priceDropLabel}</Badge>}
           </div>
-          <h3 className="line-clamp-2 text-sm font-medium">{l.title || "(fără titlu)"}</h3>
+          <h3 className="line-clamp-2 text-sm font-medium">
+            {/^https?:\/\//.test(l.source_url ?? "") ? (
+              <a href={l.source_url} target="_blank" rel="noopener noreferrer" title="Deschide anunțul original" className="underline decoration-primary/40 underline-offset-2 hover:text-primary hover:decoration-primary">
+                {l.title || "(fără titlu)"}
+              </a>
+            ) : (l.title || "(fără titlu)")}
+          </h3>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>📍 {s.area ?? l.zone ?? "zonă necunoscută"}</span>
             {s.rooms != null && <span>{s.rooms} {s.rooms === 1 ? "cameră" : "camere"}</span>}
@@ -686,7 +692,13 @@ function TriageCard({ row, expanded, onToggle, onSend, onDismiss, onRestore, onR
                   {m.id === row.group.primary.id && <Badge className="text-[10px]">Principal</Badge>}
                   {listingPhone(m) ? <Badge variant="outline" className="text-[10px]">cu telefon</Badge> : <Badge variant="outline" className="text-[10px]">fără telefon</Badge>}
                 </div>
-                <p className="mt-1 line-clamp-1 text-xs">{m.title || "(fără titlu)"} · {priceLabel(m as Listing)}</p>
+                <p className="mt-1 line-clamp-1 text-xs">
+                  {/^https?:\/\//.test(m.source_url ?? "") ? (
+                    <a href={m.source_url} target="_blank" rel="noopener noreferrer" title="Deschide anunțul original" className="underline decoration-primary/40 underline-offset-2 hover:text-primary hover:decoration-primary">
+                      {m.title || "(fără titlu)"}
+                    </a>
+                  ) : (m.title || "(fără titlu)")} · {priceLabel(m as Listing)}
+                </p>
               </div>
               <p className="text-[11px] text-muted-foreground sm:max-w-[45%] sm:text-right">{(row.group.reasons[m.id] ?? row.group.reasons[l.id] ?? []).join(" · ")}</p>
             </li>
