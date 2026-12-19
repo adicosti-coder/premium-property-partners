@@ -67,33 +67,33 @@ export const HUBS: Record<string, { title: string; description: string; views: s
     ],
   },
   "hub-make": {
-    title: "Make & Automatizări",
+    title: "Make și automatizări",
     description: "Coada Make, starea scenariului, leadurile venite prin Make și automatizările interne.",
     views: ["make-queue", "make-status", "make-leads", "automation"],
   },
   "hub-distributie": {
-    title: "Canale & Cataloage",
+    title: "Canale și cataloage",
     description: "Anunțurile pe canalele de vânzare/închiriere și cataloagele PDF.",
     views: ["channel-listings", "catalogs"],
   },
   "hub-seo": {
-    title: "SEO & Conținut AI",
+    title: "SEO și conținut AI",
     description: "Optimizarea SEO, generarea de ghiduri și centrul de auto-îmbunătățire a conținutului.",
     views: ["seo-optimizer", "seo-guide-generator", "content-improvement"],
   },
   "hub-colectare": {
-    title: "Colectare & Preluare",
-    description: "Pipeline-ul de colectare, anunțurile publicate pe realtrust.ro, preluările cu acord și editarea din WhatsApp.",
+    title: "Colectare și preluare",
+    description: "Fluxul de colectare, anunțurile publicate pe realtrust.ro, preluările cu acord și editarea din WhatsApp.",
     views: ["unified-pipeline", "publicate-realtrust", "anunturi-preluate", "whatsapp-edit-listing"],
   },
   "hub-analize": {
-    title: "Analize & Prețuri",
+    title: "Analize și prețuri",
     description: "Analiza unui anunț, rapoartele PDF descărcate, harta prețurilor pe cartiere și analiza de investiții.",
     views: ["analize-anunturi", "rapoarte-pdf-analize", "harta-preturi", "investment-analysis"],
   },
   "hub-continut": {
-    title: "Conținut site & oaspeți",
-    description: "Comunitate, portalul oaspeților, sfaturi locale, video, hero-ul site-ului și punctele de interes.",
+    title: "Conținut site și oaspeți",
+    description: "Comunitate, portalul oaspeților, sfaturi locale, testimoniale video, video și text principal, locuri de interes.",
     views: ["community", "guest-guides", "local-tips", "video-testimonials", "hero-video", "poi"],
   },
   "hub-market-listings": {
@@ -108,22 +108,22 @@ export const HUBS: Record<string, { title: string; description: string; views: s
   },
   "hub-reviews": {
     title: "Recenzii",
-    description: "Recenzii apartamente, Booking și Ghidul local, plus moderarea lor.",
+    description: "Recenzii apartamente, Booking.com și Ghidul local, plus moderarea lor.",
     views: ["reviews", "booking-reviews", "booking-scrape", "poi-reviews", "poi-review-notifications"],
   },
   "hub-conversions": {
-    title: "Conversii & Funnel",
+    title: "Conversii și parcurs",
     description: "De unde vin cererile și câte vizite devin contact.",
     views: ["conversion-report", "listing-conversions", "leads-analytics", "funnel-analytics", "cta-analytics", "property-views", "evaluare-engagement", "organic-traffic", "site-traffic"],
   },
   "hub-tracking": {
-    title: "Tracking",
+    title: "Urmărire conversii",
     description: "Verificarea măsurătorilor GA4/Meta și alertele de scădere.",
     views: ["tracking-qa", "tracking-alerts"],
   },
   "hub-leads": {
     title: "Lead-uri",
-    description: "CRM-ul canonic, recepția Meta, discuțiile de chat și ofertele WhatsApp.",
+    description: "CRM-ul canonic, recepția Meta, discuțiile din chat și ofertele WhatsApp.",
     views: ["leads", "meta-receipt", "chat-inbox", "wa-offers"],
   },
   "hub-properties": {
@@ -132,28 +132,28 @@ export const HUBS: Record<string, { title: string; description: string; views: s
     views: ["properties", "cazare", "investitii-premium", "cover-rotation", "photo-studio"],
   },
   "hub-social": {
-    title: "Social Engine",
-    description: "Motorul social unic: programare, drafturi, postări publicate și reels.",
+    title: "Rețele sociale",
+    description: "Motorul unic pentru rețele sociale: programare, ciorne, postări publicate și clipuri scurte.",
     views: ["social-engine", "social-drafts", "social-posts", "reel-studio"],
   },
   "hub-email": {
-    title: "E-mail & Follow-up",
-    description: "Follow-up, campanii e-mail, newsletter și testele A/B.",
+    title: "E-mail și urmărire",
+    description: "Urmărire clienți, campanii e-mail, buletin informativ și testele A/B.",
     views: ["followup-stats", "email-campaigns", "newsletter", "ab-testing"],
   },
   "hub-blog": {
     title: "Blog",
-    description: "Articole, auto-pilot, CTA A/B, hub clicks și jurnalul de publicare automată.",
+    description: "Articole, articole automate, test A/B butoane, clickuri pagini și jurnalul de publicare automată.",
     views: ["blog", "blog-autopilot", "blog-cta-ab", "blog-hub-clicks", "auto-publish-logs"],
   },
   "hub-security": {
     title: "Securitate",
-    description: "Checklist-ul de securitate și scanarea AI.",
+    description: "Lista de verificări de securitate și scanarea AI.",
     views: ["security", "ai-security"],
   },
   "hub-system-health": {
     title: "Stare sistem",
-    description: "Sănătatea sistemului, captcha, e-mail, erori frontend, 404 și istoricul analizelor AI.",
+    description: "Monitorizarea sistemului, verificarea anti-robot, e-mail, erori de interfață, 404 și istoricul analizelor AI.",
     views: ["system-health", "captcha", "email-health", "blog-error-feed", "not-found-logs", "property-analyses"],
   },
 };
