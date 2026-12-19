@@ -121,3 +121,104 @@ export function phoneRecoveryDecision(
     reason: due ? "retry_due" : "too_soon",
   };
 }
+
+/** Pragul de agenție al lui Adrian (19 dec 2026: sub 85 nu se blochează). */
+export const AGENCY_SCORE_THRESHOLD = 85;
+
+/**
+ * Agenție deja cunoscută: recuperarea telefonului și verificarea automată
+ * nu își mai consumă lotul pe ea. Excluderea agențiilor nu se slăbește —
+ * dimpotrivă, numărul unei agenții cunoscute nu mai e căutat deloc.
+ */
+export function isKnownAgency(input: {
+  seller_type?: string | null;
+  agency_suspicion_score?: number | null;
+}): boolean {
+  return (
+    input.seller_type === "agentie" ||
+    (input.agency_suspicion_score ?? -1) >= AGENCY_SCORE_THRESHOLD
+  );
+}
+
+/**
+ * Lotul de clasificare cu rezervă pentru anunțurile fără telefon: cel
+ * puțin o treime din lot le revine când există, ca un val de anunțuri cu
+ * telefon să nu le înfometeze din nou (blocajul celor 143, 19 dec 2026).
+ * Restul lotului: cu telefon primele, apoi fără telefon, fără duplicate.
+ */
+export function mergeClassifyCandidatesWithReserve<T extends { id: string }>(
+  withPhone: T[],
+  withoutPhone: T[],
+  limit: number,
+): T[] {
+  if (limit <= 0) return [];
+  const reserve = Math.min(
+    withoutPhone.length,
+    Math.max(Math.ceil(limit / 3), limit - withPhone.length),
+  );
+  const head = mergeClassifyCandidates(
+    withPhone,
+    withoutPhone.slice(reserve),
+    limit - reserve,
+  );
+  const seen = new Set(head.map((r) => r.id));
+  const merged = [...head];
+  for (const row of withoutPhone.slice(0, reserve)) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    merged.push(row);
+  }
+  // Rezerva poate lăsa locuri libere dacă erau duplicate: umplem din rest.
+  for (const row of [...withPhone, ...withoutPhone]) {
+    if (merged.length >= limit) break;
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    merged.push(row);
+  }
+  return merged.slice(0, limit);
+}
+
+export type PhoneRecoveryCandidate = {
+  id: string;
+  admin_notes?: string | null;
+  seller_type?: string | null;
+  agency_suspicion_score?: number | null;
+  price?: number | null;
+  size?: number | null;
+  rooms?: number | string | null;
+  lead_score?: number | null;
+  created_at?: string | null;
+};
+
+/**
+ * Ordinea recuperării telefonului (lot mic, scump per apel): agențiile
+ * cunoscute ies complet, apoi anunțurile complete (preț + suprafață +
+ * camere — singurele contactabile după recuperare), clasificate sub prag
+ * înaintea celor neclasificate, scor de lead mai mare întâi, cele mai
+ * vechi întâi la egalitate, ca restanța să se golească.
+ */
+export function rankPhoneRecoveryCandidates<T extends PhoneRecoveryCandidate>(
+  rows: T[],
+  limit: number,
+  nowMs: number,
+): T[] {
+  const complete = (r: T) =>
+    r.price != null && r.size != null && r.rooms != null && r.rooms !== "";
+  return rows
+    .filter(
+      (r) =>
+        !isKnownAgency(r) && phoneRecoveryDecision(r.admin_notes, nowMs).eligible,
+    )
+    .sort((a, b) => {
+      const byComplete = Number(complete(b)) - Number(complete(a));
+      if (byComplete) return byComplete;
+      const byClassified =
+        Number(b.agency_suspicion_score != null) -
+        Number(a.agency_suspicion_score != null);
+      if (byClassified) return byClassified;
+      const byLead = (b.lead_score ?? -1) - (a.lead_score ?? -1);
+      if (byLead) return byLead;
+      return String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""));
+    })
+    .slice(0, Math.max(0, limit));
+}
