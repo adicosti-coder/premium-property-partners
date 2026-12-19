@@ -1576,6 +1576,13 @@
       "when": 1797628969532,
       "tag": "0224_roi_stocat_definitie_unica_net",
       "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1797662091761,
+      "tag": "0225_adr_central_recalibrat",
+      "breakpoints": true
     }
   ]
 }
