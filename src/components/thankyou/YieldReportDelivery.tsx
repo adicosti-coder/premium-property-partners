@@ -57,6 +57,7 @@ const buildReportInput = ({ name, rooms, zone }: Props): YieldReportInput => {
     managementCost,
     platformCost,
     utilities,
+    illustrativeTax,
     totalCosts,
     netProfit,
     yearlyGross: grossRevenue * 12,
