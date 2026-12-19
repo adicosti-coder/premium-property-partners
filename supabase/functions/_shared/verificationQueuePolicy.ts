@@ -76,6 +76,21 @@ export function mergeClassifyCandidates<T extends { id: string }>(
   return merged;
 }
 
+/**
+ * Anunț individual (nu pagină de categorie) pe orice portal colectat.
+ * Diagnostic 19 dec 2026 seara: regexul local din lot excludea
+ * imobiliare.ro și Homezz, deci 11 anunțuri imobiliare.ro fără telefon
+ * nu erau încercate niciodată, deși recuperarea mergea pe alte surse.
+ */
+const INDIVIDUAL_LISTING_URL =
+  /olx\.ro\/d\/oferta\/|storia\.ro\/ro\/oferta\/|publi24\.ro\/anunturi\/.+\/anunt\/|anuntul\.ro\/anunt|imobiliare\.ro\/.+\/\d{6,}|homezz\.ro\/.+\d{4,}|bursaimobiliara\.ro\/.+\d{5,}/i;
+
+export function isIndividualListingUrl(
+  sourceUrl: string | null | undefined,
+): boolean {
+  return !!sourceUrl && INDIVIDUAL_LISTING_URL.test(sourceUrl);
+}
+
 export const PHONE_RECOVERY_MAX_ATTEMPTS = 3;
 /** După o eroare tranzitorie (ex. pauză Firecrawl) reluăm repede. */
 export const PHONE_RECOVERY_ERROR_RETRY_HOURS = 6;
@@ -97,9 +112,12 @@ export function phoneRecoveryDecision(
   adminNotes: string | null | undefined,
   nowMs: number,
 ): PhoneRecoveryDecision {
+  // Ambele căi de recuperare contează ca încercare: lotul automat
+  // ([recover-phone …]) și forțarea cu reluări ([fetch-phone …]).
+  // Altfel comutarea lotului pe calea puternică ar reseta plafonul.
   const marks = [
     ...(adminNotes ?? "").matchAll(
-      /\[recover-phone (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\]([^\n]*)/g,
+      /\[(?:recover|fetch)-phone (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\]([^\n]*)/g,
     ),
   ].filter((m) => !/recuperat:/i.test(m[2]));
   const attempts = marks.length;
@@ -112,7 +130,7 @@ export function phoneRecoveryDecision(
   if (!Number.isFinite(lastMs)) {
     return { eligible: true, attempts, reason: "retry_due" };
   }
-  const retryHours = /eroare/i.test(last[2])
+  const retryHours = /eroare|ultima eroare/i.test(last[2])
     ? PHONE_RECOVERY_ERROR_RETRY_HOURS
     : PHONE_RECOVERY_NOT_FOUND_RETRY_HOURS;
   const due = nowMs - lastMs >= retryHours * 3_600_000;
