@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { CheckCircle2, Phone, Activity, Shield, Loader2 } from "lucide-react";
 import { StatCard } from "./StatCard";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 
 type QueueStatus = {
   callable_now: number;
@@ -107,9 +108,8 @@ export function VoiceQueueStatusCard() {
 
   useEffect(() => {
     loadQueueStatus();
-    const t = setInterval(loadQueueStatus, 60_000);
-    return () => clearInterval(t);
   }, []);
+  useVisibleInterval(loadQueueStatus, 60_000);
 
   return (
     <Card className={queueStatus.callable_now > 0 ? "border-primary/40" : "border-muted"}>

@@ -58,6 +58,7 @@ const queryClient = new QueryClient({
       staleTime: 1000 * 60, // 1 minute default stale time
       retry: 2,
       refetchOnWindowFocus: false, // Prevent data disappearing on window focus
+      refetchIntervalInBackground: false, // Politica unică de polling (2026-12-19): niciun refetchInterval nu rulează cu fila ascunsă
       refetchOnReconnect: true,
     },
   },

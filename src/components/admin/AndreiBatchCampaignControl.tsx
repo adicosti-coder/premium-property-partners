@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 type Campaign = {
@@ -23,7 +24,7 @@ export default function AndreiBatchCampaignControl() {
   const updateLock = useRef(false);
   const [confirmStart, setConfirmStart] = useState(false);
   
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  useVisibleInterval(() => setNow(Date.now()), 1000);
 
   const q = useQuery({
     queryKey: ["voice-batch-campaign"],

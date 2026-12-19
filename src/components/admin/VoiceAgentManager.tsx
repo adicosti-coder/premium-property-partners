@@ -13,6 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import { COLLECTION_TOOL_LINKS, COLD_CALLING_STORAGE_KEY, coldCallingVisible } from "@/lib/voiceAgentLayout";
 import { POST_CALL_WHATSAPP_HINT, POST_CALL_WHATSAPP_LABEL } from "../../../supabase/functions/_shared/postCallNotifyPolicy";
 import VoiceAgentScriptsEditor from "./VoiceAgentScriptsEditor";
@@ -315,20 +316,10 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
   useEffect(() => {
     if (!testSessionId) return;
     setReportPolling(true);
-    const interval = window.setInterval(() => {
-      loadCalls();
-    }, 2500);
-
-    const timeout = window.setTimeout(() => {
-      setReportPolling(false);
-      window.clearInterval(interval);
-    }, 90000);
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearTimeout(timeout);
-    };
+    const timeout = window.setTimeout(() => setReportPolling(false), 90000);
+    return () => window.clearTimeout(timeout);
   }, [testSessionId]);
+  useVisibleInterval(loadCalls, testSessionId ? 2500 : null);
 
   const initiateCall = async () => {
     if (!/^\+[1-9]\d{6,14}$/.test(toNumber)) {
@@ -379,14 +370,7 @@ export default function VoiceAgentManager({ simulatorProspect }: { simulatorPros
     }
   };
 
-  useEffect(() => {
-    if (!calls.some(isActiveCall)) return;
-    const interval = window.setInterval(() => {
-      void reconcileStuckCalls(false);
-    }, 30000);
-    return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calls]);
+  useVisibleInterval(() => { void reconcileStuckCalls(false); }, calls.some(isActiveCall) ? 30000 : null);
 
   const runFullTest = async () => {
     if (!/^\+[1-9]\d{6,14}$/.test(testNumber)) {

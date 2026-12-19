@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 
 interface Conv { id: string; lead_id: string | null; page_title: string | null; page_url: string | null; last_activity_at: string; lead?: { name: string; crm_status: string; email: string | null } | null }
 interface Msg { id: string; role: string; content: string; created_at: string }
@@ -42,13 +43,10 @@ const ChatInboxPanel = () => {
     setMsgs((data ?? []) as Msg[]);
   };
 
-  useEffect(() => { loadConvs(); const t = setInterval(loadConvs, 15000); return () => clearInterval(t); }, []);
-  useEffect(() => {
-    if (!active) return;
-    loadMsgs(active);
-    const t = setInterval(() => loadMsgs(active), 8000);
-    return () => clearInterval(t);
-  }, [active]);
+  useEffect(() => { loadConvs(); }, []);
+  useVisibleInterval(loadConvs, 15000);
+  useEffect(() => { if (active) loadMsgs(active); }, [active]);
+  useVisibleInterval(() => { if (active) loadMsgs(active); }, active ? 8000 : null);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
 
   const send = async () => {

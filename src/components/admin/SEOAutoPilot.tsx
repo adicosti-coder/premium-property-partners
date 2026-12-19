@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { autopilotConfigOnLoad } from "@/lib/seoOptimizerPolicy";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import { REAUDIT_GAP_MS, auditUrlWithRecovery } from "@/lib/seoReaudit";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -119,10 +120,7 @@ export const SEOAutoPilot = ({ history, overrides }: Props) => {
   }, [cfg]);
 
   // 1s clock for countdown
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 1000);
 
   const pushEvent = (e: Omit<RunEvent, "ts">) => setEvents((prev) => [{ ts: Date.now(), ...e }, ...prev].slice(0, 60));
 
