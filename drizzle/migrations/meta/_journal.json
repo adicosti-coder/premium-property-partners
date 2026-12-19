@@ -1604,6 +1604,13 @@
       "when": 1797676170139,
       "tag": "0228_complete_20261219120000_payment_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1797701873369,
+      "tag": "0229_apply_20261219190000_verificare_coada_cron_imbogatire",
+      "breakpoints": true
     }
   ]
 }
