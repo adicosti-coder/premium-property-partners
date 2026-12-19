@@ -165,21 +165,6 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
-    // --- Occupied nights: refuse a request overlapping a confirmed stay.
-    if (propertyRefId != null) {
-      const { data: overlap } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("property_id", propertyRefId)
-        .neq("status", "cancelled")
-        .lt("check_in", checkOutRaw)
-        .gt("check_out", checkInRaw)
-        .limit(1);
-      if (overlap && overlap.length) {
-        return json({ error: "Unele nopți din această perioadă sunt deja ocupate. Alege alte date." }, 409);
-      }
-    }
-
     // --- Turnstile (fail-closed: no verified check, no saved request and no e-mail) ---
     // Sole exception (Adrian, 19 Dec 2026): the widget cannot connect on the
     // Lovable id-preview host, so the sandbox test there replaces it with a
@@ -199,6 +184,23 @@ const handler = async (req: Request): Promise<Response> => {
     if (captcha !== "ok" && !previewAdminBypass) {
       const rejection = turnstileRejection(captcha);
       return json({ error: captcha === "unavailable" ? "Verificarea anti-spam nu este disponibilă. Încearcă din nou." : "Verificarea anti-spam a eșuat" , code: rejection.error }, rejection.status);
+    }
+
+    // --- Occupied nights: refuse a request overlapping a confirmed stay.
+    // Runs only AFTER the anti-robot check: bookings are admin-only records, so
+    // an unverified caller must never learn which nights are taken.
+    if (propertyRefId != null) {
+      const { data: overlap } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("property_id", propertyRefId)
+        .neq("status", "cancelled")
+        .lt("check_in", checkOutRaw)
+        .gt("check_out", checkInRaw)
+        .limit(1);
+      if (overlap && overlap.length) {
+        return json({ error: "Unele nopți din această perioadă sunt deja ocupate. Alege alte date." }, 409);
+      }
     }
 
     // --- Persist the request (unique reference, retry on collision) ---
