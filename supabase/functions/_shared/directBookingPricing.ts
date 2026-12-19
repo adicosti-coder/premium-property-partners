@@ -6,6 +6,25 @@
  */
 export type QuoteDiscount = { type: "percentage" | "fixed" | string; value: number } | null | undefined;
 
+/** DIRECT5 (Adrian, 19 Dec 2026): 5% off accommodation on direct bookings,
+ * applied in the displayed total AND in the card payment amount. Canonical
+ * here so page, form and server never disagree; the discount_codes row is
+ * kept in sync by migration but is not the source of truth for DIRECT5. */
+export const DIRECT_BOOKING_DISCOUNT_CODE = "DIRECT5";
+export const DIRECT5_DISCOUNT = { type: "percentage", value: 5 } as const;
+
+export function discountForDirectCode(code: string | null | undefined): QuoteDiscount {
+  return (code ?? "").trim().toUpperCase() === DIRECT_BOOKING_DISCOUNT_CODE
+    ? { ...DIRECT5_DISCOUNT }
+    : null;
+}
+
+/** Card payment amount in cents for a final quote; null when not final. */
+export function paymentAmountCents(quote: DirectBookingQuote | null | undefined): number | null {
+  if (!quote || !quote.isFinal || quote.total <= 0) return null;
+  return Math.round(quote.total * 100);
+}
+
 /** Unit data needed for the cleaning-fee grid (columns of `properties`). */
 export interface CleaningUnit {
   rooms?: number | null;

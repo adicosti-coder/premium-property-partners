@@ -17,7 +17,9 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { useFunnelTracking } from "@/hooks/useFunnelTracking";
 import { properties } from "@/data/properties";
 import { buildPynbookingUrl, isPynbookingUrl } from "@/lib/pynbooking";
-import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor, type CleaningUnit } from "@/lib/directBookingPricing";
+import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor, discountForDirectCode, DIRECT_BOOKING_DISCOUNT_CODE, type CleaningUnit } from "@/lib/directBookingPricing";
+import { BookingEmbeddedCheckout } from "@/components/BookingEmbeddedCheckout";
+import { isPaymentsConfigured } from "@/lib/stripe";
 import { useQuery } from "@tanstack/react-query";
 
 interface BookingFormProps {
@@ -74,8 +76,12 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
   // Honeypot field for bot detection
   const [honeypot, setHoneypot] = useState("");
   // Discount code
-  const [discountCode, setDiscountCode] = useState("");
-  const [discountInfo, setDiscountInfo] = useState<{ valid: boolean; discount_type: string; discount_value: number; description: string } | null>(null);
+  // DIRECT5 pre-applied (Adrian, 19 Dec 2026): 5% in the displayed total
+  // and in the card payment amount, canonical in directBookingPricing.
+  const [discountCode, setDiscountCode] = useState(DIRECT_BOOKING_DISCOUNT_CODE);
+  const [discountInfo, setDiscountInfo] = useState<{ valid: boolean; discount_type: string; discount_value: number; description?: string } | null>(
+    { valid: true, discount_type: "percentage", discount_value: 5 },
+  );
   const [isValidatingCode, setIsValidatingCode] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -89,7 +95,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
-  const [submitted, setSubmitted] = useState<{ reference: string; emailSent: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ reference: string; emailSent: boolean; requestId?: string; payByCard: boolean } | null>(null);
   
   // Turnstile state
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -161,6 +167,11 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
   const validateDiscountCode = async () => {
     if (!discountCode.trim()) return;
+    const canonical = discountForDirectCode(discountCode);
+    if (canonical) {
+      setDiscountInfo({ valid: true, discount_type: canonical.type, discount_value: canonical.value });
+      return;
+    }
     setIsValidatingCode(true);
     try {
       const { data, error } = await supabase.functions.invoke('validate-discount-code', {
@@ -174,10 +185,17 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
           variant: "destructive",
         });
       } else {
-        setDiscountInfo(data);
+        // validate-discount-code answers camelCase; the old snake_case read
+        // left discount_value undefined, so the code never reached the total.
+        const info = {
+          valid: true,
+          discount_type: data.discountType ?? data.discount_type,
+          discount_value: Number(data.discountValue ?? data.discount_value),
+        };
+        setDiscountInfo(info);
         toast({
           title: language === 'en' ? "Code applied!" : "Cod aplicat!",
-          description: `${data.discount_value}${data.discount_type === 'percentage' ? '%' : '€'} ${language === 'en' ? 'discount' : 'reducere'}`,
+          description: `${info.discount_value}${info.discount_type === 'percentage' ? '%' : '€'} ${language === 'en' ? 'discount' : 'reducere'}`,
         });
       }
     } catch {
@@ -319,19 +337,19 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
       trackStep("booking_form_submit", { propertyName, discountCode: discountInfo ? discountCode : undefined });
 
-      setSubmitted({ reference: data.reference as string, emailSent: data.emailSent === true });
+      setSubmitted({ reference: data.reference as string, emailSent: data.emailSent === true, requestId: data.requestId as string | undefined, payByCard: isPaymentsConfigured() && !!quote?.isFinal && !!propertySlug });
       submissionKeyRef.current = null;
       toast({
         title: t.booking.success,
         description: language === 'en'
-          ? `Request ${data.reference} saved. We will confirm availability shortly.`
-          : `Cererea ${data.reference} a fost înregistrată. Confirmăm disponibilitatea în cel mai scurt timp.`,
+          ? `Request ${data.reference} saved. Pay by card to confirm the booking.`
+          : `Cererea ${data.reference} a fost înregistrată. Plătește cu cardul pentru confirmarea rezervării.`,
       });
 
       setFormData({ name: "", phone: "", email: "", checkIn: "", checkOut: "", guests: "", country: "", message: "" });
       setConsent(false);
-      setDiscountCode("");
-      setDiscountInfo(null);
+      setDiscountCode(DIRECT_BOOKING_DISCOUNT_CODE);
+      setDiscountInfo({ valid: true, discount_type: "percentage", discount_value: 5 });
     } catch (err) {
       console.error("Booking request failed:", err);
       toast({
@@ -374,12 +392,16 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             </div>
             <div className="space-y-1">
               <p className="text-lg font-semibold text-foreground">
-                {language === 'en' ? 'Request received' : 'Cerere înregistrată'}
+                {submitted.payByCard ? (language === 'en' ? 'Pay by card to confirm' : 'Plătește cu cardul pentru confirmare') : (language === 'en' ? 'Request received' : 'Cerere înregistrată')}
               </p>
               <p className="text-sm text-muted-foreground">
-                {language === 'en'
-                  ? 'We saved your request and will confirm availability by email or phone within 24 hours at most.'
-                  : 'Am salvat cererea și confirmăm disponibilitatea pe e-mail sau telefon, în maximum 24 de ore.'}
+                {submitted.payByCard
+                  ? (language === 'en'
+                      ? 'The total below already includes the DIRECT5 5% discount. The booking is confirmed once the card payment succeeds.'
+                      : 'Totalul de mai jos include deja reducerea DIRECT5 de 5%. Rezervarea se confirmă după plata cu cardul.')
+                  : (language === 'en'
+                      ? 'We saved your request and will confirm availability by email or phone within 24 hours at most.'
+                      : 'Am salvat cererea și confirmăm disponibilitatea pe e-mail sau telefon, în maximum 24 de ore.')}
               </p>
             </div>
             <p className="text-sm">
@@ -395,6 +417,13 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
                     ? 'The confirmation email is delayed, but our team already received your request.'
                     : 'E-mailul de confirmare întârzie, dar echipa a primit deja cererea.')}
             </p>
+            {submitted.payByCard && submitted.requestId && (
+              <BookingEmbeddedCheckout
+                requestId={submitted.requestId}
+                reference={submitted.reference}
+                returnUrl={`${window.location.origin}${window.location.pathname}?plata=confirmata&ref=${submitted.reference}`}
+              />
+            )}
             {engineUrl(submitted.reference) && (
               <Button asChild className="w-full">
                 <a href={engineUrl(submitted.reference)!} target="_blank" rel="noopener noreferrer">
@@ -528,7 +557,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             <div className="rounded-xl border bg-muted/30 p-4 text-sm space-y-1.5" data-testid="booking-price-summary">
               <div className="flex justify-between"><span className="text-muted-foreground">{quote.nights} × €{quote.nightlyRate} {language === 'en' ? (quote.nights === 1 ? 'night' : 'nights') : (quote.nights === 1 ? 'noapte' : 'nopți')}</span><span>€{quote.accommodation}</span></div>
               {quote.discount > 0 && (
-                <div className="flex justify-between text-primary"><span>{language === 'en' ? 'Discount' : 'Reducere'}</span><span>−€{quote.discount}</span></div>
+                <div className="flex justify-between text-primary"><span>{language === 'en' ? 'Discount' : 'Reducere'} {discountCode.trim().toUpperCase()}</span><span>−€{quote.discount}</span></div>
               )}
               <div className="flex justify-between"><span className="text-muted-foreground">{language === 'en' ? 'Cleaning fee' : 'Taxă de curățenie'}</span><span>{quote.cleaningFee == null ? (language === 'en' ? 'confirmed with the booking' : 'se confirmă la rezervare') : `€${quote.cleaningFee}`}</span></div>
               <div className="flex justify-between border-t pt-2 font-semibold text-foreground"><span>{quote.isFinal ? (language === 'en' ? 'Final price' : 'Preț final') : (language === 'en' ? 'Total accommodation' : 'Total cazare')}</span><span>€{quote.total}</span></div>
@@ -536,7 +565,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
           )}
 
           <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-foreground">
-            {language === 'en' ? 'Request — we confirm within 24 hours at most' : 'Cerere — confirmăm în maximum 24 de ore'}
+            {language === 'en' ? 'DIRECT5 −5% included in the total · card payment after sending' : 'DIRECT5 −5% inclus în total · plata cu cardul după trimitere'}
           </p>
 
           {/* Guests & Country */}

@@ -1,7 +1,8 @@
 // payments-webhook
 // Stripe webhook handler. Marks a signed contract as paid, stores payment
 // details, generates the owner portal access code, and notifies both the team
-// and the owner. Also handles refunds and async payment failures.
+// and the owner. Also handles refunds and async payment failures, and direct
+// booking card payments (metadata.kind = "direct_booking", Adrian 19 Dec 2026).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
@@ -206,6 +207,80 @@ async function markContractPaid(session: any, env: StripeEnv) {
   }
 }
 
+
+async function markBookingPaid(session: any, env: StripeEnv) {
+  if (env === "sandbox" && Deno.env.get("STRIPE_LIVE_API_KEY")) {
+    console.warn("payments-webhook: sandbox booking payment ignored because live payments are configured");
+    return;
+  }
+  const bookingId = session?.metadata?.booking_request_id;
+  if (!bookingId) return;
+  const supabase = getSupabase();
+  const { data: booking } = await supabase
+    .from("booking_requests")
+    .select("id, reference, status, property_name, guest_name, guest_email, check_in, check_out, paid_at, payment_amount_cents")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking || (booking as any).paid_at) return; // idempotent
+  const amountTotal = session.amount_total;
+  await supabase
+    .from("booking_requests")
+    .update({
+      status: "confirmed",
+      payment_status: "paid",
+      paid_at: new Date().toISOString(),
+      stripe_session_id: session.id,
+      stripe_customer_id: typeof session.customer === "string" ? session.customer : null,
+      payment_intent_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
+      payment_amount_cents: amountTotal ?? (booking as any).payment_amount_cents ?? null,
+      payment_currency: String(session.currency ?? "eur").toLowerCase(),
+    })
+    .eq("id", bookingId);
+  await logAudit(supabase, {
+    action: "booking_payment_succeeded",
+    actor_label: "stripe-webhook",
+    entity_type: "booking_request",
+    entity_id: String(bookingId),
+    details: { reference: (booking as any).reference, environment: env, session_id: session.id, amount_total: amountTotal },
+    severity: "warning",
+  });
+  const amount = ((amountTotal ?? 0) / 100).toFixed(2);
+  await sendTeamEmail({
+    to: Deno.env.get("ADMIN_ALERT_EMAIL") || "info@realtrust.ro",
+    subject: `✅ Rezervare directă plătită cu cardul — ${(booking as any).reference}`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
+      <h2 style="color:#1a365d">Rezervare directă plătită</h2>
+      <p>Referință: <strong>${escapeHtml((booking as any).reference)}</strong></p>
+      <p>Proprietate: ${escapeHtml((booking as any).property_name ?? "—")}</p>
+      <p>Oaspete: ${escapeHtml((booking as any).guest_name ?? "—")} (${escapeHtml((booking as any).guest_email ?? "—")})</p>
+      <p>Perioadă: ${(booking as any).check_in} → ${(booking as any).check_out}</p>
+      <p>Sumă încasată: <strong>${amount} ${String(session.currency ?? "eur").toUpperCase()}</strong> (${env})</p>
+    </div>`,
+    source: "payments-webhook-booking",
+  }, getSupabase() as any);
+}
+
+async function handleBookingRefundOrFailure(session: any, env: StripeEnv, kind: "refunded" | "failed") {
+  const bookingId = session?.metadata?.booking_request_id;
+  if (!bookingId) return;
+  const supabase = getSupabase();
+  const refundAmount = session.refunds?.[0]?.amount ?? session.amount_refunded ?? 0;
+  await supabase
+    .from("booking_requests")
+    .update(kind === "refunded"
+      ? { payment_status: "refunded", refunded_at: new Date().toISOString(), refund_amount_cents: refundAmount }
+      : { payment_status: "failed" })
+    .eq("id", bookingId);
+  await logAudit(supabase, {
+    action: kind === "refunded" ? "booking_payment_refunded" : "booking_payment_failed",
+    actor_label: "stripe-webhook",
+    entity_type: "booking_request",
+    entity_id: String(bookingId),
+    details: { environment: env, session_id: session.id, refund_amount_cents: refundAmount },
+    severity: "warning",
+  });
+}
+
 async function handleRefund(session: any, env: StripeEnv) {
   const contractId = session?.metadata?.contract_id;
   if (!contractId) return;
@@ -311,18 +386,24 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
-        if (session.payment_status !== "unpaid") await markContractPaid(session, env);
+        if (session.payment_status !== "unpaid") {
+          if (session?.metadata?.kind === "direct_booking") await markBookingPaid(session, env);
+          else await markContractPaid(session, env);
+        }
         break;
       }
       case "checkout.session.async_payment_succeeded":
-        await markContractPaid(event.data.object, env);
+        if (event.data.object?.metadata?.kind === "direct_booking") await markBookingPaid(event.data.object, env);
+        else await markContractPaid(event.data.object, env);
         break;
       case "checkout.session.async_payment_failed":
-        await handlePaymentFailure(event.data.object, env);
+        if (event.data.object?.metadata?.kind === "direct_booking") await handleBookingRefundOrFailure(event.data.object, env, "failed");
+        else await handlePaymentFailure(event.data.object, env);
         break;
       case "charge.refunded":
       case "checkout.session.expired":
-        await handleRefund(event.data.object, env);
+        if (event.data.object?.metadata?.kind === "direct_booking") await handleBookingRefundOrFailure(event.data.object, env, "refunded");
+        else await handleRefund(event.data.object, env);
         break;
       default:
         console.log("payments-webhook: unhandled event", event.type);

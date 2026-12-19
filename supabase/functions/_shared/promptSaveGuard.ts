@@ -7,8 +7,8 @@
 //
 // Cifrele aprobate: 19 cazări, 9,7/10 din 574 recenzii Booking, randament
 // până la 9,4% net, pachete 15/18/20/25% + TVA, fotografii 50/50
-// niciodată incluse, fără garanții, fără clienți existenți inventați,
-// fără DIRECT5.
+// niciodată incluse, fără garanții, fără clienți existenți inventați.
+// DIRECT5 e real din 19 Dec 2026 (5% în totalul rezervării directe, plata cu cardul).
 //
 // Instrucțiunile de interdicție („nu promite venit garantat”, „nu spune
 // randament de 12%”) sunt legitime și NU blochează: o potrivire precedată
@@ -151,8 +151,7 @@ export function promptSaveViolations(prompt: unknown): string[] {
     () => "Clienți existenți inventați — nu se afirmă cumpărători cu finanțare pre-aprobată.",
   );
 
-  // Cod promoțional neaplicat și formulări respinse.
-  scan(/\bdirect5\b/gi, () => "DIRECT5 — codul nu e aplicat în totalul paginii, nu se promite.");
+  // Formulări respinse. (DIRECT5 e aplicat în total din 19 Dec 2026.)
   scan(
     /\b(re[țt]ea privat[aă]|pre[țt] premium|peste pia[țt][aă])(?![a-zA-ZăâîșțĂÂÎȘȚ])/gi,
     (m) => `Formulare respinsă: „${m[1]}”.`,

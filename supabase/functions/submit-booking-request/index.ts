@@ -7,7 +7,7 @@ import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { beginIdempotent } from "../_shared/idempotency.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts";
-import { quoteDirectBooking, cleaningFeeFor } from "../_shared/directBookingPricing.ts";
+import { quoteDirectBooking, cleaningFeeFor, discountForDirectCode } from "../_shared/directBookingPricing.ts";
 
 const MAX_NIGHTS = 90;
 const MAX_ADVANCE_DAYS = 730;
@@ -135,8 +135,10 @@ const handler = async (req: Request): Promise<Response> => {
         .eq("slug", propertySlug)
         .maybeSingle();
       const rate = Number(prop?.base_price_per_night);
-      let discount: { type: string; value: number } | null = null;
-      if (discountCode) {
+      // DIRECT5 is canonical in directBookingPricing (Adrian, 19 Dec 2026):
+      // applied in the total even if the discount_codes row drifts.
+      let discount: { type: string; value: number } | null = discountForDirectCode(discountCode);
+      if (!discount && discountCode) {
         const { data: dc } = await supabase
           .from("discount_codes")
           .select("discount_type, discount_value, valid_from, valid_until, max_uses, current_uses, min_booking_nights")
@@ -155,7 +157,7 @@ const handler = async (req: Request): Promise<Response> => {
         }
       }
       const quote = rate > 0 ? quoteDirectBooking(rate, nights, discount, cleaningFeeFor(prop, guests)) : null;
-      estimatedTotal = quote ? Math.round(quote.total) : null;
+      estimatedTotal = quote ? quote.total : null;
       if (quote && clientTotal != null && Math.abs(clientTotal - quote.total) > 1) {
         console.warn("booking total mismatch: client", clientTotal, "server", quote.total);
       }

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { quoteDirectBooking, rangeHitsUnavailable, cleaningFeeFor, type CleaningUnit } from "@/lib/directBookingPricing";
+import { quoteDirectBooking, rangeHitsUnavailable, cleaningFeeFor, discountForDirectCode, DIRECT_BOOKING_DISCOUNT_CODE, type CleaningUnit } from "@/lib/directBookingPricing";
+import { BookingEmbeddedCheckout } from "@/components/BookingEmbeddedCheckout";
+import { isPaymentsConfigured } from "@/lib/stripe";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Turnstile } from "@marsidev/react-turnstile";
@@ -35,7 +37,7 @@ const CANONICAL = "https://realtrust.ro/rezervare";
 
 const SEO_TITLE = "Rezervare directă apartamente Timișoara | RealTrust ApArt Hotel";
 const SEO_DESCRIPTION =
-  "Cere rezervarea directă a unui apartament în regim hotelier în Timișoara: calendar de disponibilitate, preț total afișat și confirmare în maximum 24 de ore. Fără comisioane de platformă.";
+  "Rezervă direct un apartament în regim hotelier în Timișoara: calendar de disponibilitate, preț total cu DIRECT5 −5% inclus și plata cu cardul. Fără comisioane de platformă.";
 
 const bookable = properties.filter((p) => p.isActive !== false);
 
@@ -59,6 +61,8 @@ export default function Rezervare() {
     reference: string;
     emailSent: boolean;
     pynbookingUrl: string | null;
+    requestId?: string;
+    payByCard: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -96,7 +100,7 @@ export default function Rezervare() {
   }, []);
 
   const nights = nightsBetween(checkIn, checkOut);
-  const quote = quoteDirectBooking(rate, nights, null, cleaningFeeFor(cloudRate?.unit, Number(guests) || 0));
+  const quote = quoteDirectBooking(rate, nights, discountForDirectCode(DIRECT_BOOKING_DISCOUNT_CODE), cleaningFeeFor(cloudRate?.unit, Number(guests) || 0));
   const total = quote?.total ?? 0;
   const rangeBlocked = nights > 0 && rangeHitsUnavailable(checkIn, checkOut, unavailable);
 
@@ -164,6 +168,7 @@ export default function Rezervare() {
           propertySlug: property.slug,
           propertyRefId: property.id,
           estimatedTotal: total || undefined,
+          discountCode: DIRECT_BOOKING_DISCOUNT_CODE,
           source: "rezervare_page",
           captchaToken,
         },
@@ -180,6 +185,8 @@ export default function Rezervare() {
       setConfirmation({
         reference,
         emailSent: data.emailSent === true,
+        requestId: data.requestId as string | undefined,
+        payByCard: isPaymentsConfigured() && !!quote?.isFinal,
         pynbookingUrl: isPynbookingUrl(property.bookingUrl)
           ? buildPynbookingUrl(property.bookingUrl, {
               checkIn,
@@ -253,8 +260,8 @@ export default function Rezervare() {
               Rezervare apartament în Timișoara
             </h1>
             <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-              Alege apartamentul și datele în calendar, vezi prețul total și trimite cererea.
-              Cerere — confirmăm în maximum 24 de ore.
+              Alege apartamentul și datele în calendar, vezi prețul total cu DIRECT5 −5% inclus
+              și plătește cu cardul pentru confirmare.
             </p>
           </header>
 
@@ -264,7 +271,7 @@ export default function Rezervare() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
                   <Check className="h-7 w-7 text-primary" aria-hidden="true" />
                 </div>
-                <CardTitle className="mt-3">Cerere înregistrată</CardTitle>
+                <CardTitle className="mt-3">{confirmation.payByCard ? "Plătește cu cardul pentru confirmare" : "Cerere înregistrată"}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-center">
                 <p className="text-sm text-muted-foreground">
@@ -276,10 +283,19 @@ export default function Rezervare() {
                   {checkIn} → {checkOut} ({nights} nopți)
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {confirmation.emailSent
-                    ? "Ți-am trimis pe e-mail rezumatul cererii. Confirmăm disponibilitatea în maximum 24 de ore."
-                    : "Echipa a primit deja cererea; te contactăm pentru confirmare în maximum 24 de ore."}
+                  {confirmation.payByCard
+                    ? "Totalul include deja reducerea DIRECT5 de 5%. Rezervarea se confirmă după plata cu cardul."
+                    : confirmation.emailSent
+                      ? "Ți-am trimis pe e-mail rezumatul cererii. Confirmăm disponibilitatea în maximum 24 de ore."
+                      : "Echipa a primit deja cererea; te contactăm pentru confirmare în maximum 24 de ore."}
                 </p>
+                {confirmation.payByCard && confirmation.requestId && (
+                  <BookingEmbeddedCheckout
+                    requestId={confirmation.requestId}
+                    reference={confirmation.reference}
+                    returnUrl={`${window.location.origin}/rezervare?plata=confirmata&ref=${confirmation.reference}`}
+                  />
+                )}
                 {confirmation.pynbookingUrl && (
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-left">
                     <p className="text-sm font-semibold text-foreground">
@@ -423,7 +439,7 @@ export default function Rezervare() {
                     )}
 
                     <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-foreground">
-                      Cerere — confirmăm în maximum 24 de ore
+                      DIRECT5 −5% inclus în total · plata cu cardul după trimitere
                     </p>
                     {rangeBlocked && (
                       <p className="text-sm text-destructive" role="alert">Unele nopți din această perioadă sunt deja ocupate. Alege alte date.</p>
@@ -434,7 +450,7 @@ export default function Rezervare() {
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> Se trimite…
                         </>
                       ) : (
-                        <>Trimite cererea de rezervare</>
+                        <>Continuă spre plata cu cardul</>
                       )}
                     </Button>
                   </form>
@@ -479,6 +495,12 @@ export default function Rezervare() {
                           </span>
                           <span className="font-semibold text-foreground">{guests}</span>
                         </div>
+                        {quote && quote.discount > 0 && (
+                          <div className="flex items-center justify-between text-primary">
+                            <span>Reducere DIRECT5</span>
+                            <span>−€{quote.discount}</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between">
                           <span className="text-muted-foreground">Taxă de curățenie</span>
                           <span className="text-foreground">{quote?.cleaningFee == null ? "se confirmă la rezervare" : `€${quote.cleaningFee}`}</span>
