@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_GROUPS, ALL_TABS, ARCHIVED_TABS, findTab } from "@/components/admin/adminNavConfig";
+import { ADMIN_GROUPS, ALL_TABS, ARCHIVED_TABS, canonicalAdminTabValue, findTab, normalizeAdminTabList } from "@/components/admin/adminNavConfig";
 import { HUBS } from "@/components/admin/AdminHub";
 import { ADMIN_TAB_KEYS } from "@/components/admin/adminTabLoaders";
 
@@ -15,6 +15,7 @@ describe("contopiri Admin (2026-12-18)", () => {
     expect(byGroup["flux"]).toHaveLength(2);
     expect(byGroup["operational"]).toHaveLength(5);
     expect(byGroup["properties"]).toHaveLength(8);
+    expect(byGroup["ai-scraper"]).toHaveLength(16);
     expect(byGroup["marketing"]).toHaveLength(10);
     expect(byGroup["system"]).toHaveLength(7);
   });
@@ -49,6 +50,24 @@ describe("contopiri Admin (2026-12-18)", () => {
         expect(findTab(view), view).toBeDefined();
         expect(ADMIN_TAB_KEYS, view).toContain(view);
       }
+    }
+  });
+
+  it("favoritele/recentele vechi se normalizează la intrarea canonică vizibilă", () => {
+    // Favoritele implicite vechi arătau spre căi paralele arhivate/contopite.
+    expect(canonicalAdminTabValue("dashboard")).toBe("astazi");
+    expect(canonicalAdminTabValue("leads")).toBe("hub-leads");
+    expect(canonicalAdminTabValue("prospect-listings")).toBe("flux-proprietari");
+    expect(canonicalAdminTabValue("whatsapp-queue")).toBe("hub-whatsapp");
+    expect(canonicalAdminTabValue("owner-search")).toBe("flux-proprietari");
+    // Arhivat fără echivalent viu: iese din Favorite/Recente, adresa rămâne validă.
+    expect(canonicalAdminTabValue("ai-memory")).toBeUndefined();
+    expect(findTab("ai-memory")).toBeDefined();
+    // Dedupe după canonicalizare și excluderea favoritelor din Recente.
+    expect(normalizeAdminTabList(["dashboard", "astazi", "leads", "hub-leads"])).toEqual(["astazi", "hub-leads"]);
+    expect(normalizeAdminTabList(["voice-agent", "hub-leads"], ["hub-leads"])).toEqual(["voice-agent"]);
+    for (const value of normalizeAdminTabList(["dashboard", "leads", "prospect-listings"])) {
+      expect(visible).toContain(value);
     }
   });
 

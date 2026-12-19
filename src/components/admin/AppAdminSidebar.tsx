@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ADMIN_GROUPS, ALL_TABS, findTab, type AdminTab } from "./adminNavConfig";
+import { ADMIN_GROUPS, findTab, normalizeAdminTabList, type AdminTab } from "./adminNavConfig";
 import { prefetchAdminTab } from "./adminTabLoaders";
 
 interface Props {
@@ -49,9 +49,10 @@ export function AppAdminSidebar({
   };
 
   const pinnedTabs = pinned.map(findTab).filter(Boolean) as AdminTab[];
-  const recentTabs = recent
+  // Recentele nu dublează Favoritele sau ecranul curent: aceeași intrare o singură dată sus.
+  const recentTabs = normalizeAdminTabList(recent, [...pinned, activeTab])
     .map(findTab)
-    .filter((t): t is AdminTab => !!t && t.value !== activeTab)
+    .filter((t): t is AdminTab => !!t)
     .slice(0, 5);
 
   return (
@@ -120,7 +121,7 @@ export function AppAdminSidebar({
           <SidebarGroup>
             <SidebarGroupLabel>
               <History className="mr-1 h-3 w-3" />
-              Recent
+              Recente
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -242,7 +243,7 @@ export function AppAdminSidebar({
       <SidebarFooter className="border-t border-sidebar-border">
         {!collapsed && (
           <p className="px-2 py-1 text-[10px] text-muted-foreground">
-            {ALL_TABS.length} secțiuni · ⌘K rapid
+            {ADMIN_GROUPS.reduce((n, g) => n + g.items.length, 0)} intrări în meniu · ⌘K rapid
           </p>
         )}
       </SidebarFooter>
