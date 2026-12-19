@@ -16,7 +16,7 @@ function domainOf(url?: string | null): string | null {
  * badge-ul mic cu numele portalului nu era recunoscut ca link de anunț
  * (Adrian, 2026-12-19: „Nu am link de anunț”, deși URL-ul era salvat).
  */
-export function SourceLink({ url, platform }: { url?: string | null; platform?: string | null }) {
+export function SourceLink({ url, platform, compact, onClick }: { url?: string | null; platform?: string | null; compact?: boolean; onClick?: (e: React.MouseEvent) => void }) {
   const domain = domainOf(url);
   const label = domain || platform || "sursă necunoscută";
   if (!domain || !url) {
@@ -33,9 +33,12 @@ export function SourceLink({ url, platform }: { url?: string | null; platform?: 
       rel="noopener noreferrer"
       title="Deschide anunțul original"
       aria-label={`Deschide anunțul original pe ${label}`}
-      className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-primary/50 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary underline decoration-primary/50 underline-offset-2 hover:decoration-primary shrink-0"
+      onClick={onClick}
+      className={compact
+        ? "inline-flex min-h-7 items-center gap-1 whitespace-nowrap rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary underline decoration-primary/50 underline-offset-2 hover:decoration-primary shrink-0"
+        : "inline-flex min-h-8 items-center gap-1.5 rounded-md border border-primary/50 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary underline decoration-primary/50 underline-offset-2 hover:decoration-primary shrink-0"}
     >
-      Vezi anunțul original · {label}
+      {compact ? "Vezi anunțul original" : <>Vezi anunțul original · {label}</>}
       <ExternalLink className="h-3.5 w-3.5" />
     </a>
   );
