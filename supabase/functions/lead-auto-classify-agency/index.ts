@@ -2,6 +2,11 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { AGENCY_BLOCK_THRESHOLD, autoFirstMessageSkip, isAgencyProspect, NEEDS_PHONE_TAG } from "../_shared/ownerOutreachEligibility.ts";
 import { checkAgencyClassification } from "../_shared/liteOutputChecks.ts";
 import {
+  CLASSIFY_WINDOW_DAYS,
+  mergeClassifyCandidates,
+  shouldCreateBlacklistApproval,
+} from "../_shared/verificationQueuePolicy.ts";
+import {
   buildEmberAgencyItems,
   buildEmberAgencyPrompt,
   EMBER_AGENCY_MODEL,
@@ -9,8 +14,12 @@ import {
   parseEmberAgencyResults,
 } from "../_shared/emberAgencyPolicy.ts";
 // Lead Auto-Classify Agency — rulat de orchestrator la 20 de minute (job `lead.auto_classify_agency`).
-// 1. Anunțurile fără telefon nu consumă AI: primesc eticheta „necesita-telefon”.
-// 2. Până la 40 de anunțuri noi (≤ 14 zile, nefinalizate, inclusiv parcate) cu telefon și fără clasificare:
+// 1. Anunțurile fără telefon primesc eticheta „necesita-telefon”, dar sunt
+//    clasificate și ele (intrarea Ember e anonimizată, fără număr): agențiile
+//    ies din coadă la scor ≥85, proprietarii devin „privat” abia când apare
+//    numărul (trigger). Fără număr nu se creează propunere de blacklist.
+// 2. Până la 40 de anunțuri (≤ 30 de zile, nefinalizate, inclusiv parcate)
+//    fără clasificare, cele cu telefon primele:
 //    filtrul de cuvinte (cu „fără agenții” și „Imobiliare” din titlu excluse) marchează agențiile fără AI,
 //    restul primesc scor Muse Ember direct (secret MODEL_API_KEY, mod Standard, intrare
 //    anonimizată ca în testul din 2026-12-15: fără telefon/URL/nume, titlu 120, descriere 240);
@@ -49,6 +58,7 @@ type Listing = {
   prospect_type: string | null;
   owner_sentiment: string | null;
   agency_suspicion_score: number | null;
+  phone_normalized: string | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -104,9 +114,9 @@ Deno.serve(async (req) => {
   const limit = Math.max(1, Math.min(MAX_BATCH, Number(body?.limit) || BATCH));
 
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+  const since = new Date(Date.now() - CLASSIFY_WINDOW_DAYS * 86400_000).toISOString();
 
-  // 1. Fără număr valid → etichetă clară, fără AI și fără outreach.
+  // 1. Fără număr valid → etichetă clară; clasificarea de mai jos le include.
   let needsPhoneTagged = 0;
   {
     const { data: noPhone, error } = await supabase.from("prospect_listings")
@@ -126,10 +136,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  // 2. Anunțuri noi cu telefon, neclasificate (vânzare și închiriere, inclusiv parcate).
-  const { data: pending, error } = await supabase
+  // 2. Anunțuri neclasificate (vânzare și închiriere, inclusiv parcate):
+  //    cu telefon primele (contactabile), fără telefon umplu lotul, cele
+  //    mai vechi întâi, ca restanța să se golească în loc să îmbătrânească.
+  const classifySelect =
+    "id, title, description, contact_name, source_platform, source_url, tags, seller_type, prospect_type, owner_sentiment, agency_suspicion_score, phone_normalized";
+  const { data: withPhone, error } = await supabase
     .from("prospect_listings")
-    .select("id, title, description, contact_name, source_platform, source_url, tags, seller_type, prospect_type, owner_sentiment, agency_suspicion_score")
+    .select(classifySelect)
     .is("agency_classified_at", null)
     .not("phone_normalized", "is", null)
     .not("lifecycle_status", "in", CLOSED)
@@ -138,6 +152,26 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) return json({ error: error.message, dry_run: dryRun }, 500);
+  let withoutPhone: Listing[] = [];
+  if ((withPhone?.length ?? 0) < limit) {
+    const { data, error: noPhoneError } = await supabase
+      .from("prospect_listings")
+      .select(classifySelect)
+      .is("agency_classified_at", null)
+      .is("phone_normalized", null)
+      .not("lifecycle_status", "in", CLOSED)
+      .or("seller_type.is.null,seller_type.neq.agentie")
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .limit(limit - (withPhone?.length ?? 0));
+    if (noPhoneError) return json({ error: noPhoneError.message, dry_run: dryRun }, 500);
+    withoutPhone = (data ?? []) as Listing[];
+  }
+  const pending = mergeClassifyCandidates(
+    (withPhone ?? []) as Listing[],
+    withoutPhone,
+    limit,
+  );
   if (!pending || pending.length === 0) {
     return json({ classified: 0, message: "no_pending", needs_phone_tagged: needsPhoneTagged, dry_run: dryRun });
   }
@@ -175,7 +209,13 @@ Deno.serve(async (req) => {
       const score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)));
       const reason = (r.reason ?? "").slice(0, 200);
       const suspicious = issues.length > 0;
-      const wouldBlacklist = !suspicious && score >= APPROVAL_THRESHOLD;
+      const wouldBlacklist = shouldCreateBlacklistApproval({
+        score,
+        threshold: APPROVAL_THRESHOLD,
+        suspicious,
+        hasPhone: !!src.phone_normalized,
+      });
+      const agencySuspect = !suspicious && score >= APPROVAL_THRESHOLD;
       if (sample.length < 10) sample.push({ id: r.id, score: suspicious ? null : score, reason, would_blacklist: wouldBlacklist });
 
       if (suspicious) {
@@ -198,7 +238,7 @@ Deno.serve(async (req) => {
         const update: Record<string, unknown> = suspicious
           ? { agency_suspicion_score: null, agency_suspicion_reason: `Clasificare AI neconcludentă (${issues.join("; ")}) — verificare manuală`.slice(0, 200), agency_classified_at: now }
           : { agency_suspicion_score: score, agency_suspicion_reason: reason, agency_classified_at: now };
-        if (wouldBlacklist) update.tags = Array.from(new Set([...(src.tags ?? []), "agency-suspect"]));
+        if (agencySuspect) update.tags = Array.from(new Set([...(src.tags ?? []), "agency-suspect"]));
         const { error: upErr } = await supabase.from("prospect_listings").update(update).eq("id", r.id);
         if (!upErr && !suspicious) touched.push(r.id);
       }
@@ -270,3 +310,4 @@ Deno.serve(async (req) => {
     sample,
   });
 });
+

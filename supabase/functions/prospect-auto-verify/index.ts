@@ -7,6 +7,10 @@
 // cu lot limitat, lease single-flight, marcare idempotentă și circuit breaker.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import {
+  AUTO_VERIFY_PLATFORM_PATTERNS,
+  AUTO_VERIFY_WINDOW_DAYS,
+} from "../_shared/verificationQueuePolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +19,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const PLATFORMS = ["olx.ro", "storia.ro", "publi24.ro", "homezz.ro"];
+// Fragmente potrivite cu valorile stocate la ingest („Publi24”, „OLX”, …);
+// „publi24.ro”/„olx.ro” nu se potriveau niciodată și blocau coada.
+const PLATFORMS = AUTO_VERIFY_PLATFORM_PATTERNS;
 const MAX_ATTEMPTS = 4;
 const RETRY_AFTER_MIN = 20;
 const LEASE_MINUTES = 5;
@@ -70,14 +76,18 @@ Deno.serve(async (req) => {
         .eq("id", 1);
 
     // ── candidați ──────────────────────────────────────────────────────────
+    const targeted = !!(ids?.length || urls?.length);
     let q = supabase
       .from("prospect_listings")
       .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts")
       .eq("is_active", true)
       .not("source_url", "is", null)
       .lt("auto_verify_attempts", MAX_ATTEMPTS)
-      .order("created_at", { ascending: false })
-      .limit(limit);
+      // Cronul golește restanța de la cele mai vechi; țintit, ordinea nu contează.
+      .order("created_at", { ascending: !targeted })
+      // Citim mai mult decât lotul: filtrarea „pending” de mai jos nu
+      // trebuie să lase rularea goală când primele rânduri sunt gata.
+      .limit(targeted ? limit : Math.min(60, limit * 10));
 
     if (ids?.length) {
       q = q.in("id", ids);
@@ -87,16 +97,18 @@ Deno.serve(async (req) => {
       const platformFilter = PLATFORMS.map((p) => `source_platform.ilike.%${p}%`).join(",");
       q = q
         .or(platformFilter)
-        .gte("created_at", new Date(now - 14 * 86_400_000).toISOString())
+        .gte("created_at", new Date(now - AUTO_VERIFY_WINDOW_DAYS * 86_400_000).toISOString())
         .or(`auto_verify_last_at.is.null,auto_verify_last_at.lt.${new Date(now - RETRY_AFTER_MIN * 60_000).toISOString()}`);
     }
 
     const { data: candidates, error: candErr } = await q;
     if (candErr) throw candErr;
 
-    const pending = (candidates ?? []).filter(
-      (r) => !r.phone_normalized || !r.ai_scored_at || r.quality_score === null,
-    );
+    const pending = (candidates ?? [])
+      .filter(
+        (r) => !r.phone_normalized || !r.ai_scored_at || r.quality_score === null,
+      )
+      .slice(0, limit);
     if (pending.length === 0) {
       await releaseLease();
       return json({ success: true, processed: 0, note: "nothing_to_verify" });
@@ -205,3 +217,4 @@ Deno.serve(async (req) => {
     return json({ error: (e as Error).message }, 500);
   }
 });
+

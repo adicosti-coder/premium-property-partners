@@ -1,8 +1,15 @@
 // Recuperare automată a telefonului pentru anunțurile noi fără număr (OLX/Storia/Publi24...).
 // Rulează din cron; apelează prospect-recover-phone (simulare „Arată telefonul”) pentru
-// anunțurile individuale încă neîncercate. Telefonul găsit pornește automat inspecția (trigger DB).
+// anunțurile individuale neîncercate sau scadente la reluare (eroare
+// tranzitorie după 6h, „niciun telefon” după 48h, cel mult 3 încercări —
+// vezi verificationQueuePolicy). Telefonul găsit pornește automat
+// inspecția (trigger DB).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import {
+  PHONE_RECOVERY_WINDOW_DAYS,
+  phoneRecoveryDecision,
+} from "../_shared/verificationQueuePolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,19 +30,27 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const sb = createClient(url, key);
 
-  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const now = Date.now();
+  const since = new Date(now - PHONE_RECOVERY_WINDOW_DAYS * 864e5).toISOString();
   const { data, error } = await sb
     .from("prospect_listings")
     .select("id, source_url, admin_notes")
     .eq("is_active", true)
     .is("phone_normalized", null)
     .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(80);
+    // Cele mai vechi întâi: restanța se golește, nu îmbătrânește sub
+    // fereastră. Citim larg, ca rândurile epuizate să nu blocheze lotul.
+    .order("created_at", { ascending: true })
+    .limit(500);
   if (error) return json({ error: error.message }, 500);
 
   const todo = (data ?? [])
-    .filter((p) => p.source_url && INDIVIDUAL.test(p.source_url) && !/recover-phone/.test(p.admin_notes ?? ""))
+    .filter(
+      (p) =>
+        p.source_url &&
+        INDIVIDUAL.test(p.source_url) &&
+        phoneRecoveryDecision(p.admin_notes, now).eligible,
+    )
     .slice(0, BATCH);
 
   const results: Array<{ id: string; found: boolean; error?: string }> = [];
@@ -61,3 +76,4 @@ Deno.serve(async (req) => {
   }
   return json({ checked: todo.length, recovered: results.filter((r) => r.found).length, results });
 });
+

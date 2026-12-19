@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  AUTO_VERIFY_PLATFORM_PATTERNS,
+  AUTO_VERIFY_WINDOW_DAYS,
+  CLASSIFY_WINDOW_DAYS,
+  PHONE_RECOVERY_WINDOW_DAYS,
+  matchesAutoVerifyPlatform,
+  mergeClassifyCandidates,
+  phoneRecoveryDecision,
+  shouldCreateBlacklistApproval,
+} from "../../supabase/functions/_shared/verificationQueuePolicy";
+
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+describe("verification queue policy (diagnostic 19 dec 2026)", () => {
+  it("platform patterns match the stored source_platform values", () => {
+    // Valorile reale din coadă la diagnostic; „publi24.ro”/„olx.ro”
+    // nu se potriveau niciodată cu ele.
+    for (const stored of ["Publi24", "OLX", "Storia.ro", "Homezz.ro", "Anuntul.ro", "imobiliare.ro"]) {
+      expect(matchesAutoVerifyPlatform(stored)).toBe(true);
+    }
+    expect(matchesAutoVerifyPlatform("listapp.eu")).toBe(false);
+    expect(matchesAutoVerifyPlatform(null)).toBe(false);
+    for (const pattern of AUTO_VERIFY_PLATFORM_PATTERNS) {
+      expect(pattern.endsWith(".ro")).toBe(false);
+    }
+  });
+
+  it("windows align with the 30-day first-contact age limit", () => {
+    expect(CLASSIFY_WINDOW_DAYS).toBe(30);
+    expect(AUTO_VERIFY_WINDOW_DAYS).toBe(30);
+    expect(PHONE_RECOVERY_WINDOW_DAYS).toBe(30);
+  });
+
+  it("classify batch puts contactable listings first, then fills with no-phone", () => {
+    const merged = mergeClassifyCandidates(
+      [{ id: "a" }, { id: "b" }],
+      [{ id: "b" }, { id: "c" }, { id: "d" }],
+      3,
+    );
+    expect(merged.map((r) => r.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("blacklist approval only with a phone, at threshold, never on suspicious output", () => {
+    const base = { threshold: 85, suspicious: false, hasPhone: true };
+    expect(shouldCreateBlacklistApproval({ ...base, score: 85 })).toBe(true);
+    expect(shouldCreateBlacklistApproval({ ...base, score: 84 })).toBe(false);
+    expect(
+      shouldCreateBlacklistApproval({ ...base, score: 100, hasPhone: false }),
+    ).toBe(false);
+    expect(
+      shouldCreateBlacklistApproval({ ...base, score: 100, suspicious: true }),
+    ).toBe(false);
+  });
+
+  it("phone recovery retries transient errors and caps attempts", () => {
+    const now = Date.parse("2026-12-19T18:00:00Z");
+    expect(phoneRecoveryDecision(null, now)).toEqual({
+      eligible: true,
+      attempts: 0,
+      reason: "never_tried",
+    });
+    const firecrawlPause =
+      "[recover-phone 2026-12-14T16:15] eroare: Firecrawl este pe pauză";
+    expect(phoneRecoveryDecision(firecrawlPause, now).eligible).toBe(true);
+    const recentError = "[recover-phone 2026-12-19T16:15] eroare: timeout";
+    expect(phoneRecoveryDecision(recentError, now)).toEqual({
+      eligible: false,
+      attempts: 1,
+      reason: "too_soon",
+    });
+    const notFound =
+      "[recover-phone 2026-12-18T10:01] niciun telefon găsit după click";
+    expect(phoneRecoveryDecision(notFound, now).eligible).toBe(false);
+    expect(
+      phoneRecoveryDecision(notFound, now + 24 * 3_600_000).eligible,
+    ).toBe(true);
+    const exhausted = [
+      "[recover-phone 2026-12-10T10:01] niciun telefon găsit",
+      "[recover-phone 2026-12-12T10:01] niciun telefon găsit",
+      "[recover-phone 2026-12-14T10:01] eroare: timeout",
+    ].join("\n");
+    expect(phoneRecoveryDecision(exhausted, now)).toEqual({
+      eligible: false,
+      attempts: 3,
+      reason: "attempts_exhausted",
+    });
+  });
+
+  it("the three paths use the shared policy, not local copies", () => {
+    const classify = read("supabase/functions/lead-auto-classify-agency/index.ts");
+    expect(classify).toContain("mergeClassifyCandidates");
+    expect(classify).toContain("CLASSIFY_WINDOW_DAYS");
+    expect(classify).not.toContain("14 * 86400_000");
+
+    const verify = read("supabase/functions/prospect-auto-verify/index.ts");
+    expect(verify).toContain("AUTO_VERIFY_PLATFORM_PATTERNS");
+    expect(verify).not.toContain('"publi24.ro"');
+    expect(verify).not.toContain('"olx.ro"');
+
+    const recovery = read("supabase/functions/prospect-phone-recovery-batch/index.ts");
+    expect(recovery).toContain("phoneRecoveryDecision");
+    expect(recovery).not.toContain("!/recover-phone/");
+
+    const enrichment = read("supabase/functions/enrichment-backlog-worker/index.ts");
+    expect(enrichment).toContain("requireInternalOrAdmin");
+    expect(enrichment).not.toContain("requireAdmin(");
+  });
+});
