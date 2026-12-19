@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -235,7 +236,7 @@ const DiscountCodeManager = () => {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("discount_codes").delete().eq("id", id);
+      const { error } = await adminDelete("discount_codes").eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {

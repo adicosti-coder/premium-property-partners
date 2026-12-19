@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -490,9 +491,7 @@ export default function FastReview() {
         onClick: async () => {
           try {
             // 1. Remove blocklist entries added by this batch (matched via unique token in notes)
-            await supabase
-              .from("agency_blocklist" as any)
-              .delete()
+            await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true })
               .ilike("notes", `%${batchToken}%`);
             // 2. Restore properties to review queue
             await supabase
@@ -910,7 +909,7 @@ function ReviewCard({
     }
     // Best-effort: remove from property_images table if it exists there
     try {
-      await supabase.from("property_images").delete().eq("property_id", row.id).eq("image_path", url);
+      await adminDelete("property_images").eq("property_id", row.id).eq("image_path", url);
     } catch { /* noop */ }
     setImages(next);
     setDeletingIdx(null);

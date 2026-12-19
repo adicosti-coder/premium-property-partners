@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { adminDelete } from "@/lib/adminDelete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,10 +44,10 @@ export default function AndreiCallHistory() {
 
   const deleteLesson = async (l: Lesson) => {
     setBusyLesson(l.id);
-    const { error } = await (supabase as any).from("voice_agent_playbook_addendum").delete().eq("id", l.id);
+    const { error } = await adminDelete("voice_agent_playbook_addendum").eq("id", l.id);
     setBusyLesson(null);
     if (error) return toast.error("Nu am putut șterge lecția");
-    toast.success("Lecție ștearsă definitiv");
+    toast.success("Lecție ștearsă");
     loadLessons();
   };
 
@@ -102,7 +103,7 @@ export default function AndreiCallHistory() {
                             <Archive className="h-4 w-4" />
                           </Button>
                         )}
-                        <Button type="button" size="sm" variant="ghost" className="min-h-[48px] min-w-[48px] text-destructive" disabled={busyLesson === l.id} onClick={() => deleteLesson(l)} aria-label="Șterge lecția definitiv">
+                        <Button type="button" size="sm" variant="ghost" className="min-h-[48px] min-w-[48px] text-destructive" disabled={busyLesson === l.id} onClick={() => deleteLesson(l)} aria-label="Șterge lecția">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

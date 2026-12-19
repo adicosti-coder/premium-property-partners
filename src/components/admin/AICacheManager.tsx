@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase, supabaseConfig } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -138,9 +139,7 @@ const AICacheManager = () => {
   const clearCache = async (table: string, label: string) => {
     setLoading((prev) => ({ ...prev, [table]: true }));
     try {
-      const { error } = await supabase
-        .from(table as any)
-        .delete()
+      const { error } = await adminDelete(table, { label: `cache ${label}`, silent: true, snapshot: "none", snapshotReason: "cache regenerabil: se auditează doar numărul de rânduri" })
         .gte("created_at", "1970-01-01");
       if (error) throw error;
       toast({ title: `✅ Cache „${label}" golit` });

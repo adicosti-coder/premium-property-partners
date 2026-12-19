@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -336,7 +337,7 @@ export const SEOCompetitorGapPanel = () => {
 
   const deleteSchedule = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("seo_competitor_schedules").delete().eq("id", id);
+      const { error } = await adminDelete("seo_competitor_schedules").eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Programare ștearsă"); refetchSched(); },

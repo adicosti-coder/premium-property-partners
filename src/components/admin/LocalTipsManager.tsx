@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -171,7 +172,7 @@ const SortableRow: React.FC<SortableRowProps> = ({ tip, onEdit, onDelete, onTogg
               <AlertDialogHeader>
                 <AlertDialogTitle>Șterge sfatul</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Ești sigur că vrei să ștergi acest sfat? Această acțiune nu poate fi anulată.
+                  Ești sigur că vrei să ștergi acest sfat? Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -309,9 +310,7 @@ const LocalTipsManager: React.FC = () => {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('local_tips')
-        .delete()
+      const { error } = await adminDelete('local_tips')
         .eq('id', id);
       
       if (error) throw error;

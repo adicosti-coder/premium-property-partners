@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { filterPropertyImages } from "@/utils/propertyImageFilter";
 import { supabase } from "@/lib/supabaseClient";
 import { calculateInvestmentRoi } from "@/lib/yieldDisplay";
@@ -325,9 +326,7 @@ export function PropertyEditor({ open, mode, propertyId, onOpenChange, onSaved }
       if (error) throw error;
       return;
     }
-    const { error } = await supabase
-      .from("property_contact_details" as any)
-      .delete()
+    const { error } = await adminDelete("property_contact_details", { label: "detalii contact proprietate", silent: true })
       .eq("property_id", pid);
     if (error) throw error;
   };

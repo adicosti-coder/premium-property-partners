@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
@@ -1488,7 +1489,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         return;
       }
       if (phone) {
-        await supabase.from("agency_blocklist" as any).delete().eq("phone_normalized", phone);
+        await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true }).eq("phone_normalized", phone);
       }
     }
 
@@ -1525,8 +1526,8 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         }
       } else {
         // Remove from blocklist
-        if (phone) await supabase.from("agency_blocklist" as any).delete().eq("phone_normalized", phone);
-        if (domain) await supabase.from("agency_blocklist" as any).delete().eq("domain", domain);
+        if (phone) await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true }).eq("phone_normalized", phone);
+        if (domain) await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true }).eq("domain", domain);
       }
       sonnerToast.success("Acțiune anulată", {
         description: previous === "agentie"
@@ -3277,10 +3278,10 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
 
           // 3) Remove from blocklist (phone + domain) so it stops being blocked
           if (d.phoneNormalized) {
-            await supabase.from("agency_blocklist" as any).delete().eq("phone_normalized", d.phoneNormalized);
+            await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true }).eq("phone_normalized", d.phoneNormalized);
           }
           if (d.domain) {
-            await supabase.from("agency_blocklist" as any).delete().eq("domain", d.domain);
+            await adminDelete("agency_blocklist", { label: "listă blocare agenții", silent: true }).eq("domain", d.domain);
           }
 
           // 4) Audit log

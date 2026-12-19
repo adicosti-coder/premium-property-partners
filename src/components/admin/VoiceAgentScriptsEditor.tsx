@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -329,7 +330,7 @@ export default function VoiceAgentScriptsEditor() {
     if (!selected) return;
     if (selected.is_active) { toast({ title: "Nu poți șterge scriptul activ", variant: "destructive" }); return; }
     setSaving(true);
-    const { error } = await supabase.from("voice_agent_scripts").delete().eq("id", selected.id);
+    const { error } = await adminDelete("voice_agent_scripts").eq("id", selected.id);
     if (error) toast({ title: "Eroare ștergere", description: error.message, variant: "destructive" });
     else { toast({ title: "Șters" }); setSelectedId(null); setDraft({ name: "", system_prompt: "", notes: "", language: "ro" }); await load(); }
     setSaving(false);

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ const translations = {
     property: "Proprietate",
     actions: "Acțiuni",
     deleteRecord: "Șterge înregistrarea",
-    deleteDescription: "Această acțiune nu poate fi anulată.",
+    deleteDescription: "Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
     noRecords: "Nu există înregistrări",
     noRecordsDescription: "Adaugă prima înregistrare de mentenanță.",
     recordAdded: "Înregistrare adăugată cu succes",
@@ -114,7 +115,7 @@ const translations = {
     property: "Property",
     actions: "Actions",
     deleteRecord: "Delete record",
-    deleteDescription: "This action cannot be undone.",
+    deleteDescription: "The deletion is audited and can be undone from the toast after deletion.",
     noRecords: "No records",
     noRecordsDescription: "Add the first maintenance record.",
     recordAdded: "Record added successfully",
@@ -304,9 +305,7 @@ const MaintenanceManager = () => {
   const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase
-        .from("maintenance_records")
-        .delete()
+      const { error } = await adminDelete("maintenance_records")
         .eq("id", id);
 
       if (error) throw error;

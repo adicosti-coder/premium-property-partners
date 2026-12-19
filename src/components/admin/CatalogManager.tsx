@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminStorageRemove } from "@/lib/adminDelete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -85,7 +86,7 @@ const CatalogManager = () => {
   };
 
   const handleDelete = async (fileName: string) => {
-    const { error } = await supabase.storage.from("catalogs").remove([fileName]);
+    const { error } = await adminStorageRemove("catalogs", [fileName], { label: "cataloage" });
     if (error) {
       toast.error(`Eroare la ștergere: ${error.message}`);
     } else {
@@ -199,7 +200,7 @@ const CatalogManager = () => {
         open={!!pendingDelete}
         onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
         title="Ștergi catalogul PDF?"
-        description={`Fișierul ${pendingDelete?.key ?? ""} (${pendingDelete?.label ?? ""}) se șterge definitiv; linkurile către catalog nu îl mai pot servi.`}
+        description={`Fișierul ${pendingDelete?.key ?? ""} (${pendingDelete?.label ?? ""}) se mută în coșul reversibil, cu audit și undo din toast; linkurile către catalog nu îl mai pot servi până la restaurare.`}
         confirmLabel="Șterge catalogul"
         destructive
         onConfirm={() => { if (pendingDelete) void handleDelete(pendingDelete.key); setPendingDelete(null); }}

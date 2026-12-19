@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminStorageRemove } from "@/lib/adminDelete";
 import { ImagePlus, Loader2, RefreshCw, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -42,7 +43,7 @@ export default function ArticleImageGenerator({ posts, onSaved }: { posts: Artic
       if (uploadError) throw uploadError;
       const url = supabase.storage.from("property-images").getPublicUrl(path).data.publicUrl;
       const { error: saveError } = await supabase.from("social_posts").update({ image_url: url, image_urls: [url] }).eq("id", post.id);
-      if (saveError) { await supabase.storage.from("property-images").remove([path]); throw saveError; }
+      if (saveError) { await adminStorageRemove("property-images", [path], { label: "imagine socială nefinalizată", silent: true }); throw saveError; }
       setPreview({ id: post.id, url, final: true }); setReplace(false);
       await onSaved();
       toast({ title: "Imagine salvată", description: "Ciorna socială are noua imagine. Nu a fost publicată." });

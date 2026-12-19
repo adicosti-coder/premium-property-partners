@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -398,7 +399,7 @@ const KeywordEditor = ({ type, keywords, loading, onChange }: { type: KwType; ke
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from("agency_keywords" as any).delete().eq("id", id);
+    const { error } = await adminDelete("agency_keywords").eq("id", id);
     if (error) { toast.error(error.message); return; }
     onChange();
   };

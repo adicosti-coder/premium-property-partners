@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import {
   appendScanHistory,
   clearScanHistory,
@@ -2649,7 +2650,7 @@ const ScraperLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   };
 
   const handleDeleteKeyword = async (id: string) => {
-    await supabase.from("scraper_search_keywords").delete().eq("id", id);
+    await adminDelete("scraper_search_keywords").eq("id", id);
     refetchKeywords();
     toast.success("Cuvânt cheie șters");
   };

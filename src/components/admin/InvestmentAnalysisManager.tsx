@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -299,9 +300,7 @@ export default function InvestmentAnalysisManager() {
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     setDeleting(true);
-    const { error: delErr } = await supabase
-      .from("investment_analyses")
-      .delete()
+    const { error: delErr } = await adminDelete("investment_analyses")
       .eq("id", pendingDelete.id);
     setDeleting(false);
     if (delErr) {
@@ -929,7 +928,7 @@ export default function InvestmentAnalysisManager() {
           <AlertDialogHeader>
             <AlertDialogTitle>Șterge analiza?</AlertDialogTitle>
             <AlertDialogDescription>
-              Analiza pentru <span className="font-medium text-foreground">{pendingDelete?.nume}</span> va fi ștearsă definitiv. Această acțiune nu poate fi anulată.
+              Analiza pentru <span className="font-medium text-foreground">{pendingDelete?.nume}</span> va fi ștearsă cu audit. Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
@@ -48,7 +49,7 @@ export default function WhatsappZoneAutoReplies() {
 
   const remove = async (id?: string) => {
     if (!id) return;
-    await (supabase as any).from("wa_zone_auto_replies").delete().eq("id", id);
+    await adminDelete("wa_zone_auto_replies").eq("id", id);
     qc.invalidateQueries({ queryKey: ["wa-zone-replies"] });
   };
 

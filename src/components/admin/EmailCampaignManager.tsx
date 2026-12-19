@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,7 +102,7 @@ const translations = {
     confirmSend: "Confirmi trimiterea?",
     confirmSendDesc: "Campania va fi trimisă tuturor abonaților activi.",
     confirmDelete: "Ștergi campania?",
-    confirmDeleteDesc: "Această acțiune nu poate fi anulată.",
+    confirmDeleteDesc: "Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
     createSuccess: "Campanie creată cu succes!",
     updateSuccess: "Campanie actualizată!",
     sendSuccess: "Campanie trimisă cu succes!",
@@ -142,7 +143,7 @@ const translations = {
     confirmSend: "Confirm sending?",
     confirmSendDesc: "The campaign will be sent to all active subscribers.",
     confirmDelete: "Delete campaign?",
-    confirmDeleteDesc: "This action cannot be undone.",
+    confirmDeleteDesc: "The deletion is audited and can be undone from the toast after deletion.",
     createSuccess: "Campaign created successfully!",
     updateSuccess: "Campaign updated!",
     sendSuccess: "Campaign sent successfully!",
@@ -260,7 +261,7 @@ const EmailCampaignManager = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      const { error } = await supabase.from("email_campaigns").delete().eq("id", id);
+      const { error } = await adminDelete("email_campaigns").eq("id", id);
       if (error) throw error;
       toast({ title: t.deleteSuccess });
       fetchCampaigns();

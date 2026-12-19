@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
@@ -149,7 +150,7 @@ const PoiReviewsModerationManager = () => {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("poi_reviews").delete().eq("id", id);
+      const { error } = await adminDelete("poi_reviews").eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -341,9 +342,9 @@ const PoiReviewsModerationManager = () => {
       <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Ștergi definitiv recenzia?</AlertDialogTitle>
+            <AlertDialogTitle>Ștergi recenzia?</AlertDialogTitle>
             <AlertDialogDescription>
-              Acțiunea nu poate fi anulată. Recenzia va fi eliminată complet din baza de date.
+              Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere. Recenzia va fi eliminată din baza de date, cu audit și undo din toast.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

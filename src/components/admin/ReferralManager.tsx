@@ -1,5 +1,6 @@
 // ARHIVAT reversibil (audit Admin 2026-12-18): panou de recomandări fără apelant; accesibil prin tabul arhivat „referral-manager”. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -250,9 +251,7 @@ const ReferralManager = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("referrals")
-        .delete()
+      const { error } = await adminDelete("referrals")
         .eq("id", id);
 
       if (error) throw error;

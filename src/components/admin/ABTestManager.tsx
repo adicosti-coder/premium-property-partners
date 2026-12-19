@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -228,9 +229,7 @@ const ABTestManager = () => {
     }
 
     try {
-      const { error } = await supabase
-        .from("email_ab_tests")
-        .delete()
+      const { error } = await adminDelete("email_ab_tests")
         .eq("id", testId);
 
       if (error) throw error;

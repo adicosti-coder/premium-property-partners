@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -138,7 +139,7 @@ const ReviewsManager = () => {
       cancel: "Anulează",
       save: "Salvează",
       deleteTitle: "Șterge Recenzie",
-      deleteDesc: "Ești sigur că vrei să ștergi această recenzie? Acțiunea nu poate fi anulată.",
+      deleteDesc: "Ești sigur că vrei să ștergi această recenzie? Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
       confirmDelete: "Șterge",
       successPublish: "Recenzie publicată cu succes",
       successUnpublish: "Recenzie ascunsă cu succes",
@@ -190,7 +191,7 @@ const ReviewsManager = () => {
       cancel: "Cancel",
       save: "Save",
       deleteTitle: "Delete Review",
-      deleteDesc: "Are you sure you want to delete this review? This action cannot be undone.",
+      deleteDesc: "Are you sure you want to delete this review? The deletion is audited and can be undone from the toast after deletion.",
       confirmDelete: "Delete",
       successPublish: "Review published successfully",
       successUnpublish: "Review hidden successfully",
@@ -301,9 +302,7 @@ const ReviewsManager = () => {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("property_reviews")
-        .delete()
+      const { error } = await adminDelete("property_reviews")
         .eq("id", id);
       if (error) throw error;
     },

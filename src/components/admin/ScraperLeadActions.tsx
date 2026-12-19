@@ -1,5 +1,6 @@
 // ARHIVAT reversibil (audit Admin 2026-12-18): acțiuni lead cu props, fără apelant; păstrat pentru reconectare. Nefolosit nu înseamnă inutil — nu șterge fără decizia lui Adrian.
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -84,7 +85,7 @@ export const ScraperLeadActions = ({ leadId, currentStatus, leadData, onRefresh,
 
   const handleDelete = async () => {
     setLoading(true);
-    const { error } = await supabase.from("scraper_leads_archive_2026" as any).delete().eq("id", leadId);
+    const { error } = await adminDelete("scraper_leads_archive_2026").eq("id", leadId);
     setLoading(false);
     setDeleteConfirmOpen(false);
     if (error) {

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -175,7 +176,7 @@ const GuestGuideManager = () => {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from("guest_guides").delete().eq("id", id);
+    const { error } = await adminDelete("guest_guides").eq("id", id);
     if (error) toast({ title: "Eroare", description: error.message, variant: "destructive" });
     else {
       toast({ title: "Ghid șters" });
@@ -263,7 +264,7 @@ const GuestGuideManager = () => {
                           <AlertDialogContent>
                             <AlertDialogHeader>
                               <AlertDialogTitle>Ștergi ghidul?</AlertDialogTitle>
-                              <AlertDialogDescription>Această acțiune nu poate fi anulată.</AlertDialogDescription>
+                              <AlertDialogDescription>Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Anulează</AlertDialogCancel>

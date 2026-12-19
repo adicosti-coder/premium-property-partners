@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,7 @@ export function WhatsappDncList() {
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from("wa_dnc_list").delete().eq("id", id);
+    const { error } = await adminDelete("wa_dnc_list").eq("id", id);
     if (error) {
       toast({ title: "Ștergere eșuată", description: error.message, variant: "destructive" });
       return;

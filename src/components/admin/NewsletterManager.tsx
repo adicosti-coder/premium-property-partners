@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -50,7 +51,7 @@ const translations = {
     noSubscribers: "Nu există abonați încă",
     noSubscribersDescription: "Abonații vor apărea aici după ce utilizatorii se înscriu la newsletter.",
     deleteSubscriber: "Șterge abonatul?",
-    deleteDescription: "Această acțiune nu poate fi anulată.",
+    deleteDescription: "Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
     cancel: "Anulează",
     delete: "Șterge",
     deleteSuccess: "Abonat șters cu succes!",
@@ -73,7 +74,7 @@ const translations = {
     noSubscribers: "No subscribers yet",
     noSubscribersDescription: "Subscribers will appear here after users sign up for the newsletter.",
     deleteSubscriber: "Delete subscriber?",
-    deleteDescription: "This action cannot be undone.",
+    deleteDescription: "The deletion is audited and can be undone from the toast after deletion.",
     cancel: "Cancel",
     delete: "Delete",
     deleteSuccess: "Subscriber deleted successfully!",
@@ -123,9 +124,7 @@ const NewsletterManager = () => {
   const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase
-        .from("newsletter_subscribers")
-        .delete()
+      const { error } = await adminDelete("newsletter_subscribers")
         .eq("id", id);
 
       if (error) throw error;

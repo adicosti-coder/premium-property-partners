@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
@@ -545,11 +546,10 @@ Articolul trebuie să fie complet, gata de publicat pe blogul RealTrust.
 
 
   const handleDeleteGroup = async (rootId: string, title: string) => {
-    if (!confirm(`Ștergi definitiv "${title}" și toate versiunile sale?`)) return;
-    // Ștergem întâi versiunile derivate (parent_id = root), apoi rădăcina
-    const { error: e1 } = await supabase.from("seo_guides").delete().eq("parent_id", rootId);
-    const { error: e2 } = await supabase.from("seo_guides").delete().eq("id", rootId);
-    if (e1 || e2) {
+    if (!confirm(`Ștergi "${title}" și toate versiunile sale? Ștergerea se auditează și poate fi anulată din toast.`)) return;
+    // Rădăcina + versiunile într-o singură ștergere auditată, ca undo-ul să le restaureze pe toate.
+    const { error: e1 } = await adminDelete("seo_guides", { label: "ghid SEO și versiuni" }).or(`parent_id.eq.${rootId},id.eq.${rootId}`);
+    if (e1) {
       toast.error("Nu am putut șterge ghidul complet.");
     } else {
       toast.success("Ghid și versiuni șterse.");

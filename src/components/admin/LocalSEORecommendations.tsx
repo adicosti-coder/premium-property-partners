@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Badge } from "@/components/ui/badge";
@@ -212,9 +213,7 @@ export function LocalSEORecommendations({ recommendations, auditId, url }: Local
 
   const deleteMutation = useMutation({
     mutationFn: async (indices: number[]) => {
-      const { error } = await supabase
-        .from("seo_local_rec_status")
-        .delete()
+      const { error } = await adminDelete("seo_local_rec_status")
         .eq("audit_id", auditId)
         .in("rec_index", indices);
       if (error) throw error;
