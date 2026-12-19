@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -16,7 +17,7 @@ function domainOf(url?: string | null): string | null {
  * badge-ul mic cu numele portalului nu era recunoscut ca link de anunț
  * (Adrian, 2026-12-19: „Nu am link de anunț”, deși URL-ul era salvat).
  */
-export function SourceLink({ url, platform, compact, onClick }: { url?: string | null; platform?: string | null; compact?: boolean; onClick?: (e: React.MouseEvent) => void }) {
+export function SourceLink({ url, platform, compact, onClick }: { url?: string | null; platform?: string | null; compact?: boolean; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
   const domain = domainOf(url);
   const label = domain || platform || "sursă necunoscută";
   if (!domain || !url) {
