@@ -167,7 +167,7 @@ export default function PropertyManager() {
     active: t.admin.properties?.active || "Active",
     inactive: t.admin.properties?.inactive || "Inactive",
     deleteTitle: t.admin.properties?.deleteProperty || "Delete property?",
-    deleteDescription: t.admin.properties?.deleteDescription || "This action cannot be undone.",
+    deleteDescription: t.admin.properties?.deleteDescription || "The deletion is audited and can be undone from the toast after deletion.",
     cancel: t.admin.cancel,
     delete: t.admin.delete,
   };

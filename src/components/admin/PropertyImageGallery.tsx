@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { adminDelete, adminStorageRemove } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -446,12 +447,10 @@ export default function PropertyImageGallery({
     try {
       // Delete from storage
       const paths = imagesToDelete.map(img => img.image_path);
-      await supabase.storage.from('property-images').remove(paths);
+      await adminStorageRemove('property-images', paths, { label: 'imagini proprietate' });
 
       // Delete from database
-      const { error } = await supabase
-        .from('property_images')
-        .delete()
+      const { error } = await adminDelete('property_images')
         .in('id', Array.from(selectedImages));
 
       if (error) throw error;
@@ -706,14 +705,10 @@ export default function PropertyImageGallery({
     setDeletingId(image.id);
     try {
       // Delete from storage
-      await supabase.storage
-        .from('property-images')
-        .remove([image.image_path]);
+      await adminStorageRemove('property-images', [image.image_path], { label: 'imagine proprietate' });
 
       // Delete from database
-      const { error } = await supabase
-        .from('property_images')
-        .delete()
+      const { error } = await adminDelete('property_images')
         .eq('id', image.id);
 
       if (error) throw error;

@@ -1,4 +1,5 @@
 import { autoLinkingAutoApplyOnLoad } from "@/lib/seoOptimizerPolicy";
+import { adminDelete } from "@/lib/adminDelete";
 import { useEffect, useMemo, useState } from "react";
 import DOMPurify from "dompurify";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -213,8 +214,8 @@ export const SEOAutoLinkingPanel = ({ history }: Props) => {
   const bulkDelete = async () => {
     const ids = Array.from(selected);
     if (!ids.length) return;
-    if (!confirm(`Ștergi definitiv ${ids.length} sugestii?`)) return;
-    const { error } = await supabase.from("seo_internal_link_suggestions").delete().in("id", ids);
+    if (!confirm(`Ștergi ${ids.length} sugestii? Ștergerea se auditează și poate fi anulată din toast.`)) return;
+    const { error } = await adminDelete("seo_internal_link_suggestions").in("id", ids);
     if (error) return toast.error(error.message);
     toast.success(`${ids.length} șterse`);
     setSelected(new Set());

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Copy, Check, Trash2, Download, Send, Loader2, ExternalLink } from "lucide-react";
@@ -82,7 +83,7 @@ export default function SocialPostDraftsPanel() {
     }
   };
   const remove = async (id: string) => {
-    const { error } = await supabase.from("social_post_drafts").delete().eq("id", id);
+    const { error } = await adminDelete("social_post_drafts").eq("id", id);
     if (error) return toast.error("Nu s-a șters");
     qc.invalidateQueries({ queryKey: ["social_post_drafts"] });
   };
@@ -217,7 +218,7 @@ export default function SocialPostDraftsPanel() {
         open={!!pendingDelete}
         onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
         title="Ștergi draftul?"
-        description={`Draftul de postare pentru „${pendingDelete?.title ?? ""}” se șterge definitiv. Nu se publică nimic, dar textul și selecția de poze nu mai pot fi recuperate.`}
+        description={`Draftul de postare pentru „${pendingDelete?.title ?? ""}” se șterge cu audit și poate fi anulat din toast-ul de după ștergere. Nu se publică nimic.`}
         confirmLabel="Șterge draftul"
         destructive
         onConfirm={() => { if (pendingDelete) void remove(pendingDelete.id); setPendingDelete(null); }}

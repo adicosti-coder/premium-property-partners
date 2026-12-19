@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { adminDelete } from "@/lib/adminDelete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ export default function TimisoaraZonesManager() {
     setName(""); load(); toast.success(`„${n}” a fost adăugat`);
   };
   const remove = async (z: Zone) => {
-    const { error } = await supabase.from("timisoara_zones").delete().eq("id", z.id);
+    const { error } = await adminDelete("timisoara_zones").eq("id", z.id);
     if (error) return toast.error(error.message);
     load();
   };

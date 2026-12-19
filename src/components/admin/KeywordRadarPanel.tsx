@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -327,7 +328,7 @@ export default function KeywordRadarPanel() {
 
   const deleteSource = async (row: SourceRow) => {
     try {
-      const { error } = await supabase.from("scraper_search_keywords").delete().eq("id", row.id);
+      const { error } = await adminDelete("scraper_search_keywords").eq("id", row.id);
       if (error) throw error;
       setSources(prev => prev.filter(s => s.id !== row.id));
       toast({ title: "Sursă ștearsă" });

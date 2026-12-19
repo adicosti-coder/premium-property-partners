@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -446,7 +447,7 @@ export default function InvestitiiPremiumManager() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Sigur vrei să ștergi această proprietate?")) return;
-    const { error } = await supabase.from("properties").delete().eq("id", id);
+    const { error } = await adminDelete("properties").eq("id", id);
     if (error) {
       toast({ title: "Eroare la ștergere", description: error.message, variant: "destructive" });
     } else {

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { useRealtimeChannel } from "@/hooks/admin/useRealtimeChannel";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -155,7 +156,7 @@ export default function VoiceAgentMonitoring() {
 
   const deleteLexicon = async (id: string) => {
     if (!confirm("Ștergi această intrare din lexicon?")) return;
-    await supabase.from("voice_pronunciation_lexicon").delete().eq("id", id);
+    await adminDelete("voice_pronunciation_lexicon").eq("id", id);
     loadLexicon();
   };
 

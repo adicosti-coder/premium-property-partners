@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,7 @@ export default function VoiceCallerProfilesManager() {
   const gdprDelete = async (p: CallerProfile) => {
     // Audit BEFORE delete (FK ON DELETE SET NULL keeps the log readable)
     await logAudit(p, "gdpr_delete", { phone: p.phone_normalized, call_count: p.call_count });
-    const { error } = await supabase.from("voice_caller_profiles").delete().eq("id", p.id);
+    const { error } = await adminDelete("voice_caller_profiles", { label: "profil apelant (GDPR)", silent: true, snapshot: "none", snapshotReason: "ștergere GDPR, dreptul de a fi uitat: fără snapshot, fără undo" }).eq("id", p.id);
     if (error) {
       toast({ title: "Ștergere GDPR eșuată", description: error.message, variant: "destructive" });
     } else {

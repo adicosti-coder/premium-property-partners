@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ const translations = {
     copyCode: "Copiază codul",
     copied: "Copiat!",
     deleteCode: "Șterge codul",
-    deleteDescription: "Această acțiune nu poate fi anulată.",
+    deleteDescription: "Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
     noExpiration: "Fără expirare",
     noCodes: "Nu există coduri",
     noCodesDescription: "Generează primul cod pentru proprietari.",
@@ -113,7 +114,7 @@ const translations = {
     copyCode: "Copy code",
     copied: "Copied!",
     deleteCode: "Delete code",
-    deleteDescription: "This action cannot be undone.",
+    deleteDescription: "The deletion is audited and can be undone from the toast after deletion.",
     noExpiration: "No expiration",
     noCodes: "No codes",
     noCodesDescription: "Generate the first code for property owners.",
@@ -228,7 +229,7 @@ const OwnerCodeManager = () => {
   const handleDeleteCode = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase.from("owner_codes").delete().eq("id", id);
+      const { error } = await adminDelete("owner_codes").eq("id", id);
       if (error) throw error;
 
       setCodes(codes.filter((c) => c.id !== id));

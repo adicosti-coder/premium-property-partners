@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { adminDelete } from "@/lib/adminDelete";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -27,9 +28,7 @@ export const ScraperBulkActions = ({ selectedIds, onClearSelection, onRefresh, a
   };
 
   const handleBulkDelete = async () => {
-    const { error } = await supabase
-      .from("scraper_leads_archive_2026" as any)
-      .delete()
+    const { error } = await adminDelete("scraper_leads_archive_2026")
       .in("id", selectedIds);
     if (error) {
       toast.error("Eroare la ștergere");

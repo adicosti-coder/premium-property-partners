@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -156,7 +157,7 @@ const ICalManager = () => {
   // Delete source
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("ical_sources").delete().eq("id", id);
+      const { error } = await adminDelete("ical_sources").eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {

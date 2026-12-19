@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { compressImage } from "@/utils/imageCompression";
 import { Button } from "@/components/ui/button";
@@ -124,7 +125,7 @@ export default function ComplexManager() {
       cancel: "Anulează",
       delete: "Șterge",
       deleteConfirm: "Ești sigur că vrei să ștergi acest complex?",
-      deleteDescription: "Această acțiune nu poate fi anulată.",
+      deleteDescription: "Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
       totalComplexes: "Total Complexe",
       activeComplexes: "Active",
       inactiveComplexes: "Inactive",
@@ -160,7 +161,7 @@ export default function ComplexManager() {
       cancel: "Cancel",
       delete: "Delete",
       deleteConfirm: "Are you sure you want to delete this complex?",
-      deleteDescription: "This action cannot be undone.",
+      deleteDescription: "The deletion is audited and can be undone from the toast after deletion.",
       totalComplexes: "Total Complexes",
       activeComplexes: "Active",
       inactiveComplexes: "Inactive",
@@ -307,7 +308,7 @@ export default function ComplexManager() {
   const handleDeleteComplex = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase.from("residential_complexes").delete().eq("id", id);
+      const { error } = await adminDelete("residential_complexes").eq("id", id);
       if (error) throw error;
 
       setComplexes(complexes.filter((c) => c.id !== id));
@@ -422,7 +423,7 @@ export default function ComplexManager() {
 
   const handleDeleteImage = async (imageId: string) => {
     try {
-      const { error } = await supabase.from("complex_images").delete().eq("id", imageId);
+      const { error } = await adminDelete("complex_images").eq("id", imageId);
       if (error) throw error;
       setComplexImages(complexImages.filter((img) => img.id !== imageId));
     } catch (error) {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { toast } from "sonner";
@@ -108,7 +109,7 @@ export default function BlogAutopilotDrafts() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("blog_articles").delete().eq("id", id);
+      const { error } = await adminDelete("blog_articles").eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -262,7 +263,7 @@ export default function BlogAutopilotDrafts() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Ștergi draftul?</AlertDialogTitle>
-            <AlertDialogDescription>Articolul generat se șterge definitiv.</AlertDialogDescription>
+            <AlertDialogDescription>Articolul generat se șterge cu audit și poate fi anulat din toast-ul de după ștergere.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Anulează</AlertDialogCancel>

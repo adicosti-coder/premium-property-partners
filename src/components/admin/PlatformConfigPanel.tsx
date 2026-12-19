@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -169,7 +170,7 @@ export default function PlatformConfigPanel() {
   };
 
   const deleteKeyword = async (row: KeywordRow) => {
-    const { error } = await supabase.from("scraper_search_keywords").delete().eq("id", row.id);
+    const { error } = await adminDelete("scraper_search_keywords").eq("id", row.id);
     if (error) {
       toast({ title: "Eroare", description: error.message, variant: "destructive" });
       return;

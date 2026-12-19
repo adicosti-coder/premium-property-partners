@@ -1,4 +1,5 @@
 import { SourceLink } from "@/components/admin/shared/SourceLink";
+import { adminDelete } from "@/lib/adminDelete";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -338,7 +339,7 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
   };
 
   const removePreferredZone = async (z: string) => {
-    const { error } = await supabase.from("admin_preferred_zones").delete().eq("zone", z);
+    const { error } = await adminDelete("admin_preferred_zones").eq("zone", z);
     if (error) {
       toast({ title: "Nu am putut șterge zona", description: error.message, variant: "destructive" });
       return;

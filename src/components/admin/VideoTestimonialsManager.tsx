@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -187,7 +188,7 @@ const SortableRow = ({ testimonial, index, onEdit, onDelete, onToggleActive }: S
               <AlertDialogHeader>
                 <AlertDialogTitle>Șterge testimonialul?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Această acțiune nu poate fi anulată. Testimonialul video al lui{" "}
+                  Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere. Testimonialul video al lui{" "}
                   <strong>{testimonial.name}</strong> va fi șters permanent.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -274,9 +275,7 @@ const VideoTestimonialsManager = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("video_testimonials")
-        .delete()
+      const { error } = await adminDelete("video_testimonials")
         .eq("id", id);
       if (error) throw error;
     },

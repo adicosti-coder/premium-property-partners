@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -201,7 +202,7 @@ export default function BookingManager() {
   const handleDeleteBooking = async (id: string) => {
     setDeletingId(id);
     try {
-      const { error } = await supabase.from("bookings").delete().eq("id", id);
+      const { error } = await adminDelete("bookings").eq("id", id);
       if (error) throw error;
 
       setBookings(bookings.filter((b) => b.id !== id));
@@ -496,7 +497,7 @@ export default function BookingManager() {
                           <AlertDialogHeader>
                             <AlertDialogTitle>{t.admin.bookings?.deleteBooking || "Delete booking?"}</AlertDialogTitle>
                             <AlertDialogDescription>
-                              {t.admin.bookings?.deleteDescription || "This action cannot be undone."}
+                              {t.admin.bookings?.deleteDescription || "The deletion is audited and can be undone from the toast after deletion."}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>

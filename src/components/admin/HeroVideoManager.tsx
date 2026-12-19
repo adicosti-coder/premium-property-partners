@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { adminStorageRemove } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,9 +134,7 @@ const HeroVideoManager = () => {
       const fileName = `hero-video-${Date.now()}.${fileExt}`;
 
       if (settings?.hero_video_filename && settings.hero_video_filename !== "hero-video.mp4") {
-        await supabase.storage
-          .from("hero-videos")
-          .remove([settings.hero_video_filename]);
+        await adminStorageRemove("hero-videos", [settings.hero_video_filename], { label: "fișier hero înlocuit", silent: true });
       }
 
       const progressInterval = setInterval(() => {
@@ -212,9 +211,7 @@ const HeroVideoManager = () => {
 
       // Delete old image if exists and is not default
       if (settings?.hero_image_filename) {
-        await supabase.storage
-          .from("hero-videos")
-          .remove([settings.hero_image_filename]);
+        await adminStorageRemove("hero-videos", [settings.hero_image_filename], { label: "fișier hero înlocuit", silent: true });
       }
 
       const progressInterval = setInterval(() => {
@@ -277,9 +274,7 @@ const HeroVideoManager = () => {
   const handleResetVideo = async () => {
     try {
       if (settings?.hero_video_filename && settings.hero_video_filename !== "hero-video.mp4") {
-        await supabase.storage
-          .from("hero-videos")
-          .remove([settings.hero_video_filename]);
+        await adminStorageRemove("hero-videos", [settings.hero_video_filename], { label: "fișier hero înlocuit", silent: true });
       }
 
       const { error } = await supabase
@@ -315,9 +310,7 @@ const HeroVideoManager = () => {
   const handleResetImage = async () => {
     try {
       if (settings?.hero_image_filename) {
-        await supabase.storage
-          .from("hero-videos")
-          .remove([settings.hero_image_filename]);
+        await adminStorageRemove("hero-videos", [settings.hero_image_filename], { label: "fișier hero înlocuit", silent: true });
       }
 
       const { error } = await supabase

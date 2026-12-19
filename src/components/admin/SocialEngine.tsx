@@ -1,4 +1,5 @@
 import { renderReelFromImages } from "@/lib/reelVideo";
+import { adminDelete } from "@/lib/adminDelete";
 import { isManualFixFlag, manualFixText } from "../../../supabase/functions/_shared/socialAutopilotPlan";
 import { Sparkles as AiSparkles, Loader2 as AiLoader } from "lucide-react";
 import { renderStoryImage, validateStoryVideo } from "@/lib/storyMedia";
@@ -234,7 +235,7 @@ export default function SocialEngine() {
   };
 
   const deletePost = async (id: string) => {
-    const { error } = await supabase.from("social_posts").delete().eq("id", id);
+    const { error } = await adminDelete("social_posts").eq("id", id);
     if (error) {
       toast({ title: "Eroare", description: "Nu s-a putut șterge postarea.", variant: "destructive" });
     } else {
@@ -1336,7 +1337,7 @@ function SocialCard({
               <AlertDialogHeader>
                 <AlertDialogTitle className="font-heading">Șterge postarea?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Această acțiune este ireversibilă. Postarea „{post.title}" va fi eliminată definitiv.
+                  Postarea „{post.title}" va fi ștearsă cu audit și poate fi anulată din toast-ul de după ștergere.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

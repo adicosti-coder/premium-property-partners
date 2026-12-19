@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ const translations = {
     delete: "Șterge",
     deleteTitle: "Șterge Articol",
     deleteDescription:
-      "Ești sigur că vrei să ștergi acest articol? Acțiunea nu poate fi anulată.",
+      "Ești sigur că vrei să ștergi acest articol? Ștergerea se auditează și poate fi anulată din toast-ul de după ștergere.",
     saveSuccess: "Articol salvat!",
     deleteSuccess: "Articol șters!",
     error: "Eroare",
@@ -155,7 +156,7 @@ const translations = {
     delete: "Delete",
     deleteTitle: "Delete Article",
     deleteDescription:
-      "Are you sure you want to delete this article? This action cannot be undone.",
+      "Are you sure you want to delete this article? The deletion is audited and can be undone from the toast after deletion.",
     saveSuccess: "Article saved!",
     deleteSuccess: "Article deleted!",
     error: "Error",
@@ -293,9 +294,7 @@ const BlogManager = () => {
   const handleDelete = async () => {
     if (!deleteArticle) return;
     try {
-      const { error } = await supabase
-        .from("blog_articles")
-        .delete()
+      const { error } = await adminDelete("blog_articles")
         .eq("id", deleteArticle.id);
       if (error) throw error;
       toast({ title: t.deleteSuccess });

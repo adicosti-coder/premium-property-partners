@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { usePaginatedQuery, type PageSize } from "@/hooks/admin/usePaginatedQuery";
@@ -172,7 +173,7 @@ export function useProperties(opts: UsePropertiesOptions) {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("properties").delete().eq("id", id);
+      const { error } = await adminDelete("properties").eq("id", id);
       if (error) throw error;
     },
     onSuccess: invalidate,

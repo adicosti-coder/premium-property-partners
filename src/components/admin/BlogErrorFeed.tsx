@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,7 +91,7 @@ export default function BlogErrorFeed() {
 
   const remove = async (id: string) => {
     setBusyId(id);
-    const { error } = await supabase.from("frontend_error_logs").delete().eq("id", id);
+    const { error } = await adminDelete("frontend_error_logs").eq("id", id);
     setBusyId(null);
     if (error) {
       toast({ title: "Nu am putut șterge", description: error.message, variant: "destructive" });

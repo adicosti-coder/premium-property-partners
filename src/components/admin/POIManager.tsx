@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
@@ -884,7 +885,7 @@ const POIManager = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('points_of_interest').delete().eq('id', id);
+      const { error } = await adminDelete('points_of_interest').eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {

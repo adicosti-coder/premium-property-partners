@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +87,7 @@ export default function PropertyPricingManager({
   };
 
   const handleDeleteRule = async (id: string) => {
-    const { error } = await supabase.from("property_pricing").delete().eq("id", id);
+    const { error } = await adminDelete("property_pricing").eq("id", id);
     if (!error) {
       setRules(rules.filter((r) => r.id !== id));
       toast({ title: "Regulă ștearsă" });
