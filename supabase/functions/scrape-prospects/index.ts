@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeSlowDirectQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeSlowDirectQueries, prioritizeUnknownCards, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -1382,7 +1382,7 @@ async function directStoriaSearch(query: string, max: number): Promise<FreeResul
   return merged.map((r) => ({ ...r, ownerList: true }));
 }
 
-async function directImobiliareSearch(query: string, max: number): Promise<FreeResult[]> {
+async function directImobiliareSearch(query: string, max: number, knownUrlKeys?: ReadonlySet<string>): Promise<FreeResult[]> {
   const clean = simplifyForFreeEngine(query, 5);
   if (!clean) return [];
   const intent = searchIntent(query);
@@ -1402,13 +1402,21 @@ async function directImobiliareSearch(query: string, max: number): Promise<FreeR
     proxyTimeoutMs: 30000,
   });
   if (!ok || !html) return [];
-  const out = parseImobiliareList(html, max).map((r) => ({ ...r, ownerList: true }));
-  if (out.length === 0) {
-    const found = parseImobiliareOfferLinks(html, max);
+  // Pagina portalului are 30 de carduri, plafonul per căutare 15: parsăm
+  // pagina întreagă și necunoscutele iau locurile plafonate
+  // (prioritizeUnknownCards), altfel jumătatea a doua a fiecărei pagini
+  // nu e văzută niciodată, iar cunoscutele promovate umplu fiecare lot
+  // (zero adevărat la 18:00 și 22:00, 19 dec 2026).
+  const pageCap = Math.max(max, Math.min(30, max * 2));
+  const parsed = parseImobiliareList(html, pageCap);
+  if (parsed.length === 0) {
+    const found = parseImobiliareOfferLinks(html, pageCap);
     console.log(JSON.stringify({ kind: 'imobiliare_link_fallback', url, offers: found.length, len: html.length }));
-    return found.map((r) => ({ ...r, ownerList: true }));
+    return prioritizeUnknownCards(found, knownUrlKeys ?? new Set(), max)
+      .map((r) => ({ ...r, ownerList: true }));
   }
-  return out;
+  return prioritizeUnknownCards(parsed, knownUrlKeys ?? new Set(), max)
+    .map((r) => ({ ...r, ownerList: true }));
 }
 
 async function directPubli24Search(query: string, max: number): Promise<FreeResult[]> {
@@ -1609,6 +1617,7 @@ async function freeSearchWithRetry(
     stats?: EngineStats;
     blockedAlerts?: BlockedAlert[];
     skipBing?: boolean;  // circuit-breaker: caller disables Bing after N consecutive empties
+    knownUrlKeys?: ReadonlySet<string>;  // already-known listings, so unknown cards take capped slots
   } = {},
 ): Promise<FcSearchOutcome> {
   const domain = platformToDomain(platform, query);
@@ -1634,7 +1643,7 @@ async function freeSearchWithRetry(
     { name: 'storia_direct',      key: 'olx_direct', match: (d) => d.includes('storia.ro'),     run: () => directStoriaSearch(query, maxResults) },
     // ordinea contează: `anunturi-imobiliare.ro` conține „imobiliare.ro”
     { name: 'anunturi_imob_direct', key: 'olx_direct', match: (d) => d.includes('anunturi-imobiliare.ro'), run: () => directAnunturiImobiliareSearch(query, maxResults) },
-    { name: 'imobiliare_direct',  key: 'olx_direct', match: (d) => d.includes('imobiliare.ro'), run: () => directImobiliareSearch(query, maxResults) },
+    { name: 'imobiliare_direct',  key: 'olx_direct', match: (d) => d.includes('imobiliare.ro'), run: () => directImobiliareSearch(query, maxResults, opts.knownUrlKeys) },
     { name: 'publi24_direct',     key: 'olx_direct', match: (d) => d.includes('publi24.ro'),    run: () => directPubli24Search(query, maxResults) },
     { name: 'homezz_direct',      key: 'olx_direct', match: (d) => d.includes('homezz.ro'),     run: () => directHomezzSearch(query, maxResults) },
     { name: 'anuntul_direct',     key: 'olx_direct', match: (d) => d.includes('anuntul.ro'),    run: () => directAnuntulSearch(query, maxResults) },
@@ -2715,6 +2724,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 stats: engineStats,
                 blockedAlerts,
                 skipBing: bingConsecutiveEmpty >= BING_CIRCUIT_LIMIT,
+                knownUrlKeys: existingUrls,
               });
 
           // Bing circuit-breaker bookkeeping (track per-query delta).
