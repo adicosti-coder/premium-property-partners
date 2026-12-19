@@ -81,7 +81,7 @@ const RAW_GROUPS: AdminGroup[] = [
   },
   {
     id: "properties",
-    label: "Properties",
+    label: "Proprietăți & anunțuri",
     icon: Building,
     items: [
       {
@@ -190,7 +190,7 @@ const RAW_GROUPS: AdminGroup[] = [
   },
   {
     id: "ai-scraper",
-    label: "AI & Scraper",
+    label: "AI & Colectare",
     icon: Sparkles,
     subgroupOrder: ["AI Tools", "WhatsApp & Andrei", "Booking", "Scraper Pipeline"],
     items: [
@@ -287,7 +287,7 @@ const RAW_GROUPS: AdminGroup[] = [
   },
   {
     id: "system",
-    label: "Site & System",
+    label: "Site & Sistem",
     icon: Wrench,
     items: [
       { value: "hero-video", label: "Hero Video & Text", icon: Film },
@@ -422,4 +422,46 @@ export function findGroupOf(value: string): AdminGroup | undefined {
   return ADMIN_GROUPS.find((g) => g.items.some((i) => i.value === value))
     ?? RAW_GROUPS.find((g) => g.items.some((i) => i.value === value))
     ?? (LEGACY_HUB_TABS.some((t) => t.value === value) ? ADMIN_GROUPS.find((g) => g.id === "ai-scraper") : undefined);
+}
+
+/**
+ * Valoarea canonică din meniu pentru un tab vechi (arhivat sau contopit într-un hub).
+ * Favoritele și Recentele salvate înainte de contopiri arătau spre căi paralele
+ * (ex. „dashboard” arhivat, „leads” în loc de hub-ul Lead-uri) — se normalizează
+ * la intrarea vizibilă, fără a schimba adresele vechi, care rămân valide.
+ * Taburile arhivate fără echivalent viu întorc `undefined` și ies doar din
+ * Favorite/Recente, nu din Admin.
+ */
+const LEGACY_TAB_CANONICAL: Record<string, string> = {
+  dashboard: "astazi",
+  "owner-search": "flux-proprietari",
+  "andrei-training-lab": "voice-agent",
+  "prospect-listings": "flux-proprietari",
+  prospects: "flux-proprietari",
+  "scraper-status": "unified-pipeline",
+  "scraper-monitor": "unified-pipeline",
+  "agency-ai": "triere-anunturi",
+  "prospect-pipeline": "unified-pipeline",
+  "hub-wa-conversations": "hub-whatsapp",
+  "hub-wa-sending": "hub-whatsapp",
+  "hub-wa-reports": "hub-whatsapp",
+};
+
+const VISIBLE_TAB_VALUES = new Set(ADMIN_GROUPS.flatMap((g) => g.items.map((i) => i.value)));
+const HUB_VIEW_CANONICAL = new Map(HUB_TABS.flatMap((h) => h.views.map((v) => [v, h.tab.value] as const)));
+
+export function canonicalAdminTabValue(value: string): string | undefined {
+  if (VISIBLE_TAB_VALUES.has(value)) return value;
+  return HUB_VIEW_CANONICAL.get(value) ?? LEGACY_TAB_CANONICAL[value];
+}
+
+/** Normalizează o listă salvată (Favorite/Recente): canonic, fără duplicate, fără excluse. */
+export function normalizeAdminTabList(values: string[], exclude: string[] = []): string[] {
+  const excluded = new Set(exclude.map(canonicalAdminTabValue).filter(Boolean));
+  const out: string[] = [];
+  for (const value of values) {
+    const canonical = canonicalAdminTabValue(value);
+    if (canonical && !excluded.has(canonical) && !out.includes(canonical)) out.push(canonical);
+  }
+  return out;
 }
