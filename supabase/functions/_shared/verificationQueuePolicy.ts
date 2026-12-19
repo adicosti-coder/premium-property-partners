@@ -64,6 +64,7 @@ export function mergeClassifyCandidates<T extends { id: string }>(
   withoutPhone: T[],
   limit: number,
 ): T[] {
+  if (limit <= 0) return [];
   const seen = new Set<string>();
   const merged: T[] = [];
   for (const row of [...withPhone, ...withoutPhone]) {
