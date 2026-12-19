@@ -46,7 +46,7 @@ describe("Linkul anunțului original e vizibil în Admin (2026-12-19)", () => {
       const text = read(`src/components/admin/${file}`);
       expect(text, file).toContain("<SourceLink");
       expect(text, file).not.toContain("> sursa");
-      expect(text, file).not.toContain("hostname.replace");
+      expect(text, file).not.toContain("{new URL(");
     }
     // Niciun link spre source_url randat doar cu iconița ExternalLink, în tot Admin-ul.
     const walk = (dir: string): string[] =>
