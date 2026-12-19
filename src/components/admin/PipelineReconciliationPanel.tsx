@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { SourceLink } from "./shared/SourceLink";
 import { toast } from "@/hooks/use-toast";
 import {
   Activity, AlertTriangle, BellRing, CheckCircle2, Download, ExternalLink, Filter,
@@ -390,11 +391,7 @@ export default function PipelineReconciliationPanel() {
                       <span className="text-sm font-medium truncate max-w-md" title={o.title || undefined}>
                         {o.title || "(fără titlu)"}
                       </span>
-                      {o.source_url && (
-                        <a href={o.source_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary">
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
+                      {o.source_url && <SourceLink url={o.source_url} platform={o.source_platform} compact />}
                     </div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <Badge variant="outline" className="text-[10px]">{o.source_platform || "n/a"}</Badge>
