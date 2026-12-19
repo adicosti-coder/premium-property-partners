@@ -9,6 +9,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   PHONE_RECOVERY_WINDOW_DAYS,
   isKnownAgency,
+  phoneRecoveryDecision,
   rankPhoneRecoveryCandidates,
 } from "../_shared/verificationQueuePolicy.ts";
 
@@ -53,6 +54,9 @@ Deno.serve(async (req) => {
     (p) => p.source_url && INDIVIDUAL.test(p.source_url),
   );
   const skippedAgencies = individual.filter((p) => isKnownAgency(p)).length;
+  const eligible = individual.filter(
+    (p) => !isKnownAgency(p) && phoneRecoveryDecision(p.admin_notes, now).eligible,
+  ).length;
   const todo = rankPhoneRecoveryCandidates(individual, BATCH, now);
 
   const results: Array<{ id: string; found: boolean; error?: string }> = [];
@@ -86,6 +90,7 @@ Deno.serve(async (req) => {
     checked: todo.length,
     recovered: results.filter((r) => r.found).length,
     skipped_known_agencies: skippedAgencies,
+    eligible,
     results,
   });
 });
