@@ -10,6 +10,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   AUTO_VERIFY_PLATFORM_PATTERNS,
   AUTO_VERIFY_WINDOW_DAYS,
+  isKnownAgency,
 } from "../_shared/verificationQueuePolicy.ts";
 
 const corsHeaders = {
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
     const targeted = !!(ids?.length || urls?.length);
     let q = supabase
       .from("prospect_listings")
-      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts")
+      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts, seller_type, agency_suspicion_score")
       .eq("is_active", true)
       .not("source_url", "is", null)
       .lt("auto_verify_attempts", MAX_ATTEMPTS)
@@ -106,7 +107,10 @@ Deno.serve(async (req) => {
 
     const pending = (candidates ?? [])
       .filter(
-        (r) => !r.phone_normalized || !r.ai_scored_at || r.quality_score === null,
+        (r) =>
+          // Agențiile cunoscute nu mai consumă încercări de verificare.
+          !isKnownAgency(r) &&
+          (!r.phone_normalized || !r.ai_scored_at || r.quality_score === null),
       )
       .slice(0, limit);
     if (pending.length === 0) {
