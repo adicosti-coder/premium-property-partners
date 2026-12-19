@@ -1,7 +1,7 @@
 // outreach-dispatch — pune primul mesaj către un proprietar privat în coada
 // WhatsApp directă Meta (`wa_outbound_queue`, sursa `owner_outreach_auto`):
 // pasul 1 din abordarea în 2 pași (Adrian, 19 dec 2026), șablonul
-// `outreach_disponibilitate_v1` (salut după oră, vânzare/închiriere,
+// `outreach_disponibilitate_v1` (salut fix „Bună ziua!”, vânzare/închiriere,
 // zonă/complex), și marchează "outreach_pending". Pasul 2 pleacă din
 // webhook, după confirmarea proprietarului, în fereastra de 24h.
 // Fără Make (decizie Adrian, 17 dec 2026). Doar proprietar particular
@@ -102,13 +102,13 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     rooms: p.rooms != null ? String(p.rooms) : "",
     // Textul primului mesaj pentru închiriere (informativ, pentru Admin/dry-run).
     message: p.category === "vanzare" ? "" : rentalFirstMessage(p.rooms, p.zone),
-    // Pasul 1 (Adrian, 19 dec 2026): {{1}} salut după oră, {{2}} vânzare/
-    // închiriere, {{3}} zonă/complex curat. Worker-ul recalculează parametrii
-    // la trimitere (salutul după ora plecării) și notează `request_template`.
+    // Pasul 1 (Adrian, 19 dec 2026): salut fix, {{1}} vânzare/închiriere,
+    // {{2}} zonă/complex curat. Worker-ul recalculează parametrii la
+    // trimitere și notează `request_template`.
     template_name: WA_OWNER_TWO_STEP_TEMPLATE,
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
     template_params: twoStepTemplateParams(p),
-    template_zone: twoStepTemplateParams(p)[2],
+    template_zone: twoStepTemplateParams(p)[1],
     preview_url: ownerOutreachPreviewUrl(p),
   };
 

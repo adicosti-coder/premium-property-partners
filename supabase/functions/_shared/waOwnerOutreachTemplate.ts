@@ -309,29 +309,23 @@ export function ownerOutreachObjectionReply(s: OwnerOutreachReplySignals): strin
 
 export const WA_OWNER_TWO_STEP_TEMPLATE = "outreach_disponibilitate_v1";
 
-/** Corpul pasului 1, forma exactă aprobată de Adrian. */
+/**
+ * Corpul pasului 1: salut fix „Bună ziua!” (Adrian, 19 dec 2026) — Meta
+ * respinge variabilele la începutul șablonului, deci salutul după oră ca
+ * {{1}} nu poate fi creat; {{1}} vânzare/închiriere, {{2}} zonă/complex.
+ */
 export const WA_OWNER_TWO_STEP_BODY =
-  "{{1}}! În legătură cu anunțul dumneavoastră de {{2}} din {{3}}, mai este valabil?";
+  "Bună ziua! În legătură cu anunțul dumneavoastră de {{1}} din {{2}}, mai este valabil?";
 
 export const WA_OWNER_TWO_STEP_COMPONENTS = [
   {
     type: "BODY",
     text: WA_OWNER_TWO_STEP_BODY,
-    example: { body_text: [["Bună ziua", "vânzare", "complexul City of Mara"]] },
+    example: { body_text: [["vânzare", "complexul City of Mara"]] },
   },
 ];
 
-/** Salutul după ora României (fereastra de trimitere e 09:00–19:00). */
-export function twoStepGreeting(now: Date = new Date()): string {
-  const hour = Number(new Intl.DateTimeFormat("ro-RO", {
-    timeZone: "Europe/Bucharest", hour: "numeric", hourCycle: "h23",
-  }).format(now));
-  if (hour < 12) return "Bună dimineața";
-  if (hour < 18) return "Bună ziua";
-  return "Bună seara";
-}
-
-/** Complexele aprobate de Adrian pentru variabila {{3}} (denumire curată). */
+/** Complexele aprobate de Adrian pentru variabila {{2}} (denumire curată). */
 export const TWO_STEP_APPROVED_COMPLEXES: readonly { name: string; aliases: string[] }[] = [
   { name: "City of Mara", aliases: ["city of mara"] },
   { name: "Fructus Plaza", aliases: ["fructus plaza", "fructus"] },
@@ -362,7 +356,7 @@ export function isIshoListing(p: TwoStepListing): boolean {
 }
 
 /**
- * Variabila {{3}}: complexul aprobat („complexul City of Mara”, fără
+ * Variabila {{2}}: complexul aprobat („complexul City of Mara”, fără
  * „complexul” dublat) sau, ca rezervă, cartierul/zona („zona Ultracentral”),
  * niciodată strada exactă lungă.
  */
@@ -380,10 +374,9 @@ export function twoStepZoneParam(p: TwoStepListing): string {
   return "Timișoara";
 }
 
-/** Parametrii pasului 1: salut după oră, vânzare/închiriere, zonă/complex. */
-export function twoStepTemplateParams(p: TwoStepListing, now: Date = new Date()): [string, string, string] {
+/** Parametrii pasului 1: {{1}} vânzare/închiriere, {{2}} zonă/complex. */
+export function twoStepTemplateParams(p: TwoStepListing): [string, string] {
   return [
-    twoStepGreeting(now),
     /vanzare|sale/i.test(String(p?.category ?? "")) ? "vânzare" : "închiriere",
     twoStepZoneParam(p),
   ];

@@ -51,9 +51,10 @@ export function outreachKindForTemplate(templateName: unknown, templateParams?: 
   const t = String(templateName ?? "");
   if (/preluare_vanzare/.test(t)) return "vanzare";
   if (/preluare_inchiriere/.test(t)) return "inchiriere";
-  // Pasul 1 (2 pași): tipul e parametrul {{2}}.
+  // Pasul 1 (2 pași, salut fix): tipul e parametrul {{1}}; rândurile vechi
+  // cu 3 parametri (salut, tip, zonă) îl au pe poziția a doua.
   if (t === "outreach_disponibilitate_v1" && Array.isArray(templateParams)) {
-    const kind = norm(String(templateParams[1] ?? ""));
+    const kind = norm(String(templateParams[templateParams.length === 3 ? 1 : 0] ?? ""));
     if (kind === "vanzare") return "vanzare";
     if (kind === "inchiriere") return "inchiriere";
   }

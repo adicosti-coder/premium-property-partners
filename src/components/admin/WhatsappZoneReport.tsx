@@ -30,7 +30,7 @@ export default function WhatsappZoneReport() {
   const rows = useMemo(() => {
     const map = new Map<string, { zone: string; sent: number; delivered: number; read: number; replied: number }>();
     for (const r of data ?? []) {
-      const zone = zoneFromTemplateParams(r.template_params);
+      const zone = zoneFromTemplateParams(r.template_params, "Timișoara", r.template_name);
       const z = map.get(zone) ?? { zone, sent: 0, delivered: 0, read: 0, replied: 0 };
       z.sent++;
       if (r.delivered_at) z.delivered++;
