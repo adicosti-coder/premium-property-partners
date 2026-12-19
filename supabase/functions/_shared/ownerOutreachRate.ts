@@ -106,8 +106,7 @@ export function computeOutreachRate(
     // singur e doar confirmarea disponibilității, nu acord de publicare.
     const t = norm(String(row?.content ?? ""));
     const isConsent = sent.template === "outreach_disponibilitate_v1"
-      ? /^da,? (publicati|publica)/.test(t) || /^(ok|se poate|publicati|de acord|sunt de acord)$/.test(t)
-      : kind === "acord";
+      && (/^da,? (publicati|publica)/.test(t) || /^(ok|se poate|publicati|de acord|sunt de acord)$/.test(t));
     if (isConsent) consentReply.add(tail);
   }
   const total = emptyBucket();
@@ -121,7 +120,7 @@ export function computeOutreachRate(
     if (!reply) continue;
     total.replies++; byKind[sent.kind].replies++;
     byButton[reply.kind]++;
-    if (consentReply.has(tail)) { total.consents++; byKind[sent.kind].consents++; }
+    if (reply.kind === "acord" && sent.template !== "outreach_disponibilitate_v1" || consentReply.has(tail)) { total.consents++; byKind[sent.kind].consents++; }
     if (reply.kind === "refuz") { total.declines++; byKind[sent.kind].declines++; }
     if (reply.kind === "intrebare") { total.questions++; byKind[sent.kind].questions++; }
   }
