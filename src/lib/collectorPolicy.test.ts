@@ -9,6 +9,7 @@ import {
   keywordScore,
   mergeRotatedPageResults,
   prioritizeSlowDirectQueries,
+  prioritizeUnknownCards,
   searchBudgetForHost,
   shouldHydrateDetail,
   shouldProcessFetchedResult,
@@ -211,5 +212,33 @@ describe("imobiliare.ro fetched cards are not discarded (diagnostic 19 dec 2026)
     expect(existingUrlKey("https://www.imobiliare.ro/oferta/apartament-2-camere-123456789/"))
       .toBe("https://imobiliare.ro/oferta/apartament-2-camere-123456789");
     expect(existingUrlKey(null)).toBe("");
+  });
+});
+
+describe("imobiliare.ro unknown cards take capped slots (diagnostic 19 dec 2026 evening)", () => {
+  it("cards from the second half of the page enter when the top half is known", () => {
+    // Portal page: 30 cards, cap 15. Top half already in the database
+    // (www host stored), second half unknown — the unknown half must
+    // fill the batch instead of re-reading the known promoted cards.
+    const page = Array.from({ length: 30 }, (_, i) => ({
+      url: `https://imobiliare.ro/oferta/apartament-${100000000 + i}`,
+    }));
+    const known = new Set(page.slice(0, 15).map((c) =>
+      existingUrlKey(c.url.replace("https://imobiliare.ro", "https://www.imobiliare.ro"))));
+    const batch = prioritizeUnknownCards(page, known, 15);
+    expect(batch).toHaveLength(15);
+    expect(batch.map((c) => c.url)).toEqual(page.slice(15).map((c) => c.url));
+  });
+
+  it("known cards only fill free slots, order preserved, cap respected", () => {
+    const page = Array.from({ length: 30 }, (_, i) => ({ url: `https://x.ro/a${i}` }));
+    const known = new Set(page.slice(0, 25).map((c) => existingUrlKey(c.url)));
+    const batch = prioritizeUnknownCards(page, known, 15);
+    expect(batch.map((c) => c.url)).toEqual([
+      ...page.slice(25).map((c) => c.url),
+      ...page.slice(0, 10).map((c) => c.url),
+    ]);
+    expect(prioritizeUnknownCards(page, new Set(), 0)).toEqual([]);
+    expect(prioritizeUnknownCards(page, new Set(), 15)).toHaveLength(15);
   });
 });
