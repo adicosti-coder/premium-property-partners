@@ -168,7 +168,11 @@ Deno.serve(async (req) => {
         contract_id: contract.id,
         lead_id: contract.lead_id ?? "",
       },
-      managed_payments: { enabled: true },
+      // Managed Payments OFF: accommodation / onboarding services are not
+      // eligible digital goods; with it on, Stripe rejects the session
+      // (missing product tax_code — RT-9XD9B8, 19 Dec 2026). RealTrust
+      // stays merchant of record and handles VAT itself.
+      managed_payments: { enabled: false },
     } as any);
 
     await admin
