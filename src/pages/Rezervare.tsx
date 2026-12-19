@@ -29,6 +29,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { properties } from "@/data/properties";
 import { buildPynbookingUrl, isPynbookingUrl, nightsBetween } from "@/lib/pynbooking";
 import { eurToRon } from "@/utils/currency";
+import { onTurnstilePreviewHost } from "@/lib/turnstilePreview";
 
 const AvailabilityCalendar = lazy(() => import("@/components/AvailabilityCalendar"));
 
@@ -56,6 +57,11 @@ export default function Rezervare() {
   const [consent, setConsent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [siteKey, setSiteKey] = useState<string | null>(null);
+  // Preview only (Adrian, 19 Dec 2026): Turnstile cannot connect on the
+  // id-preview host, so a signed-in admin session replaces the widget there;
+  // the server verifies JWT + admin role. Production keeps Turnstile.
+  const previewHost = onTurnstilePreviewHost();
+  const [previewSignedIn, setPreviewSignedIn] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{
     reference: string;
@@ -66,11 +72,15 @@ export default function Rezervare() {
   } | null>(null);
 
   useEffect(() => {
+    if (previewHost) {
+      supabase.auth.getSession().then(({ data }) => setPreviewSignedIn(!!data.session));
+      return;
+    }
     supabase.functions
       .invoke("get-turnstile-site-key")
       .then(({ data }) => setSiteKey(data?.siteKey ?? null))
       .catch(() => setSiteKey(null));
-  }, []);
+  }, [previewHost]);
 
   const property = useMemo(() => bookable.find((p) => p.slug === slug) ?? bookable[0], [slug]);
 
@@ -147,7 +157,11 @@ export default function Rezervare() {
       toast({ title: "Consimțământ necesar", description: "Acceptă prelucrarea datelor pentru a putea confirma rezervarea.", variant: "destructive" });
       return;
     }
-    if (siteKey && !captchaToken) {
+    if (previewHost && !previewSignedIn) {
+      toast({ title: "Autentificare necesară pe preview", description: "Pe preview, verificarea anti-spam e înlocuită cu autentificarea admin. Autentifică-te și revino.", variant: "destructive" });
+      return;
+    }
+    if (!previewHost && siteKey && !captchaToken) {
       toast({ title: "Verificare necesară", description: "Completează verificarea anti-spam.", variant: "destructive" });
       return;
     }
@@ -429,7 +443,13 @@ export default function Rezervare() {
                       </Label>
                     </div>
 
-                    {siteKey && (
+                    {previewHost ? (
+                      <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                        {previewSignedIn
+                          ? "Preview: verificarea anti-spam e înlocuită cu sesiunea admin autentificată (plată sandbox)."
+                          : <>Preview: autentifică-te ca admin pentru testul sandbox. <Link to="/auth?redirect=/rezervare" className="text-primary underline">Autentificare</Link></>}
+                      </p>
+                    ) : siteKey && (
                       <Turnstile
                         siteKey={siteKey}
                         onSuccess={setCaptchaToken}

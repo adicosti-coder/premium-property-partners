@@ -7,6 +7,8 @@ import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { beginIdempotent } from "../_shared/idempotency.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts";
+import { claimsTurnstilePreviewHost, turnstilePreviewBypassAllowed } from "../_shared/turnstilePreview.ts";
+import { requireAdmin } from "../_shared/adminAuth.ts";
 import { quoteDirectBooking, cleaningFeeFor, discountForDirectCode } from "../_shared/directBookingPricing.ts";
 
 const MAX_NIGHTS = 90;
@@ -179,8 +181,22 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // --- Turnstile (fail-closed: no verified check, no saved request and no e-mail) ---
+    // Sole exception (Adrian, 19 Dec 2026): the widget cannot connect on the
+    // Lovable id-preview host, so the sandbox test there replaces it with a
+    // verified admin session (JWT + admin role). A forged preview Origin
+    // alone never bypasses; production hosts always pass Turnstile.
     const captcha = await checkTurnstile(body.captchaToken, Deno.env.get("TURNSTILE_SECRET_KEY"));
-    if (captcha !== "ok") {
+    let previewAdminBypass = false;
+    if (captcha !== "ok" && claimsTurnstilePreviewHost(req.headers.get("origin"), req.headers.get("referer"))) {
+      const admin = await requireAdmin(req, corsHeaders);
+      previewAdminBypass = turnstilePreviewBypassAllowed({
+        origin: req.headers.get("origin"),
+        referer: req.headers.get("referer"),
+        adminVerified: admin.ok,
+      });
+      if (previewAdminBypass) console.warn("booking request accepted via preview admin session (sandbox test)");
+    }
+    if (captcha !== "ok" && !previewAdminBypass) {
       const rejection = turnstileRejection(captcha);
       return json({ error: captcha === "unavailable" ? "Verificarea anti-spam nu este disponibilă. Încearcă din nou." : "Verificarea anti-spam a eșuat" , code: rejection.error }, rejection.status);
     }
