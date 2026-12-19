@@ -3,7 +3,7 @@ import { AGENCY_BLOCK_THRESHOLD, autoFirstMessageSkip, isAgencyProspect, NEEDS_P
 import { checkAgencyClassification } from "../_shared/liteOutputChecks.ts";
 import {
   CLASSIFY_WINDOW_DAYS,
-  mergeClassifyCandidates,
+  mergeClassifyCandidatesWithReserve,
   shouldCreateBlacklistApproval,
 } from "../_shared/verificationQueuePolicy.ts";
 import {
@@ -152,22 +152,22 @@ Deno.serve(async (req) => {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) return json({ error: error.message, dry_run: dryRun }, 500);
-  let withoutPhone: Listing[] = [];
-  if ((withPhone?.length ?? 0) < limit) {
-    const { data, error: noPhoneError } = await supabase
-      .from("prospect_listings")
-      .select(classifySelect)
-      .is("agency_classified_at", null)
-      .is("phone_normalized", null)
-      .not("lifecycle_status", "in", CLOSED)
-      .or("seller_type.is.null,seller_type.neq.agentie")
-      .gte("created_at", since)
-      .order("created_at", { ascending: true })
-      .limit(limit - (withPhone?.length ?? 0));
-    if (noPhoneError) return json({ error: noPhoneError.message, dry_run: dryRun }, 500);
-    withoutPhone = (data ?? []) as Listing[];
-  }
-  const pending = mergeClassifyCandidates(
+  // Citim ambele părți până la lot întreg: rezerva de o treime pentru
+  // anunțurile fără telefon (mergeClassifyCandidatesWithReserve) are
+  // nevoie de candidați chiar și când cele cu telefon umplu lotul.
+  const { data: noPhoneData, error: noPhoneError } = await supabase
+    .from("prospect_listings")
+    .select(classifySelect)
+    .is("agency_classified_at", null)
+    .is("phone_normalized", null)
+    .not("lifecycle_status", "in", CLOSED)
+    .or("seller_type.is.null,seller_type.neq.agentie")
+    .gte("created_at", since)
+    .order("created_at", { ascending: true })
+    .limit(limit);
+  if (noPhoneError) return json({ error: noPhoneError.message, dry_run: dryRun }, 500);
+  const withoutPhone = (noPhoneData ?? []) as Listing[];
+  const pending = mergeClassifyCandidatesWithReserve(
     (withPhone ?? []) as Listing[],
     withoutPhone,
     limit,
