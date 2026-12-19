@@ -317,3 +317,64 @@ export function rankPhoneRecoveryCandidates<T extends PhoneRecoveryCandidate>(
     (a, b) => (rankIndex.get(a.id) ?? 0) - (rankIndex.get(b.id) ?? 0),
   );
 }
+
+export type AutoVerifyCandidate = {
+  id: string;
+  seller_type?: string | null;
+  agency_suspicion_score?: number | null;
+  contact_phone?: string | null;
+  phone_normalized?: string | null;
+  ai_scored_at?: string | null;
+  quality_score?: number | null;
+  created_at?: string | null;
+};
+
+/**
+ * Lotul verificării automate, rangat pe nevoie.
+ *
+ * Diagnostic 19 dec 2026 seara: 33 de anunțuri active nescorate
+ * (`ai_scored_at` null, scor vechi moștenit), deși cronul orar rula cu
+ * lot 6 — în ziua aceea doar 6 anunțuri atinse și 7 scorate. Cauzele:
+ * citirea era limitată la cele mai vechi 60 de rânduri (19 nescorate
+ * rămâneau dincolo de fereastra citită), „pending” amesteca lipsa
+ * telefonului cu lipsa scorului, iar pasul scump de căutare a
+ * telefonului rula înaintea scorului Ember (ieftin, secunde) și
+ * consuma bugetul de 110 s al rulării, arzând încercarea fără scor.
+ * De aceea:
+ *  - nescoratele primele (proprietarii `privat` cu telefon întâi —
+ *    ei sunt cei blocați sub pragul de contactare fără un scor
+ *    proaspăt — apoi clasificații sub 85, apoi restul);
+ *  - apoi cele cărora le lipsește doar telefonul, apoi doar pozele;
+ *  - agențiile cunoscute ies complet, ca înainte; pragurile lui
+ *    Adrian (scor >60 la contactare, agenție 85) nu se schimbă.
+ * În interiorul unui grup: cele mai vechi întâi, ca restanța să se
+ * golească înainte de fereastra de 30 de zile.
+ */
+export function rankAutoVerifyCandidates<T extends AutoVerifyCandidate>(
+  rows: T[],
+  limit: number,
+): T[] {
+  if (limit <= 0) return [];
+  const hasPhone = (r: T) => !!(r.phone_normalized || r.contact_phone);
+  const group = (r: T): number => {
+    if (!r.ai_scored_at) {
+      if (r.seller_type === "privat" && hasPhone(r)) return 0;
+      if (r.agency_suspicion_score != null) return 1;
+      return 2;
+    }
+    if (!hasPhone(r)) return 3;
+    return 4;
+  };
+  return rows
+    .filter(
+      (r) =>
+        !isKnownAgency(r) &&
+        (!hasPhone(r) || !r.ai_scored_at || r.quality_score === null),
+    )
+    .sort((a, b) => {
+      const byGroup = group(a) - group(b);
+      if (byGroup) return byGroup;
+      return String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""));
+    })
+    .slice(0, limit);
+}

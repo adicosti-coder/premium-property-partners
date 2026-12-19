@@ -79,7 +79,7 @@ serve(async (req) => {
 
     const { data: prospect, error: fetchErr } = await supabase
       .from("prospect_listings")
-      .select("id, title, description, price, currency, location, zone, rooms, size, year_built, prospect_type, contact_name, ai_scored_at, source_platform, source_url, search_keywords")
+      .select("id, title, description, price, currency, location, zone, rooms, size, year_built, prospect_type, contact_name, contact_phone, phone_normalized, ai_scored_at, source_platform, source_url, search_keywords")
       .eq("id", prospectId)
       .maybeSingle();
     if (fetchErr) throw fetchErr;
@@ -108,7 +108,7 @@ serve(async (req) => {
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: EMBER_SCORER_SYSTEM_PROMPT },
-            { role: "user", content: buildEmberScorerPrompt(prospect) },
+            { role: "user", content: buildEmberScorerPrompt({ ...prospect, has_contact: !!(prospect.contact_phone || prospect.phone_normalized) }) },
           ],
         }),
       },

@@ -13,6 +13,7 @@ import {
   mergeClassifyCandidatesWithReserve,
   phoneRecoveryDecision,
   phoneRecoveryPortalKey,
+  rankAutoVerifyCandidates,
   rankPhoneRecoveryCandidates,
   shouldCreateBlacklistApproval,
 } from "../../supabase/functions/_shared/verificationQueuePolicy";
@@ -102,7 +103,12 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
 
     const verify = read("supabase/functions/prospect-auto-verify/index.ts");
     expect(verify).toContain("AUTO_VERIFY_PLATFORM_PATTERNS");
-    expect(verify).toContain("isKnownAgency");
+    expect(verify).toContain("rankAutoVerifyCandidates");
+    expect(verify).toContain("selected_by_need");
+    // Scorul Ember înaintea căutării scumpe a telefonului.
+    expect(verify.indexOf('callFn("prospect-ai-scorer"')).toBeLessThan(
+      verify.indexOf('callFn("prospect-listings-fetch-phone"'),
+    );
     expect(verify).not.toContain('"publi24.ro"');
     expect(verify).not.toContain('"olx.ro"');
 
@@ -312,5 +318,37 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(
       rankPhoneRecoveryCandidates(publi, 8, now).map((r) => r.id),
     ).toEqual(publi.map((r) => r.id));
+  });
+
+  it("auto-verify ranks unscored first, known agencies out", () => {
+    // 19 dec 2026 seara: 33 nescorate, citirea veche (cele mai vechi 60)
+    // lăsa 19 dincolo de fereastră, iar telefonul consuma bugetul
+    // rulării înaintea scorului.
+    const rows = [
+      { id: "agency", seller_type: "agentie", ai_scored_at: null },
+      { id: "suspect", agency_suspicion_score: 90, ai_scored_at: null },
+      { id: "photos", ai_scored_at: "2026-12-01", contact_phone: "07", quality_score: null },
+      { id: "phone", ai_scored_at: "2026-12-01", quality_score: 50 },
+      { id: "unscored-unclassified", ai_scored_at: null, created_at: "2026-12-01" },
+      { id: "unscored-classified", ai_scored_at: null, agency_suspicion_score: 10, created_at: "2026-12-10" },
+      { id: "unscored-owner", ai_scored_at: null, seller_type: "privat", contact_phone: "07", created_at: "2026-12-18" },
+      { id: "done", ai_scored_at: "2026-12-01", contact_phone: "07", quality_score: 50 },
+    ];
+    expect(rankAutoVerifyCandidates(rows, 6).map((r) => r.id)).toEqual([
+      "unscored-owner",
+      "unscored-classified",
+      "unscored-unclassified",
+      "phone",
+      "photos",
+    ]);
+    expect(rankAutoVerifyCandidates(rows, 0)).toEqual([]);
+  });
+
+  it("scorer prompt carries only a contact boolean, never the number", () => {
+    const policy = read("supabase/functions/_shared/emberScorerPolicy.ts");
+    expect(policy).toContain("has_contact");
+    expect(policy).toContain("telefon:");
+    const scorer = read("supabase/functions/prospect-ai-scorer/index.ts");
+    expect(scorer).toContain("has_contact: !!");
   });
 });
