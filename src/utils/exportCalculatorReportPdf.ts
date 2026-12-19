@@ -3,6 +3,7 @@ import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
 import { GUEST_REPUTATION, guestRatingLabel } from "@/lib/businessFacts";
 import type { FiveYearProjection, SaleEstimate } from "@/lib/calculatorValuation";
 import { SENSITIVITY_LABEL, sensitivityYieldText, type SensitivityScenarios } from "@/lib/calculatorSensitivity";
+import { yieldCapNote } from "@/lib/yieldDisplay";
 
 export interface CalculatorReportInput {
   language: "ro" | "en";
@@ -45,7 +46,7 @@ const COPY = {
     tips: (n: number) => `${n}. Ce poți îmbunătăți`,
     sensOcc: (o: number, cur: boolean) => `Ocupare ${o}%${cur ? " (scenariul tău)" : ""}`,
     sensRow: (net: string, y: string | null) => `~${net}/lună${y ? ` · ${y} net/an` : ""}`,
-    sensNote: "Același calcul ca estimarea principală; se schimbă doar ocuparea, respectiv comisionul. Interval realist anual de ocupare: 65–75%; 55% și 85% arată sensibilitatea rezultatului, nu o prognoză. Randamentul se afișează plafonat la 9,4%: media istorică a portofoliului este 6,5% – 9,4% net/an, fără garanție de venit.",
+    sensNote: "Același calcul ca estimarea principală; se schimbă doar ocuparea, respectiv comisionul. Interval realist anual de ocupare: 65–75%; 55% și 85% arată sensibilitatea rezultatului, nu o prognoză. Randamentul se afișează plafonat la 9,4%, fără garanție de venit. ",
     vat: "TVA",
     location: "Locație", type: "Tip", surface: "Suprafață utilă", intent: "Intenție", features: "Dotări", photo: "Scor foto AI",
     sale: "Valoare estimată de vânzare", sqm: "Preț pe mp", rent: "Chirie clasică (lunar)", hotel: "Venit net regim hotelier (lunar)", yieldL: "Randament net anual",
@@ -64,7 +65,7 @@ const COPY = {
     tips: (n: number) => `${n}. What you can improve`,
     sensOcc: (o: number, cur: boolean) => `Occupancy ${o}%${cur ? " (your scenario)" : ""}`,
     sensRow: (net: string, y: string | null) => `~${net}/month${y ? ` · ${y} net/yr` : ""}`,
-    sensNote: "Same calculation as the main estimate; only the occupancy or the fee changes. Realistic annual occupancy range: 65–75%; 55% and 85% show how sensitive the result is, not a forecast. Yield is shown capped at 9.4%: the historical portfolio average is 6.5% – 9.4% net/yr, with no income guarantee.",
+    sensNote: "Same calculation as the main estimate; only the occupancy or the fee changes. Realistic annual occupancy range: 65–75%; 55% and 85% show how sensitive the result is, not a forecast. Yield is shown capped at 9.4%, with no income guarantee.",
     vat: "VAT",
     location: "Location", type: "Type", surface: "Usable area", intent: "Goal", features: "Features", photo: "AI photo score",
     sale: "Estimated sale value", sqm: "Price per sqm", rent: "Long-term rent (monthly)", hotel: "Short-term net income (monthly)", yieldL: "Annual net yield",
@@ -171,7 +172,7 @@ export async function generateCalculatorReportPdf(input: CalculatorReportInput):
   if (sens) {
     section(`4. ${SENSITIVITY_LABEL[input.language]}`);
     sensitivityPdfRows(sens, input.language).forEach((r) => row(r.label, r.value, r.bold));
-    para(t.sensNote, 8.5);
+    para(`${t.sensNote} ${yieldCapNote("standard", input.language)}`, 8.5);
   }
 
   if (input.tips.length) {

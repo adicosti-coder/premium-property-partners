@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
+import { yieldCapNote } from "@/lib/yieldDisplay";
 
 export interface YieldReportInput {
   /** Average daily rate (EUR / night) */
@@ -24,6 +25,8 @@ export interface YieldReportInput {
   managementCost: number;
   platformCost: number;
   utilities?: number;
+  /** Illustrative 7% tax included in the unique net definition. */
+  illustrativeTax?: number;
   totalCosts: number;
   netProfit: number;
   yearlyGross: number;
@@ -42,7 +45,8 @@ const LIGHT = [249, 247, 242] as const;
 /** Standard net-yield range communicated across the site: 6,5–9,4% pe an. */
 const NET_YIELD_MIN = 6.5;
 const NET_YIELD_MAX = 9.4;
-const NET_YIELD_RANGE = `${NET_YIELD_MIN}–${NET_YIELD_MAX}`;
+const netYieldRange = (language: "ro" | "en") =>
+  language === "ro" ? "6,5–9,4" : `${NET_YIELD_MIN}–${NET_YIELD_MAX}`;
 /** Operational deduction (platform commissions + effective income tax + consumables). */
 
 
@@ -75,9 +79,10 @@ const copy = {
     avgMonth: "Medie netă lunară",
     marginLabel: "Marja netă din venitul brut",
     transparencyBody: [
-      "Administrare 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Cifrele nu includ TVA pe comision, impozitele personale și reparațiile.",
+      "Administrare 15–25% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie. Utilitățile sunt costuri ale proprietarului și nu reduc baza comisionului. Venitul net include impozitul ilustrativ 7% pe venitul rămas; cifrele nu includ TVA pe comision, taxa de ședere și reparațiile.",
       "Taxa de curățenie este achitată separat de oaspeți la momentul rezervării, deci nu se scade din venitul tău.",
-      `Comisionul se calculează din încasările nete înainte de costurile proprietarului. Utilitățile și întreținerea se scad doar pentru venitul disponibil; reperul ${NET_YIELD_RANGE}% net/an rămâne o estimare, înainte de TVA pe comision.`,
+      `Comisionul se calculează din încasările nete înainte de costurile proprietarului. Utilitățile și întreținerea se scad doar pentru venitul disponibil; reperul 6,5–9,4% net/an rămâne o estimare, înainte de TVA pe comision.`,
+      yieldCapNote("short", "ro"),
       "Cifrele din acest raport sunt estimări pe ipotezele alese de tine în calculator. Valoarea finală pentru apartamentul tău se stabilește după evaluarea gratuită.",
     ],
     footer: "RealTrust Timișoara — Regim Hotelier & Servicii Imobiliare · realtrust.ro · +40 733 558 454",
@@ -109,9 +114,10 @@ const copy = {
     avgMonth: "Average net per month",
     marginLabel: "Net margin of gross revenue",
     transparencyBody: [
-      "Management 15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges. Owner utilities do not reduce the commission base. Figures exclude VAT on the fee, personal taxes and repairs.",
+      "Management 15–25% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges. Owner utilities do not reduce the commission base. Net income includes illustrative 7% tax on the remainder; figures exclude VAT on the fee, the stay tax and repairs.",
       "The cleaning fee is paid separately by guests at booking time, so it is not deducted from your income.",
-      `Commission uses net receipts before owner costs. Utilities and maintenance reduce only available owner income; the ${NET_YIELD_RANGE}% net/year benchmark remains an estimate before VAT on the fee.`,
+      `Commission uses net receipts before owner costs. Utilities and maintenance reduce only available owner income; the 6.5–9.4% net/year benchmark remains an estimate before VAT on the fee.`,
+      yieldCapNote("short", "en"),
       "Figures are estimates based on the assumptions you selected in the calculator. Your final number is set after the free valuation.",
     ],
     footer: "RealTrust Timișoara — Short-Term Rental & Real Estate Services · realtrust.ro · +40 733 558 454",
@@ -219,7 +225,7 @@ export const generateYieldReportPdf = async (input: YieldReportInput): Promise<j
   row(t.net, eur(input.netProfit), { color: GREEN, bold: true });
 
   const margin_pct = input.grossRevenue > 0 ? (input.netProfit / input.grossRevenue) * 100 : 0;
-  row(t.marginLabel, `${margin_pct.toFixed(1)}%`, { color: GREEN, bold: true });
+  row(t.marginLabel, `${language === "ro" ? margin_pct.toFixed(1).replace(".", ",") : margin_pct.toFixed(1)}%`, { color: GREEN, bold: true });
   y += 4;
 
   // ── 3. Deductions ────────────────────────────────────────────────────
@@ -228,6 +234,7 @@ export const generateYieldReportPdf = async (input: YieldReportInput): Promise<j
   row(language === "ro" ? "Încasări nete / baza comisionului" : "Net platform receipts / fee base", eur(Math.max(0, input.grossRevenue - input.platformCost)));
   row(t.mgmtFee, `- ${eur(input.managementCost)}`);
   if (input.utilities !== undefined) row(language === "ro" ? "Utilități estimate" : "Estimated utilities", `- ${eur(input.utilities)}`);
+  if (input.illustrativeTax !== undefined) row(language === "ro" ? "Impozit ilustrativ 7%" : "Illustrative tax 7%", `- ${eur(input.illustrativeTax)}`);
   row(
     language === "ro"
       ? "Curățenie (recuperată din taxa plătită de oaspeți)"
