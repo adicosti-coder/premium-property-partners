@@ -23,6 +23,7 @@ import MarkAsAgencyButton from "@/components/admin/MarkAsAgencyButton";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import { notifyIndexNow } from "@/hooks/useIndexNowNotify";
 import { markAsAgency } from "@/lib/markAsAgency";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 
 import type { User } from "@supabase/supabase-js";
@@ -122,6 +123,7 @@ export default function FastReview() {
   const [editLong, setEditLong] = useState("");
   const [editName, setEditName] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const confirm = useConfirmAction();
 
   // Filters
   const [search, setSearch] = useState("");
@@ -334,10 +336,19 @@ export default function FastReview() {
     setSelected((p) => { const n = new Set(p); ids.forEach((id) => n.delete(id)); return n; });
   };
 
-  const rejectBatch = async () => {
+  const rejectBatch = async (confirmed = false) => {
     const ids = Array.from(selected).filter((id) => visibleIds.has(id));
     if (ids.length === 0) return;
-    if (!window.confirm(`Sigur respingi ${ids.length} anunțuri vizibile selectate?`)) return;
+    if (!confirmed) {
+      confirm.ask({
+        title: `Respingi ${ids.length} anunțuri selectate?`,
+        description: "Anunțurile selectate sunt dezactivate și ies din coada de revizuire. Le poți restaura din mesajul de anulare de după respingere.",
+        confirmLabel: "Respinge anunțurile",
+        destructive: true,
+        onConfirm: () => { void rejectBatch(true); },
+      });
+      return;
+    }
     const snapshot = rows.filter((r) => ids.includes(r.id));
     setBatchRunning(true);
     const { error } = await supabase
@@ -375,13 +386,21 @@ export default function FastReview() {
     });
   };
 
-  const aiCleanBatch = async () => {
+  const aiCleanBatch = async (confirmed = false) => {
     const targets = filtered.filter((r) => selected.has(r.id) && (r.images?.length ?? 0) > 0);
     if (targets.length === 0) {
       toast({ title: "Niciun anunț valid", description: "Selectează anunțuri vizibile care au imagini.", variant: "destructive" });
       return;
     }
-    if (!window.confirm(`Rulezi Dewatermark AI pe ${targets.length} anunțuri? (consumă credite API per imagine)`)) return;
+    if (!confirmed) {
+      confirm.ask({
+        title: `Rulezi Dewatermark AI pe ${targets.length} anunțuri?`,
+        description: "Procesarea AI consumă credite API pentru fiecare imagine și înlocuiește imaginile anunțurilor selectate.",
+        confirmLabel: "Rulează Dewatermark AI",
+        onConfirm: () => { void aiCleanBatch(true); },
+      });
+      return;
+    }
     setBatchRunning(true);
     let ok = 0, fail = 0;
     for (const r of targets) {
@@ -403,10 +422,19 @@ export default function FastReview() {
     });
   };
 
-  const markAgencyBatch = async () => {
+  const markAgencyBatch = async (confirmed = false) => {
     const targets = filtered.filter((r) => selected.has(r.id));
     if (targets.length === 0) return;
-    if (!window.confirm(`Marchezi ${targets.length} anunțuri ca AGENȚIE? Telefoanele și domeniile lor vor intra în blocklist.`)) return;
+    if (!confirmed) {
+      confirm.ask({
+        title: `Marchezi ${targets.length} anunțuri ca agenție?`,
+        description: "Telefoanele și domeniile lor intră în blocklist, anunțurile ies din fluxul proprietarilor și nu primesc mesaje. Agențiile nu intră în catalog.",
+        confirmLabel: "Marchează ca agenție",
+        destructive: true,
+        onConfirm: () => { void markAgencyBatch(true); },
+      });
+      return;
+    }
     const batchToken = `undo_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     const batchStartIso = new Date().toISOString();
     setBatchRunning(true);
@@ -598,6 +626,7 @@ export default function FastReview() {
 
   return (
     <div className="min-h-screen bg-background">
+      {confirm.dialog}
       <SEOHead title="Vedere Rapidă Revizuire — Admin" description="Diff viewer pentru anunțurile auto-importate." />
       <div className="border-b bg-card sticky top-0 z-30">
         <div className="container mx-auto py-4 flex items-center justify-between gap-4">
@@ -634,7 +663,7 @@ export default function FastReview() {
             </Button>
             <Button
               size="sm" variant="outline"
-              onClick={aiCleanBatch}
+              onClick={() => { void aiCleanBatch(); }}
               disabled={visibleSelectedCount === 0 || batchRunning}
               className="border-indigo-500/40 text-indigo-700 hover:bg-indigo-600 hover:text-white dark:text-indigo-300"
               title="Rulează Dewatermark AI pe toate anunțurile selectate (consumă credite)."
@@ -644,7 +673,7 @@ export default function FastReview() {
             </Button>
             <Button
               size="sm" variant="outline"
-              onClick={markAgencyBatch}
+              onClick={() => { void markAgencyBatch(); }}
               disabled={visibleSelectedCount === 0 || batchRunning}
               className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"
               title="Marchează ca AGENȚIE toate selectate (blocklist telefon + domeniu)."
@@ -654,7 +683,7 @@ export default function FastReview() {
             </Button>
             <Button
               size="sm" variant="outline"
-              onClick={rejectBatch}
+              onClick={() => { void rejectBatch(); }}
               disabled={visibleSelectedCount === 0 || batchRunning}
               className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"
             >
@@ -850,14 +879,24 @@ function ReviewCard({
   const [images, setImages] = useState<string[]>(row.images ?? []);
   const [deletingIdx, setDeletingIdx] = useState<number | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const confirm = useConfirmAction();
 
 
   useEffect(() => { setImages(row.images ?? []); }, [row.images]);
 
-  const deleteImage = useCallback(async (idx: number) => {
+  const deleteImage = useCallback(async (idx: number, confirmed = false) => {
     const url = images[idx];
     if (!url) return;
-    if (!window.confirm(`Ștergi fotografia #${idx + 1} din acest anunț?`)) return;
+    if (!confirmed) {
+      confirm.ask({
+        title: `Ștergi fotografia #${idx + 1} din acest anunț?`,
+        description: "Fotografia dispare din anunț. O poți restaura din mesajul de anulare de după ștergere.",
+        confirmLabel: "Șterge fotografia",
+        destructive: true,
+        onConfirm: () => { void deleteImage(idx, true); },
+      });
+      return;
+    }
     setDeletingIdx(idx);
     const next = images.filter((_, i) => i !== idx);
     const { error } = await supabase
@@ -889,7 +928,7 @@ function ReviewCard({
       },
       duration: 8000,
     });
-  }, [images, row.id]);
+  }, [images, row.id, confirm]);
 
 
   const onAiClean = useCallback(async () => {
@@ -971,6 +1010,7 @@ function ReviewCard({
 
   return (
     <div ref={registerRef} onClick={onFocusCard}>
+    {confirm.dialog}
     <Card className={`border-2 transition-all ${focused ? "ring-2 ring-primary/60 ring-offset-2 ring-offset-background" : ""} ${checked ? "border-emerald-500/50 bg-emerald-50/30 dark:bg-emerald-950/10" : "border-border"}`}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">

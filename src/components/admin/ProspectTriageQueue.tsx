@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 import {
   confirmProspectPrivate, isAgencyOverrideError, undoConfirmProspectPrivate,
   updateProspectPhone,
@@ -68,6 +69,7 @@ export default function ProspectTriageQueue() {
   const [visionId, setVisionId] = useState<string | null>(null);
   const [manualPhone, setManualPhone] = useState<Record<string, string>>({});
   const [savingPhoneId, setSavingPhoneId] = useState<string | null>(null);
+  const confirm = useConfirmAction();
 
   /** Telefon adăugat manual — deblochează pasul 3 (Contactează) pentru anunțurile fără număr. */
   const saveManualPhone = async (row: TriageRow) => {
@@ -190,9 +192,12 @@ export default function ProspectTriageQueue() {
       // cuvinte de agenție în titlu/nume rămâne definitiv (fără override).
       if (!overrideAgency && isAgencyOverrideError(e?.message)) {
         setActingId(null);
-        if (window.confirm("Anunțul e marcat ca agenție. Confirmi separat că ai verificat că e proprietarul? Agențiile nu primesc niciodată mesaje.")) {
-          void approve(row, true);
-        }
+        confirm.ask({
+          title: "Anunțul e marcat ca agenție",
+          description: "Confirmi separat că ai verificat că e proprietarul? Dacă e agenție, nu trebuie să primească niciodată mesaje; confirmarea scoate numărul din lista de agenții.",
+          confirmLabel: "Am verificat, e proprietarul",
+          onConfirm: () => { void approve(row, true); },
+        });
         return;
       }
       toast({ title: "Eroare aprobare", description: e.message, variant: "destructive" });
@@ -214,6 +219,7 @@ export default function ProspectTriageQueue() {
 
   return (
     <section className="space-y-3">
+      {confirm.dialog}
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div>
           <CardTitle className="flex items-center gap-2">

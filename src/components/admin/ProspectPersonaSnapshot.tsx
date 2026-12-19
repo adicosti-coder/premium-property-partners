@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Sparkles, RefreshCw, Pencil, Save, X, Loader2, ChevronDown, ChevronUp, Send, AlertTriangle, PhoneOutgoing } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 export interface PersonaSnapshot {
   summary?: string;
@@ -75,20 +76,29 @@ export function ProspectPersonaSnapshot({ prospectId, persona, generatedAt, onCh
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState<PersonaSnapshot>(persona || {});
+  const confirm = useConfirmAction();
 
   const recentCallHours = recentCallAt
     ? Math.max(0, Math.round((Date.now() - new Date(recentCallAt).getTime()) / 3_600_000))
     : null;
   const hasRecentCallWarning = recentCallAt != null;
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (hasRecentCallWarning) {
       const who = recentCallSameProspect ? "acest prospect" : "același număr de telefon";
-      const ok = window.confirm(
-        `⚠ Atenție: ${who} a fost apelat acum ${recentCallHours}h (sub 48h). Continui cu re-apelul?`
-      );
-      if (!ok) return;
+      confirm.ask({
+        title: "Re-apelezi sub 48 de ore?",
+        description: `Atenție: ${who} a fost apelat acum ${recentCallHours}h (sub 48h). Un nou apel acum poate deranja proprietarul.`,
+        confirmLabel: "Apelează din nou",
+        destructive: true,
+        onConfirm: () => { void doSend(); },
+      });
+      return;
     }
+    void doSend();
+  };
+
+  const doSend = async () => {
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("voice-agent-auto-dial", {
@@ -176,6 +186,7 @@ export function ProspectPersonaSnapshot({ prospectId, persona, generatedAt, onCh
 
   return (
     <div className="mt-1.5 rounded-md border border-primary/20 bg-primary/5 p-2 space-y-1.5">
+      {confirm.dialog}
       {/* Header — quick-read badges */}
       <div className="flex items-center gap-1 flex-wrap">
         <Badge variant="outline" className="text-[10px] gap-1 bg-background">

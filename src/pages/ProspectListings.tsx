@@ -42,6 +42,7 @@ import { markAsAgency } from "@/lib/markAsAgency";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ProspectPhoneEditor from "@/components/admin/ProspectPhoneEditor";
 import { Phone as PhoneEditIcon } from "lucide-react";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 const lifecycleColors: Record<string, string> = {
   new: "border-primary/40 text-primary",
@@ -540,6 +541,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const [confirmKbdDismissId, setConfirmKbdDismissId] = useState<string | null>(null);
   const [bulkPending, setBulkPending] = useState<"dismiss" | "rescore" | "recover_phones" | "push_to_review" | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
+  const confirm = useConfirmAction();
 
   const handlePushToFastReview = async (prospectId: string) => {
     setPushingId(prospectId);
@@ -694,9 +696,17 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const [resuming, setResuming] = useState(false);
   const [expiryChecking, setExpiryChecking] = useState(false);
 
-  const handleExpiryRecheck = async (mode: "batch" | "all") => {
+  const handleExpiryRecheck = async (mode: "batch" | "all", confirmed = false) => {
     const label = mode === "all" ? "TOATE anunțurile active" : "primele 120 anunțuri";
-    if (!window.confirm(`Pornesc reverificarea pentru ${label}? Cele expirate vor fi marcate automat ca inactive.`)) return;
+    if (!confirmed) {
+      confirm.ask({
+        title: "Pornești reverificarea anunțurilor?",
+        description: `Se reverifică pe sursă ${label}. Cele expirate sunt marcate automat ca inactive și ies din listă.`,
+        confirmLabel: "Pornește reverificarea",
+        onConfirm: () => { void handleExpiryRecheck(mode, true); },
+      });
+      return;
+    }
     setExpiryChecking(true);
     const startToast = sonnerToast.loading(`Reverific ${label}…`);
     try {
@@ -1353,9 +1363,16 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
 
   const [dismissingId, setDismissingId] = useState<string | null>(null);
 
-  const handleDismiss = async (p: Prospect, reason: "expired" | "manual" = "expired") => {
+  const handleDismiss = async (p: Prospect, reason: "expired" | "manual" = "expired", confirmed = false) => {
     const label = reason === "expired" ? "expirat" : "renunțare manuală";
-    if (!window.confirm(`Renunți la „${(p.title || "anunț").slice(0, 60)}”?\n\nMotiv: ${label}\nAnunțul va fi marcat inactiv și ascuns din listă.`)) {
+    if (!confirmed) {
+      confirm.ask({
+        title: `Renunți la „${(p.title || "anunț").slice(0, 60)}”?`,
+        description: `Motiv: ${label}. Anunțul e marcat inactiv, respins și ascuns din listă.`,
+        confirmLabel: "Renunță la anunț",
+        destructive: true,
+        onConfirm: () => { void handleDismiss(p, reason, true); },
+      });
       return;
     }
     setDismissingId(p.id);
@@ -1811,6 +1828,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
 
   return (
     <>
+      {confirm.dialog}
       {!embedded && <Header />}
       <div className={embedded ? "" : "min-h-screen bg-background p-4 md:p-6 pt-24 md:pt-28"}>
         {!embedded && <SEOHead title="Prospect Listings | Admin" description="AI-scored leads pipeline" />}

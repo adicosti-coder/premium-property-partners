@@ -14,6 +14,7 @@ import { ro, enUS } from "date-fns/locale";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
 import ConfettiEffect from "@/components/ConfettiEffect";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 // Helper to detect badge notifications
 const isBadgeNotification = (notification: UserNotification): boolean => {
@@ -32,6 +33,7 @@ const NotificationBell = () => {
     clearAllNotifications,
   } = useNotifications();
   const [open, setOpen] = useState(false);
+  const confirm = useConfirmAction();
   const [showConfetti, setShowConfetti] = useState(false);
   const [celebratedBadges, setCelebratedBadges] = useState<Set<string>>(() => {
     // Load already celebrated badges from localStorage (SSR-safe)
@@ -143,6 +145,7 @@ const NotificationBell = () => {
 
   return (
     <>
+      {confirm.dialog}
       <ConfettiEffect isActive={showConfetti} duration={3500} particleCount={60} />
       
       <Popover open={open} onOpenChange={setOpen}>
@@ -191,13 +194,16 @@ const NotificationBell = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  if (window.confirm(language === "ro"
-                    ? "Sigur vrei să ștergi toate notificările? Acțiunea este definitivă."
-                    : "Are you sure you want to clear all notifications? This cannot be undone.")) {
-                    clearAllNotifications();
-                  }
-                }}
+                onClick={() => confirm.ask({
+                  title: language === "ro" ? "Ștergi toate notificările?" : "Clear all notifications?",
+                  description: language === "ro"
+                    ? "Toate notificările sunt șterse definitiv și nu mai pot fi recuperate."
+                    : "All notifications are permanently deleted and cannot be recovered.",
+                  confirmLabel: language === "ro" ? "Șterge notificările" : "Clear notifications",
+                  cancelLabel: language === "ro" ? "Anulează" : "Cancel",
+                  destructive: true,
+                  onConfirm: clearAllNotifications,
+                })}
                 className="text-xs text-muted-foreground hover:text-destructive h-7 px-2"
                 aria-label={t.clearAll}
               >

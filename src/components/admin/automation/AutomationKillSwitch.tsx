@@ -10,6 +10,7 @@ import {
   CheckCircle2, Pause, Play, Power, Shield, Loader2, FlaskConical, Zap,
 } from "lucide-react";
 import type { Settings, Job } from "./types";
+import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 
 type Props = {
   settings: Settings | null;
@@ -22,6 +23,7 @@ export function AutomationKillSwitch({ settings, jobs, onChanged }: Props) {
   const [runningAll, setRunningAll] = useState(false);
   const [testingHealing, setTestingHealing] = useState(false);
   const [healingTestMode, setHealingTestMode] = useState<"failures" | "timeouts" | "mixed">("mixed");
+  const confirm = useConfirmAction();
 
   const globalOn = settings?.enabled ?? false;
 
@@ -51,17 +53,23 @@ export function AutomationKillSwitch({ settings, jobs, onChanged }: Props) {
     onChanged();
   };
 
-  const runAllNow = async () => {
+  const runAllNow = () => {
     if (runningAll) return;
     const enabledCount = jobs.filter((j) => j.enabled && j.trigger_type === "cron").length;
     if (enabledCount === 0) {
       toast({ title: "Niciun job activ", description: "Activează cel puțin un job cron înainte.", variant: "destructive" });
       return;
     }
-    const confirmed = window.confirm(
-      `Vei porni FORȚAT toate cele ${enabledCount} joburi cron active, ignorând schedule-ul. Continui?`,
-    );
-    if (!confirmed) return;
+    confirm.ask({
+      title: "Pornești forțat toate joburile cron?",
+      description: `Toate cele ${enabledCount} joburi cron active pornesc acum, ignorând programarea. Pot trimite mesaje și consuma resurse imediat.`,
+      confirmLabel: "Pornește toate joburile",
+      destructive: true,
+      onConfirm: () => { void doRunAllNow(); },
+    });
+  };
+
+  const doRunAllNow = async () => {
     setRunningAll(true);
     try {
       const { data, error } = await supabase.functions.invoke("automation-orchestrator", {
@@ -88,12 +96,17 @@ export function AutomationKillSwitch({ settings, jobs, onChanged }: Props) {
     }
   };
 
-  const runHealingTest = async () => {
+  const runHealingTest = () => {
     if (testingHealing) return;
-    const confirmed = window.confirm(
-      `Vei lansa un job DUMMY care simulează ${healingTestMode === "failures" ? "eșuări consecutive" : healingTestMode === "timeouts" ? "timeout-uri repetate" : "eșuări + timeout-uri mixte"} și apoi va declanșa self-healing-ul. Reacția va apărea în tab-ul Live Logs. Continui?`,
-    );
-    if (!confirmed) return;
+    confirm.ask({
+      title: "Lansezi testul de self-healing?",
+      description: `Se lansează un job dummy care simulează ${healingTestMode === "failures" ? "eșuări consecutive" : healingTestMode === "timeouts" ? "timeout-uri repetate" : "eșuări + timeout-uri mixte"} și apoi declanșează self-healing-ul. Reacția apare în tab-ul Live Logs.`,
+      confirmLabel: "Lansează testul",
+      onConfirm: () => { void doRunHealingTest(); },
+    });
+  };
+
+  const doRunHealingTest = async () => {
     setTestingHealing(true);
     try {
       const { data, error } = await supabase.functions.invoke("automation-self-healing-test", {
@@ -120,6 +133,8 @@ export function AutomationKillSwitch({ settings, jobs, onChanged }: Props) {
   };
 
   return (
+    <>
+    {confirm.dialog}
     <Card className={globalOn ? "border-primary/40" : "border-destructive/40"}>
       <CardHeader>
         <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -233,5 +248,6 @@ export function AutomationKillSwitch({ settings, jobs, onChanged }: Props) {
         </CardContent>
       )}
     </Card>
+    </>
   );
 }
