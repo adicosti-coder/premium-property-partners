@@ -6,9 +6,12 @@ import {
   AUTO_VERIFY_WINDOW_DAYS,
   CLASSIFY_WINDOW_DAYS,
   PHONE_RECOVERY_WINDOW_DAYS,
+  isKnownAgency,
   matchesAutoVerifyPlatform,
   mergeClassifyCandidates,
+  mergeClassifyCandidatesWithReserve,
   phoneRecoveryDecision,
+  rankPhoneRecoveryCandidates,
   shouldCreateBlacklistApproval,
 } from "../../supabase/functions/_shared/verificationQueuePolicy";
 
@@ -91,21 +94,78 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
 
   it("the three paths use the shared policy, not local copies", () => {
     const classify = read("supabase/functions/lead-auto-classify-agency/index.ts");
-    expect(classify).toContain("mergeClassifyCandidates");
+    expect(classify).toContain("mergeClassifyCandidatesWithReserve");
     expect(classify).toContain("CLASSIFY_WINDOW_DAYS");
     expect(classify).not.toContain("14 * 86400_000");
 
     const verify = read("supabase/functions/prospect-auto-verify/index.ts");
     expect(verify).toContain("AUTO_VERIFY_PLATFORM_PATTERNS");
+    expect(verify).toContain("isKnownAgency");
     expect(verify).not.toContain('"publi24.ro"');
     expect(verify).not.toContain('"olx.ro"');
 
     const recovery = read("supabase/functions/prospect-phone-recovery-batch/index.ts");
-    expect(recovery).toContain("phoneRecoveryDecision");
+    expect(recovery).toContain("rankPhoneRecoveryCandidates");
+    expect(recovery).toContain("AbortSignal.timeout");
     expect(recovery).not.toContain("!/recover-phone/");
 
     const enrichment = read("supabase/functions/enrichment-backlog-worker/index.ts");
     expect(enrichment).toContain("requireInternalOrAdmin");
     expect(enrichment).not.toContain("requireAdmin(");
+  });
+
+  it("classify reserve keeps no-phone listings from starving", () => {
+    const withPhone = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}` }));
+    const withoutPhone = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}` }));
+    const merged = mergeClassifyCandidatesWithReserve(withPhone, withoutPhone, 40);
+    expect(merged).toHaveLength(40);
+    // Cel puțin o treime din lot revine anunțurilor fără telefon.
+    expect(merged.filter((r) => r.id.startsWith("n")).length).toBeGreaterThanOrEqual(14);
+    // Fără anunțuri cu telefon, lotul se umple din cele fără.
+    expect(
+      mergeClassifyCandidatesWithReserve([], withoutPhone, 5).map((r) => r.id),
+    ).toEqual(["n0", "n1", "n2", "n3", "n4"]);
+    // Duplicatele nu consumă locuri.
+    const dup = mergeClassifyCandidatesWithReserve(
+      [{ id: "a" }],
+      [{ id: "a" }, { id: "b" }],
+      2,
+    );
+    expect(dup.map((r) => r.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("phone recovery skips known agencies and ranks likely owners first", () => {
+    const now = Date.parse("2026-12-19T18:00:00Z");
+    expect(isKnownAgency({ seller_type: "agentie" })).toBe(true);
+    expect(isKnownAgency({ agency_suspicion_score: 85 })).toBe(true);
+    expect(isKnownAgency({ agency_suspicion_score: 84 })).toBe(false);
+    expect(isKnownAgency({})).toBe(false);
+    const rows = [
+      { id: "agency", seller_type: "agentie", price: 1, size: 1, rooms: 2 },
+      { id: "suspect", agency_suspicion_score: 90, price: 1, size: 1, rooms: 2 },
+      { id: "incomplete", agency_suspicion_score: 10, lead_score: 99 },
+      {
+        id: "complete-unclassified",
+        price: 90000,
+        size: 54,
+        rooms: 2,
+        lead_score: 99,
+        created_at: "2026-12-01T00:00:00Z",
+      },
+      {
+        id: "complete-classified",
+        agency_suspicion_score: 10,
+        price: 90000,
+        size: 54,
+        rooms: 2,
+        lead_score: 50,
+        created_at: "2026-12-10T00:00:00Z",
+      },
+    ];
+    expect(rankPhoneRecoveryCandidates(rows, 6, now).map((r) => r.id)).toEqual([
+      "complete-classified",
+      "complete-unclassified",
+      "incomplete",
+    ]);
   });
 });
