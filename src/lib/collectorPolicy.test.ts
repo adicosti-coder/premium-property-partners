@@ -4,11 +4,14 @@ import {
   describeFailureReason,
   directIntentKey,
   directSearchPages,
+  existingUrlKey,
   isKnownBlockedHost,
   keywordScore,
   mergeRotatedPageResults,
+  prioritizeSlowDirectQueries,
   searchBudgetForHost,
   shouldHydrateDetail,
+  shouldProcessFetchedResult,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
 import { parseDetailFacts, parseImobiliareList } from "../../supabase/functions/scrape-prospects/portalParsers";
@@ -174,5 +177,39 @@ describe("direct-portal page rotation (diagnostic 19 dec 2026)", () => {
       "apartament vanzare cetate timisoara proprietar",
     ]);
     expect(directIntentKey("Anunturi-Imobiliare.ro", "apartament vanzare timisoara")).toBeNull();
+  });
+});
+
+describe("imobiliare.ro fetched cards are not discarded (diagnostic 19 dec 2026)", () => {
+  it("slow proxy-bound direct queries start in the first batch, order stable", () => {
+    const queries = [
+      { platform: "Publi24", query: "a" },
+      { platform: "Homezz.ro", query: "b" },
+      { platform: "imobiliare.ro", query: "c" },
+      { platform: "Storia.ro", query: "d" },
+      { platform: "OLX", query: "e" },
+      { platform: "Anunturi-Imobiliare.ro", query: "f" },
+    ];
+    expect(prioritizeSlowDirectQueries(queries).map((q) => q.query))
+      .toEqual(["c", "e", "a", "b", "d", "f"]);
+  });
+
+  it("owner-list cards from a blocked host process past the soft budget, bounded", () => {
+    const base = { maxRuntimeMs: 42_000, url: "https://www.imobiliare.ro/oferta/x-123456789", ownerList: true };
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
+    // Search-engine results and fast hosts keep the hard guard.
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerList: false })).toBe(false);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, url: "https://www.publi24.ro/anunturi/x" })).toBe(false);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, ownerList: false })).toBe(true);
+  });
+
+  it("known-listing identity ignores www/bare host and tracking params", () => {
+    expect(existingUrlKey("https://www.imobiliare.ro/oferta/apartament-2-camere-123456789?utm_source=x"))
+      .toBe(existingUrlKey("https://imobiliare.ro/oferta/apartament-2-camere-123456789"));
+    expect(existingUrlKey("https://www.imobiliare.ro/oferta/apartament-2-camere-123456789/"))
+      .toBe("https://imobiliare.ro/oferta/apartament-2-camere-123456789");
+    expect(existingUrlKey(null)).toBe("");
   });
 });

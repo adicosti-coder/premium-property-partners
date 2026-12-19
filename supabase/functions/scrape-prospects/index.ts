@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeSlowDirectQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -2561,7 +2561,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       // căutare și ar consuma sloturi din plafon recitind aceeași pagină
       // (diagnostic 19 dec 2026). Păstrăm primul cuvânt per căutare
       // identică, sloturile eliberate merg la celelalte portaluri.
-      if (!customQuery) queries = dedupeDirectIntentQueries(queries);
+      if (!customQuery) queries = prioritizeSlowDirectQueries(dedupeDirectIntentQueries(queries));
       if (!customQuery && queries.length > queryLimit) {
         // Already interleaved per source; keep that order so each portal gets a slot.
         queries = queries.slice(0, queryLimit);
@@ -2600,7 +2600,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       ]);
 
       for (const row of archiveRows || []) {
-        if (row.url) existingUrls.add(row.url);
+        if (row.url) existingUrls.add(existingUrlKey(row.url));
         if (row.prospect_category === 'agentie' || row.status === 'archived') {
           const phone = normalizeRoPhone(row.phone);
           const domain = extractUrlDomain(row.url);
@@ -2610,8 +2610,11 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       }
       for (const row of prospectRows || []) {
         if (row.source_url) {
-          existingUrls.add(row.source_url);
-          existingProspectsByUrl.set(row.source_url, row);
+          // Stored rows mix www/bare hosts; fetched cards are normalised
+          // to the bare host, so key both sides the same way or known
+          // listings re-insert as duplicates (diagnostic 19 dec 2026).
+          existingUrls.add(existingUrlKey(row.source_url));
+          existingProspectsByUrl.set(existingUrlKey(row.source_url), row);
         }
         if (row.prospect_type === 'agentie' || row.is_active === false) {
           const phone = normalizeRoPhone(row.phone_normalized || row.contact_phone);
@@ -2812,7 +2815,16 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
           let hydratedDetails = 0;
           for (const rawResult of searchResults) {
-            if (Date.now() - scanStartedAt > MAX_BACKGROUND_RUNTIME_MS) {
+            // Cards already fetched through the paid proxy from a blocked
+            // host's owner list get a bounded grace past the soft budget:
+            // discarding them unprocessed was the imobiliare.ro zero
+            // (19 dec 2026, search done at 47 s of a 42 s budget).
+            if (!shouldProcessFetchedResult({
+              elapsedMs: Date.now() - scanStartedAt,
+              maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
+              url: rawResult.url,
+              ownerList: (rawResult as FreeResult).ownerList === true,
+            })) {
               await markTimedOut(Math.min(i + BATCH_SIZE, queries.length), queries.length);
               return;
             }
