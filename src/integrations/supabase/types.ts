@@ -1303,12 +1303,21 @@ export type Database = {
           message: string | null
           nights: number
           notified_at: string | null
+          paid_at: string | null
+          payment_amount_cents: number | null
+          payment_currency: string | null
+          payment_intent_id: string | null
+          payment_status: string | null
           property_name: string
           property_ref_id: number | null
           property_slug: string | null
           reference: string
+          refund_amount_cents: number | null
+          refunded_at: string | null
           source: string
           status: string
+          stripe_customer_id: string | null
+          stripe_session_id: string | null
           updated_at: string
           utm: Json | null
         }
@@ -1331,12 +1340,21 @@ export type Database = {
           message?: string | null
           nights?: number
           notified_at?: string | null
+          paid_at?: string | null
+          payment_amount_cents?: number | null
+          payment_currency?: string | null
+          payment_intent_id?: string | null
+          payment_status?: string | null
           property_name: string
           property_ref_id?: number | null
           property_slug?: string | null
           reference: string
+          refund_amount_cents?: number | null
+          refunded_at?: string | null
           source?: string
           status?: string
+          stripe_customer_id?: string | null
+          stripe_session_id?: string | null
           updated_at?: string
           utm?: Json | null
         }
@@ -1358,12 +1376,21 @@ export type Database = {
           message?: string | null
           nights?: number
           notified_at?: string | null
+          paid_at?: string | null
+          payment_amount_cents?: number | null
+          payment_currency?: string | null
+          payment_intent_id?: string | null
+          payment_status?: string | null
           property_name?: string
           property_ref_id?: number | null
           property_slug?: string | null
           reference?: string
+          refund_amount_cents?: number | null
+          refunded_at?: string | null
           source?: string
           status?: string
+          stripe_customer_id?: string | null
+          stripe_session_id?: string | null
           updated_at?: string
           utm?: Json | null
         }

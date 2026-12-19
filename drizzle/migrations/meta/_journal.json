@@ -1597,6 +1597,13 @@
       "when": 1797674400000,
       "tag": "0227_rezervare_directa_card_direct5",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1797676170139,
+      "tag": "0228_complete_20261219120000_payment_columns",
+      "breakpoints": true
     }
   ]
 }
