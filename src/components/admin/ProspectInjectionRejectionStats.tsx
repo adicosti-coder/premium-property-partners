@@ -12,6 +12,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
 import ReactMarkdown from "react-markdown";
+import { SourceLink } from "./shared/SourceLink";
 import remarkGfm from "remark-gfm";
 
 interface RejectionRow {
@@ -463,17 +464,7 @@ export default function ProspectInjectionRejectionStats() {
                                       {new Date(d.scraped_at).toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" })}
                                     </td>
                                     <td className="px-2 py-1.5">
-                                      {d.source_url && (
-                                        <a
-                                          href={d.source_url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-primary hover:underline inline-flex items-center gap-0.5"
-                                          aria-label="Deschide anunțul sursă"
-                                        >
-                                          <ExternalLink className="w-3 h-3" />
-                                        </a>
-                                      )}
+                                      {d.source_url && <SourceLink url={d.source_url} platform={d.source_platform} compact />}
                                     </td>
                                   </tr>
                                 ))}

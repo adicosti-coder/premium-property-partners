@@ -17,6 +17,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { BrainCircuit, ExternalLink, FileDown, Link as LinkIcon, RefreshCw } from "lucide-react";
 import AnalysisVersionsPanel from "@/components/admin/AnalysisVersionsPanel";
+import { SourceLink } from "./shared/SourceLink";
 import type { ListingAnalysis } from "@/components/analiza/AiListingAnalyzer";
 
 interface AnalysisRow {
@@ -175,14 +176,7 @@ export default function PropertyAnalysesPanel() {
                       </TableCell>
                       <TableCell className="text-xs">
                         {r.source_url ? (
-                          <a
-                            href={r.source_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-primary hover:underline"
-                          >
-                            anunț <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
+                          <SourceLink url={r.source_url} compact />
                         ) : (
                           `${r.photo_count} foto`
                         )}

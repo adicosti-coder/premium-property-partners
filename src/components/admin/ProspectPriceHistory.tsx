@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, RefreshCw, History, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { downloadCsv, csvFileName } from "@/utils/exportCsv";
+import { SourceLink } from "./shared/SourceLink";
 
 interface HistoryRow {
   id: string;
@@ -283,11 +284,7 @@ export default function ProspectPriceHistory() {
                   {fmtPrice(c.to)} ({c.to < c.from ? "−" : "+"}
                   {Math.round((Math.abs(c.to - c.from) / c.from) * 100)}%)
                 </span>
-                {c.row.source_url && (
-                  <a href={c.row.source_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
-                    Anunț
-                  </a>
-                )}
+                {c.row.source_url && <SourceLink url={c.row.source_url} platform={c.row.source_platform} compact />}
               </div>
             ))}
           </div>

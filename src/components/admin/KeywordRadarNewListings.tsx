@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { downloadCsv, csvFileName } from "@/utils/exportCsv";
 import ProspectManualImport from "./ProspectManualImport";
 import ProspectPriceHistory from "./ProspectPriceHistory";
+import { SourceLink } from "./shared/SourceLink";
 
 interface NewListing {
   id: string;
@@ -272,15 +273,7 @@ export default function KeywordRadarNewListings() {
                     <span className="text-muted-foreground">Fără telefon</span>
                   )}
                   {r.source_url && !r.source_url.startsWith("manual:") && (
-                    <a
-                      href={r.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Deschide anunțul original"
-                      className="inline-flex items-center gap-1 hover:underline"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" /> Anunț
-                    </a>
+                    <SourceLink url={r.source_url} platform={r.source_platform} compact />
                   )}
                 </div>
               </div>

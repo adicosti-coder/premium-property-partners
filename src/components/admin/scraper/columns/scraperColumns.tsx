@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ExternalLink, MapPin, Phone } from "lucide-react";
 import { RevealableField } from "../../shared/RevealableField";
+import { SourceLink } from "../../shared/SourceLink";
 import type { FoundListing } from "../hooks/useScraperLeads";
 
 interface Props {
@@ -84,15 +85,7 @@ export function FoundListingRow({ listing: l }: Props) {
       </TableCell>
       <TableCell className="text-center">
         {l.source_url ? (
-          <a
-            href={l.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex text-primary hover:underline"
-            title="Deschide anunțul"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </a>
+          <SourceLink url={l.source_url} platform={l.source_platform} compact />
         ) : (
           "—"
         )}
