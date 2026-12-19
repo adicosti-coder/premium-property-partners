@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor } from "./directBookingPricing";
+import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor, discountForDirectCode, paymentAmountCents, DIRECT_BOOKING_DISCOUNT_CODE } from "./directBookingPricing";
 
 const body = (p: string) => readFileSync(p, "utf8").replace(/^\/\*\*[\s\S]*?\*\/\n/, "");
 
@@ -36,6 +36,16 @@ describe("direct booking price", () => {
     expect(rangeHitsUnavailable("2027-01-03", "2027-01-06", busy)).toBe(true);
     expect(rangeHitsUnavailable("2027-01-03", "2027-01-05", busy)).toBe(false);
     expect(nightsBetween("2027-01-03", "2027-01-05")).toBe(2);
+  });
+  it("DIRECT5: 5% in the displayed total and in the card payment amount", () => {
+    expect(DIRECT_BOOKING_DISCOUNT_CODE).toBe("DIRECT5");
+    const q = quoteDirectBooking(100, 2, discountForDirectCode(" direct5 "), 20)!;
+    expect(q.accommodation).toBe(200);
+    expect(q.discount).toBe(10);
+    expect(q.total).toBe(210);
+    expect(paymentAmountCents(q)).toBe(21000);
+    expect(discountForDirectCode("ALTUL")).toBeNull();
+    expect(paymentAmountCents(quoteDirectBooking(100, 2, discountForDirectCode("DIRECT5"), null))).toBeNull();
   });
   it("edge mirror is identical", () => {
     expect(body("supabase/functions/_shared/directBookingPricing.ts")).toBe(body("src/lib/directBookingPricing.ts"));

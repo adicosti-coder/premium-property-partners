@@ -36,14 +36,14 @@ describe("promptSaveGuard", () => {
     expect(promptSaveGuard("Portofoliu de 30 proprietăți administrate.")).toBe(false);
   });
 
-  it("respinge fotografii incluse, garanții, clienți inventați și DIRECT5", () => {
+  it("respinge fotografii incluse, garanții și clienți inventați; DIRECT5 e permis", () => {
     expect(promptSaveGuard("Fotografiile sunt incluse în pachet.")).toBe(false);
     expect(promptSaveGuard("Poze gratuite la semnare.")).toBe(false);
     expect(promptSaveGuard("Chirie garantată în fiecare lună.")).toBe(false);
     expect(promptSaveGuard("Garantăm ocupare mare tot anul.")).toBe(false);
     expect(promptSaveGuard("Avem cumpărători care caută exact în zona asta.")).toBe(false);
     expect(promptSaveGuard("Există chiriași verificați pentru apartament.")).toBe(false);
-    expect(promptSaveGuard("Oferă codul DIRECT5 la rezervarea directă.")).toBe(false);
+    expect(promptSaveGuard("Oferă codul DIRECT5 la rezervarea directă, 5% în total.")).toBe(true);
     // Diacritica finală nu e literă pentru \b în JS: granița trebuie să
     // prindă și formele terminate în ă (există, caută, inclusă, privată).
     expect(promptSaveGuard("Există investitori interesați de zonă.")).toBe(false);
@@ -55,8 +55,8 @@ describe("promptSaveGuard", () => {
   });
 
   it("întoarce încălcările în română, deduplicate", () => {
-    const v = promptSaveViolations("DIRECT5 și iar DIRECT5, plus venit garantat.");
+    const v = promptSaveViolations("Venit garantat și iar venit garantat, plus fotografii incluse.");
     expect(v).toHaveLength(2);
-    expect(v.join(" ")).toContain("DIRECT5");
+    expect(v.join(" ")).toContain("Garan");
   });
 });
