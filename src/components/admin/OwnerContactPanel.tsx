@@ -339,7 +339,7 @@ export default function OwnerContactPanel() {
                     {p.source_url && (
                       <Button variant="ghost" asChild className="min-h-[48px]">
                         <a href={p.source_url} target="_blank" rel="noopener noreferrer" aria-label="Deschide anunțul">
-                          <ExternalLink className="mr-2 h-4 w-4" /> Anunțul
+                          <ExternalLink className="mr-2 h-4 w-4" /> Vezi anunțul original
                         </a>
                       </Button>
                     )}

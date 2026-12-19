@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileClock, RefreshCw, Download, ExternalLink, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { downloadCsv, csvFileName } from "@/utils/exportCsv";
+import { SourceLink } from "./shared/SourceLink";
 
 interface Row {
   listing_id: string;
@@ -230,15 +231,7 @@ export default function ListingPriceReport() {
                     </TableCell>
                     <TableCell>
                       {r.source_url ? (
-                        <a
-                          href={r.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs underline"
-                          aria-label={`Deschide anunțul ${r.title || ""} pe ${r.source_platform || "platformă"}`}
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" /> Deschide
-                        </a>
+                        <SourceLink url={r.source_url} platform={r.source_platform} compact />
                       ) : "—"}
                     </TableCell>
                     <TableCell className="text-xs">
