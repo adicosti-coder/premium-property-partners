@@ -149,6 +149,7 @@ for (const key of [
   "hub-market-listings", "hub-bookings", "hub-reviews", "hub-conversions", "hub-tracking",
   "hub-leads", "hub-properties", "hub-social", "hub-email", "hub-blog",
   "hub-security", "hub-system-health",
+  "hub-distributie", "hub-seo", "hub-colectare", "hub-analize", "hub-continut",
 ]) {
   loaders[key] = () => import("@/components/admin/AdminHub").then((m) => ({ default: m.makeHub(key) as ComponentType<unknown> }));
 }

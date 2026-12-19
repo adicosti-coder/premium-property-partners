@@ -67,9 +67,34 @@ export const HUBS: Record<string, { title: string; description: string; views: s
     ],
   },
   "hub-make": {
-    title: "Make.com",
-    description: "Coada, starea scenariului și leadurile venite prin Make.",
-    views: ["make-queue", "make-status", "make-leads"],
+    title: "Make & Automatizări",
+    description: "Coada Make, starea scenariului, leadurile venite prin Make și automatizările interne.",
+    views: ["make-queue", "make-status", "make-leads", "automation"],
+  },
+  "hub-distributie": {
+    title: "Canale & Cataloage",
+    description: "Anunțurile pe canalele de vânzare/închiriere și cataloagele PDF.",
+    views: ["channel-listings", "catalogs"],
+  },
+  "hub-seo": {
+    title: "SEO & Conținut AI",
+    description: "Optimizarea SEO, generarea de ghiduri și centrul de auto-îmbunătățire a conținutului.",
+    views: ["seo-optimizer", "seo-guide-generator", "content-improvement"],
+  },
+  "hub-colectare": {
+    title: "Colectare & Preluare",
+    description: "Pipeline-ul de colectare, anunțurile publicate pe realtrust.ro, preluările cu acord și editarea din WhatsApp.",
+    views: ["unified-pipeline", "publicate-realtrust", "anunturi-preluate", "whatsapp-edit-listing"],
+  },
+  "hub-analize": {
+    title: "Analize & Prețuri",
+    description: "Analiza unui anunț, rapoartele PDF descărcate, harta prețurilor pe cartiere și analiza de investiții.",
+    views: ["analize-anunturi", "rapoarte-pdf-analize", "harta-preturi", "investment-analysis"],
+  },
+  "hub-continut": {
+    title: "Conținut site & oaspeți",
+    description: "Comunitate, portalul oaspeților, sfaturi locale, video, hero-ul site-ului și punctele de interes.",
+    views: ["community", "guest-guides", "local-tips", "video-testimonials", "hero-video", "poi"],
   },
   "hub-market-listings": {
     title: "Piața anunțurilor",

@@ -14,14 +14,16 @@ describe("contopiri Admin (2026-12-18)", () => {
   it("grupurile au numărul de intrări după contopire", () => {
     expect(byGroup["flux"]).toHaveLength(2);
     expect(byGroup["operational"]).toHaveLength(5);
-    expect(byGroup["properties"]).toHaveLength(8);
-    expect(byGroup["ai-scraper"]).toHaveLength(16);
-    expect(byGroup["marketing"]).toHaveLength(10);
-    expect(byGroup["system"]).toHaveLength(7);
+    expect(byGroup["properties"]).toHaveLength(7);
+    expect(byGroup["ai-scraper"]).toHaveLength(8);
+    expect(byGroup["marketing"]).toHaveLength(7);
+    expect(byGroup["system"]).toHaveLength(4);
+    // Strângere duplicate 2026-12-19: 48 -> 33 de intrări vizibile.
+    expect(visible).toHaveLength(33);
   });
 
   it("hub-urile noi sunt în meniu, paginile contopite nu", () => {
-    for (const hub of ["hub-leads", "hub-properties", "hub-social", "hub-email", "hub-blog", "hub-security", "hub-system-health", "hub-whatsapp"]) {
+    for (const hub of ["hub-leads", "hub-properties", "hub-social", "hub-email", "hub-blog", "hub-security", "hub-system-health", "hub-whatsapp", "hub-make", "hub-distributie", "hub-seo", "hub-colectare", "hub-analize", "hub-continut"]) {
       expect(visible).toContain(hub);
     }
     for (const merged of [
@@ -31,6 +33,12 @@ describe("contopiri Admin (2026-12-18)", () => {
       "newsletter", "ab-testing", "blog-autopilot", "blog-cta-ab", "auto-publish-logs",
       "captcha", "email-health", "blog-error-feed", "not-found-logs", "property-analyses",
       "organic-traffic", "site-traffic",
+      // Strângere duplicate 2026-12-19: paginile intră în hub-uri pe subiect.
+      "automation", "channel-listings", "catalogs",
+      "seo-optimizer", "seo-guide-generator", "content-improvement",
+      "unified-pipeline", "publicate-realtrust", "anunturi-preluate", "whatsapp-edit-listing",
+      "analize-anunturi", "rapoarte-pdf-analize", "harta-preturi", "investment-analysis",
+      "community", "guest-guides", "local-tips", "video-testimonials", "hero-video", "poi",
     ]) {
       expect(visible).not.toContain(merged);
     }
@@ -59,6 +67,10 @@ describe("contopiri Admin (2026-12-18)", () => {
     expect(canonicalAdminTabValue("leads")).toBe("hub-leads");
     expect(canonicalAdminTabValue("prospect-listings")).toBe("flux-proprietari");
     expect(canonicalAdminTabValue("whatsapp-queue")).toBe("hub-whatsapp");
+    expect(canonicalAdminTabValue("seo-optimizer")).toBe("hub-seo");
+    expect(canonicalAdminTabValue("unified-pipeline")).toBe("hub-colectare");
+    expect(canonicalAdminTabValue("automation")).toBe("hub-make");
+    expect(canonicalAdminTabValue("hero-video")).toBe("hub-continut");
     expect(canonicalAdminTabValue("owner-search")).toBe("flux-proprietari");
     // Arhivat fără echivalent viu: iese din Favorite/Recente, adresa rămâne validă.
     expect(canonicalAdminTabValue("ai-memory")).toBeUndefined();
@@ -71,10 +83,22 @@ describe("contopiri Admin (2026-12-18)", () => {
     }
   });
 
-  it("funcțiile unice rămân în meniu", () => {
-    for (const value of ["owner-codes", "anunturi-preluate", "whatsapp-edit-listing", "team-access", "voice-agent", "triere-anunturi", "listing-import"]) {
+  it("funcțiile unice rămân în meniu sau ca tab în hub, cu adresa veche validă", () => {
+    for (const value of ["owner-codes", "team-access", "voice-agent", "triere-anunturi", "listing-import"]) {
       expect(visible).toContain(value);
     }
+    // Unice, dar pe același subiect cu pipeline-ul: tab în hub, nu pierdute.
+    for (const value of ["anunturi-preluate", "whatsapp-edit-listing"]) {
+      expect(visible).not.toContain(value);
+      expect(findTab(value)).toBeDefined();
+      expect(ADMIN_TAB_KEYS).toContain(value);
+      expect(HUBS["hub-colectare"].views).toContain(value);
+    }
     expect(ALL_TABS.length).toBeGreaterThan(visible.length);
+  });
+
+  it("nicio pagină nu stă în două hub-uri deodată", () => {
+    const views = Object.values(HUBS).flatMap((h) => h.views);
+    expect(new Set(views).size).toBe(views.length);
   });
 });
