@@ -1,18 +1,31 @@
-// Backlog worker — procesează prospecții 'pending' și retry pe 'failed' cu backoff exponențial.
-// Invocă enrich-prospect-listing cu webhook secret (service-role) pentru fiecare candidat.
+// Backlog worker — îmbogățește previzualizarea anunțurilor de proprietari
+// (titlu/descriere/poze pentru pasul 2 și publicare), cu reluări pe
+// „failed” (backoff exponențial) și pe „processing” blocat.
+// Invocă enrich-prospect-listing cu webhook secret (service-role).
 // Cron: */5 minute. Manual: buton din AutoPublishListingsPanel.
+//
+// Selecția lotului e politica unică din _shared/enrichmentQueuePolicy.ts
+// (diagnostic 19 dec 2026 seara): înainte, „pending” se citea cele mai
+// noi întâi (restanța din mai 2026 îmbătrânea la nesfârșit), „failed”
+// primea doar locurile rămase (reluările nu ajungeau niciodată în lot),
+// „processing” blocat nu era reluat, agențiile cunoscute consumau
+// îmbogățiri, iar apelul nu avea timeout.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
+import {
+  ENRICHMENT_MAX_ATTEMPTS,
+  enrichmentDecision,
+  rankEnrichmentCandidates,
+} from "../_shared/enrichmentQueuePolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-webhook-secret",
+    "authorization, x-client-info, apikey, content-type, x-webhook-secret, x-cron-secret",
 };
 
-const MAX_ATTEMPTS = 3;
 const BACKOFF_MIN = [15, 60, 240]; // 15min, 1h, 4h
 
 serve(async (req) => {
@@ -33,38 +46,41 @@ serve(async (req) => {
     if (typeof body?.batch_size === "number") batch = Math.min(15, Math.max(1, body.batch_size));
   } catch (_) { /* ignore */ }
 
-  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
 
-  // 1) pending (status NULL sau 'pending')
-  const { data: pending = [] } = await sb
+  // Citim larg (pending + failed + processing), ca filtrarea din
+  // politică să nu lase lotul gol; rangul decide, nu ordinea citirii.
+  const { data, error } = await sb
     .from("prospect_listings")
-    .select("id, enrichment_attempts")
+    .select(
+      "id, seller_type, agency_suspicion_score, phone_normalized, contact_phone, lead_score, price, size, rooms, enrichment_status, enrichment_attempts, enrichment_next_retry_at, created_at, updated_at",
+    )
     .eq("prospect_type", "proprietar")
     .eq("is_active", true)
     .not("source_url", "is", null)
-    .or("enrichment_status.is.null,enrichment_status.eq.pending")
-    .order("created_at", { ascending: false })
-    .limit(batch);
-
-  // 2) failed scadent + sub MAX_ATTEMPTS
-  const remaining = Math.max(0, batch - (pending?.length || 0));
-  let failed: any[] = [];
-  if (remaining > 0) {
-    const r = await sb
-      .from("prospect_listings")
-      .select("id, enrichment_attempts")
-      .eq("prospect_type", "proprietar")
-      .eq("is_active", true)
-      .not("source_url", "is", null)
-      .eq("enrichment_status", "failed")
-      .lt("enrichment_attempts", MAX_ATTEMPTS)
-      .or(`enrichment_next_retry_at.is.null,enrichment_next_retry_at.lte.${nowIso}`)
-      .order("enrichment_next_retry_at", { ascending: true, nullsFirst: true })
-      .limit(remaining);
-    failed = r.data || [];
+    .or(
+      "enrichment_status.is.null,enrichment_status.eq.pending,enrichment_status.eq.failed,enrichment_status.eq.processing",
+    )
+    .order("created_at", { ascending: true })
+    .limit(500);
+  if (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
-  const candidates = [...(pending || []), ...failed];
+  const rows = data ?? [];
+  const candidates = rankEnrichmentCandidates(rows, batch, nowMs);
+  const skippedKnownAgencies = rows.filter(
+    (r) => enrichmentDecision(r, nowMs).reason === "known_agency",
+  ).length;
+  const selectedByStatus: Record<string, number> = {};
+  for (const cand of candidates) {
+    const status = cand.enrichment_status ?? "pending";
+    selectedByStatus[status] = (selectedByStatus[status] ?? 0) + 1;
+  }
+
   const results: { id: string; ok: boolean; error?: string }[] = [];
 
   for (const cand of candidates) {
@@ -87,6 +103,9 @@ serve(async (req) => {
           "apikey": SB_KEY,
         },
         body: JSON.stringify({ prospect_id: cand.id }),
+        // Un apel blocat nu mai ține tot lotul; eroarea intră în
+        // backoff și se reia la scadență, ca orice eșec tranzitoriu.
+        signal: AbortSignal.timeout(90_000),
       });
 
       if (!resp.ok) {
@@ -97,7 +116,7 @@ serve(async (req) => {
     } catch (e) {
       const msg = (e as Error).message?.slice(0, 400) || "unknown";
       const backoffIdx = Math.min(nextAttempt - 1, BACKOFF_MIN.length - 1);
-      const nextRetry = nextAttempt >= MAX_ATTEMPTS
+      const nextRetry = nextAttempt >= ENRICHMENT_MAX_ATTEMPTS
         ? null
         : new Date(Date.now() + BACKOFF_MIN[backoffIdx] * 60_000).toISOString();
       await sb.from("prospect_listings").update({
@@ -115,7 +134,8 @@ serve(async (req) => {
     picked: candidates.length,
     succeeded: ok,
     failed: results.length - ok,
+    skipped_known_agencies: skippedKnownAgencies,
+    selected_by_status: selectedByStatus,
     results,
   }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
-

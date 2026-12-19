@@ -1,0 +1,178 @@
+// Politica unică pentru coada de îmbogățire (previzualizarea anunțului
+// pentru pasul 2 / publicare: titlu, descriere, poze optimizate).
+//
+// Diagnostic 19 dec 2026 seara, după repararea recuperării telefoanelor:
+// următorul blocaj din fluxul de proprietari e previzualizarea —
+// 50 de anunțuri active „pending”, cel mai vechi din mai 2026, 4 „failed”
+// și 1 blocat în „processing” de peste o oră, deși cronul rulează la
+// 5 minute. Cauzele, toate în selecția lotului:
+//  - „pending” se citea cele mai noi întâi, deci restanța veche
+//    îmbătrânea la nesfârșit sub anunțurile proaspete;
+//  - „failed” primea doar locurile rămase după „pending”, deci cu
+//    restanță mare reluările nu ajungeau niciodată în lot;
+//  - „processing” nu era reluat niciodată: un worker oprit la mijloc
+//    condamna anunțul definitiv;
+//  - agențiile cunoscute consumau îmbogățiri (AI + poze), deși nu
+//    intră niciodată în catalog sau în fluxul de proprietari;
+//  - apelul de îmbogățire nu avea timeout, deci un apel blocat ținea
+//    tot lotul.
+// Regulile de mai jos țin lotul pe anunțurile care contează pentru
+// proprietar: eligibilele de contactat primele (previzualizarea lor
+// pleacă în pasul 2), apoi clasificatele sub pragul de agenție,
+// completele, restul; în interior, cele din fereastra de 30 de zile
+// înaintea celor vechi, cele mai vechi întâi la egalitate.
+// Pragul de agenție (85) și excluderea agențiilor nu se schimbă.
+
+import { isKnownAgency } from "./verificationQueuePolicy.ts";
+
+export const ENRICHMENT_MAX_ATTEMPTS = 3;
+/** „Processing” mai vechi de atât = worker oprit la mijloc, se reia. */
+export const ENRICHMENT_STUCK_PROCESSING_MINUTES = 30;
+/** Fereastra de prim contact; previzualizarea ei contează întâi. */
+export const ENRICHMENT_FRESH_WINDOW_DAYS = 30;
+
+export type EnrichmentCandidate = {
+  id: string;
+  seller_type?: string | null;
+  agency_suspicion_score?: number | null;
+  phone_normalized?: string | null;
+  contact_phone?: string | null;
+  lead_score?: number | null;
+  price?: number | null;
+  size?: number | null;
+  rooms?: number | string | null;
+  enrichment_status?: string | null;
+  enrichment_attempts?: number | null;
+  enrichment_next_retry_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
+
+export type EnrichmentDecision = {
+  eligible: boolean;
+  retry: boolean;
+  reason:
+    | "pending"
+    | "failed_due"
+    | "stuck_processing"
+    | "known_agency"
+    | "attempts_exhausted"
+    | "retry_not_due"
+    | "processing"
+    | "done";
+};
+
+/** De ce intră (sau nu) un anunț în lotul de îmbogățire. */
+export function enrichmentDecision(
+  row: EnrichmentCandidate,
+  nowMs: number,
+): EnrichmentDecision {
+  if (isKnownAgency(row)) {
+    return { eligible: false, retry: false, reason: "known_agency" };
+  }
+  const status = row.enrichment_status ?? "pending";
+  const attempts = row.enrichment_attempts ?? 0;
+  if (status === "done") {
+    return { eligible: false, retry: false, reason: "done" };
+  }
+  if (status === "failed") {
+    if (attempts >= ENRICHMENT_MAX_ATTEMPTS) {
+      return { eligible: false, retry: false, reason: "attempts_exhausted" };
+    }
+    const dueMs = Date.parse(row.enrichment_next_retry_at ?? "");
+    if (Number.isFinite(dueMs) && dueMs > nowMs) {
+      return { eligible: false, retry: true, reason: "retry_not_due" };
+    }
+    return { eligible: true, retry: true, reason: "failed_due" };
+  }
+  if (status === "processing") {
+    const updatedMs = Date.parse(row.updated_at ?? "");
+    const stuck =
+      Number.isFinite(updatedMs) &&
+      nowMs - updatedMs >= ENRICHMENT_STUCK_PROCESSING_MINUTES * 60_000;
+    if (!stuck) return { eligible: false, retry: true, reason: "processing" };
+    if (attempts >= ENRICHMENT_MAX_ATTEMPTS) {
+      return { eligible: false, retry: true, reason: "attempts_exhausted" };
+    }
+    return { eligible: true, retry: true, reason: "stuck_processing" };
+  }
+  return { eligible: true, retry: false, reason: "pending" };
+}
+
+function enrichmentTier(row: EnrichmentCandidate): number {
+  const complete =
+    row.price != null && row.size != null && row.rooms != null && row.rooms !== "";
+  const hasPhone = !!(row.phone_normalized || row.contact_phone);
+  // Eligibil de contactat: previzualizarea lui pleacă în pasul 2.
+  if (
+    row.seller_type === "privat" &&
+    hasPhone &&
+    (row.lead_score ?? 0) > 60 &&
+    complete
+  ) {
+    return 0;
+  }
+  // Clasificat sub pragul de agenție și complet: următorul val eligibil
+  // după telefon/scor, previzualizarea să fie gata din timp.
+  if (row.agency_suspicion_score != null && complete) return 1;
+  if (complete) return 2;
+  return 3;
+}
+
+/**
+ * Lotul de îmbogățire: cel puțin o treime din lot e rezervată
+ * reluărilor scadente (failed + processing blocat), ca restanța
+ * „pending” să nu le înfometeze din nou; restul merge pe rang.
+ * Agențiile cunoscute ies complet — excluderea nu se slăbește,
+ * previzualizarea unei agenții nu se mai generează deloc.
+ */
+export function rankEnrichmentCandidates<T extends EnrichmentCandidate>(
+  rows: T[],
+  limit: number,
+  nowMs: number,
+): T[] {
+  if (limit <= 0) return [];
+  const fresh = (r: T): number => {
+    const createdMs = Date.parse(r.created_at ?? "");
+    return Number.isFinite(createdMs) &&
+      nowMs - createdMs <= ENRICHMENT_FRESH_WINDOW_DAYS * 86_400_000
+      ? 0
+      : 1;
+  };
+  const ranked = rows
+    .map((row) => ({ row, decision: enrichmentDecision(row, nowMs) }))
+    .filter((x) => x.decision.eligible)
+    .sort((a, b) => {
+      const byTier = enrichmentTier(a.row) - enrichmentTier(b.row);
+      if (byTier) return byTier;
+      const byFresh = fresh(a.row) - fresh(b.row);
+      if (byFresh) return byFresh;
+      const byLead = (b.row.lead_score ?? -1) - (a.row.lead_score ?? -1);
+      if (byLead) return byLead;
+      return String(a.row.created_at ?? "").localeCompare(
+        String(b.row.created_at ?? ""),
+      );
+    });
+  const retryReserve = Math.min(
+    ranked.filter((x) => x.decision.retry).length,
+    Math.ceil(limit / 3),
+  );
+  const selected: typeof ranked = [];
+  const selectedIds = new Set<string>();
+  for (const x of ranked) {
+    if (selected.length >= retryReserve) break;
+    if (!x.decision.retry) continue;
+    selected.push(x);
+    selectedIds.add(x.row.id);
+  }
+  for (const x of ranked) {
+    if (selected.length >= limit) break;
+    if (selectedIds.has(x.row.id)) continue;
+    selected.push(x);
+    selectedIds.add(x.row.id);
+  }
+  const rankIndex = new Map(ranked.map((x, i) => [x.row.id, i]));
+  return selected
+    .sort((a, b) => (rankIndex.get(a.row.id) ?? 0) - (rankIndex.get(b.row.id) ?? 0))
+    .map((x) => x.row);
+}
