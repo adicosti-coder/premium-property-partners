@@ -474,3 +474,31 @@ export function normalizeAdminTabList(values: string[], exclude: string[] = []):
   }
   return out;
 }
+
+/**
+ * Grupul din meniu al unui tab, inclusiv pentru paginile contopite în hub
+ * (ex. „seo-optimizer” → grupul hub-ului SEO & Conținut AI).
+ */
+export function adminGroupIdForTab(value: string): string | undefined {
+  const canonical = canonicalAdminTabValue(value) ?? value;
+  return ADMIN_GROUPS.find((g) => g.items.some((i) => i.value === canonical))?.id
+    ?? findGroupOf(value)?.id;
+}
+
+/**
+ * Grupurile deschise implicit în sertarul Admin: pe mobil doar grupul
+ * ecranului curent (sertarul are 33 de intrări), pe desktop toate.
+ * Favoritele și Recentele stau deasupra grupurilor și rămân mereu vizibile.
+ */
+export function defaultOpenAdminGroups(activeTab: string, isMobile: boolean): string[] {
+  if (!isMobile) return ADMIN_GROUPS.map((g) => g.id);
+  const current = adminGroupIdForTab(activeTab);
+  return current ? [current] : ["flux"];
+}
+
+/** Comută un grup pliabil, fără duplicate și fără a atinge celelalte grupuri. */
+export function toggleAdminGroup(openGroups: string[], groupId: string): string[] {
+  return openGroups.includes(groupId)
+    ? openGroups.filter((id) => id !== groupId)
+    : [...openGroups, groupId];
+}

@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pin, PinOff, Star, History } from "lucide-react";
+import { Pin, PinOff, Star, History, ChevronDown } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuBadge,
@@ -7,7 +8,10 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ADMIN_GROUPS, findTab, normalizeAdminTabList, type AdminTab } from "./adminNavConfig";
+import {
+  ADMIN_GROUPS, adminGroupIdForTab, defaultOpenAdminGroups, findTab,
+  normalizeAdminTabList, toggleAdminGroup, type AdminTab,
+} from "./adminNavConfig";
 import { prefetchAdminTab } from "./adminTabLoaders";
 
 interface Props {
@@ -29,8 +33,23 @@ export function AppAdminSidebar({
   activeTab, onSelect, pinned, onTogglePin, onOpenCommand, counters, recent = [],
 }: Props) {
   const navigate = useNavigate();
-  const { state, isMobile, setOpenMobile } = useSidebar();
+  const { state, isMobile, openMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
+  // Grupuri pliabile: implicit pe mobil e deschis doar grupul ecranului
+  // curent, pe desktop toate. `null` = încă implicit, deci urmează ecranul
+  // curent și lățimea; prima comutare manuală fixează lista.
+  const [manualOpenGroups, setManualOpenGroups] = useState<string[] | null>(null);
+  const openGroups = manualOpenGroups ?? defaultOpenAdminGroups(activeTab, isMobile);
+  // La schimbarea ecranului sau la redeschiderea sertarului, grupul curent
+  // se deschide din nou, chiar dacă fusese închis manual înainte.
+  useEffect(() => {
+    if (isMobile && !openMobile) return;
+    const current = adminGroupIdForTab(activeTab);
+    if (!current) return;
+    setManualOpenGroups((prev) =>
+      prev === null || prev.includes(current) ? prev : [...prev, current],
+    );
+  }, [activeTab, isMobile, openMobile]);
 
   const handleClick = (tab: AdminTab) => {
     if (tab.externalRoute) {
@@ -167,13 +186,35 @@ export function AppAdminSidebar({
             chunks.push({ label: null, items: group.items });
           }
 
+          const isOpen = collapsed || openGroups.includes(group.id);
+          const groupCount = group.items.reduce((n, tab) => n + getCount(tab, counters), 0);
           return (
             <SidebarGroup key={group.id}>
-              <SidebarGroupLabel>
-                <GroupIcon className="mr-1 h-3 w-3" />
-                {group.label}
+              <SidebarGroupLabel asChild>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`admin-group-${group.id}`}
+                  onClick={() => setManualOpenGroups(toggleAdminGroup(openGroups, group.id))}
+                  className="w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  title={isOpen ? `Închide grupul ${group.label}` : `Deschide grupul ${group.label}`}
+                >
+                  <GroupIcon className="mr-1 h-3 w-3" />
+                  <span className="flex-1 text-left">{group.label}</span>
+                  {!isOpen && groupCount > 0 && (
+                    <Badge variant="destructive" className="mr-1 h-4 px-1.5 text-[10px]" title={`${groupCount} noi în grup`}>
+                      {groupCount > 99 ? "99+" : groupCount}
+                    </Badge>
+                  )}
+                  {!collapsed && (
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? "" : "-rotate-90"}`}
+                    />
+                  )}
+                </button>
               </SidebarGroupLabel>
-              <SidebarGroupContent>
+              {isOpen && (
+              <SidebarGroupContent id={`admin-group-${group.id}`}>
                 {chunks.map((chunk, ci) => (
                   <div key={`${group.id}-chunk-${ci}`}>
                     {chunk.label && !collapsed && (
@@ -235,6 +276,7 @@ export function AppAdminSidebar({
                   </div>
                 ))}
               </SidebarGroupContent>
+              )}
             </SidebarGroup>
           );
         })}
