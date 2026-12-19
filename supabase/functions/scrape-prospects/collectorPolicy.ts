@@ -275,3 +275,30 @@ export function existingUrlKey(raw: string | null | undefined): string {
     return raw.trim();
   }
 }
+
+/**
+ * Unknown cards first within one fetched page. Diagnostic 19 dec 2026
+ * evening: imobiliare.ro read pages 1 (18:00) and 3 (22:00) in the
+ * 1-2-1-3 rotation and both brought a true zero — 15 cards each, all
+ * already known (created Sep–15 Dec) or agency. A portal page holds
+ * 30 cards but the per-query cap kept only the first 15, so the second
+ * half of every page was never seen on any rotation slot, and the
+ * known promoted cards at the top filled every batch. Parse the whole
+ * page, then let cards the database does not know yet take the capped
+ * slots; known cards only fill what remains (their last_seen refresh
+ * and price-drop check still happen when slots are free). Identity
+ * goes through existingUrlKey, the same key the known set is built with.
+ */
+export function prioritizeUnknownCards<T extends { url: string }>(
+  cards: T[],
+  knownKeys: ReadonlySet<string>,
+  max: number,
+): T[] {
+  if (max <= 0) return [];
+  const unknown: T[] = [];
+  const known: T[] = [];
+  for (const card of cards) {
+    (knownKeys.has(existingUrlKey(card.url)) ? known : unknown).push(card);
+  }
+  return [...unknown, ...known].slice(0, max);
+}
