@@ -13,6 +13,7 @@ import {
   isIndividualListingUrl,
   isKnownAgency,
   phoneRecoveryDecision,
+  phoneRecoveryPortalKey,
   rankPhoneRecoveryCandidates,
 } from "../_shared/verificationQueuePolicy.ts";
 
@@ -39,7 +40,7 @@ Deno.serve(async (req) => {
   const { data, error } = await sb
     .from("prospect_listings")
     .select(
-      "id, source_url, admin_notes, seller_type, agency_suspicion_score, price, size, rooms, lead_score, created_at",
+      "id, source_url, source_platform, admin_notes, seller_type, agency_suspicion_score, price, size, rooms, lead_score, created_at",
     )
     .eq("is_active", true)
     .is("phone_normalized", null)
@@ -50,16 +51,27 @@ Deno.serve(async (req) => {
     .limit(500);
   if (error) return json({ error: error.message }, 500);
 
-  // Lotul mic (6 apeluri scumpe) merge întâi la proprietarii probabili
-  // compleți; agențiile cunoscute nu mai consumă recuperări deloc.
+  // Lotul mic (8 apeluri scumpe): clasificare înaintea recuperării
+  // (neclasificatele doar umplu locurile rămase) și rezervă de lot pe
+  // portal, ca Publi24 să nu înfometeze imobiliare.ro/OLX. Agențiile
+  // cunoscute nu mai consumă recuperări deloc.
   const individual = (data ?? []).filter((p) =>
     isIndividualListingUrl(p.source_url)
   );
   const skippedAgencies = individual.filter((p) => isKnownAgency(p)).length;
-  const eligible = individual.filter(
+  const eligibleRows = individual.filter(
     (p) => !isKnownAgency(p) && phoneRecoveryDecision(p.admin_notes, now).eligible,
-  ).length;
+  );
   const todo = rankPhoneRecoveryCandidates(individual, BATCH, now);
+  const todoIds = new Set(todo.map((p) => p.id));
+  const deferredUnclassified = eligibleRows.filter(
+    (p) => p.agency_suspicion_score == null && !todoIds.has(p.id),
+  ).length;
+  const selectedByPortal: Record<string, number> = {};
+  for (const p of todo) {
+    const portal = phoneRecoveryPortalKey(p);
+    selectedByPortal[portal] = (selectedByPortal[portal] ?? 0) + 1;
+  }
 
   const results: Array<{ id: string; found: boolean; error?: string }> = [];
   for (const p of todo) {
@@ -92,7 +104,9 @@ Deno.serve(async (req) => {
     checked: todo.length,
     recovered: results.filter((r) => r.found).length,
     skipped_known_agencies: skippedAgencies,
-    eligible,
+    eligible: eligibleRows.length,
+    deferred_unclassified: deferredUnclassified,
+    selected_by_portal: selectedByPortal,
     results,
   });
 });

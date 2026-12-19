@@ -12,6 +12,7 @@ import {
   mergeClassifyCandidates,
   mergeClassifyCandidatesWithReserve,
   phoneRecoveryDecision,
+  phoneRecoveryPortalKey,
   rankPhoneRecoveryCandidates,
   shouldCreateBlacklistApproval,
 } from "../../supabase/functions/_shared/verificationQueuePolicy";
@@ -113,6 +114,11 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(recovery).toContain("prospect-listings-fetch-phone");
     expect(recovery).not.toContain("functions/v1/prospect-recover-phone");
     expect(recovery).toContain("isIndividualListingUrl");
+    // Clasificare înaintea recuperării + rezervă pe portal, raportate.
+    expect(recovery).toContain("source_platform");
+    expect(recovery).toContain("phoneRecoveryPortalKey");
+    expect(recovery).toContain("deferred_unclassified");
+    expect(recovery).toContain("selected_by_portal");
 
     const enrichment = read("supabase/functions/enrichment-backlog-worker/index.ts");
     expect(enrichment).toContain("requireInternalOrAdmin");
@@ -201,10 +207,110 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
         created_at: "2026-12-10T00:00:00Z",
       },
     ];
+    // Clasificare înaintea recuperării: clasificatul incomplet trece
+    // înaintea neclasificatului complet, care doar umple lotul.
     expect(rankPhoneRecoveryCandidates(rows, 6, now).map((r) => r.id)).toEqual([
       "complete-classified",
-      "complete-unclassified",
       "incomplete",
+      "complete-unclassified",
     ]);
+  });
+
+  it("classification runs before phone recovery, unclassified only fill", () => {
+    const now = Date.parse("2026-12-19T18:00:00Z");
+    // 19 dec 2026 seara: 8 din 8 telefoane recuperate, 6 agenții — lotul
+    // fusese umplut de complete neclasificate Publi24.
+    const classified = Array.from({ length: 8 }, (_, i) => ({
+      id: `c${i}`,
+      agency_suspicion_score: 10,
+      source_platform: "Publi24",
+      created_at: "2026-12-10T00:00:00Z",
+    }));
+    const unclassified = Array.from({ length: 8 }, (_, i) => ({
+      id: `u${i}`,
+      price: 90000,
+      size: 54,
+      rooms: 2,
+      lead_score: 99,
+      source_platform: "Publi24",
+      created_at: "2026-12-18T00:00:00Z",
+    }));
+    const batch = rankPhoneRecoveryCandidates(
+      [...unclassified, ...classified],
+      8,
+      now,
+    );
+    expect(batch.map((r) => r.id).sort()).toEqual(
+      classified.map((r) => r.id).sort(),
+    );
+    // Fără suficienți clasificați, neclasificații umplu lotul (fără blocaj).
+    const filled = rankPhoneRecoveryCandidates(
+      [...classified.slice(0, 2), ...unclassified],
+      4,
+      now,
+    );
+    expect(filled).toHaveLength(4);
+    expect(filled.slice(0, 2).map((r) => r.id)).toEqual(["c0", "c1"]);
+    // Neclasificatul aproape de fereastra de 30 de zile nu mai așteaptă:
+    // trece înaintea neclasificaților proaspeți, după clasificați.
+    const urgent = rankPhoneRecoveryCandidates(
+      [
+        { id: "fresh", price: 1, size: 1, rooms: 2, lead_score: 99, created_at: "2026-12-18T00:00:00Z" },
+        { id: "urgent", price: 1, size: 1, rooms: 2, lead_score: 1, created_at: "2026-11-22T00:00:00Z" },
+        { id: "classified", agency_suspicion_score: 10, created_at: "2026-12-18T00:00:00Z" },
+      ],
+      3,
+      now,
+    );
+    expect(urgent.map((r) => r.id)).toEqual(["classified", "urgent", "fresh"]);
+  });
+
+  it("portal reserve keeps a dominant portal from starving the rest", () => {
+    const now = Date.parse("2026-12-19T18:00:00Z");
+    expect(phoneRecoveryPortalKey({ source_platform: "Publi24" })).toBe("publi24");
+    expect(phoneRecoveryPortalKey({ source_platform: "imobiliare.ro" })).toBe("imobiliare");
+    expect(
+      phoneRecoveryPortalKey({ source_url: "https://www.olx.ro/d/oferta/x" }),
+    ).toBe("olx");
+    const publi = Array.from({ length: 8 }, (_, i) => ({
+      id: `p${i}`,
+      agency_suspicion_score: 10,
+      price: 90000,
+      size: 54,
+      rooms: 2,
+      lead_score: 90 - i,
+      source_platform: "Publi24",
+      created_at: "2026-12-10T00:00:00Z",
+    }));
+    // Cele 11 imobiliare.ro fără telefon nu intrau niciodată în lot.
+    const imobiliare = {
+      id: "imob",
+      agency_suspicion_score: 10,
+      price: 90000,
+      size: 54,
+      rooms: 2,
+      lead_score: 1,
+      source_platform: "imobiliare.ro",
+      created_at: "2026-12-18T00:00:00Z",
+    };
+    const olx = { ...imobiliare, id: "olx", source_platform: "OLX" };
+    const batch = rankPhoneRecoveryCandidates([...publi, imobiliare, olx], 8, now);
+    expect(batch).toHaveLength(8);
+    expect(batch.map((r) => r.id)).toContain("imob");
+    expect(batch.map((r) => r.id)).toContain("olx");
+    // Chiar și neclasificat, cel mai bun candidat al unui portal fără
+    // reprezentare primește locul de rezervă (unul singur, mărginit).
+    const unclassifiedImob = { ...imobiliare, agency_suspicion_score: null };
+    const batch2 = rankPhoneRecoveryCandidates(
+      [...publi, unclassifiedImob],
+      8,
+      now,
+    );
+    expect(batch2.map((r) => r.id)).toContain("imob");
+    expect(batch2.filter((r) => r.id.startsWith("p"))).toHaveLength(7);
+    // Un singur portal: rezerva nu schimbă rangul.
+    expect(
+      rankPhoneRecoveryCandidates(publi, 8, now).map((r) => r.id),
+    ).toEqual(publi.map((r) => r.id));
   });
 });

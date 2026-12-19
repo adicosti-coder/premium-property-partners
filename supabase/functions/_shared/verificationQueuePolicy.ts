@@ -207,37 +207,113 @@ export type PhoneRecoveryCandidate = {
   rooms?: number | string | null;
   lead_score?: number | null;
   created_at?: string | null;
+  source_platform?: string | null;
+  source_url?: string | null;
 };
 
 /**
- * Ordinea recuperării telefonului (lot mic, scump per apel): agențiile
- * cunoscute ies complet, apoi anunțurile complete (preț + suprafață +
- * camere — singurele contactabile după recuperare), clasificate sub prag
- * înaintea celor neclasificate, scor de lead mai mare întâi, cele mai
- * vechi întâi la egalitate, ca restanța să se golească.
+ * Cheia de portal pentru rezerva de lot, din valoarea stocată la ingest
+ * („Publi24”, „imobiliare.ro”, …) sau, la lipsa ei, din gazda URL-ului.
+ */
+export function phoneRecoveryPortalKey(
+  row: Pick<PhoneRecoveryCandidate, "source_platform" | "source_url">,
+): string {
+  const platform = (row.source_platform ?? "").toLowerCase();
+  for (const pattern of AUTO_VERIFY_PLATFORM_PATTERNS) {
+    if (platform.includes(pattern)) return pattern;
+  }
+  const host = (row.source_url ?? "")
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split("/")[0];
+  for (const pattern of AUTO_VERIFY_PLATFORM_PATTERNS) {
+    if (host.includes(pattern)) return pattern;
+  }
+  return host || "necunoscut";
+}
+
+/**
+ * Neclasificat, dar aproape de fereastra de 30 de zile: clasificarea a
+ * avut timp să îl proceseze, deci recuperarea nu îl mai amână.
+ */
+export const PHONE_RECOVERY_UNCLASSIFIED_URGENT_DAYS = 25;
+
+/**
+ * Ordinea recuperării telefonului (lot mic, scump per apel).
+ *
+ * Diagnostic 19 dec 2026 seara: prima rulare pe calea puternică a
+ * recuperat 8 din 8 telefoane, dar 6 erau agenții — lotul fusese umplut
+ * de anunțuri complete încă neclasificate de pe un singur portal
+ * (Publi24), iar cele 11 imobiliare.ro fără telefon nu intraseră deloc.
+ * De aceea:
+ *  - clasificare înaintea recuperării: anunțurile clasificate sub pragul
+ *    de 85 trec primele; cele neclasificate doar umplu locurile rămase
+ *    (clasificarea rulează la 20 de minute, recuperarea la 2 ore), cu
+ *    excepția celor aproape de fereastra de 30 de zile, care nu mai
+ *    așteaptă;
+ *  - rezervă de lot pe portal: cel mai bun candidat al fiecărui portal
+ *    primește un loc, până la jumătate din lot, ca un portal dominant
+ *    să nu înfometeze restul;
+ *  - agențiile cunoscute ies complet, ca înainte — excluderea nu se
+ *    slăbește, numărul unei agenții cunoscute nu e căutat deloc.
+ * În interiorul unui grup: complete (preț + suprafață + camere —
+ * singurele contactabile după recuperare) întâi, scor de lead mai mare,
+ * cele mai vechi întâi la egalitate, ca restanța să se golească.
  */
 export function rankPhoneRecoveryCandidates<T extends PhoneRecoveryCandidate>(
   rows: T[],
   limit: number,
   nowMs: number,
 ): T[] {
+  if (limit <= 0) return [];
   const complete = (r: T) =>
     r.price != null && r.size != null && r.rooms != null && r.rooms !== "";
-  return rows
+  const group = (r: T): number => {
+    if (r.agency_suspicion_score != null) return 0;
+    const createdMs = Date.parse(r.created_at ?? "");
+    const urgent =
+      Number.isFinite(createdMs) &&
+      nowMs - createdMs >=
+        PHONE_RECOVERY_UNCLASSIFIED_URGENT_DAYS * 86_400_000;
+    return urgent ? 1 : 2;
+  };
+  const ranked = rows
     .filter(
       (r) =>
         !isKnownAgency(r) && phoneRecoveryDecision(r.admin_notes, nowMs).eligible,
     )
     .sort((a, b) => {
+      const byGroup = group(a) - group(b);
+      if (byGroup) return byGroup;
       const byComplete = Number(complete(b)) - Number(complete(a));
       if (byComplete) return byComplete;
-      const byClassified =
-        Number(b.agency_suspicion_score != null) -
-        Number(a.agency_suspicion_score != null);
-      if (byClassified) return byClassified;
       const byLead = (b.lead_score ?? -1) - (a.lead_score ?? -1);
       if (byLead) return byLead;
       return String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""));
-    })
-    .slice(0, Math.max(0, limit));
+    });
+  // Rezerva pe portal: un loc pentru cel mai bun candidat al fiecărui
+  // portal, cel mult jumătate din lot; restul locurilor merg pe rang.
+  const reserveCap = Math.ceil(limit / 2);
+  const selected: T[] = [];
+  const selectedIds = new Set<string>();
+  const reservedPortals = new Set<string>();
+  for (const row of ranked) {
+    if (selected.length >= reserveCap) break;
+    const portal = phoneRecoveryPortalKey(row);
+    if (reservedPortals.has(portal)) continue;
+    reservedPortals.add(portal);
+    selected.push(row);
+    selectedIds.add(row.id);
+  }
+  for (const row of ranked) {
+    if (selected.length >= limit) break;
+    if (selectedIds.has(row.id)) continue;
+    selected.push(row);
+    selectedIds.add(row.id);
+  }
+  const rankIndex = new Map(ranked.map((r, i) => [r.id, i]));
+  return selected.sort(
+    (a, b) => (rankIndex.get(a.id) ?? 0) - (rankIndex.get(b.id) ?? 0),
+  );
 }
