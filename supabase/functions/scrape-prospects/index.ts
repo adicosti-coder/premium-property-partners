@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { describeFailureReason, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, searchBudgetForHost, shouldHydrateDetail, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -1322,52 +1322,64 @@ async function directStoriaSearch(query: string, max: number): Promise<FreeResul
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchiriere' : 'vanzare';
   const category = intent.house ? 'casa' : intent.land ? 'teren' : 'apartament';
-  // ownerTypeSingleSelect=PRIVATE = anunțuri doar de la proprietari
-  const page = pageFromQuery(query);
-  const url = `https://www.storia.ro/ro/rezultate/${transaction}/${category}/timis/timisoara?ownerTypeSingleSelect=PRIVATE&viewType=listing${page > 1 ? `&page=${page}` : ''}`;
-  const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.storia.ro/', { budget: 'search' });
-  if (!ok || !html) return [];
-  const out: FreeResult[] = [];
-  const seen = new Set<string>();
+  // ownerTypeSingleSelect=PRIVATE = anunțuri doar de la proprietari.
+  // Diagnostic 19 dec 2026: URL-ul direct ignoră zona/camerele din
+  // cuvântul-cheie, deci toate cuvintele de vânzare citeau aceeași
+  // primă pagină, tăiată la plafonul per căutare — 0 noi două dimineți.
+  // Citim pagina 1 plus o pagină rotită 2/3 (collectorPolicy), cu
+  // sloturi rezervate paginii rotite la îmbinare.
+  const pages = directSearchPages('Storia.ro', pageFromQuery(query));
+  const perPage: FreeResult[][] = [];
+  for (const page of pages) {
+    const url = `https://www.storia.ro/ro/rezultate/${transaction}/${category}/timis/timisoara?ownerTypeSingleSelect=PRIVATE&viewType=listing${page > 1 ? `&page=${page}` : ''}`;
+    const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.storia.ro/', { budget: 'search' });
+    if (!ok || !html) { perPage.push([]); continue; }
+    const out: FreeResult[] = [];
+    const seen = new Set<string>();
 
-  // Storia publică toate cardurile paginii într-un JSON-LD AggregateOffer.
-  // Citirea lui evită câte un request lent pentru fiecare anunț și păstrează
-  // titlul, descrierea, camerele, suprafața și prețul din sursa reală.
-  for (const script of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      const root = JSON.parse(script[1]);
-      const visit = (node: unknown) => {
-        if (!node || out.length >= max) return;
-        if (Array.isArray(node)) { node.forEach(visit); return; }
-        if (typeof node !== 'object') return;
-        const obj = node as Record<string, any>;
-        if (obj['@type'] === 'Offer' && typeof obj.url === 'string' && obj.url.includes('/ro/oferta/')) {
-          const offered = obj.itemOffered && typeof obj.itemOffered === 'object' ? obj.itemOffered : {};
-          const rooms = offered.numberOfRooms ? `${offered.numberOfRooms} camere` : '';
-          const size = offered.floorSize?.value ? `${offered.floorSize.value} mp` : '';
-          const location = offered.address?.addressLocality || '';
-          const price = obj.price ? `${obj.price} EUR` : '';
-          const description = decodeBasicHtml(String(offered.description || ''));
-          pushUniqueResult(out, seen, {
-            url: obj.url,
-            title: decodeBasicHtml(String(obj.name || '')),
-            description,
-            markdown: `${obj.name || ''} ${description} ${rooms} ${size} ${location} ${price}`.trim(),
-          }, max);
-        }
-        Object.values(obj).forEach(visit);
-      };
-      visit(root);
-    } catch { /* JSON-LD parțial — continuăm cu linkurile HTML */ }
+    // Storia publică toate cardurile paginii într-un JSON-LD AggregateOffer.
+    // Citirea lui evită câte un request lent pentru fiecare anunț și păstrează
+    // titlul, descrierea, camerele, suprafața și prețul din sursa reală.
+    for (const script of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const root = JSON.parse(script[1]);
+        const visit = (node: unknown) => {
+          if (!node || out.length >= max) return;
+          if (Array.isArray(node)) { node.forEach(visit); return; }
+          if (typeof node !== 'object') return;
+          const obj = node as Record<string, any>;
+          if (obj['@type'] === 'Offer' && typeof obj.url === 'string' && obj.url.includes('/ro/oferta/')) {
+            const offered = obj.itemOffered && typeof obj.itemOffered === 'object' ? obj.itemOffered : {};
+            const rooms = offered.numberOfRooms ? `${offered.numberOfRooms} camere` : '';
+            const size = offered.floorSize?.value ? `${offered.floorSize.value} mp` : '';
+            const location = offered.address?.addressLocality || '';
+            const price = obj.price ? `${obj.price} EUR` : '';
+            const description = decodeBasicHtml(String(offered.description || ''));
+            pushUniqueResult(out, seen, {
+              url: obj.url,
+              title: decodeBasicHtml(String(obj.name || '')),
+              description,
+              markdown: `${obj.name || ''} ${description} ${rooms} ${size} ${location} ${price}`.trim(),
+            }, max);
+          }
+          Object.values(obj).forEach(visit);
+        };
+        visit(root);
+      } catch { /* JSON-LD parțial — continuăm cu linkurile HTML */ }
+    }
+    const re = /<a[^>]+href="(\/ro\/oferta\/[^"#?]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(html)) && out.length < max) {
+      const href = `https://www.storia.ro${m[1]}`;
+      const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX_CHARS);
+      pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
+    }
+    perPage.push(out);
   }
-  const re = /<a[^>]+href="(\/ro\/oferta\/[^"#?]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) && out.length < max) {
-    const href = `https://www.storia.ro${m[1]}`;
-    const title = m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX_CHARS);
-    pushUniqueResult(out, seen, { url: href, title, markdown: title }, max);
-  }
-  return out.map((r) => ({ ...r, ownerList: true }));
+  const merged = perPage.length > 1
+    ? mergeRotatedPageResults(perPage[0], perPage[1], max)
+    : (perPage[0] ?? []);
+  return merged.map((r) => ({ ...r, ownerList: true }));
 }
 
 async function directImobiliareSearch(query: string, max: number): Promise<FreeResult[]> {
@@ -1376,13 +1388,14 @@ async function directImobiliareSearch(query: string, max: number): Promise<FreeR
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchirieri' : 'vanzare';
   const category = intent.house ? 'case-vile' : intent.land ? 'terenuri' : 'apartamente';
-  // O singură pagină per căutare (cuvântul-cheie „pagina N” alege pagina, ca
-  // la Storia/Publi24): două pagini secvențiale prin proxy depășeau bugetul
+  // O singură pagină per căutare, rotită 1-2-1-3 între rulări
+  // (collectorPolicy.directSearchPages; „pagina N” explicit câștigă):
+  // două pagini secvențiale prin proxy depășeau bugetul
   // de 42s al rulării și a doua murea pe buget, raportată ca timeout.
   // imobiliare.ro nu permite query params arbitrari pe URL public; folosim
   // categoriile + persoane-fizice. Gazdă blocată Cloudflare → direct pe
   // proxy, cu timeout realist pentru Firecrawl stealth.
-  const page = pageFromQuery(query);
+  const page = directSearchPages('imobiliare.ro', pageFromQuery(query))[0];
   const url = `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica${page > 1 ? `&pagina=${page}` : ''}`;
   const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.imobiliare.ro/', {
     budget: 'search',
@@ -2543,6 +2556,12 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       }));
       // Keep winners at the top (order preserved from success-based sort).
       // Only shuffle the *tail* so we still explore fresh keywords over time.
+      // Căutările directe Storia/imobiliare.ro ignoră zona/camerele din
+      // cuvântul-cheie: cuvintele care diferă doar prin zonă sunt aceeași
+      // căutare și ar consuma sloturi din plafon recitind aceeași pagină
+      // (diagnostic 19 dec 2026). Păstrăm primul cuvânt per căutare
+      // identică, sloturile eliberate merg la celelalte portaluri.
+      if (!customQuery) queries = dedupeDirectIntentQueries(queries);
       if (!customQuery && queries.length > queryLimit) {
         // Already interleaved per source; keep that order so each portal gets a slot.
         queries = queries.slice(0, queryLimit);
