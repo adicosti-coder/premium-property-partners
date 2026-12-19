@@ -106,8 +106,8 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(verify).toContain("rankAutoVerifyCandidates");
     expect(verify).toContain("selected_by_need");
     // Scorul Ember înaintea căutării scumpe a telefonului.
-    expect(verify.indexOf("prospect-ai-scorer")).toBeLessThan(
-      verify.indexOf("prospect-listings-fetch-phone"),
+    expect(verify.indexOf('callFn("prospect-ai-scorer"')).toBeLessThan(
+      verify.indexOf('callFn("prospect-listings-fetch-phone"'),
     );
     expect(verify).not.toContain('"publi24.ro"');
     expect(verify).not.toContain('"olx.ro"');

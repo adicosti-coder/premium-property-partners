@@ -1,6 +1,6 @@
 // Verificare automată în fundal pentru anunțurile noi de proprietari:
-//   1. telefon (prospect-listings-fetch-phone)
-//   2. scor AI (prospect-ai-scorer)
+//   1. scor AI (prospect-ai-scorer) — ieftin, înaintea telefonului
+//   2. telefon (prospect-listings-fetch-phone)
 //   3. analiză poze (property-vision-score)
 //
 // Rulează din cron sau imediat după o căutare în Admin ("verificare în fundal"),
