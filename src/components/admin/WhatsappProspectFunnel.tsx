@@ -63,7 +63,7 @@ export default function WhatsappProspectFunnel() {
       if (p.phone_normalized) interestedPhones.set(p.phone_normalized, p.zone || "Necunoscută");
     }
     for (const r of data?.queue ?? []) {
-      const zone = zoneFromTemplateParams(r.template_params, "Necunoscută");
+      const zone = zoneFromTemplateParams(r.template_params, "Necunoscută", r.template_name);
       const z = ensure(zone);
       z.sent++;
       if (r.delivered_at) z.delivered++;

@@ -18,6 +18,11 @@ describe("Rapoarte prim contact — șabloanele de preluare", () => {
     expect(zoneFromTemplateParams(["Cetate"])).toBe("Cetate");
     expect(zoneFromTemplateParams([])).toBe("Timișoara");
     expect(zoneFromTemplateParams(null, "Necunoscută")).toBe("Necunoscută");
+    // Pasul 1 (salut fix): {{1}} tip, {{2}} zonă/complex.
+    expect(zoneFromTemplateParams(["vânzare", "complexul Iris"], "Timișoara", "outreach_disponibilitate_v1"))
+      .toBe("complexul Iris");
+    expect(zoneFromTemplateParams(["Bună ziua", "vânzare", "zona Lipovei"], "Timișoara", "outreach_disponibilitate_v1"))
+      .toBe("zona Lipovei");
   });
   it("butoanele de preluare sunt recunoscute", () => {
     const match = (t: string) => FIRST_CONTACT_BUTTONS.find((b) => b.match.test(t))?.key;

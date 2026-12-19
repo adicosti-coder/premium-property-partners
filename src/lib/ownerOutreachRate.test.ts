@@ -20,6 +20,9 @@ describe("ownerOutreachRate", () => {
     expect(outreachKindForTemplate("outreach_preluare_vanzare_v1")).toBe("vanzare");
     expect(outreachKindForTemplate("outreach_preluare_inchiriere_v1")).toBe("inchiriere");
     expect(outreachKindForTemplate("outreach_proprietar_butoane_v1")).toBe("altul");
+    // Pasul 1 (salut fix): tipul e primul parametru; forma veche cu 3 rămâne citibilă.
+    expect(outreachKindForTemplate("outreach_disponibilitate_v1", ["vânzare", "complexul Iris"])).toBe("vanzare");
+    expect(outreachKindForTemplate("outreach_disponibilitate_v1", ["Bună ziua", "închiriere", "zona Lipovei"])).toBe("inchiriere");
   });
 
   it("butoanele și răspunsul scris se clasifică exact", () => {

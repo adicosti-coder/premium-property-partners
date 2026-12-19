@@ -729,11 +729,16 @@ Deno.serve(async (req) => {
             : await preferredIntroTemplate();
       let templateParams = Array.isArray(item.template_params) ? item.template_params : [];
       if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
-        // Parametrii se recalculează la plecare: salutul după ora trimiterii,
-        // tipul anunțului, zona/complexul curat (complexele aprobate, ISHO blocat).
+        // Parametrii se recalculează la plecare: tipul anunțului,
+        // zona/complexul curat (complexele aprobate, ISHO blocat). Rândurile
+        // vechi cu 3 parametri (salut, tip, zonă) pierd salutul, nu tipul/zona.
         templateParams = plForTemplate
           ? [...twoStepTemplateParams(plForTemplate)]
-          : (templateParams.length === 3 ? templateParams : [...twoStepTemplateParams(null)]);
+          : templateParams.length === 2
+            ? templateParams
+            : templateParams.length === 3
+              ? [templateParams[1], templateParams[2]]
+              : [...twoStepTemplateParams(null)];
       }
       if (isPublishConsentTemplate(selectedTemplate) ||
         (selectedTemplate === "prospect_intro_premium_v6" && (templateParams.length === 0 || item.source === "publish_consent_request"))) {

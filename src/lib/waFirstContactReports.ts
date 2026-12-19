@@ -35,10 +35,15 @@ export function isFirstContactTemplate(name?: string | null): boolean {
  * Zona din primul parametru al șablonului: la preluare e descrierea
  * apartamentului („Torontalului (2 camere)”), la v6 era doar zona.
  */
-export function zoneFromTemplateParams(params: unknown, fallback = "Timișoara"): string {
-  // Pasul 1: {{1}} salut, {{2}} tip, {{3}} zonă/complex.
+export function zoneFromTemplateParams(
+  params: unknown, fallback = "Timișoara", templateName?: string | null,
+): string {
+  // Pasul 1 (salut fix): {{1}} tip, {{2}} zonă/complex; rândurile vechi din
+  // coadă cu 3 parametri (salut, tip, zonă) rămân citibile.
   const arr = Array.isArray(params) ? params : [];
-  const first = arr.length === 3 ? arr[2] : arr[0];
+  const first = templateName === TWO_STEP_TEMPLATE
+    ? (arr.length === 3 ? arr[2] : arr[1])
+    : arr[0];
   const raw = String(first ?? "").trim();
   if (!raw) return fallback;
   const zone = raw.split(" (")[0].trim();

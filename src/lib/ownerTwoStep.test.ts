@@ -3,28 +3,23 @@ import {
   TWO_STEP_BUTTONS, TWO_STEP_OPT_OUT_CLOSING, WA_OWNER_TWO_STEP_BODY,
   WA_OWNER_TWO_STEP_TEMPLATE, classifyTwoStepFirstReply, classifyTwoStepSecondReply,
   isIshoListing, isOwnerOutreachTemplate, ownerOutreachConsentCheck,
-  twoStepGreeting, twoStepSecondMessage, twoStepTemplateParams, twoStepZoneParam,
+  twoStepSecondMessage, twoStepTemplateParams, twoStepZoneParam,
 } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
 // Abordarea în 2 pași (Adrian, 19 dec 2026): pasul 1 fără transparență,
 // pasul 2 cu propunerea de preluare și previzualizarea, fără al treilea pas.
 describe("abordarea în 2 pași", () => {
-  it("pasul 1: forma exactă, fără mențiune de agenție", () => {
+  it("pasul 1: salut fix, fără mențiune de agenție, variabilă nu la început", () => {
     expect(WA_OWNER_TWO_STEP_TEMPLATE).toBe("outreach_disponibilitate_v1");
     expect(WA_OWNER_TWO_STEP_BODY).toBe(
-      "{{1}}! În legătură cu anunțul dumneavoastră de {{2}} din {{3}}, mai este valabil?",
+      "Bună ziua! În legătură cu anunțul dumneavoastră de {{1}} din {{2}}, mai este valabil?",
     );
+    expect(WA_OWNER_TWO_STEP_BODY.startsWith("{{")).toBe(false);
     expect(WA_OWNER_TWO_STEP_BODY).not.toMatch(/RealTrust|agenție|preluăm/);
     expect(isOwnerOutreachTemplate(WA_OWNER_TWO_STEP_TEMPLATE)).toBe(true);
   });
 
-  it("salutul după ora României", () => {
-    expect(twoStepGreeting(new Date("2026-12-19T07:30:00Z"))).toBe("Bună dimineața"); // 09:30 EET
-    expect(twoStepGreeting(new Date("2026-12-19T11:00:00Z"))).toBe("Bună ziua"); // 13:00 EET
-    expect(twoStepGreeting(new Date("2026-12-19T16:30:00Z"))).toBe("Bună seara"); // 18:30 EET
-  });
-
-  it("variabila {{3}}: complexele aprobate, denumire curată", () => {
+  it("variabila {{2}}: complexele aprobate, denumire curată", () => {
     expect(twoStepZoneParam({ title: "Apartament City of Mara", zone: "Circumvalațiunii" }))
       .toBe("complexul City of Mara");
     expect(twoStepZoneParam({ title: "2 camere X-City Towers", zone: "Torontalului" })).toBe("complexul XCity");
@@ -33,7 +28,7 @@ describe("abordarea în 2 pași", () => {
     expect(twoStepZoneParam({ title: "Future Residence", zone: "Giroc" })).toBe("complexul Future Residence");
   });
 
-  it("variabila {{3}}: rezerva e zona, nu strada exactă", () => {
+  it("variabila {{2}}: rezerva e zona, nu strada exactă", () => {
     expect(twoStepZoneParam({ title: "Apartament", zone: "Ultracentral" })).toBe("zona Ultracentral");
     expect(twoStepZoneParam({ title: "Apartament", zone: "zona Aradului" })).toBe("zona Aradului");
     expect(twoStepZoneParam({ title: "Apartament", zone: "Strada Gheorghe Lazăr 30" })).toBe("Timișoara");
@@ -46,15 +41,13 @@ describe("abordarea în 2 pași", () => {
     expect(isIshoListing({ title: "Apartament City of Mara", zone: "Centru" })).toBe(false);
   });
 
-  it("parametrii pasului 1: salut, tip, zonă/complex", () => {
+  it("parametrii pasului 1: tip, zonă/complex", () => {
     expect(twoStepTemplateParams(
       { title: "Iris", zone: "Torontalului", category: "vanzare" },
-      new Date("2026-12-19T11:00:00Z"),
-    )).toEqual(["Bună ziua", "vânzare", "complexul Iris"]);
+    )).toEqual(["vânzare", "complexul Iris"]);
     expect(twoStepTemplateParams(
       { title: "Garsonieră", zone: "Lipovei", category: "inchiriere" },
-      new Date("2026-12-19T07:30:00Z"),
-    )).toEqual(["Bună dimineața", "închiriere", "zona Lipovei"]);
+    )).toEqual(["închiriere", "zona Lipovei"]);
   });
 
   it("pasul 2: forma exactă a lui Adrian, cu previzualizarea", () => {
