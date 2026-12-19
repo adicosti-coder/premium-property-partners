@@ -1,3 +1,8 @@
+/**
+ * Grila foto aprobată (Adrian, 19 dec 2026): 50/50 proprietar /
+ * RealTrust la toate pachetele, total + TVA pe trepte de camere.
+ * Suma fixă de 180 € e respinsă; vezi photoGridGuard.test.ts.
+ */
 export const PROFESSIONAL_PHOTO_TIERS = [
   { rooms: "studio", total: 150, owner: 75, realTrust: 75, vatExclusive: true },
   { rooms: "two", total: 200, owner: 100, realTrust: 100, vatExclusive: true },
