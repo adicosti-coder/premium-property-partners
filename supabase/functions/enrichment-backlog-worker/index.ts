@@ -4,7 +4,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,8 +18,10 @@ const BACKOFF_MIN = [15, 60, 240]; // 15min, 1h, 4h
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  const auth = await requireAdmin(req, corsHeaders);
-  if (!auth.ok) return auth.response!;
+  // Cronul trimite x-cron-secret; requireAdmin îl respingea cu 401 și
+  // backlog-ul rămânea „pending” cu 0 încercări (diagnostic 19 dec 2026).
+  const denied = await requireInternalOrAdmin(req, corsHeaders);
+  if (denied) return denied;
 
   const SB_URL = Deno.env.get("SUPABASE_URL")!;
   const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -116,3 +118,4 @@ serve(async (req) => {
     results,
   }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
+
