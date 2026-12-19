@@ -10,7 +10,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   AUTO_VERIFY_PLATFORM_PATTERNS,
   AUTO_VERIFY_WINDOW_DAYS,
-  isKnownAgency,
+  rankAutoVerifyCandidates,
 } from "../_shared/verificationQueuePolicy.ts";
 
 const corsHeaders = {
@@ -80,15 +80,17 @@ Deno.serve(async (req) => {
     const targeted = !!(ids?.length || urls?.length);
     let q = supabase
       .from("prospect_listings")
-      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts, seller_type, agency_suspicion_score")
+      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts, seller_type, agency_suspicion_score, created_at")
       .eq("is_active", true)
       .not("source_url", "is", null)
       .lt("auto_verify_attempts", MAX_ATTEMPTS)
       // Cronul golește restanța de la cele mai vechi; țintit, ordinea nu contează.
       .order("created_at", { ascending: !targeted })
-      // Citim mai mult decât lotul: filtrarea „pending” de mai jos nu
-      // trebuie să lase rularea goală când primele rânduri sunt gata.
-      .limit(targeted ? limit : Math.min(60, limit * 10));
+      // Citim larg (500), nu doar cele mai vechi 60: la diagnosticul din
+      // 19 dec 2026, 19 din 33 de nescorate rămâneau dincolo de fereastra
+      // citită și nu intrau niciodată în lot. Rangarea pe nevoie
+      // (nescorate primele) se face în politica unică.
+      .limit(targeted ? limit : 500);
 
     if (ids?.length) {
       q = q.in("id", ids);
@@ -105,14 +107,18 @@ Deno.serve(async (req) => {
     const { data: candidates, error: candErr } = await q;
     if (candErr) throw candErr;
 
-    const pending = (candidates ?? [])
-      .filter(
-        (r) =>
-          // Agențiile cunoscute nu mai consumă încercări de verificare.
-          !isKnownAgency(r) &&
-          (!r.phone_normalized || !r.ai_scored_at || r.quality_score === null),
-      )
-      .slice(0, limit);
+    // Agențiile cunoscute nu mai consumă încercări de verificare;
+    // nescoratele trec primele (vezi rankAutoVerifyCandidates).
+    const pending = rankAutoVerifyCandidates(candidates ?? [], limit);
+    const selectedByNeed = {
+      unscored: pending.filter((r) => !r.ai_scored_at).length,
+      phone_only: pending.filter(
+        (r) => r.ai_scored_at && !r.phone_normalized && !r.contact_phone,
+      ).length,
+      photos_only: pending.filter(
+        (r) => r.ai_scored_at && (r.phone_normalized || r.contact_phone),
+      ).length,
+    };
     if (pending.length === 0) {
       await releaseLease();
       return json({ success: true, processed: 0, note: "nothing_to_verify" });
@@ -160,13 +166,6 @@ Deno.serve(async (req) => {
       }).eq("id", row.id);
       const steps: Record<string, string> = {};
 
-      if (!row.phone_normalized && !row.contact_phone) {
-        const r = await callFn("prospect-listings-fetch-phone", { prospect_id: row.id });
-        steps.phone = r.data?.found ? "found" : r.ok ? "not_found" : `error_${r.status}`;
-      } else {
-        steps.phone = "existing";
-      }
-
       if (!row.ai_scored_at) {
         const r = await callFn("prospect-ai-scorer", { prospect_id: row.id });
         if (r.status === 402 || r.status === 403 || r.data?.code === "ember_billing_or_key" || r.data?.code === "ember_key_missing") {
@@ -180,6 +179,17 @@ Deno.serve(async (req) => {
         }
       } else {
         steps.score = "existing";
+      }
+
+      // Telefonul după scor: căutarea lui e pasul scump (până la 45 s)
+      // și nu mai are voie să consume bugetul rulării înainte ca scorul
+      // Ember (ieftin, secunde) să fie scris — altfel încercarea se arde
+      // fără scor (diagnostic 19 dec 2026: 33 nescorate, 6 atinse/zi).
+      if (!paused && !row.phone_normalized && !row.contact_phone) {
+        const r = await callFn("prospect-listings-fetch-phone", { prospect_id: row.id });
+        steps.phone = r.data?.found ? "found" : r.ok ? "not_found" : `error_${r.status}`;
+      } else {
+        steps.phone = row.phone_normalized || row.contact_phone ? "existing" : "skipped";
       }
 
       if (row.quality_score === null && Array.isArray(row.images) && row.images.length > 0 && !paused) {
@@ -213,7 +223,7 @@ Deno.serve(async (req) => {
     }
     await releaseLease();
 
-    return json({ success: true, processed: results.length, paused, results });
+    return json({ success: true, processed: results.length, paused, selected_by_need: selectedByNeed, results });
   } catch (e) {
     await supabase.from("prospect_auto_verify_state")
       .update({ lease_until: null, updated_at: new Date().toISOString() }).eq("id", 1);

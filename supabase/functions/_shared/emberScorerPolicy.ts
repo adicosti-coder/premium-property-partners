@@ -29,6 +29,9 @@ export interface ScorerListingInput {
   size?: number | null;
   year_built?: number | null;
   source_platform?: string | null;
+  /** Doar boolean, niciodată numărul: criteriul „date contact” din
+   * prompt era imposibil de acordat pe intrarea anonimizată fără el. */
+  has_contact?: boolean;
 }
 
 export interface EmberScorerResult {
@@ -59,9 +62,9 @@ export function buildEmberScorerPrompt(p: ScorerListingInput): string {
     '"hotel_potential":0,"urgency_signals":[],"owner_sentiment":"presat|deschis|agentie|neutru",' +
     '"urgency_level":0,"reasoning":"1-2 propoziții","recommended_pitch":"sugestie de abordare"}';
   return `Anunț Timișoara → scor lead RealTrust.
-${cleanText(p.title, 160) || "?"} | ${cleanText(p.zone || p.location, 80) || "?"} | ${p.price || "?"} ${cleanText(p.currency, 10) || "EUR"} | ${p.rooms || "?"}cam ${p.size || "?"}mp | an ${p.year_built || "?"} | ${cleanText(p.source_platform, 40) || "?"}
+${cleanText(p.title, 160) || "?"} | ${cleanText(p.zone || p.location, 80) || "?"} | ${p.price || "?"} ${cleanText(p.currency, 10) || "EUR"} | ${p.rooms || "?"}cam ${p.size || "?"}mp | an ${p.year_built || "?"} | ${cleanText(p.source_platform, 40) || "?"} | telefon: ${p.has_contact ? "da" : "nu"}
 Descriere: ${desc || "-"}
-Criterii: proprietar direct +30; pretabil hotelier (centru, 1-3 cam, mobilat) +20; urgență/negociabil +15; date contact +10; copy generic agenție -20.
+Criterii: proprietar direct +30; pretabil hotelier (centru, 1-3 cam, mobilat) +20; urgență/negociabil +15; date contact (telefon: da) +10, telefon: nu +0; copy generic agenție -20.
 Returnează exact JSON-ul ${schema}, cu lead_score și hotel_potential 0-100, urgency_level 0-10.`;
 }
 
