@@ -69,7 +69,10 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (error) throw error;
     if (!booking) return json({ error: "Rezervare inexistentă" }, 404);
-    if (booking.paid_at || booking.payment_status === "paid") {
+    // Only a live-paid (confirmed) booking is settled. A sandbox test
+    // payment marks payment_status/paid_at without confirming, and must
+    // not block the real live checkout afterwards.
+    if (booking.paid_at && booking.status === "confirmed") {
       return json({ error: "Rezervarea este deja plătită" }, 409);
     }
     if (!["pending", "contacted"].includes(booking.status)) {
@@ -160,6 +163,8 @@ Deno.serve(async (req) => {
         payment_amount_cents: amountCents,
         payment_currency: "eur",
         payment_status: "checkout_created",
+        // A live checkout after a sandbox test payment starts unsettled.
+        ...(environment === "live" ? { paid_at: null } : {}),
         estimated_total: quote.total,
       })
       .eq("id", booking.id);
@@ -186,3 +191,4 @@ Deno.serve(async (req) => {
     return json({ error: (err as Error)?.message ?? "Eroare internă" }, 500);
   }
 });
+

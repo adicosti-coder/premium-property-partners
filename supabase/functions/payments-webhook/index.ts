@@ -209,24 +209,32 @@ async function markContractPaid(session: any, env: StripeEnv) {
 
 
 async function markBookingPaid(session: any, env: StripeEnv) {
-  if (env === "sandbox" && Deno.env.get("STRIPE_LIVE_API_KEY")) {
-    console.warn("payments-webhook: sandbox booking payment ignored because live payments are configured");
-    return;
-  }
   const bookingId = session?.metadata?.booking_request_id;
   if (!bookingId) return;
   const supabase = getSupabase();
   const { data: booking } = await supabase
     .from("booking_requests")
-    .select("id, reference, status, property_name, guest_name, guest_email, check_in, check_out, paid_at, payment_amount_cents")
+    .select("id, reference, status, property_name, guest_name, guest_email, check_in, check_out, paid_at, payment_amount_cents, stripe_session_id")
     .eq("id", bookingId)
     .maybeSingle();
-  if (!booking || (booking as any).paid_at) return; // idempotent
+  if (!booking) return;
+  // Idempotent per environment: a sandbox test payment marks the booking
+  // paid (proof of the chain, RT-8UH9HU 19 Dec 2026 — the old blanket
+  // "sandbox ignored while live is configured" guard left it pending), but
+  // only a live payment confirms the stay, and a later live payment still
+  // confirms a booking previously paid in sandbox.
+  if ((booking as any).paid_at && (env === "sandbox" || (booking as any).status === "confirmed")) return;
+  // A sandbox session may only settle the booking whose stored checkout
+  // session it is — never a booking whose latest checkout was live.
+  if (env === "sandbox" && (booking as any).stripe_session_id !== session.id) {
+    console.warn("payments-webhook: sandbox booking payment for a non-sandbox checkout session ignored");
+    return;
+  }
   const amountTotal = session.amount_total;
   await supabase
     .from("booking_requests")
     .update({
-      status: "confirmed",
+      status: env === "live" ? "confirmed" : (booking as any).status,
       payment_status: "paid",
       paid_at: new Date().toISOString(),
       stripe_session_id: session.id,
@@ -247,14 +255,16 @@ async function markBookingPaid(session: any, env: StripeEnv) {
   const amount = ((amountTotal ?? 0) / 100).toFixed(2);
   await sendTeamEmail({
     to: Deno.env.get("ADMIN_ALERT_EMAIL") || "info@realtrust.ro",
-    subject: `✅ Rezervare directă plătită cu cardul — ${(booking as any).reference}`,
+    subject: env === "live"
+      ? `✅ Rezervare directă plătită cu cardul — ${(booking as any).reference}`
+      : `🧪 TEST sandbox: rezervare directă marcată plătită — ${(booking as any).reference}`,
     html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
-      <h2 style="color:#1a365d">Rezervare directă plătită</h2>
+      <h2 style="color:#1a365d">${env === "live" ? "Rezervare directă plătită" : "Plată de test sandbox (fără încasare reală, rezervare neconfirmată)"}</h2>
       <p>Referință: <strong>${escapeHtml((booking as any).reference)}</strong></p>
       <p>Proprietate: ${escapeHtml((booking as any).property_name ?? "—")}</p>
       <p>Oaspete: ${escapeHtml((booking as any).guest_name ?? "—")} (${escapeHtml((booking as any).guest_email ?? "—")})</p>
       <p>Perioadă: ${(booking as any).check_in} → ${(booking as any).check_out}</p>
-      <p>Sumă încasată: <strong>${amount} ${String(session.currency ?? "eur").toUpperCase()}</strong> (${env})</p>
+      <p>${env === "live" ? "Sumă încasată" : "Sumă de test"}: <strong>${amount} ${String(session.currency ?? "eur").toUpperCase()}</strong> (${env})</p>
     </div>`,
     source: "payments-webhook-booking",
   }, getSupabase() as any);
@@ -264,6 +274,16 @@ async function handleBookingRefundOrFailure(session: any, env: StripeEnv, kind: 
   const bookingId = session?.metadata?.booking_request_id;
   if (!bookingId) return;
   const supabase = getSupabase();
+  // A sandbox refund/failure/expiry must never overwrite a booking whose
+  // stored checkout session is not that sandbox session (e.g. live-paid).
+  if (env === "sandbox") {
+    const { data: booking } = await supabase
+      .from("booking_requests")
+      .select("stripe_session_id, status")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (!booking || (booking as any).stripe_session_id !== session.id || (booking as any).status === "confirmed") return;
+  }
   const refundAmount = session.refunds?.[0]?.amount ?? session.amount_refunded ?? 0;
   await supabase
     .from("booking_requests")
