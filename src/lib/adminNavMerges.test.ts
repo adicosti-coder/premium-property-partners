@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_GROUPS, ALL_TABS, ARCHIVED_TABS, canonicalAdminTabValue, findTab, normalizeAdminTabList } from "@/components/admin/adminNavConfig";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  ADMIN_GROUPS, ALL_TABS, ARCHIVED_TABS, adminGroupIdForTab, canonicalAdminTabValue,
+  defaultOpenAdminGroups, findTab, normalizeAdminTabList, toggleAdminGroup,
+} from "@/components/admin/adminNavConfig";
 import { HUBS } from "@/components/admin/AdminHub";
 import { ADMIN_TAB_KEYS } from "@/components/admin/adminTabLoaders";
 
@@ -100,5 +105,26 @@ describe("contopiri Admin (2026-12-18)", () => {
   it("nicio pagină nu stă în două hub-uri deodată", () => {
     const views = Object.values(HUBS).flatMap((h) => h.views);
     expect(new Set(views).size).toBe(views.length);
+  });
+  it("grupurile sunt pliabile pe mobil: implicit doar grupul curent, Favoritele vizibile", () => {
+    // Pe mobil sertarul pornește cu un singur grup deschis, cel al ecranului curent,
+    // inclusiv când ecranul curent e o pagină contopită într-un hub.
+    expect(defaultOpenAdminGroups("astazi", true)).toEqual(["flux"]);
+    expect(defaultOpenAdminGroups("hub-seo", true)).toEqual(["ai-scraper"]);
+    expect(defaultOpenAdminGroups("seo-optimizer", true)).toEqual(["ai-scraper"]);
+    expect(defaultOpenAdminGroups("hub-leads", true)).toEqual(["operational"]);
+    expect(adminGroupIdForTab("automation")).toBe("operational");
+    // Pe desktop toate grupurile pornesc deschise, ca înainte.
+    expect(defaultOpenAdminGroups("astazi", false)).toEqual(ADMIN_GROUPS.map((g) => g.id));
+    // Comutarea manuală deschide/închide un grup fără a le atinge pe celelalte.
+    expect(toggleAdminGroup(["flux"], "operational")).toEqual(["flux", "operational"]);
+    expect(toggleAdminGroup(["flux", "operational"], "flux")).toEqual(["operational"]);
+    // Gardă pe componentă: antetul grupului e buton pliabil accesibil, iar
+    // Favoritele stau deasupra grupurilor, în afara oricărei plieri.
+    const sidebar = readFileSync(resolve(process.cwd(), "src/components/admin/AppAdminSidebar.tsx"), "utf8");
+    expect(sidebar).toContain("aria-expanded={isOpen}");
+    expect(sidebar).toContain("defaultOpenAdminGroups(activeTab, isMobile)");
+    expect(sidebar.indexOf("Favorite")).toBeLessThan(sidebar.indexOf("ADMIN_GROUPS.map"));
+    expect(sidebar).not.toContain("pinnedTabs.length > 0 && isOpen");
   });
 });
