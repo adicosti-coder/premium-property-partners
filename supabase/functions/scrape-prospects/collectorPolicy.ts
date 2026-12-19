@@ -120,3 +120,98 @@ export function shouldHydrateDetail(opts: {
   if (opts.elapsedMs < opts.maxRuntimeMs - 10_000) return true;
   return isKnownBlockedHost(opts.url) && opts.elapsedMs < opts.maxRuntimeMs + 20_000;
 }
+
+/**
+ * Direct-portal page rotation. Diagnostic 19 dec 2026: imobiliare.ro and
+ * Storia brought 0 new listings for two mornings although every run read
+ * 15 cards. The direct URL ignores the keyword's zone/rooms — only
+ * transaction, category and the explicit "pagina N" vary — so 45 active
+ * Storia sale keywords and 24 imobiliare.ro sale keywords all read the
+ * identical first page, and the per-query cap (15) cuts that page before
+ * anything below the top cards is ever seen. Keyword rotation cannot fix
+ * a URL that does not change with the keyword.
+ *
+ * Storia answers a direct fetch, so it reads page 1 plus a rotating
+ * page 2/3 (6-hour slots) in the same query. imobiliare.ro goes through
+ * the proxy and two sequential pages blew the run budget, so it reads a
+ * single page rotating 1-2-1-3 across slots: fresh page 1 at least every
+ * other run, backlog pages in between. An explicit "pagina N" keyword
+ * always wins and reads only that page.
+ */
+export function directSearchPages(
+  platform: string,
+  explicitPage: number,
+  now = Date.now(),
+): number[] {
+  if (explicitPage > 1) return [explicitPage];
+  const slot = Math.floor(now / (6 * 3_600_000));
+  if (/storia/i.test(platform)) return [1, 2 + (slot % 2)];
+  return [[1, 2, 1, 3][slot % 4]];
+}
+
+/**
+ * Merge page 1 with the rotating page without the cap starving the
+ * rotating page: a third of the slots are reserved for cards only the
+ * rotating page brought, the rest fill from page 1, then any remaining
+ * rotating cards. Deduped by URL.
+ */
+export function mergeRotatedPageResults<T extends { url: string }>(
+  first: T[],
+  rotated: T[],
+  max: number,
+): T[] {
+  if (max <= 0) return [];
+  const seen = new Set<string>();
+  const take = (rows: T[], limit: number, out: T[]) => {
+    for (const row of rows) {
+      if (out.length >= limit) break;
+      if (seen.has(row.url)) continue;
+      seen.add(row.url);
+      out.push(row);
+    }
+  };
+  const reserved: T[] = [];
+  const firstUrls = new Set(first.map((r) => r.url));
+  take(rotated.filter((r) => !firstUrls.has(r.url)), Math.floor(max / 3), reserved);
+  const out: T[] = [];
+  take(first, max - reserved.length, out);
+  out.push(...reserved);
+  take(rotated, max, out);
+  take(first, max, out);
+  return out;
+}
+
+/**
+ * Identity of a direct-portal search: for Storia/imobiliare.ro the URL
+ * depends only on platform, transaction, category and explicit page, so
+ * keywords differing only by zone/rooms are the same search. Returns
+ * null for portals whose direct search uses the keyword text.
+ */
+export function directIntentKey(platform: string, query: string): string | null {
+  const p = platform.toLowerCase();
+  if (!p.includes('storia') && !p.includes('imobiliare')) return null;
+  if (p.includes('anunturi-imobiliare')) return null;
+  const q = query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const transaction = /\b(inchiriere|inchiriat|chirie)\b/.test(q) ? 'rent' : 'sale';
+  const category = /\b(casa|vila|case|vile)\b/.test(q)
+    ? 'house'
+    : /\b(teren|terenuri)\b/.test(q)
+      ? 'land'
+      : 'apartment';
+  const page = Number(q.match(/\bpagina\s*([1-3])\b/)?.[1] ?? 1);
+  return `${p.includes('storia') ? 'storia' : 'imobiliare'}|${transaction}|${category}|${page}`;
+}
+
+/** Keep only the first keyword per identical direct-portal search. */
+export function dedupeDirectIntentQueries<T extends { platform: string; query: string }>(
+  queries: T[],
+): T[] {
+  const seen = new Set<string>();
+  return queries.filter((q) => {
+    const key = directIntentKey(q.platform, q.query);
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

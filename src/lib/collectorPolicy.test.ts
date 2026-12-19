@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  dedupeDirectIntentQueries,
   describeFailureReason,
+  directIntentKey,
+  directSearchPages,
   isKnownBlockedHost,
   keywordScore,
+  mergeRotatedPageResults,
   searchBudgetForHost,
   shouldHydrateDetail,
   sortKeywords,
@@ -119,5 +123,56 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
     expect(facts.rooms).toBe(2);
     expect(facts.phone).toBe("0722123456");
     expect(facts.images).toContain("https://img.imobiliare.ro/detail1.jpg");
+  });
+});
+
+describe("direct-portal page rotation (diagnostic 19 dec 2026)", () => {
+  const slot = (n: number) => n * 6 * 3_600_000 + 60_000;
+
+  it("Storia reads page 1 plus a rotating page 2/3; explicit page wins", () => {
+    expect(directSearchPages("Storia.ro", 1, slot(0))).toEqual([1, 2]);
+    expect(directSearchPages("Storia.ro", 1, slot(1))).toEqual([1, 3]);
+    expect(directSearchPages("Storia.ro", 1, slot(2))).toEqual([1, 2]);
+    expect(directSearchPages("Storia.ro", 3, slot(0))).toEqual([3]);
+  });
+
+  it("imobiliare.ro reads one page rotating 1-2-1-3; explicit page wins", () => {
+    expect([0, 1, 2, 3, 4].map((n) => directSearchPages("imobiliare.ro", 1, slot(n))[0]))
+      .toEqual([1, 2, 1, 3, 1]);
+    expect(directSearchPages("imobiliare.ro", 2, slot(0))).toEqual([2]);
+  });
+
+  it("merge reserves slots for cards only the rotating page brought", () => {
+    const first = Array.from({ length: 15 }, (_, i) => ({ url: `https://x.ro/a${i}` }));
+    const rotated = Array.from({ length: 15 }, (_, i) => ({ url: `https://x.ro/b${i}` }));
+    const merged = mergeRotatedPageResults(first, rotated, 15);
+    expect(merged).toHaveLength(15);
+    expect(merged.filter((r) => r.url.includes("/b"))).toHaveLength(5);
+    expect(merged.filter((r) => r.url.includes("/a"))).toHaveLength(10);
+    // Overlap between pages is deduped, never double-counted.
+    const overlap = mergeRotatedPageResults(first, first.slice(0, 5), 15);
+    expect(new Set(overlap.map((r) => r.url)).size).toBe(overlap.length);
+  });
+
+  it("keywords differing only by zone are the same direct search", () => {
+    const queries = [
+      { platform: "Storia.ro", query: "apartament vanzare lipovei timisoara proprietar" },
+      { platform: "Storia.ro", query: "apartament vanzare cetate timisoara proprietar" },
+      { platform: "Storia.ro", query: "apartament de inchiriat timisoara proprietar" },
+      { platform: "imobiliare.ro", query: "apartament 2 camere proprietar timisoara" },
+      { platform: "imobiliare.ro", query: "apartament 3 camere proprietar timisoara" },
+      { platform: "imobiliare.ro", query: "apartament vanzare timisoara proprietar pagina 2" },
+      { platform: "Publi24", query: "apartament vanzare lipovei timisoara proprietar" },
+      { platform: "Publi24", query: "apartament vanzare cetate timisoara proprietar" },
+    ];
+    expect(dedupeDirectIntentQueries(queries).map((q) => q.query)).toEqual([
+      "apartament vanzare lipovei timisoara proprietar",
+      "apartament de inchiriat timisoara proprietar",
+      "apartament 2 camere proprietar timisoara",
+      "apartament vanzare timisoara proprietar pagina 2",
+      "apartament vanzare lipovei timisoara proprietar",
+      "apartament vanzare cetate timisoara proprietar",
+    ]);
+    expect(directIntentKey("Anunturi-Imobiliare.ro", "apartament vanzare timisoara")).toBeNull();
   });
 });
