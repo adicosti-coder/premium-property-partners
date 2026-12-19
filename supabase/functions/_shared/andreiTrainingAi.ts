@@ -80,7 +80,8 @@ export async function callTrainingAi(
   messages: TrainingMessage[],
   opts: { temperature?: number; json?: boolean } = {},
 ): Promise<string> {
-  const key = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
+  // Acces prin globalThis: helperul e importat și de testele aplicației (fără tipurile Deno).
+  const key = ((globalThis as { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env.get("GEMINI_API_KEY") ?? "").trim();
   if (!key) throw new TrainingAiError(500, "GEMINI_API_KEY lipsește — antrenamentul nu trece pe Lovable");
   const models = trainingAttemptModels();
   let lastError: TrainingAiError | null = null;
