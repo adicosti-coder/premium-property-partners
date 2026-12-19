@@ -8,6 +8,8 @@ import { canonicalWaPhone, phoneVariants, reservePhoneSend, markPhoneSent } from
 import {
   isHotelCalcRequest, looksLikeOwnerQuestion, ownerOutreachConsentCheck, OWNER_CONSENT_UNVERIFIED_ACK, isOwnerOutreachTemplate,
   ownerOutreachReplySignals, ownerOutreachObjectionReply, OWNER_CUSTOM_NOTES_ACK, OWNER_LISTING_CLOSED_ACK,
+  WA_OWNER_TWO_STEP_TEMPLATE, TWO_STEP_BUTTONS, TWO_STEP_OPT_OUT_CLOSING,
+  classifyTwoStepFirstReply, classifyTwoStepSecondReply, ownerOutreachPreviewUrl, twoStepSecondMessage,
 } from "../_shared/waOwnerOutreachTemplate.ts";
 import { recordOwnerConsent } from "../_shared/ownerConsentApproval.ts";
 import {
@@ -259,7 +261,7 @@ Deno.serve(async (req) => {
   const conversationsToReply = new Set<string>();
   // convId → telefon, ca mesajul de calificare să fie personalizat cu datele anunțului.
   const intakeConversations = new Map<string, string>();
-  const quickReplyConversations = new Map<string, { phone: string; kind: string; text: string }>();
+  const quickReplyConversations = new Map<string, { phone: string; kind: string; text: string; buttons?: readonly { id: string; title: string }[] }>();
 
   const { data: agentSettingsEarly } = await supabase
     .from("wa_agent_settings").select("enabled").eq("id", 1).maybeSingle();
@@ -487,7 +489,7 @@ Deno.serve(async (req) => {
           "quick_no", "quick_stop", "publish_consent", "publish_revoke",
         ].includes(standardQuick.kind);
         const preferClient = clientPreparedQuick && !(clientPreparedQuick.kind === "client_goal_ask" && standardQuick);
-        let quick = outboundCount
+        let quick: { kind: string; text: string; buttons?: readonly { id: string; title: string }[] } | null = outboundCount
           ? (isSafetyReply ? standardQuick : (preferClient ? clientPreparedQuick : standardQuick))
           : { kind: "intake", text: buildIntakeMessage() };
         // Butonul „Calcul Regim Hotelier” din primul mesaj (trimis de Make) →
@@ -581,9 +583,42 @@ Deno.serve(async (req) => {
         // față de orice alt răspuns automat și declanșează publicarea/retragerea.
         // Fluxul cu butoane: acord valid DOAR cu un șablon recunoscut confirmat
         // (v1 sau preluare vânzare/închiriere) + butonul DA / DA / Puteți publica / E în regulă.
+        // Abordarea în 2 pași (Adrian, 19 dec 2026): confirmarea de la pasul 1
+        // NU e acord de publicare — trimite pasul 2 cu butoane, în fereastra
+        // de 24h. Acordul contează doar după pasul 2 (buton sau text liber).
+        // Refuzul oprește definitiv follow-up-ul (DNC + închiderea exactă).
+        let twoStepSuppressPublish = false;
+        let twoStepRefusal = false;
+        if (consentRow?.request_template === WA_OWNER_TWO_STEP_TEMPLATE) {
+          const { count: step2Sent } = await supabase
+            .from("wa_messages").select("id", { count: "exact", head: true })
+            .eq("conversation_id", convId).eq("direction", "outbound")
+            .contains("tool_call", { auto_reply: "owner_two_step2" });
+          if (!step2Sent) {
+            const first = classifyTwoStepFirstReply(text);
+            if (first === "confirm") {
+              twoStepSuppressPublish = true;
+              quick = {
+                kind: "owner_two_step2",
+                text: twoStepSecondMessage(ownerOutreachPreviewUrl({
+                  ...(ownerCtx ?? {}), short_code: latestListing?.short_code ?? null,
+                })),
+                buttons: TWO_STEP_BUTTONS,
+              };
+            } else if (first === "refusal") {
+              twoStepSuppressPublish = true;
+              twoStepRefusal = true;
+              quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
+            }
+          } else if (classifyTwoStepSecondReply(text) === "refusal") {
+            twoStepSuppressPublish = true;
+            twoStepRefusal = true;
+            quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
+          }
+        }
         const outreachConsent = ownerOutreachConsentCheck(text, consentRow?.request_template);
-        let publishIntent = detectPublishIntent(text, { pendingConsent });
-        if (outreachConsent.status === "valid") publishIntent = "consent";
+        let publishIntent = twoStepSuppressPublish ? null : detectPublishIntent(text, { pendingConsent });
+        if (!twoStepSuppressPublish && outreachConsent.status === "valid") publishIntent = "consent";
         if (outreachConsent.status === "missing_template") {
           publishIntent = null;
           quick = { kind: "owner_consent_unverified", text: OWNER_CONSENT_UNVERIFIED_ACK };
@@ -699,6 +734,15 @@ Deno.serve(async (req) => {
           }
         }
 
+        if (twoStepRefusal) {
+          quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
+          try {
+            const ors = phoneVariants(from).flatMap((v) => [`phone_normalized.eq.${v}`, `contact_phone.eq.${v}`]).join(",");
+            await supabase.from("prospect_listings").update({
+              outreach_status: "unsubscribed", outreach_status_at: nowIso, outreach_scheduled_at: null,
+            }).or(ors);
+          } catch (e) { console.error("[wa-webhook] two-step opt-out failed:", e); }
+        }
         // Orice răspuns al unui proprietar din „Cozi Aprobare” ajunge pe e-mail
         // la echipă, ca acordul sau întrebarea lui să nu treacă neobservată.
         try {
@@ -858,7 +902,7 @@ Deno.serve(async (req) => {
         // din meniu luată drept zonă, textul clientului repetat). Rămân doar cele de
         // siguranță/proces (acord, retragere, STOP, NU, butoane, predări).
         if (quick && agentEnabledEarly && /^(client_|auto_)/.test(quick.kind)) quick = null;
-        if (isClearRefusal(text) || /^\s*stop\b/i.test(text)) {
+        if ((isClearRefusal(text) || /^\s*stop\b/i.test(text)) && quick?.kind !== "owner_two_step_optout") {
           quick = { kind: /^\s*stop\b/i.test(text) ? "quick_stop" : "quick_no", text: "Am înțeles. Nu vă mai contactăm. O zi frumoasă!" };
           conversationsToReply.delete(convId);
           intakeConversations.delete(convId);
@@ -872,7 +916,7 @@ Deno.serve(async (req) => {
           // Răspuns la butoanele din primul mesaj → trimitem imediat răspunsul
           // potrivit, independent de regula de 3 ore, ca discuția să continue.
           const previousQuick = quickReplyConversations.get(convId);
-          if (!previousQuick || !["quick_no", "quick_stop", "owner_listing_closed"].includes(previousQuick.kind)) {
+          if (!previousQuick || !["quick_no", "quick_stop", "owner_listing_closed", "owner_two_step_optout"].includes(previousQuick.kind)) {
             quickReplyConversations.set(convId, { phone: from, ...quick });
           }
         } else if (!outboundCount) {
@@ -1201,7 +1245,7 @@ Deno.serve(async (req) => {
 
   // Răspuns automat la butoanele din primul mesaj (vânzare / administrare / refuz).
   for (const [convId, quick] of quickReplyConversations) {
-    if (quick.kind === "quick_no" || quick.kind === "quick_stop" || quick.kind === "owner_listing_closed") {
+    if (quick.kind === "quick_no" || quick.kind === "quick_stop" || quick.kind === "owner_listing_closed" || quick.kind === "owner_two_step_optout") {
       try {
         await supabase.from("wa_dnc_list").upsert({
           phone_normalized: quick.phone,
@@ -1236,7 +1280,7 @@ Deno.serve(async (req) => {
         "Authorization": `Bearer ${serviceKey}`,
         "x-internal-secret": internalSecret,
       },
-      body: JSON.stringify({ conversation_id: convId, text: quick.text, auto_kind: quick.kind }),
+      body: JSON.stringify({ conversation_id: convId, text: quick.text, auto_kind: quick.kind, ...(quick.buttons ? { buttons: quick.buttons } : {}) }),
     }).catch((e) => console.error("[wa-webhook] quick reply send failed:", e));
   }
 

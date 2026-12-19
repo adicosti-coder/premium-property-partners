@@ -277,8 +277,9 @@ export function resolvedConversationPatch(status: string | null): { handoff_reas
 
 // ── Mesaj de test ───────────────────────────────────────────────────────────
 export const TEST_TEMPLATES = [
-  { name: "outreach_preluare_vanzare_v1", label: "Preluare vânzare" },
-  { name: "outreach_preluare_inchiriere_v1", label: "Preluare închiriere" },
+  { name: "outreach_disponibilitate_v1", label: "Disponibilitate (2 pași)" },
+  { name: "outreach_preluare_vanzare_v1", label: "Preluare vânzare (istoric)" },
+  { name: "outreach_preluare_inchiriere_v1", label: "Preluare închiriere (istoric)" },
   { name: "prospect_intro_premium_v6", label: "Prim contact v6 (istoric)" },
   { name: "andrei_followup_ro", label: "Reamintire Andrei" },
 ] as const;
@@ -289,6 +290,9 @@ export const TEST_TEMPLATES = [
  */
 export function testTemplateParams(name: string, zone: string): string[] {
   const z = String(zone ?? "").trim() || "Cetate";
+  if (name === "outreach_disponibilitate_v1") {
+    return ["Bună ziua", "vânzare", `zona ${z}`];
+  }
   if (name === "outreach_preluare_vanzare_v1" || name === "outreach_preluare_inchiriere_v1") {
     return [`${z} (2 camere)`, "https://realtrust.ro/imobiliare"];
   }

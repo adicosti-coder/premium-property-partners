@@ -9,7 +9,7 @@ import {
   bucharestDayStartUtc, FIRST_CONTACT_SOURCES, OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
 import {
-  ownerOutreachPreviewUrl, ownerOutreachTemplateForCategory, WA_OWNER_OUTREACH_LANGUAGE,
+  WA_OWNER_OUTREACH_LANGUAGE, WA_OWNER_TWO_STEP_TEMPLATE, isIshoListing, twoStepTemplateParams,
 } from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
@@ -114,6 +114,8 @@ Deno.serve(async (req) => {
     const block = autoOutreachBlockReason(p);
     if (block) { skipped.push({ id: p.id, reason: block }); continue; }
     if (p.auto_blacklisted_at) { skipped.push({ id: p.id, reason: "excluded" }); continue; }
+    // ISHO e blocat automat din flux (decizie Adrian, 19 dec 2026).
+    if (isIshoListing(p)) { skipped.push({ id: p.id, reason: "isho_blocked" }); continue; }
     if (p.outreach_status) { skipped.push({ id: p.id, reason: "already_contacted" }); continue; }
     if (remainingToday <= 0) { skipped.push({ id: p.id, reason: "daily_cap" }); continue; }
 
@@ -140,13 +142,11 @@ Deno.serve(async (req) => {
     rows.push({
       phone_normalized: phone,
       prospect_listing_id: p.id,
-      // Primul contact pleacă pe șabloanele de preluare aprobate, după tip.
-      template_name: ownerOutreachTemplateForCategory(p.category),
+      // Primul contact pleacă pe pasul 1 din abordarea în 2 pași (Adrian,
+      // 19 dec 2026); worker-ul recalculează parametrii la plecare.
+      template_name: WA_OWNER_TWO_STEP_TEMPLATE,
       template_language: templateLanguage,
-      template_params: [
-        `${String(p.zone || "Timișoara").trim() || "Timișoara"}${p.rooms ? ` (${p.rooms} camere${p.size ? `, ${p.size} mp` : ""})` : ""}`,
-        ownerOutreachPreviewUrl(p),
-      ],
+      template_params: [...twoStepTemplateParams(p)],
       status: "pending",
       priority,
       source: "scraper",

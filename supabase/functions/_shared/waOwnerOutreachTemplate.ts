@@ -97,6 +97,9 @@ export const OWNER_OUTREACH_TEMPLATE_NAMES: readonly string[] = [
   WA_OWNER_OUTREACH_TEMPLATE,
   WA_OWNER_TAKEOVER_TEMPLATE_SALE,
   WA_OWNER_TAKEOVER_TEMPLATE_RENT,
+  // Abordarea în 2 pași (19 dec 2026): acordul contează doar după pasul 2,
+  // poarta o ține webhook-ul (confirmarea de la pasul 1 nu publică).
+  "outreach_disponibilitate_v1",
 ];
 
 export function isOwnerOutreachTemplate(name?: string | null): boolean {
@@ -146,13 +149,13 @@ export function looksLikeOwnerQuestion(raw: string): boolean {
 
 /** Răspunsurile afirmative acceptate pentru primul mesaj cu butoane. */
 const OUTREACH_AFFIRMATIVE_RE =
-  /^(?:da+|da,?\s+(?:puteti|se\s+poate)(?:\s+(?:sa\s+)?(?:il\s+)?publica(?:ti)?)?|pute?ti(?:\s+sa)?\s+(?:il\s+)?publica(?:ti)?|(?:e|este)\s+in\s+regula|in\s+regula)(?:[\s!.,]+(?:multumesc|mersi|va\s+multumesc))?[\s!.,]*$/;
+  /^(?:da+|ok|se\s+poate|publicati|da,?\s+(?:puteti|se\s+poate)(?:\s+(?:sa\s+)?(?:il\s+)?publica(?:ti)?)?|pute?ti(?:\s+sa)?\s+(?:il\s+)?publica(?:ti)?|(?:e|este)\s+in\s+regula|in\s+regula)(?:[\s!.,]+(?:multumesc|mersi|va\s+multumesc))?[\s!.,]*$/;
 
 /** „button” = butonul DA (v1 sau preluare); „text” = DA / Puteți publica / E în regulă scris. */
 export function ownerOutreachConsentReply(raw: string): "button" | "text" | null {
   const t = norm(raw);
   if (!t) return null;
-  if (t === norm(OWNER_OUTREACH_BUTTONS.consent) || t === norm(OWNER_TAKEOVER_BUTTONS.consent)) return "button";
+  if (t === norm(OWNER_OUTREACH_BUTTONS.consent) || t === norm(OWNER_TAKEOVER_BUTTONS.consent) || t === "da, publicati") return "button";
   return OUTREACH_AFFIRMATIVE_RE.test(t) ? "text" : null;
 }
 
@@ -292,4 +295,144 @@ export function ownerOutreachObjectionReply(s: OwnerOutreachReplySignals): strin
     s.safety ? OWNER_OUTREACH_SAFETY_REPLY : null,
   ].filter(Boolean);
   return parts.length ? parts.join("\n\n") : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Abordarea în 2 pași (Adrian, 19 dec 2026): pasul 1 e o întrebare simplă
+// de disponibilitate, fără mențiune de agenție/transparență (decizia lui
+// explicită); confirmarea deschide fereastra de 24h, în care pasul 2 aduce
+// propunerea de preluare cu previzualizarea și butoane rapide. Fără al
+// treilea pas. Regulile existente rămân: verificat, complet cu telefon,
+// agenții excluse, max 10/zi, o dată per proprietar, 09:00–19:00, stop la
+// primul răspuns, contorul comun.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const WA_OWNER_TWO_STEP_TEMPLATE = "outreach_disponibilitate_v1";
+
+/** Corpul pasului 1, forma exactă aprobată de Adrian. */
+export const WA_OWNER_TWO_STEP_BODY =
+  "{{1}}! În legătură cu anunțul dumneavoastră de {{2}} din {{3}}, mai este valabil?";
+
+export const WA_OWNER_TWO_STEP_COMPONENTS = [
+  {
+    type: "BODY",
+    text: WA_OWNER_TWO_STEP_BODY,
+    example: { body_text: [["Bună ziua", "vânzare", "complexul City of Mara"]] },
+  },
+];
+
+/** Salutul după ora României (fereastra de trimitere e 09:00–19:00). */
+export function twoStepGreeting(now: Date = new Date()): string {
+  const hour = Number(new Intl.DateTimeFormat("ro-RO", {
+    timeZone: "Europe/Bucharest", hour: "numeric", hourCycle: "h23",
+  }).format(now));
+  if (hour < 12) return "Bună dimineața";
+  if (hour < 18) return "Bună ziua";
+  return "Bună seara";
+}
+
+/** Complexele aprobate de Adrian pentru variabila {{3}} (denumire curată). */
+export const TWO_STEP_APPROVED_COMPLEXES: readonly { name: string; aliases: string[] }[] = [
+  { name: "City of Mara", aliases: ["city of mara"] },
+  { name: "Fructus Plaza", aliases: ["fructus plaza", "fructus"] },
+  { name: "Ring Residence", aliases: ["ring residence"] },
+  { name: "NordOne Brediceanu", aliases: ["nordone brediceanu", "nord one brediceanu", "nordone", "nord one"] },
+  { name: "Dorobanților Residence", aliases: ["dorobantilor residence", "dorobanților residence"] },
+  { name: "Paltim", aliases: ["paltim"] },
+  { name: "Vivalia", aliases: ["vivalia"] },
+  { name: "Denya Forest", aliases: ["denya forest"] },
+  { name: "Ateneo", aliases: ["ateneo"] },
+  { name: "XCity", aliases: ["xcity", "x-city", "x city"] },
+  { name: "Monarh", aliases: ["monarh"] },
+  { name: "Iris", aliases: ["iris"] },
+  { name: "Future Residence", aliases: ["future residence"] },
+];
+
+type TwoStepListing = {
+  title?: string | null; zone?: string | null; location?: string | null;
+  description?: string | null; category?: string | null;
+} | null | undefined;
+
+const twoStepHaystack = (p: TwoStepListing) =>
+  norm(`${p?.title ?? ""} ${p?.zone ?? ""} ${p?.location ?? ""}`);
+
+/** ISHO e blocat automat din flux (nu permite regim hotelier; decizie Adrian). */
+export function isIshoListing(p: TwoStepListing): boolean {
+  return /\bisho\b/.test(twoStepHaystack(p));
+}
+
+/**
+ * Variabila {{3}}: complexul aprobat („complexul City of Mara”, fără
+ * „complexul” dublat) sau, ca rezervă, cartierul/zona („zona Ultracentral”),
+ * niciodată strada exactă lungă.
+ */
+export function twoStepZoneParam(p: TwoStepListing): string {
+  const hay = twoStepHaystack(p);
+  for (const c of TWO_STEP_APPROVED_COMPLEXES) {
+    if (c.aliases.some((a) => new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(hay))) {
+      return `complexul ${c.name}`;
+    }
+  }
+  const zone = String(p?.zone || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^complexul\s+/i, "").replace(/^zona\s+/i, "").trim();
+  const streetLike = /^(str\.?|strada|bd\.?|bulevardul|calea|splaiul|aleea|piata|piața)\b/i.test(zone) || /\d/.test(zone);
+  if (zone && !streetLike && zone.length <= 32) return `zona ${zone}`;
+  return "Timișoara";
+}
+
+/** Parametrii pasului 1: salut după oră, vânzare/închiriere, zonă/complex. */
+export function twoStepTemplateParams(p: TwoStepListing, now: Date = new Date()): [string, string, string] {
+  return [
+    twoStepGreeting(now),
+    /vanzare|sale/i.test(String(p?.category ?? "")) ? "vânzare" : "închiriere",
+    twoStepZoneParam(p),
+  ];
+}
+
+/** Pasul 2, forma exactă a lui Adrian, cu linkul de previzualizare. */
+export function twoStepSecondMessage(previewUrl: string): string {
+  return "Mulțumesc pentru răspuns! Mă numesc Andrei, scriu din partea RealTrust, agenție imobiliară din Timișoara " +
+    "cu peste 25 de ani de activitate. Ne-a atras atenția proprietatea și voiam să vă întreb dacă ați fi deschis " +
+    "să o preluăm gratuit ca să o prezentăm clienților noștri, pe realtrust.ro, exact cu prețul și detaliile din " +
+    "anunțul dumneavoastră. Retragerea se face oricând printr-un mesaj aici, iar noi filtrăm toate cererile, ca să " +
+    `primiți doar clienții relevanți. Vedeți aici cum ar arăta anunțul: ${previewUrl}. Îl putem publica în forma asta?`;
+}
+
+/** Butoanele rapide ale pasului 2 (WhatsApp interactiv: max 20 de caractere). */
+export const TWO_STEP_BUTTONS = [
+  { id: "btn_publish_yes", title: "DA, publicați" },
+  { id: "btn_has_question", title: "Am o întrebare" },
+  { id: "btn_opt_out", title: "Nu doresc" },
+] as const;
+
+/** Închiderea politicoasă la refuz (forma lui Adrian). */
+export const TWO_STEP_OPT_OUT_CLOSING =
+  "Am înțeles, vă mulțumesc pentru răspuns! Nu vă mai contactăm în legătură cu acest anunț. O zi frumoasă!";
+
+export type TwoStepReplyKind = "confirm" | "consent" | "refusal" | "question";
+
+/** Răspunsul la pasul 1: confirmarea disponibilității NU e acord de publicare. */
+export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
+  const t = norm(raw);
+  if (!t) return "question";
+  if (/^(nu doresc|nu|nu mai e valabil|nu mai este valabil|nu mai e disponibil|s-a vandut|s-a inchiriat|retrag|stop)\b/.test(t)
+    || /\b(nu mai e|nu mai este|nu e|nu este) (valabil|disponibil)\b/.test(t)
+    || /\bs-?a (vandut|inchiriat)\b/.test(t)) return "refusal";
+  if (/^(da|da,? (este|e) valabil|este valabil|e valabil|valabil|da,? mai este|mai este valabil|disponibil|este disponibil|e disponibil|da,? este|da,? e)\b/.test(t)) return "confirm";
+  return "question";
+}
+
+/**
+ * Răspunsul la pasul 2 (buton sau text liber, regulile lui Adrian):
+ * da/ok/se poate/publicați = acord; nu/nu mă interesează/ștergeți/nu vreau
+ * agenții = refuz; orice altceva = întrebare.
+ */
+export function classifyTwoStepSecondReply(raw: string): TwoStepReplyKind {
+  const t = norm(raw);
+  if (!t) return "question";
+  if (t === norm(TWO_STEP_BUTTONS[0].title)
+    || /^(da|ok|se poate|publicati|publica|da,? publicati|da,? se poate|de acord|sunt de acord|puteti publica)\b/.test(t)) return "consent";
+  if (t === norm(TWO_STEP_BUTTONS[2].title)
+    || /^(nu|nu ma intereseaza|nu sunt interesat|stergeti|nu vreau agentii|nu vreau|retrag|stop)\b/.test(t)) return "refusal";
+  return "question";
 }
