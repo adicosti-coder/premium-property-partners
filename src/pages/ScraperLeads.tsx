@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { adminDelete } from "@/lib/adminDelete";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import {
   appendScanHistory,
   clearScanHistory,
@@ -2359,9 +2360,12 @@ const ScraperLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
       if (Date.now() - lastUpdate > SCAN_STUCK_AFTER_MS) void closeStuckJob(activeJob);
     };
     check();
-    const timer = window.setInterval(check, 10_000);
-    return () => window.clearInterval(timer);
   }, [activeJob, closeStuckJob]);
+  useVisibleInterval(() => {
+    if (!activeJob || !["pending", "running"].includes(activeJob.status)) return;
+    const lastUpdate = new Date(activeJob.updated_at || Date.now()).getTime();
+    if (Date.now() - lastUpdate > SCAN_STUCK_AFTER_MS) void closeStuckJob(activeJob);
+  }, activeJob && ["pending", "running"].includes(activeJob.status) ? 10_000 : null);
 
   // Realtime subscription to active scan job.
   useEffect(() => {

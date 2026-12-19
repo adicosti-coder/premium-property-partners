@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 import {
   Loader2, LinkIcon, CheckCircle2, ImageIcon, MapPin, Ruler,
   BedDouble, BadgeEuro, AlertCircle, ExternalLink, Eye, Save,
@@ -113,15 +114,15 @@ const ListingImporter = () => {
   const [importLogs, setImportLogs] = useState<string[]>([]);
   const [importAttempts, setImportAttempts] = useState<number | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const loadingStartedAt = useRef<number | null>(null);
 
   // Tick elapsed time while loading so the retry-progress UI can show
   // "Reîncercare X/4..." based on the server-side backoff schedule.
   useEffect(() => {
-    if (!isLoading) { setElapsedMs(0); return; }
-    const start = Date.now();
-    const id = setInterval(() => setElapsedMs(Date.now() - start), 250);
-    return () => clearInterval(id);
+    loadingStartedAt.current = isLoading ? Date.now() : null;
+    if (!isLoading) setElapsedMs(0);
   }, [isLoading]);
+  useVisibleInterval(() => { if (loadingStartedAt.current) setElapsedMs(Date.now() - loadingStartedAt.current); }, isLoading ? 250 : null);
 
   // Backoff schedule mirrors fetchWithRetry(server): 500/1000/2000ms + jitter.
   // Cumulative wait BEFORE attempt N (approx, network time excluded):

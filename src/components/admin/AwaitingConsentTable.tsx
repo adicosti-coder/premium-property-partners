@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 
 type Insp = {
   id: string;
@@ -79,10 +80,11 @@ export default function AwaitingConsentTable() {
       .channel("awaiting-consent-queue")
       .on("postgres_changes", { event: "*", schema: "public", table: "wa_outbound_queue" }, () => q.refetch())
       .subscribe();
-    const t = setInterval(() => q.refetch(), 30000);
-    return () => { supabase.removeChannel(ch); clearInterval(t); };
+    return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useVisibleInterval(() => { void q.refetch(); }, 30000);
 
   const resend = async (ids: string[]) => {
     const { data, error } = await supabase.functions.invoke("wa-request-publish-consent", { body: { prospect_ids: ids } });

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PhoneCall, RefreshCw, Loader2, PhoneIncoming, PhoneOutgoing, Voicemail, XCircle } from "lucide-react";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 
 interface CallRow {
   id: string;
@@ -79,9 +80,8 @@ export function TwilioCallsLog() {
 
   useEffect(() => {
     load();
-    const t = setInterval(() => load(true), 30000);
-    return () => clearInterval(t);
   }, [load]);
+  useVisibleInterval(() => load(true), 30000);
 
   return (
     <Card>

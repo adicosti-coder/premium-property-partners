@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, Activity, Play, RefreshCw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { useVisibleInterval } from "@/hooks/useVisibleInterval";
 
 interface RunRow {
   id: string;
@@ -31,7 +32,6 @@ export default function KeywordRadarLiveReport() {
   const [run, setRun] = useState<RunRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
-  const timer = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,11 +55,7 @@ export default function KeywordRadarLiveReport() {
 
   // Progres în timp real: realtime pe rulare + reîmprospătare de siguranță la 3s.
   const isRunning = run?.status === "running" && !run?.finished_at;
-  useEffect(() => {
-    if (timer.current) window.clearInterval(timer.current);
-    timer.current = window.setInterval(load, isRunning ? 3000 : 20000);
-    return () => { if (timer.current) window.clearInterval(timer.current); };
-  }, [isRunning, load]);
+  useVisibleInterval(load, isRunning ? 3000 : 20000);
 
   useEffect(() => {
     const ch = supabase
