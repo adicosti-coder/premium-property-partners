@@ -1,7 +1,9 @@
 // outreach-dispatch — pune primul mesaj către un proprietar privat în coada
-// WhatsApp directă Meta (`wa_outbound_queue`, sursa `owner_outreach_auto`,
-// șabloanele de preluare `outreach_preluare_vanzare_v1` /
-// `outreach_preluare_inchiriere_v1`, după tipul anunțului) și marchează "outreach_pending".
+// WhatsApp directă Meta (`wa_outbound_queue`, sursa `owner_outreach_auto`):
+// pasul 1 din abordarea în 2 pași (Adrian, 19 dec 2026), șablonul
+// `outreach_disponibilitate_v1` (salut după oră, vânzare/închiriere,
+// zonă/complex), și marchează "outreach_pending". Pasul 2 pleacă din
+// webhook, după confirmarea proprietarului, în fereastra de 24h.
 // Fără Make (decizie Adrian, 17 dec 2026). Doar proprietar particular
 // confirmat (seller_type=privat) cu scor > 60 și anunț complet; agențiile →
 // `blocked_agency` (prag 85). Apelat de triggerul trg_fire_make_outreach
@@ -24,14 +26,8 @@ import {
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
 import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
-import { WA_OWNER_OUTREACH_LANGUAGE, ownerOutreachPreviewUrl, ownerOutreachTemplateForCategory } from "../_shared/waOwnerOutreachTemplate.ts";
-import {
-  ANDREI_MESSAGE_MODEL, andreiListingMessagePrompt, fallbackAndreiListingMessage,
-  listingImageUrls, parseAndreiListingMessage, personalizedTemplateZone, suspiciousSurface,
-  type AndreiListingMessage,
-} from "../_shared/andreiListingMessage.ts";
-import { fetchWithSizeCap, isUrlAllowed } from "../_shared/urlGuard.ts";
-import { fetchKnowledgeFragment } from "../_shared/knowledgeBaseBenchmark.ts";
+import { WA_OWNER_OUTREACH_LANGUAGE, WA_OWNER_TWO_STEP_TEMPLATE, isIshoListing, ownerOutreachPreviewUrl, twoStepTemplateParams } from "../_shared/waOwnerOutreachTemplate.ts";
+import { suspiciousSurface } from "../_shared/andreiListingMessage.ts";
 
 
 const corsHeaders = {
@@ -44,74 +40,6 @@ const json = (b: unknown, s = 200) =>
 type Result = { status: number; body: Record<string, unknown> };
 // deno-lint-ignore no-explicit-any
 type Sb = any;
-
-/**
- * Andrei citește anunțul și pozele (Gemini direct gratuit, maximum 4 poze)
- * și scrie observația + mesajul de continuare, cu gărzi pe cifrele aprobate
- * (`_shared/andreiListingMessage.ts`). O singură generare per anunț, cache
- * în `prospect_listings.andrei_message_*`. Orice eșec (cotă gratuită
- * epuizată, poze inaccesibile, text respins de gărzi) cade pe rezerva
- * deterministă din faptele anunțului — trimiterea nu se blochează niciodată.
- */
-// deno-lint-ignore no-explicit-any
-async function andreiPersonalizedMessage(sb: Sb, p: any): Promise<AndreiListingMessage> {
-  if (p.andrei_message_note && p.andrei_continuation_message) {
-    return {
-      observation: String(p.andrei_message_note),
-      continuation: String(p.andrei_continuation_message),
-      fromModel: p.andrei_message_model === ANDREI_MESSAGE_MODEL,
-    };
-  }
-  const fallback = fallbackAndreiListingMessage(p);
-  let message = fallback;
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (geminiKey) {
-    try {
-      const imageParts: Array<{ inlineData: { mimeType: string; data: string } }> = [];
-      for (const url of listingImageUrls(p.images)) {
-        if (!isUrlAllowed(url).ok) continue;
-        const f = await fetchWithSizeCap(url, undefined, 4 * 1024 * 1024, {});
-        if (!f.ok || !f.bytes || !(f.contentType ?? "").startsWith("image/")) continue;
-        let bin = "";
-        for (let i = 0; i < f.bytes.length; i += 0x8000) {
-          bin += String.fromCharCode(...f.bytes.subarray(i, i + 0x8000));
-        }
-        imageParts.push({ inlineData: { mimeType: f.contentType!.split(";")[0], data: btoa(bin) } });
-      }
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${ANDREI_MESSAGE_MODEL}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-          signal: AbortSignal.timeout(25_000),
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: andreiListingMessagePrompt(p, imageParts.length, await fetchKnowledgeFragment(sb, { zone: p.zone, rooms: p.rooms, category: p.category })) }, ...imageParts] }],
-            generationConfig: { responseMimeType: "application/json" },
-          }),
-        },
-      );
-      if (resp.ok) {
-        const data = await resp.json();
-        const raw = (data?.candidates?.[0]?.content?.parts ?? []).map((x: any) => x.text ?? "").join("");
-        message = parseAndreiListingMessage(raw) ?? fallback;
-      } else {
-        console.warn(`[outreach-dispatch] Andrei personalizare: Gemini ${resp.status}, folosesc rezerva deterministă`);
-        await resp.body?.cancel();
-      }
-    } catch (e) {
-      console.warn("[outreach-dispatch] Andrei personalizare eșuată, folosesc rezerva deterministă:", String(e).slice(0, 200));
-    }
-  }
-  // Cache-ul se scrie o singură dată; eșecul scrierii nu blochează trimiterea.
-  const { error } = await sb.from("prospect_listings").update({
-    andrei_message_note: message.observation,
-    andrei_continuation_message: message.continuation,
-    andrei_message_model: message.fromModel ? ANDREI_MESSAGE_MODEL : "deterministic-fallback",
-    andrei_message_generated_at: new Date().toISOString(),
-  }).eq("id", p.id);
-  if (error) console.warn("[outreach-dispatch] cache mesaj Andrei eșuat:", error.message);
-  return message;
-}
 
 async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueue: boolean; auto?: boolean }): Promise<Result> {
   const { data: p, error } = await sb.from("prospect_listings")
@@ -152,6 +80,8 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   if (p.outreach_status && !opts.dryRun && !queuedRun) reasons.push(p.outreach_status === "queued" ? "already_queued" : "already_sent");
   // Doar anunțuri complete primesc mesajul automat (telefon, preț, suprafață, camere, zonă, fotografii).
   if (!isTestPhone(phone) && !isCompleteListing(p)) reasons.push("incomplete");
+  // ISHO e blocat automat din flux (decizie Adrian, 19 dec 2026).
+  if (!isTestPhone(phone) && isIshoListing(p)) reasons.push("isho_blocked");
 
   const skip = async (r: string[]): Promise<Result> => {
     // Un anunț din coadă care nu mai poate pleca iese din coadă, cu motivul notat.
@@ -172,15 +102,13 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     rooms: p.rooms != null ? String(p.rooms) : "",
     // Textul primului mesaj pentru închiriere (informativ, pentru Admin/dry-run).
     message: p.category === "vanzare" ? "" : rentalFirstMessage(p.rooms, p.zone),
-    // Șablonul Meta de preluare (APPROVED, comutat la decizia lui Adrian,
-    // 18 dec 2026), după tipul anunțului; {{1}} = template_zone, {{2}} = preview_url.
-    // Worker-ul notează `request_template` la trimitere, ca răspunsul „DA” scris să conteze ca acord.
-    template_name: ownerOutreachTemplateForCategory(p.category),
+    // Pasul 1 (Adrian, 19 dec 2026): {{1}} salut după oră, {{2}} vânzare/
+    // închiriere, {{3}} zonă/complex curat. Worker-ul recalculează parametrii
+    // la trimitere (salutul după ora plecării) și notează `request_template`.
+    template_name: WA_OWNER_TWO_STEP_TEMPLATE,
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
-    // {{1}} personalizat factual de Andrei (zonă + camere/mp + observația
-    // din anunț și poze); la trimiterea reală observația se generează și se
-    // cache-uiește înainte de inserarea în coadă.
-    template_zone: personalizedTemplateZone(p, p.andrei_message_note),
+    template_params: twoStepTemplateParams(p),
+    template_zone: twoStepTemplateParams(p)[2],
     preview_url: ownerOutreachPreviewUrl(p),
   };
 
@@ -262,10 +190,8 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     // trimitere (contorul comun); aici verificăm istoricul de mai sus.
   }
 
-  // Andrei citește anunțul și pozele abia aici, după toate gărziile și capul
-  // zilnic, ca să nu consume cota gratuită pe anunțuri sărite sau amânate.
-  const personalized = await andreiPersonalizedMessage(sb, p);
-  payload.template_zone = personalizedTemplateZone(p, personalized.observation);
+  // Pasul 1 e întrebarea simplă aprobată de Adrian: fără personalizare AI
+  // în primul mesaj (observația lui Andrei rămâne pentru continuare).
 
   const now = new Date().toISOString();
   await sb.from("prospect_listings").update({ outreach_status: "outreach_pending", outreach_status_at: now, outreach_error: null, outreach_scheduled_at: null }).eq("id", id);
@@ -275,11 +201,11 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     const { data: queued, error: qErr } = await sb.from("wa_outbound_queue").insert({
       phone_normalized: `+${phone}`, prospect_listing_id: id,
       template_name: payload.template_name, template_language: WA_OWNER_OUTREACH_LANGUAGE,
-      template_params: [payload.template_zone, payload.preview_url],
+      template_params: payload.template_params,
       status: "pending", priority: 5, source: OWNER_OUTREACH_AUTO_SOURCE,
     }).select("id").maybeSingle();
     if (qErr) throw new Error(qErr.message);
-    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_name: payload.template_name, template_zone: payload.template_zone, personalized_by_andrei: personalized.fromModel } };
+    return { status: 200, body: { ok: true, status: "outreach_pending", queue_id: queued?.id ?? null, template_name: payload.template_name, template_zone: payload.template_zone, two_step: true } };
   } catch (e) {
     await sb.from("prospect_listings").update({ outreach_status: "failed", outreach_status_at: new Date().toISOString(), outreach_error: String(e).slice(0, 300) }).eq("id", id);
     return { status: 502, body: { ok: false, error: String(e) } };

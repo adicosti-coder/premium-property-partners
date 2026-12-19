@@ -54,6 +54,8 @@ Deno.serve(async (req) => {
     auto_kind?: string;
     /** Trimitere manuală de agent (exceptată de la limitele anti-spam). */
     manual?: boolean;
+    /** Butoane rapide interactive (fereastra de 24h; max 3, titlu max 20 de caractere). */
+    buttons?: { id: string; title: string }[];
   } = {};
   try { body = await req.json(); } catch {
     return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -131,6 +133,23 @@ Deno.serve(async (req) => {
               }],
             }
           : {}),
+      },
+    };
+  } else if (Array.isArray(body.buttons) && body.buttons.length > 0) {
+    // Mesaj interactiv cu butoane rapide (pasul 2 al abordării în 2 pași).
+    waBody = {
+      messaging_product: "whatsapp",
+      to: toNumber,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text: body.text || "" },
+        action: {
+          buttons: body.buttons.slice(0, 3).map((b) => ({
+            type: "reply",
+            reply: { id: String(b.id).slice(0, 256), title: String(b.title).slice(0, 20) },
+          })),
+        },
       },
     };
   } else {

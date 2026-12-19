@@ -15,6 +15,7 @@ export type OutreachButtonKind = "acord" | "intrebare" | "refuz" | "scris";
 export interface OutreachSentRow {
   phone_normalized?: string | null;
   template_name?: string | null;
+  template_params?: unknown;
   sent_at?: string | null;
 }
 export interface OutreachReplyRow {
@@ -46,10 +47,16 @@ export function ownerPhoneTail(phone: unknown): string {
 }
 
 /** Tipul anunțului din șablonul trimis; necunoscutul rămâne vizibil, nu ascuns. */
-export function outreachKindForTemplate(templateName: unknown): OutreachListingKind {
+export function outreachKindForTemplate(templateName: unknown, templateParams?: unknown): OutreachListingKind {
   const t = String(templateName ?? "");
   if (/preluare_vanzare/.test(t)) return "vanzare";
   if (/preluare_inchiriere/.test(t)) return "inchiriere";
+  // Pasul 1 (2 pași): tipul e parametrul {{2}}.
+  if (t === "outreach_disponibilitate_v1" && Array.isArray(templateParams)) {
+    const kind = norm(String(templateParams[1] ?? ""));
+    if (kind === "vanzare") return "vanzare";
+    if (kind === "inchiriere") return "inchiriere";
+  }
   return "altul";
 }
 
@@ -75,24 +82,33 @@ export function computeOutreachRate(
   sentRows: OutreachSentRow[] | null | undefined,
   replyRows: OutreachReplyRow[] | null | undefined,
 ): OutreachRateStats {
-  const sentByPhone = new Map<string, { kind: OutreachListingKind; sentAt: number }>();
+  const sentByPhone = new Map<string, { kind: OutreachListingKind; sentAt: number; template: string }>();
   for (const row of sentRows ?? []) {
     const tail = ownerPhoneTail(row?.phone_normalized);
     const sentAt = Date.parse(String(row?.sent_at ?? ""));
     if (tail.length !== 9 || !Number.isFinite(sentAt)) continue;
     const prev = sentByPhone.get(tail);
     if (!prev || sentAt < prev.sentAt) {
-      sentByPhone.set(tail, { kind: outreachKindForTemplate(row?.template_name), sentAt });
+      sentByPhone.set(tail, { kind: outreachKindForTemplate(row?.template_name, row?.template_params), sentAt, template: String(row?.template_name ?? "") });
     }
   }
   const firstReply = new Map<string, { kind: OutreachButtonKind; at: number }>();
+  const consentReply = new Set<string>();
   for (const row of replyRows ?? []) {
     const tail = ownerPhoneTail(row?.phone_normalized);
     const sent = sentByPhone.get(tail);
     const at = Date.parse(String(row?.created_at ?? ""));
     if (!sent || !Number.isFinite(at) || at <= sent.sentAt) continue;
+    const kind = classifyOwnerReply(row?.content);
     const prev = firstReply.get(tail);
-    if (!prev || at < prev.at) firstReply.set(tail, { kind: classifyOwnerReply(row?.content), at });
+    if (!prev || at < prev.at) firstReply.set(tail, { kind, at });
+    // Acordul poate veni după primul răspuns (pasul 2); la 2 pași un „da”
+    // singur e doar confirmarea disponibilității, nu acord de publicare.
+    const t = norm(String(row?.content ?? ""));
+    const isConsent = sent.template === "outreach_disponibilitate_v1"
+      ? /^da,? (publicati|publica)/.test(t) || /^(ok|se poate|publicati|de acord|sunt de acord)$/.test(t)
+      : kind === "acord";
+    if (isConsent) consentReply.add(tail);
   }
   const total = emptyBucket();
   const byKind: Record<OutreachListingKind, OutreachRateBucket> = {
@@ -105,7 +121,7 @@ export function computeOutreachRate(
     if (!reply) continue;
     total.replies++; byKind[sent.kind].replies++;
     byButton[reply.kind]++;
-    if (reply.kind === "acord") { total.consents++; byKind[sent.kind].consents++; }
+    if (consentReply.has(tail)) { total.consents++; byKind[sent.kind].consents++; }
     if (reply.kind === "refuz") { total.declines++; byKind[sent.kind].declines++; }
     if (reply.kind === "intrebare") { total.questions++; byKind[sent.kind].questions++; }
   }
@@ -207,7 +223,7 @@ export async function gatherOwnerOutreachRate(
   db: any, sinceIso: string, untilIso: string,
 ): Promise<OutreachRateStats> {
   const { data: sent, error } = await db.from("wa_outbound_queue")
-    .select("phone_normalized, template_name, sent_at")
+    .select("phone_normalized, template_name, template_params, sent_at")
     .in("source", ["owner_outreach_auto", "scraper", "auto_import", "auto_score", "publish_consent_request"])
     .in("status", ["sent", "replied"])
     .gte("sent_at", sinceIso).lt("sent_at", untilIso).limit(2000);

@@ -21,9 +21,10 @@ import {
   OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
 import {
-  WA_OWNER_OUTREACH_TEMPLATE, isOwnerOutreachTemplate, ownerOutreachPreviewUrl,
-  ownerOutreachTemplateForCategory,
+  WA_OWNER_OUTREACH_TEMPLATE, WA_OWNER_TWO_STEP_TEMPLATE, isIshoListing,
+  isOwnerOutreachTemplate, twoStepTemplateParams,
 } from "../_shared/waOwnerOutreachTemplate.ts";
+import { ensureOwnerTwoStepTemplate } from "../_shared/ownerTwoStepTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -332,7 +333,7 @@ Deno.serve(async (req) => {
   }
 
   const SELECT_COLS =
-    "id, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, rooms, size, source_url, short_code)";
+    "id, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, location, rooms, size, source_url, short_code)";
   let query = supabase.from("wa_outbound_queue").select(SELECT_COLS);
 
   if (body.queue_id) {
@@ -395,6 +396,7 @@ Deno.serve(async (req) => {
   const TIME_BUDGET_MS = 40_000;
 
   let estimateTemplateStatus: string | null = null;
+  let twoStepTemplateStatus: string | null = null;
   // Automatizarea mesajelor către proprietari (17 dec 2026): comutator
   // fail-closed implicit oprit, fereastră 09:00–19:00, cap 10/zi.
   // Rândurile rămân în coadă (deferred), nu sunt anulate, cât timp e oprită.
@@ -444,6 +446,31 @@ Deno.serve(async (req) => {
             .eq("id", item.prospect_listing_id).eq("estimate_followup_status", "scheduled");
         }
         results.push({ id: item.id, status: "deferred", reason: "estimate_followup_template_not_approved", template_status: estimateTemplateStatus });
+        continue;
+      }
+    }
+    // Abordarea în 2 pași (Adrian, 19 dec 2026): primul contact pleacă doar
+    // pe șablonul pasului 1 APPROVED la Meta; până la aprobare rândurile
+    // rămân în coadă, amânate — nu se trimit pe alt text și nu consumă capul.
+    // ISHO e blocat automat din flux.
+    if (isFirstContactSource(item.source) && item.source !== "publish_consent_request") {
+      const plGate = (item as any).prospect_listings ?? null;
+      if (plGate && isIshoListing(plGate)) {
+        await supabase.from("wa_outbound_queue")
+          .update({ status: "cancelled", last_error: "blocat: ISHO exclus din fluxul de proprietari" })
+          .eq("id", item.id).in("status", ["pending", "failed"]);
+        results.push({ id: item.id, status: "blocked_isho" });
+        continue;
+      }
+      twoStepTemplateStatus ??= await ensureOwnerTwoStepTemplate();
+      if (twoStepTemplateStatus !== "APPROVED") {
+        await supabase.from("wa_outbound_queue")
+          .update({
+            last_error: `în așteptare: șablonul pasului 1 nu e încă aprobat la Meta (${twoStepTemplateStatus.split(":")[0]})`,
+            scheduled_at: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+          })
+          .eq("id", item.id).eq("status", "pending");
+        results.push({ id: item.id, status: "deferred", reason: "two_step_template_not_approved", template_status: twoStepTemplateStatus });
         continue;
       }
     }
@@ -689,8 +716,8 @@ Deno.serve(async (req) => {
         conversationId = conv.id;
       }
 
-      // Primul contact pleacă întotdeauna pe șabloanele de preluare aprobate
-      // (vânzare/închiriere), indiferent de calea care l-a pus în coadă;
+      // Primul contact pleacă întotdeauna pe pasul 1 din abordarea în 2 pași
+      // (Adrian, 19 dec 2026), indiferent de calea care l-a pus în coadă;
       // cererea de acord își păstrează șablonul dedicat de acord.
       const plForTemplate = (item as any).prospect_listings ?? null;
       const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup
@@ -698,15 +725,15 @@ Deno.serve(async (req) => {
         : item.source === "publish_consent_request"
           ? await preferredPublishConsentTemplate()
           : isFirstContactSource(item.source)
-            ? ownerOutreachTemplateForCategory(plForTemplate?.category)
+            ? WA_OWNER_TWO_STEP_TEMPLATE
             : await preferredIntroTemplate();
       let templateParams = Array.isArray(item.template_params) ? item.template_params : [];
-      if (isFirstContactSource(item.source) && item.source !== "publish_consent_request" &&
-          isOwnerOutreachTemplate(selectedTemplate) && templateParams.length < 2) {
-        templateParams = [
-          String(templateParams[0] || plForTemplate?.zone || "Timișoara"),
-          ownerOutreachPreviewUrl(plForTemplate ?? {}),
-        ];
+      if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
+        // Parametrii se recalculează la plecare: salutul după ora trimiterii,
+        // tipul anunțului, zona/complexul curat (complexele aprobate, ISHO blocat).
+        templateParams = plForTemplate
+          ? [...twoStepTemplateParams(plForTemplate)]
+          : (templateParams.length === 3 ? templateParams : [...twoStepTemplateParams(null)]);
       }
       if (isPublishConsentTemplate(selectedTemplate) ||
         (selectedTemplate === "prospect_intro_premium_v6" && (templateParams.length === 0 || item.source === "publish_consent_request"))) {
@@ -810,7 +837,7 @@ Deno.serve(async (req) => {
               await supabase.from("wa_publish_consents").insert({
                 phone_normalized: item.phone_normalized, prospect_listing_id: item.prospect_listing_id,
                 status: "requested", requested_at: new Date().toISOString(), source: "whatsapp",
-                notes: "outreach_buttons", request_template: isOwnerOutreachTemplate(selectedTemplate) ? selectedTemplate : WA_OWNER_OUTREACH_TEMPLATE,
+                notes: "outreach_two_step", request_template: isOwnerOutreachTemplate(selectedTemplate) ? selectedTemplate : WA_OWNER_OUTREACH_TEMPLATE,
               });
             } else if (existingConsent.status === "requested") {
               await supabase.from("wa_publish_consents")

@@ -9,13 +9,17 @@ export const TAKEOVER_TEMPLATE_SALE = "outreach_preluare_vanzare_v1";
 export const TAKEOVER_TEMPLATE_RENT = "outreach_preluare_inchiriere_v1";
 export const LEGACY_FIRST_CONTACT_TEMPLATE = "prospect_intro_premium_v6";
 
+export const TWO_STEP_TEMPLATE = "outreach_disponibilitate_v1";
+
 export const FIRST_CONTACT_TEMPLATES: readonly string[] = [
+  TWO_STEP_TEMPLATE,
   TAKEOVER_TEMPLATE_SALE,
   TAKEOVER_TEMPLATE_RENT,
   LEGACY_FIRST_CONTACT_TEMPLATE,
 ];
 
 export const FIRST_CONTACT_TEMPLATE_LABELS: Record<string, string> = {
+  [TWO_STEP_TEMPLATE]: "Disponibilitate (2 pași)",
   [TAKEOVER_TEMPLATE_SALE]: "Preluare vânzare",
   [TAKEOVER_TEMPLATE_RENT]: "Preluare închiriere",
   [LEGACY_FIRST_CONTACT_TEMPLATE]: "Mesaj vechi (v6)",
@@ -32,7 +36,9 @@ export function isFirstContactTemplate(name?: string | null): boolean {
  * apartamentului („Torontalului (2 camere)”), la v6 era doar zona.
  */
 export function zoneFromTemplateParams(params: unknown, fallback = "Timișoara"): string {
-  const first = Array.isArray(params) ? params[0] : null;
+  // Pasul 1: {{1}} salut, {{2}} tip, {{3}} zonă/complex.
+  const arr = Array.isArray(params) ? params : [];
+  const first = arr.length === 3 ? arr[2] : arr[0];
   const raw = String(first ?? "").trim();
   if (!raw) return fallback;
   const zone = raw.split(" (")[0].trim();
@@ -41,7 +47,7 @@ export function zoneFromTemplateParams(params: unknown, fallback = "Timișoara")
 
 /** Butoanele recunoscute în raportul de eficiență, inclusiv cele de preluare. */
 export const FIRST_CONTACT_BUTTONS: { key: string; label: string; match: RegExp }[] = [
-  { key: "preluare_da", label: "DA, publicați gratuit", match: /^da,? publicați gratuit/i },
+  { key: "preluare_da", label: "DA, publicați gratuit", match: /^da,? publicați( gratuit)?/i },
   { key: "preluare_intrebare", label: "Am o întrebare", match: /^am o [iî]ntrebare/i },
   { key: "preluare_nu", label: "Nu doresc", match: /^nu doresc/i },
   { key: "vanzare", label: "Colaborare vânzare (v6)", match: /colaborare v[aâ]nzare|v[aâ]nzare asistat/i },

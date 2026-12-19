@@ -1,4 +1,7 @@
-// Creează/verifică la Meta șabloanele de preluare. Doar admin / apel intern.
+// Creează/verifică la Meta șabloanele de proprietari. Doar admin / apel intern.
+// Cu { templates: "doi_pasi" } creează/verifică șablonul pasului 1 din
+// abordarea în 2 pași (Adrian, 19 dec 2026); worker-ul îl asigură oricum
+// automat înainte de prima trimitere și amână coada până la APPROVED.
 // Vechiul șablon v1 e retras: nu se mai creează sau actualizează.
 // Cu { templates: "preluare" } creează/verifică șabloanele noi de preluare
 // (vânzare + închiriere, forma aprobată de Adrian, 17 dec 2026) fără să
@@ -6,7 +9,10 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { WA_BUSINESS_ACCOUNT_ID, WA_API_VERSION, waToken } from "../_shared/waConfig.ts";
-import { WA_OWNER_OUTREACH_LANGUAGE, WA_OWNER_TAKEOVER_TEMPLATES } from "../_shared/waOwnerOutreachTemplate.ts";
+import {
+  WA_OWNER_OUTREACH_LANGUAGE, WA_OWNER_TAKEOVER_TEMPLATES,
+  WA_OWNER_TWO_STEP_BODY, WA_OWNER_TWO_STEP_COMPONENTS, WA_OWNER_TWO_STEP_TEMPLATE,
+} from "../_shared/waOwnerOutreachTemplate.ts";
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -22,11 +28,14 @@ Deno.serve(async (req) => {
   const token = waToken();
   if (!token) return json({ error: "missing_credentials" }, 500);
   try {
-    if (reqBody.templates === "preluare") {
+    if (reqBody.templates === "preluare" || reqBody.templates === "doi_pasi") {
+      const templates = reqBody.templates === "doi_pasi"
+        ? [{ name: WA_OWNER_TWO_STEP_TEMPLATE, body: WA_OWNER_TWO_STEP_BODY, components: WA_OWNER_TWO_STEP_COMPONENTS }]
+        : WA_OWNER_TAKEOVER_TEMPLATES;
       const base = `https://graph.facebook.com/${WA_API_VERSION}/${WA_BUSINESS_ACCOUNT_ID}/message_templates`;
       const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
       const results: Record<string, unknown>[] = [];
-      for (const tpl of WA_OWNER_TAKEOVER_TEMPLATES) {
+      for (const tpl of templates) {
         const check = await fetch(`${base}?fields=id,name,status,language,category,components,rejected_reason&limit=100&name=${tpl.name}`, { headers });
         if (!check.ok) {
           const details = await check.text();
@@ -59,7 +68,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, templates: results });
     }
     // v1 nu se mai creează/actualizează: corpul vechi promitea clienți existenți.
-    return json({ error: "template_retired", detail: "Folosiți { templates: \"preluare\" }." }, 410);
+    return json({ error: "template_retired", detail: "Folosiți { templates: \"doi_pasi\" } sau { templates: \"preluare\" }." }, 410);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Meta request failed" }, 502);
   }
