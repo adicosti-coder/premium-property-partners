@@ -1,12 +1,20 @@
 // Enriches a scraped prospect listing: AI copywriting (title + structured description)
-// + image optimization (resize, light enhance, RealTrust watermark) + SEO ALT tags.
+// + image optimization (resize, single WebP encode, no watermark) + SEO ALT tags.
 // Stores results in prospect_listings.{enriched_title, enriched_description, enriched_images, enrichment_status}.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Image, decode } from "https://deno.land/x/imagescript@1.2.17/mod.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
-import { toWebp } from "../_shared/webpEncode.ts";
+import { imageToWebp } from "../_shared/webpEncode.ts";
+import {
+  ENRICHMENT_MAX_IMAGES,
+  ENRICHMENT_MAX_IMAGE_BYTES,
+  enrichmentImageBudgetExceeded,
+  imageDimensionsFromHeader,
+  shouldProcessEnrichmentImage,
+  truncateDescriptionForAi,
+} from "../_shared/enrichmentImagePolicy.ts";
 import { fetchStoriaDetail } from "../_shared/storiaDetail.ts";
 import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
 
@@ -17,9 +25,6 @@ const corsHeaders = {
 };
 
 const BUCKET = "property-images";
-const MAX_IMAGES = 6;
-const FONT_URL =
-  "https://github.com/google/fonts/raw/main/apache/roboto/static/Roboto-Bold.ttf";
 const DEWATERMARK_URL =
   "https://platform.dewatermark.ai/api/object_removal/v2/erase_watermark";
 
@@ -57,20 +62,6 @@ function sanitizeListingText(input: string | null | undefined): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return s;
-}
-
-let cachedFont: Uint8Array | null = null;
-async function getFont(): Promise<Uint8Array | null> {
-  if (cachedFont) return cachedFont;
-  try {
-    const r = await fetch(FONT_URL);
-    if (!r.ok) return null;
-    cachedFont = new Uint8Array(await r.arrayBuffer());
-    return cachedFont;
-  } catch (e) {
-    console.warn("font fetch failed", e);
-    return null;
-  }
 }
 
 interface ProspectRow {
@@ -115,7 +106,11 @@ async function rewriteWithAI(p: ProspectRow): Promise<{ title: string; descripti
   }
 
   const cleanTitle = sanitizeListingText(p.title);
-  const cleanDesc = sanitizeListingText(p.description);
+  // Descrierile lungi (4.510 caractere la un anunț eșuat) se taie la
+  // plafonul din politica unică: promptul nu are nevoie de tot textul.
+  const cleanDesc = truncateDescriptionForAi(
+    sanitizeListingText(p.description),
+  );
 
   const prompt = `Rescrie acest anunț imobiliar într-un stil premium pentru realtrust.ro (agenție imobiliară).
 
@@ -200,22 +195,43 @@ async function removeSourceWatermark(bytes: Uint8Array): Promise<Uint8Array | nu
   }
 }
 
+/**
+ * O poză, o singură decodare și o singură codare. Forma veche coda
+ * JPEG, apoi decoda din nou pentru WebP, cu îmbunătățiri pixel cu
+ * pixel între ele — la 6 poze workerul lovea WORKER_RESOURCE_LIMIT
+ * (diagnostic 20 dec 2026, politica în enrichmentImagePolicy.ts).
+ * Întoarce octeții gata de încărcat sau null (rămâne URL-ul original).
+ */
 async function processImage(
   url: string,
-  font: Uint8Array | null,
-): Promise<Uint8Array | null> {
+): Promise<{ bytes: Uint8Array; contentType: string; ext: string } | null> {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) return null;
     const ct = r.headers.get("content-type") || "";
     if (!ct.startsWith("image/")) return null;
+    // Plafonul de octeți se verifică din antet, înainte de descărcare.
+    const declared = Number(r.headers.get("content-length") || 0);
+    if (declared > ENRICHMENT_MAX_IMAGE_BYTES) return null;
     const buf = new Uint8Array(await r.arrayBuffer());
-    if (buf.byteLength > 12 * 1024 * 1024) return null; // 12MB cap
+    // Plafonul de pixeli se verifică din antetul fișierului, înainte de
+    // decodare: peste el poza rămâne cu URL-ul original.
+    if (!shouldProcessEnrichmentImage(buf.byteLength, imageDimensionsFromHeader(buf))) {
+      return null;
+    }
 
     // Step 1: try to remove source watermarks (OLX/Storia/proprietar etc.) via Dewatermark.ai.
     // Fail-open: if API down / no credits, fall back to original bytes.
     const cleaned = await removeSourceWatermark(buf);
     const workingBuf = cleaned ?? buf;
+    if (
+      !shouldProcessEnrichmentImage(
+        workingBuf.byteLength,
+        imageDimensionsFromHeader(workingBuf),
+      )
+    ) {
+      return null;
+    }
 
     const decoded = await decode(workingBuf);
     if (!(decoded instanceof Image)) return null;
@@ -226,14 +242,22 @@ async function processImage(
       const newH = Math.round((1600 / img.width) * img.height);
       img.resize(1600, newH);
     }
-    // Light auto-enhance
-    try { img.contrast(1.08); img.saturation(1.05); } catch (_) { /* ignore */ }
 
     // NOTE: RealTrust watermark overlay intentionally removed — published listings
     // must not display any watermark (user policy).
-    void font;
 
-    return await img.encodeJPEG(82);
+    // O singură codare, direct WebP din imaginea deja decodată; JPEG
+    // rămâne doar rezervă dacă codarea WebP eșuează.
+    try {
+      const webp = await imageToWebp(img, 80);
+      if (webp.byteLength) {
+        return { bytes: webp, contentType: "image/webp", ext: "webp" };
+      }
+    } catch (e) {
+      console.warn("webp encode fail, jpeg fallback", (e as Error).message);
+    }
+    const jpeg = await img.encodeJPEG(82);
+    return { bytes: jpeg, contentType: "image/jpeg", ext: "jpg" };
   } catch (e) {
     console.warn("processImage err", url, (e as Error).message);
     return null;
@@ -247,19 +271,22 @@ async function enrichImages(
 ): Promise<EnrichedImage[]> {
   const raw = (p.images || []).filter((u) => typeof u === "string" && /^https?:\/\//i.test(u));
   if (raw.length === 0) return [];
-  const slice = raw.slice(0, MAX_IMAGES);
-  const font = await getFont();
+  const slice = raw.slice(0, ENRICHMENT_MAX_IMAGES);
   const out: EnrichedImage[] = [];
+  const startedMs = Date.now();
 
   for (let i = 0; i < slice.length; i++) {
     const url = slice[i];
-    const processed = await processImage(url, font);
+    // Bugetul de timp pentru poze: după el, restul rămân cu URL-ul
+    // original și anunțul se încheie „done”, nu eșuat de platformă.
+    const processed = enrichmentImageBudgetExceeded(startedMs, Date.now())
+      ? null
+      : await processImage(url);
     let optimized = url;
     if (processed) {
-      const stored = await toWebp(processed);
-      const path = `prospect-enriched/${prospectId}/${i}-${Date.now()}.${stored.ext}`;
-      const { error: upErr } = await sb.storage.from(BUCKET).upload(path, stored.bytes, {
-        contentType: stored.contentType,
+      const path = `prospect-enriched/${prospectId}/${i}-${Date.now()}.${processed.ext}`;
+      const { error: upErr } = await sb.storage.from(BUCKET).upload(path, processed.bytes, {
+        contentType: processed.contentType,
         cacheControl: "31536000",
         upsert: true,
       });
