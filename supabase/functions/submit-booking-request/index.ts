@@ -10,6 +10,7 @@ import { checkTurnstile, turnstileRejection } from "../_shared/turnstileGate.ts"
 import { claimsTurnstilePreviewHost, turnstilePreviewBypassAllowed } from "../_shared/turnstilePreview.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { quoteDirectBooking, cleaningFeeFor, discountForDirectCode } from "../_shared/directBookingPricing.ts";
+import { isDirectBookableSlug } from "../_shared/directBookingList.ts";
 
 const MAX_NIGHTS = 90;
 const MAX_ADVANCE_DAYS = 730;
@@ -109,6 +110,11 @@ const handler = async (req: Request): Promise<Response> => {
     if (!isEmail(guestEmail)) return json({ error: "Email invalid" }, 400);
     if (guestPhone.replace(/\D/g, "").length < 8) return json({ error: "Telefon invalid" }, 400);
     if (!propertyName) return json({ error: "Proprietate lipsă" }, 400);
+    // Exited units (NordOne, GREEN FOREST/Denya, Adrian 20 Dec 2026) are
+    // refused even from a stale page or a hand-crafted request.
+    if (propertySlug && !isDirectBookableSlug(propertySlug)) {
+      return json({ error: "Acest apartament nu mai este disponibil pentru rezervare directă. Alege alt apartament." }, 400);
+    }
 
     const checkIn = parseDay(checkInRaw);
     const checkOut = parseDay(checkOutRaw);
