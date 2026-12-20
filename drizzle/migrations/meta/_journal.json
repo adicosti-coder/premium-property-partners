@@ -1639,6 +1639,13 @@
       "when": 1797793321867,
       "tag": "0233_apply_20261220210000_confirmare_inainte_plata_card",
       "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1797800114605,
+      "tag": "0234_apply_20261220220000_iesire_nordone_green_forest",
+      "breakpoints": true
     }
   ]
 }

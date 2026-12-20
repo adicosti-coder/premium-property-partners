@@ -6508,6 +6508,37 @@ export type Database = {
         }
         Relationships: []
       }
+      property_portfolio_exit_log: {
+        Row: {
+          batch: string
+          created_at: string
+          id: string
+          new_is_active: boolean | null
+          old_is_active: boolean | null
+          property_id: string
+          slug: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          batch: string
+          created_at?: string
+          id?: string
+          new_is_active?: boolean | null
+          old_is_active?: boolean | null
+          property_id: string
+          slug?: string | null
+        }
+        Update: {
+          batch?: string
+          created_at?: string
+          id?: string
+          new_is_active?: boolean | null
+          old_is_active?: boolean | null
+          property_id?: string
+          slug?: string | null
+        }
+        Relationships: []
+      }
       property_pricing: {
         Row: {
           created_at: string
