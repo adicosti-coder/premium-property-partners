@@ -10,6 +10,17 @@ import {
   enrichmentRunHasBudget,
   rankEnrichmentCandidates,
 } from "../../supabase/functions/_shared/enrichmentQueuePolicy";
+import {
+  ENRICHMENT_AI_DESCRIPTION_MAX_CHARS,
+  ENRICHMENT_IMAGE_BUDGET_MS,
+  ENRICHMENT_MAX_IMAGES,
+  ENRICHMENT_MAX_IMAGE_BYTES,
+  ENRICHMENT_MAX_IMAGE_PIXELS,
+  enrichmentImageBudgetExceeded,
+  imageDimensionsFromHeader,
+  shouldProcessEnrichmentImage,
+  truncateDescriptionForAi,
+} from "../../supabase/functions/_shared/enrichmentImagePolicy";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const NOW = Date.parse("2026-12-19T18:00:00Z");
@@ -185,5 +196,95 @@ describe("enrichment queue policy (diagnostic 19 dec 2026 seara)", () => {
     expect(worker).toContain("enrichmentRunHasBudget");
     expect(worker).toContain("deferred_budget");
     expect(worker).toContain("eligible_candidates");
+  });
+});
+
+describe("enrichment image weight policy (diagnostic 20 dec 2026)", () => {
+  // Cele 2 anunțuri eșuate repetat cu WORKER_RESOURCE_LIMIT aveau lotul
+  // plin de 6 poze; 83/91 dintre cele reușite aveau cel mult 2 poze.
+  it("caps match the diagnosed weight, thresholds untouched", () => {
+    expect(ENRICHMENT_MAX_IMAGES).toBe(6);
+    expect(ENRICHMENT_MAX_IMAGE_BYTES).toBe(12 * 1024 * 1024);
+    expect(ENRICHMENT_MAX_IMAGE_PIXELS).toBe(12_000_000);
+    expect(ENRICHMENT_IMAGE_BUDGET_MS).toBe(60_000);
+    expect(ENRICHMENT_AI_DESCRIPTION_MAX_CHARS).toBe(3_000);
+  });
+
+  it("reads JPEG and PNG dimensions from the header, without decoding", () => {
+    // JPEG minim: SOI + segment APP0 + SOF0 2048x1536 (poza Storia eșuată).
+    const jpeg = new Uint8Array([
+      0xff, 0xd8,
+      0xff, 0xe0, 0x00, 0x04, 0x00, 0x00,
+      0xff, 0xc0, 0x00, 0x11, 0x08, 0x06, 0x00, 0x08, 0x00, 0x03,
+      0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+    ]);
+    expect(imageDimensionsFromHeader(jpeg)).toEqual({
+      width: 2048,
+      height: 1536,
+    });
+    const png = new Uint8Array(24);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    png.set([0x00, 0x00, 0x00, 0x0d], 8);
+    png.set([0x49, 0x48, 0x44, 0x52], 12); // IHDR
+    png.set([0x00, 0x00, 0x07, 0xd0], 16); // 2000
+    png.set([0x00, 0x00, 0x05, 0xdc], 20); // 1500
+    expect(imageDimensionsFromHeader(png)).toEqual({
+      width: 2000,
+      height: 1500,
+    });
+    expect(imageDimensionsFromHeader(new Uint8Array([1, 2, 3]))).toBeNull();
+    expect(imageDimensionsFromHeader(new Uint8Array(0))).toBeNull();
+  });
+
+  it("oversized images stay on the original URL instead of decoding", () => {
+    // Pozele reale ale anunțurilor eșuate trec plafoanele: greutatea era
+    // dubla decodare/codare, nu dimensiunea lor.
+    expect(
+      shouldProcessEnrichmentImage(351_569, { width: 2048, height: 1536 }),
+    ).toBe(true);
+    expect(
+      shouldProcessEnrichmentImage(79_412, { width: 1000, height: 750 }),
+    ).toBe(true);
+    expect(
+      shouldProcessEnrichmentImage(2_000_000, { width: 6000, height: 4000 }),
+    ).toBe(false);
+    expect(
+      shouldProcessEnrichmentImage(ENRICHMENT_MAX_IMAGE_BYTES + 1, null),
+    ).toBe(false);
+    expect(shouldProcessEnrichmentImage(0, null)).toBe(false);
+    expect(shouldProcessEnrichmentImage(100_000, null)).toBe(true);
+  });
+
+  it("image budget leaves the rest on original URLs, listing still done", () => {
+    expect(enrichmentImageBudgetExceeded(NOW, NOW + 59_999)).toBe(false);
+    expect(enrichmentImageBudgetExceeded(NOW, NOW + 60_000)).toBe(true);
+  });
+
+  it("long descriptions are truncated for the AI prompt only", () => {
+    const long = "cuvânt ".repeat(700).trim(); // ~4.900 de caractere
+    const cut = truncateDescriptionForAi(long);
+    expect(cut.length).toBeLessThanOrEqual(
+      ENRICHMENT_AI_DESCRIPTION_MAX_CHARS,
+    );
+    expect(long.startsWith(cut)).toBe(true);
+    expect(truncateDescriptionForAi("scurt")).toBe("scurt");
+  });
+
+  it("the enrich function decodes and encodes each image once", () => {
+    const fn = read("supabase/functions/enrich-prospect-listing/index.ts");
+    // O singură codare, direct WebP din imaginea decodată; forma veche
+    // coda JPEG și decoda din nou prin toWebp, la fiecare poză.
+    expect(fn).toContain("imageToWebp(img, 80)");
+    expect(fn).not.toContain("toWebp(processed");
+    expect(fn).not.toContain("img.contrast");
+    expect(fn).not.toContain("img.saturation");
+    // Fontul pentru watermark era descărcat deși overlay-ul e scos.
+    expect(fn).not.toContain("FONT_URL");
+    expect(fn).not.toContain("getFont");
+    // Plafoane înainte de descărcare/decodare și buget de timp pe poze.
+    expect(fn).toContain("shouldProcessEnrichmentImage");
+    expect(fn).toContain("imageDimensionsFromHeader");
+    expect(fn).toContain("enrichmentImageBudgetExceeded");
+    expect(fn).toContain("truncateDescriptionForAi");
   });
 });
