@@ -87,7 +87,8 @@ async function scrapeWithFirecrawl(url: string, prompt: string, firecrawlKey: st
 
     const data = await response.json();
     const jsonData = data?.data?.json || data?.json;
-    console.log(`Extracted JSON for ${url}:`, JSON.stringify(jsonData || null).substring(0, 800));
+    // Field names only: the extracted values (address, description) never go to logs.
+    console.log(`Extracted fields for ${url}:`, jsonData && typeof jsonData === 'object' ? Object.keys(jsonData).join(',') : 'none');
     return jsonData || null;
   } catch (error) {
     console.error(`Error scraping ${url}:`, error);

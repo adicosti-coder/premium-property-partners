@@ -1,23 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { verifyTrackingPayload } from "../_shared/trackingToken.ts";
-
-const ALLOWED_DOMAINS = [
-  'realtrustaparthotel.lovable.app',
-  'realtrust.ro',
-  'www.realtrust.ro',
-  'localhost',
-];
-
-function isAllowedRedirect(redirectUrl: string): boolean {
-  try {
-    const target = new URL(redirectUrl);
-    if (target.protocol !== 'https:' && target.protocol !== 'http:') return false;
-    return ALLOWED_DOMAINS.some(d => target.hostname === d || target.hostname.endsWith('.' + d));
-  } catch {
-    return false;
-  }
-}
+import { isAllowedRedirect } from "./redirect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

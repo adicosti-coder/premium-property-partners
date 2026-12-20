@@ -1625,6 +1625,13 @@
       "when": 1797790595639,
       "tag": "0231_apply_20261220200000_felie_firecrawl_recuperare_telefoane",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1797791770770,
+      "tag": "0232_db_health_snapshot_requires_admin_mfa",
+      "breakpoints": true
     }
   ]
 }
