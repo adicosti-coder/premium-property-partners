@@ -189,7 +189,7 @@ async function firecrawlScrape(url: string, apiKey: string, userAgent: string) {
         "Accept-Language": "ro-RO,ro;q=0.9,en;q=0.5",
       },
     }),
-  });
+  }, { purpose: "phone_recovery" });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     // Budget exhausted / Firecrawl failure → free internal scraper fallback
