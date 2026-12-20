@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildEmberScorerPrompt,
   parseEmberScorerResult,
+  SCORER_CRITERIA,
 } from "../../supabase/functions/_shared/emberScorerPolicy";
 
 describe("emberScorerPolicy", () => {
@@ -17,6 +18,31 @@ describe("emberScorerPolicy", () => {
     expect(prompt).not.toContain("example.ro");
     expect(prompt).toContain("[telefon]");
     expect(prompt).toContain("Lipovei");
+  });
+
+  it("criteriile însumează 100 și proprietarul verificat cu telefon trece pragul >60 fără urgență", () => {
+    const c = SCORER_CRITERIA;
+    const positive = c.proprietarDirect + c.pretabilHotelier + c.urgenta + c.dateContact + c.anuntComplet;
+    expect(positive).toBe(100);
+    // Diagnostic 20 dec 2026: vechile criterii (maxim 75) opreau
+    // proprietarul real la exact 60 fără urgență, sub pragul >60.
+    expect(c.proprietarDirect + c.dateContact + c.anuntComplet).toBeGreaterThan(60);
+    expect(c.copyAgentie).toBeLessThan(0);
+  });
+
+  it("promptul poartă criteriile rebalansate și clasificarea internă, fără date personale", () => {
+    const prompt = buildEmberScorerPrompt({
+      title: "Apartament 2 camere Centru", description: "Proprietar, mobilat.",
+      price: 120000, currency: "EUR", zone: "Centru", rooms: 2, size: 57,
+      source_platform: "publi24.ro", has_contact: true,
+      seller_type: "privat", agency_suspicion_score: 5,
+      features: ["balcon"], images_count: 8,
+    });
+    expect(prompt).toContain("proprietar verificat");
+    expect(prompt).toContain("suspiciune agenție 5/100");
+    expect(prompt).toContain(`proprietar direct +${SCORER_CRITERIA.proprietarDirect}`);
+    expect(prompt).toContain("necunoscutul nu e absent");
+    expect(prompt).toContain("poze: 8");
   });
 
   it("parsează ieșirea validă și taie valorile la capete", () => {
