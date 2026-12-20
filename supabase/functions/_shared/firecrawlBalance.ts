@@ -99,16 +99,16 @@ export function classifyFirecrawlReserveRefusal(
   const effectiveLimit = Number.isFinite(dailyLimit)
     ? firecrawlEffectiveDailyLimit(dailyLimit, purpose, bucharestHour)
     : NaN;
-  if (Number.isFinite(dayUsed) && Number.isFinite(effectiveLimit) && dayUsed + estimatedCredits > effectiveLimit && effectiveLimit < dailyLimit) {
-    return {
-      kind: "daily_reserve",
-      message: `Felia zilnică Firecrawl rezervată recuperării telefoanelor (${FIRECRAWL_PHONE_RECOVERY_DAILY_RESERVE} din ${dailyLimit} credite, folosite azi ${dayUsed}, apel estimat ${estimatedCredits}) nu poate fi folosită de colectare/alte apeluri; se eliberează la ora ${FIRECRAWL_PHONE_RECOVERY_RESERVE_RELEASE_HOUR}:00 (Europe/Bucharest), nu e 402 de la furnizor și nu e cota lunară${suffix}`,
-    };
-  }
   if (Number.isFinite(dayUsed) && Number.isFinite(dailyLimit) && dayUsed + estimatedCredits > dailyLimit) {
     return {
       kind: "daily_cap",
       message: `Plafonul zilnic intern Firecrawl a fost atins (${dayUsed}/${dailyLimit} credite azi, apel estimat ${estimatedCredits}); se resetează la miezul nopții (Europe/Bucharest), nu e 402 de la furnizor și nu e cota lunară${suffix}`,
+    };
+  }
+  if (Number.isFinite(dayUsed) && Number.isFinite(effectiveLimit) && dayUsed + estimatedCredits > effectiveLimit && effectiveLimit < dailyLimit) {
+    return {
+      kind: "daily_reserve",
+      message: `Felia zilnică Firecrawl rezervată recuperării telefoanelor (${FIRECRAWL_PHONE_RECOVERY_DAILY_RESERVE} din ${dailyLimit} credite, folosite azi ${dayUsed}, apel estimat ${estimatedCredits}) nu poate fi folosită de colectare/alte apeluri; se eliberează la ora ${FIRECRAWL_PHONE_RECOVERY_RESERVE_RELEASE_HOUR}:00 (Europe/Bucharest), nu e 402 de la furnizor și nu e cota lunară${suffix}`,
     };
   }
   return {
