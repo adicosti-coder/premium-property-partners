@@ -1290,6 +1290,7 @@ export type Database = {
           admin_notes: string | null
           check_in: string
           check_out: string
+          confirmed_total: number | null
           country: string | null
           created_at: string
           discount_code: string | null
@@ -1303,10 +1304,13 @@ export type Database = {
           message: string | null
           nights: number
           notified_at: string | null
+          owner_confirmed_at: string | null
+          owner_confirmed_by: string | null
           paid_at: string | null
           payment_amount_cents: number | null
           payment_currency: string | null
           payment_intent_id: string | null
+          payment_link_sent_at: string | null
           payment_status: string | null
           property_name: string
           property_ref_id: number | null
@@ -1327,6 +1331,7 @@ export type Database = {
           admin_notes?: string | null
           check_in: string
           check_out: string
+          confirmed_total?: number | null
           country?: string | null
           created_at?: string
           discount_code?: string | null
@@ -1340,10 +1345,13 @@ export type Database = {
           message?: string | null
           nights?: number
           notified_at?: string | null
+          owner_confirmed_at?: string | null
+          owner_confirmed_by?: string | null
           paid_at?: string | null
           payment_amount_cents?: number | null
           payment_currency?: string | null
           payment_intent_id?: string | null
+          payment_link_sent_at?: string | null
           payment_status?: string | null
           property_name: string
           property_ref_id?: number | null
@@ -1363,6 +1371,7 @@ export type Database = {
           admin_notes?: string | null
           check_in?: string
           check_out?: string
+          confirmed_total?: number | null
           country?: string | null
           created_at?: string
           discount_code?: string | null
@@ -1376,10 +1385,13 @@ export type Database = {
           message?: string | null
           nights?: number
           notified_at?: string | null
+          owner_confirmed_at?: string | null
+          owner_confirmed_by?: string | null
           paid_at?: string | null
           payment_amount_cents?: number | null
           payment_currency?: string | null
           payment_intent_id?: string | null
+          payment_link_sent_at?: string | null
           payment_status?: string | null
           property_name?: string
           property_ref_id?: number | null

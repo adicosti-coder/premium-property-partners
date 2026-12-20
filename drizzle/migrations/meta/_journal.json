@@ -1632,6 +1632,13 @@
       "when": 1797791770770,
       "tag": "0232_db_health_snapshot_requires_admin_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1797793321867,
+      "tag": "0233_apply_20261220210000_confirmare_inainte_plata_card",
+      "breakpoints": true
     }
   ]
 }
