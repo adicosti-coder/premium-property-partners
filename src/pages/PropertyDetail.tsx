@@ -183,7 +183,12 @@ const PropertyDetail = () => {
   // Support both /proprietate/:slug and top-level /:slug routes
   const slug = paramSlug || location.pathname.replace(/^\//, '');
   const isDbProperty = isUUID(slug || "");
-  const staticProperty = !isDbProperty ? getPropertyBySlug(slug || "") : undefined;
+  const staticPropertyFound = !isDbProperty ? getPropertyBySlug(slug || "") : undefined;
+  // Exited portfolio units (NordOne, GREEN FOREST/Denya, 20 Dec 2026) stay
+  // in the catalogue data reversibly with isActive: false; their public page
+  // is gone and the DB fallback below must not resurrect it.
+  const isExitedStaticProperty = staticPropertyFound?.isActive === false;
+  const staticProperty = isExitedStaticProperty ? undefined : staticPropertyFound;
   const { toast } = useToast();
   const { t, language } = useLanguage();
   // Live Pynbooking data (preț/noapte, rating, recenzii) — sincronizat automat
@@ -267,7 +272,7 @@ const PropertyDetail = () => {
             setDbProperty(dbProp);
             propertyId = dbProp.id;
           }
-        } else if (slug) {
+        } else if (slug && !isExitedStaticProperty) {
           // Fallback: try to fetch by slug column in DB
           setIsLoadingProperty(true);
           const { data: dbProp } = await supabase
@@ -314,10 +319,10 @@ const PropertyDetail = () => {
     if (slug) {
       fetchPropertyData();
     }
-  }, [slug, isDbProperty, staticProperty]);
+  }, [slug, isDbProperty, staticProperty, isExitedStaticProperty]);
 
   // Create unified property object
-  const property = staticProperty || (dbProperty ? {
+  const property = isExitedStaticProperty ? null : staticProperty || (dbProperty ? {
     id: 0, // DB properties use UUID in dbProperty.id
     slug: dbProperty.slug || slug || "",
     name: dbProperty.name,

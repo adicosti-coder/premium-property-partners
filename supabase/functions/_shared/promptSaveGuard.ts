@@ -5,7 +5,7 @@
 // inbox, aprobarea propunerii de optimizare și inserarea propunerii pe
 // server (optimize-agent-prompt).
 //
-// Cifrele aprobate: 19 cazări, 9,7/10 din 574 recenzii Booking, randament
+// Cifrele aprobate: 17 cazări, 9,7/10 din 574 recenzii Booking, randament
 // până la 9,4% net, pachete 15/18/20/25% + TVA, fotografii 50/50
 // niciodată incluse, fără garanții, fără clienți existenți inventați.
 // DIRECT5 e real din 19 Dec 2026 (5% în totalul rezervării directe, plata cu cardul).
@@ -104,19 +104,19 @@ export function promptSaveViolations(prompt: unknown): string[] {
       : null,
   );
 
-  // Număr de cazări/proprietăți administrate diferit de 19.
+  // Număr de cazări/proprietăți administrate diferit de 17.
   scan(
     /\b(\d{1,4})\s+(?:de\s+)?(caz[aă]ri|propriet[aă][țt]i administrate|apartamente administrate|unit[aă][țt]i administrate)\b/gi,
     (m) =>
-      num(m[1]) !== 19
-        ? `${m[1]} ${m[2].toLowerCase()} — cifra aprobată e 19 cazări active.`
+      num(m[1]) !== 17
+        ? `${m[1]} ${m[2].toLowerCase()} — cifra aprobată e 17 cazări active.`
         : null,
   );
   scan(
     /\badministr[aă]m\s+(\d{1,4})\b/gi,
     (m) =>
-      num(m[1]) !== 19
-        ? `„Administrăm ${m[1]}” — cifra aprobată e 19 cazări active.`
+      num(m[1]) !== 17
+        ? `„Administrăm ${m[1]}” — cifra aprobată e 17 cazări active.`
         : null,
   );
 

@@ -108,7 +108,7 @@ describe("official management policy", () => {
     expect(MANAGEMENT_POLICY.yieldMin).toBe(.065);
     expect(MANAGEMENT_POLICY.yieldMax).toBe(.094);
   });
-  it("uses the approved fallback of 19 active stays", () => expect(MANAGEMENT_POLICY.activeStaysFallback).toBe(19));
+  it("uses the approved fallback of 17 active stays", () => expect(MANAGEMENT_POLICY.activeStaysFallback).toBe(17));
   it("charges EUR 0 setup/onboarding, as promised on the site", () => {
     expect(MANAGEMENT_POLICY.setupFeeEur).toBe(0);
   });

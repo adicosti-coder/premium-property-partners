@@ -86,7 +86,7 @@ export const template = {
   displayName: 'Booking confirmation',
   previewData: {
     guestName: 'Maria',
-    propertyName: 'Green Forest Apart Hotel',
+    propertyName: 'ATENEO ApArt Hotel',
     checkIn: '15 Iunie 2026',
     checkOut: '18 Iunie 2026',
     guests: 2,

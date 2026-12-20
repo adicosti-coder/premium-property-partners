@@ -34,7 +34,7 @@ describe("andreiListingMessage", () => {
 
   it("promptul e anonimizat și poartă cifrele aprobate", () => {
     const prompt = andreiListingMessagePrompt(listing, 4);
-    expect(prompt).toContain("19 cazări active");
+    expect(prompt).toContain("17 cazări active");
     expect(prompt).toContain("9,7/10 pe Booking.com din 574");
     expect(prompt).toContain("Starter 15%");
     expect(prompt).toContain("Premium 25%");
@@ -66,6 +66,7 @@ describe("andreiListingMessage", () => {
     expect(bad("Înțeleg perfect, vă trimit simularea.")).toBeNull();
     expect(bad("Doar azi vă putem ajuta, nu ratați ocazia.")).toBeNull();
     // Etapa preluării: fără dovada cazărilor/Booking, fără regim hotelier.
+    expect(bad("Administrăm 17 cazări, scor 9,7/10 pe Booking.com.")).toBeNull();
     expect(bad("Administrăm 19 cazări, scor 9,7/10 pe Booking.com.")).toBeNull();
     expect(bad("Îl administrăm în regim hotelier, vă trimit simularea.")).toBeNull();
     expect(bad("Detalii pe https://exemplu.ro sau la 0724000000.")).toBeNull();
@@ -93,7 +94,7 @@ describe("andreiListingMessage", () => {
   it("rezerva pentru închiriere e tot preluarea, cu chiria, fără regim hotelier", () => {
     const msg = fallbackAndreiListingMessage({ ...listing, category: "inchiriere" });
     expect(msg.continuation).toContain("exact cu chiria și detaliile aprobate de dumneavoastră");
-    expect(msg.continuation).not.toMatch(/19 cazări|Booking|regim hotelier|9,4%/);
+    expect(msg.continuation).not.toMatch(/\d+ cazări|Booking|regim hotelier|9,4%/);
     expect(msg.continuation.length).toBeLessThanOrEqual(420);
   });
 

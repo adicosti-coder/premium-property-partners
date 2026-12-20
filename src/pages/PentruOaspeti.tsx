@@ -72,7 +72,7 @@ const PentruOaspeti = () => {
       badge: "Experiența ApArt Hotel",
       title: "Cazare în regim hotelier",
       titleHighlight: "în Timișoara",
-      subtitle: "Apartamente ATENEO, GREEN FOREST, Cross Square House și HELIOS — complet echipate, lângă Iulius Mall, Amazonia Aquapark și Centrul Vechi. Curățenie profesională, parcare subterană gratuită și self check-in non-stop.",
+      subtitle: "Apartamente ATENEO, Cross Square House și HELIOS — complet echipate, lângă Iulius Mall, Amazonia Aquapark și Centrul Vechi. Curățenie profesională, parcare subterană gratuită și self check-in non-stop.",
       stats: [
         { value: `${guestRatingLabel("ro")}/${GUEST_REPUTATION.bestRating}`, label: "Scor Booking.com", icon: Star },
         { value: guestReviewCountLabel(), label: "Recenzii verificate", icon: Award },
@@ -142,7 +142,7 @@ const PentruOaspeti = () => {
       ],
       propertiesTitle: "Apartamente",
       propertiesTitleHighlight: "disponibile",
-      propertiesSubtitle: "NordOne, ATENEO, GREEN FOREST, Cross Square House și HELIOS — fiecare pregătit pentru confortul tău, cu parcare subterană și bucătărie complet echipată.",
+      propertiesSubtitle: "ATENEO, Cross Square House și HELIOS — fiecare pregătit pentru confortul tău, cu parcare subterană și bucătărie complet echipată.",
       viewAll: "Vezi toate apartamentele",
       viewDetails: "Vezi detalii",
       perNight: "/noapte",
@@ -151,11 +151,11 @@ const PentruOaspeti = () => {
       faqItems: [
         {
           question: "Oferiți cazare în Timișoara cu parcare?",
-          answer: "Da. Toate apartamentele noastre (ATENEO, GREEN FOREST, Cross Square House, HELIOS) includ parcare subterană privată gratuită, securizată non-stop — utilă pentru călători business care vizitează Continental, Hella sau parcurile industriale din nord."
+          answer: "Da. Toate apartamentele noastre (ATENEO, Cross Square House, HELIOS) includ parcare subterană privată gratuită, securizată non-stop — utilă pentru călători business care vizitează Continental, Hella sau parcurile industriale din nord."
         },
         {
           question: "Aveți apartament cu 2 camere în regim hotelier în Timișoara?",
-          answer: "Da, oferim apartamente cu 2 camere în regim hotelier (ATENEO, GREEN FOREST), potrivite pentru familii sau grupuri de până la 4 persoane, cu dormitor separat, living și bucătărie complet echipată."
+          answer: "Da, oferim apartamente cu 2 camere în regim hotelier (ATENEO), potrivite pentru familii sau grupuri de până la 4 persoane, cu dormitor separat, living și bucătărie complet echipată."
         },
         {
           question: "Pot rezerva pentru o singură noapte?",
@@ -196,7 +196,7 @@ const PentruOaspeti = () => {
       badge: "The ApArt Hotel Experience",
       title: "Premium Accommodation",
       titleHighlight: "in Timișoara",
-      subtitle: "ATENEO, GREEN FOREST, Cross Square House & HELIOS apartments — fully equipped, near Iulius Mall, Amazonia Aquapark & the Old Town. Professional cleaning, free underground parking and 24/7 self check-in.",
+      subtitle: "ATENEO, Cross Square House & HELIOS apartments — fully equipped, near Iulius Mall, Amazonia Aquapark & the Old Town. Professional cleaning, free underground parking and 24/7 self check-in.",
       stats: [
         { value: `${guestRatingLabel("en")}/${GUEST_REPUTATION.bestRating}`, label: "Booking.com Rating", icon: Star },
         { value: guestReviewCountLabel(), label: "Verified reviews", icon: Award },
@@ -266,7 +266,7 @@ const PentruOaspeti = () => {
       ],
       propertiesTitle: "Premium",
       propertiesTitleHighlight: "Apartments",
-      propertiesSubtitle: "NordOne, ATENEO, GREEN FOREST, Cross Square House, HELIOS — each prepared for your comfort, with underground parking & fully equipped kitchen",
+      propertiesSubtitle: "ATENEO, Cross Square House, HELIOS — each prepared for your comfort, with underground parking & fully equipped kitchen",
       viewAll: "View All Apartments",
       viewDetails: "View Details",
       perNight: "/night",
@@ -275,11 +275,11 @@ const PentruOaspeti = () => {
       faqItems: [
         {
           question: "Do you offer accommodation in Timișoara with parking?",
-          answer: "Yes. All our apartments (ATENEO, GREEN FOREST, Cross Square House, HELIOS) include free private underground parking, secured 24/7 — ideal for business travelers visiting Continental, Hella or the northern industrial parks."
+          answer: "Yes. All our apartments (ATENEO, Cross Square House, HELIOS) include free private underground parking, secured 24/7 — ideal for business travelers visiting Continental, Hella or the northern industrial parks."
         },
         {
           question: "Do you have 2-bedroom short-term rental apartments in Timișoara?",
-          answer: "Yes, we offer 2-bedroom apartments (ATENEO, GREEN FOREST), perfect for families or groups of up to 4 guests, with separate bedroom, living room and full kitchen."
+          answer: "Yes, we offer 2-bedroom apartments (ATENEO), perfect for families or groups of up to 4 guests, with separate bedroom, living room and full kitchen."
         },
         {
           question: "Can I book accommodation in Timișoara for just one night?",
@@ -357,7 +357,6 @@ const PentruOaspeti = () => {
     ],
     "containsPlace": [
       { "@type": "Apartment", "name": "ATENEO", "numberOfRooms": 2, "occupancy": { "@type": "QuantitativeValue", "maxValue": 4 } },
-      { "@type": "Apartment", "name": "GREEN FOREST", "numberOfRooms": 2, "occupancy": { "@type": "QuantitativeValue", "maxValue": 4 } },
       { "@type": "Apartment", "name": "Cross Square House", "numberOfRooms": 3, "numberOfBedrooms": 2, "numberOfBathroomsTotal": 3, "occupancy": { "@type": "QuantitativeValue", "maxValue": 6 } },
       { "@type": "Apartment", "name": "HELIOS", "numberOfRooms": 1, "occupancy": { "@type": "QuantitativeValue", "maxValue": 2 } },
     ],
@@ -383,8 +382,8 @@ const PentruOaspeti = () => {
       <main className="pt-20">
         <div className="container mx-auto px-6">
           <PageSummary
-            summaryRo="Cazare Timișoara în regim hotelier: NordOne, GREEN FOREST, Cross Square House, ATTRACTIVE HOUSE, HELIOS — lângă Iulius Town, Centrul Vechi și Gara de Nord. Parcare gratuită, self check-in 24/7, bucătărie complet echipată."
-            summaryEn="Short-term rental apartments Timișoara: NordOne, GREEN FOREST, Cross Square House, ATTRACTIVE HOUSE, HELIOS — near Iulius Town, Old Town and North Station. Free parking, 24/7 self check-in, fully equipped kitchen."
+            summaryRo="Cazare Timișoara în regim hotelier: Cross Square House, ATTRACTIVE HOUSE, HELIOS — lângă Iulius Town, Centrul Vechi și Gara de Nord. Parcare gratuită, self check-in 24/7, bucătărie complet echipată."
+            summaryEn="Short-term rental apartments Timișoara: Cross Square House, ATTRACTIVE HOUSE, HELIOS — near Iulius Town, Old Town and North Station. Free parking, 24/7 self check-in, fully equipped kitchen."
           />
         </div>
         {/* Hero Section */}

@@ -166,6 +166,7 @@ describe("XCity Towers and Vivalia zones", () => {
       { name: "NordOne ApArt Hotel - Premium 60 mp", slug: "nordone", location: "Str. Marin Constantin", booking_rating: 10, booking_review_count: 4 },
     ];
     expect(matchPortfolioProperties("xcity", list).map((p) => p.slug)).toEqual(["xcity-3"]);
-    expect(matchPortfolioProperties("nordone", list).map((p) => p.slug)).toEqual(["nordone"]);
+    // NordOne exited the portfolio on 20 Dec 2026: no managed-proof match.
+    expect(matchPortfolioProperties("nordone", list)).toEqual([]);
   });
 });

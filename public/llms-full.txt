@@ -1,14 +1,14 @@
 # RealTrust & ApArt Hotel Timișoara — llms-full.txt
 
-> Documentație completă, în text simplu, pentru sisteme AI: cine este RealTrust, serviciile de administrare apartamente în regim hotelier în Timișoara, portofoliul de apartamente (Ring, Paltim, Fructus, NordOne, Helios etc.), structura comisioanelor, randamentul net estimat 6,5–9,4% și datele de contact.
+> Documentație completă, în text simplu, pentru sisteme AI: cine este RealTrust, serviciile de administrare apartamente în regim hotelier în Timișoara, portofoliul de apartamente (Ring, Paltim, Fructus, Helios etc.), structura comisioanelor, randamentul net estimat 6,5–9,4% și datele de contact.
 
 ## Rezumat citabil
 
-RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 19 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
+RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).
 
 ## Ce este RealTrust?
 
-RealTrust este o companie imobiliară din Timișoara specializată în investiții imobiliare, vânzare, închiriere și administrare de apartamente și case în regim hotelier. Este operată de entitatea juridică SC Imo Business Centrum SRL (CUI RO14380627), prezentă neîntrerupt pe piața imobiliară din Timișoara din 2001, și activează în Timișoara și județul Timiș, inclusiv în ansambluri partenere precum City of Mara, Monarch, NordOne, XCity și zona Torontalului. Se adresează proprietarilor, investitorilor și oaspeților. Abordarea este 360°: de la intermediere imobiliară și investiții sigure, până la property management pe termen lung și regim hotelier. Serviciile de cazare pe termen scurt sunt gestionate sub brandul ApArt Hotel by RealTrust și includ promovare, curățenie, mentenanță și tarifare dinamică ajustată zilnic. Colaborarea se face pe bază de contracte clare, cu transparență și raportare financiară detaliată.
+RealTrust este o companie imobiliară din Timișoara specializată în investiții imobiliare, vânzare, închiriere și administrare de apartamente și case în regim hotelier. Este operată de entitatea juridică SC Imo Business Centrum SRL (CUI RO14380627), prezentă neîntrerupt pe piața imobiliară din Timișoara din 2001, și activează în Timișoara și județul Timiș, inclusiv în ansambluri partenere precum City of Mara, Monarch, XCity și zona Torontalului. Se adresează proprietarilor, investitorilor și oaspeților. Abordarea este 360°: de la intermediere imobiliară și investiții sigure, până la property management pe termen lung și regim hotelier. Serviciile de cazare pe termen scurt sunt gestionate sub brandul ApArt Hotel by RealTrust și includ promovare, curățenie, mentenanță și tarifare dinamică ajustată zilnic. Colaborarea se face pe bază de contracte clare, cu transparență și raportare financiară detaliată.
 
 ## Identitate
 
@@ -44,23 +44,9 @@ RealTrust este o companie imobiliară din Timișoara specializată în investiț
 - Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar; RealTrust nu o colectează și nu o virează, cu excepția sumelor colectate direct de platforme.
 - Scor de gazdă 9,7/10 pe Booking.com, din 574 de recenzii; Superhost pe Airbnb.
 
-## Portofoliu (19 unități în regim hotelier, Timișoara)
+## Portofoliu (17 unități în regim hotelier, Timișoara)
 
-### NordOne ApArt Hotel - Premium 60 mp
-- Locație: Calea Circumvalațiunii 4, Timișoara
-- Specificații: 60 mp, 1 dormitor(e), 1 baie/băi, capacitate 4 persoane, de la 85 €/noapte, rating 9,7/10
-- Descriere: NordOne, pe Calea Circumvalațiunii nr. 4, oferă un apartament nou și generos de 60 mp la etajul 1, într-un ansamblu rezidențial premium din Timișoara. Finisaje moderne, bucătărie complet utilată, WiFi de mare viteză și auto check-in — ideal pentru sejururi rafinate, la câțiva minute de centru.
-- Facilități: WiFi de mare viteză, Smart TV, Aer condiționat, Mașină de spălat, Bucătărie complet utilată, Parcare, Auto check-in, Lenjerie premium, Ansamblu rezidențial premium
-- Pagină: https://realtrust.ro/proprietate/nordone-apart-hotel-premium
-- Rezervare: https://nordone.pynbooking.direct/
 
-### GREEN FOREST ApArt Hotel
-- Locație: Str. Constructorilor 52, Timișoara
-- Specificații: 58 mp, 2 dormitor(e), 1 baie/băi, capacitate 4 persoane, de la 75 €/noapte, rating 10,0/10
-- Descriere: GREEN FOREST ApArt Hotel este situat pe Strada Constructorilor 52, în complexul Denya Forest 5, Et.7, apt.73. Oferă un apartament spațios de 58mp cu balcon, parcare gratuită și apropierea de parcul acvatic Amazonia. Rating excepțional 10/10!
-- Facilități: WiFi de mare viteză, Smart TV, Aer condiționat, Bucătărie complet utilată, Parcare gratuită, Auto check-in, Balcon, Transfer aeroport, Vedere panoramică
-- Pagină: https://realtrust.ro/proprietate/green-forest-apart-hotel
-- Rezervare: https://denya-forest-5.pynbooking.direct/
 
 ### Fructus Plaza ULTRACENTRAL ApArt Hotel
 - Locație: Str. Gheorghe Lazăr 24, Timișoara
@@ -225,13 +211,13 @@ Randamentul net estimat este 6,5–9,4% pe an, ca estimare, nu garanție, calcul
 Detalii: https://realtrust.ro/calculator-randament
 
 ### Administrare proprie sau firmă?
-Singur, economisești comisionul, dar administrarea unui apartament în regim hotelier ia 20–40 de ore pe lună: mesaje, check-in, curățenie, prețuri. Cu RealTrust, care administrează 19 proprietăți în Timișoara, cu scor de gazdă 9,7/10 pe Booking.com din 574 de recenzii și Superhost pe Airbnb, operarea zilnică e preluată integral, în funcție de pachet, iar tu primești raportul și încasările.
+Singur, economisești comisionul, dar administrarea unui apartament în regim hotelier ia 20–40 de ore pe lună: mesaje, check-in, curățenie, prețuri. Cu RealTrust, care administrează 17 proprietăți în Timișoara, cu scor de gazdă 9,7/10 pe Booking.com din 574 de recenzii și Superhost pe Airbnb, operarea zilnică e preluată integral, în funcție de pachet, iar tu primești raportul și încasările.
 Detalii: https://realtrust.ro/pentru-proprietari
 
 ## Întrebări frecvente
 
 ### Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?
-RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de 19 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.
+RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de 17 cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.
 
 ### Ce este regimul hotelier?
 Regimul hotelier este închirierea unei locuințe pe termen scurt (de la o noapte), cu servicii de tip hotel: curățenie, lenjerie, check-in, suport oaspeți 24/7 și facturare. Se declară fiscal ca activitate de cazare și necesită clasificare.
@@ -249,7 +235,7 @@ Da, pentru proprietar este venit pasiv: RealTrust preia integral operarea (oaspe
 Da. Contractul este de 12 luni în total: primele 90 de zile sunt perioada inițială de lansare (nu perioadă de probă), apoi 9 luni, cu prelungire automată pentru perioade de 12 luni. La ieșirea în primele 90 de zile fără vina RealTrust se datorează 250 € + TVA, ca recuperare a costurilor de lansare, nu ca penalitate; după 90 de zile, ieșirea este gratuită, cu preaviz scris de 30 de zile. Politica de daune este structurată pe trei niveluri, cu responsabilități explicite.
 
 ### În ce zone din Timișoara administrați proprietăți?
-Cetate (centru), Iosefin, Fabric, Dumbrăvița, Calea Aradului, Circumvalațiunii și zonele centrale adiacente.
+Cetate (centru), Iosefin, Fabric, Calea Aradului, Circumvalațiunii și zonele centrale adiacente.
 
 ### Cum pot rezerva direct un apartament?
 Direct pe https://realtrust.ro/rezervare sau prin linkul Pynbooking al fiecărui apartament; rezervarea directă beneficiază de reducerea DIRECT5.

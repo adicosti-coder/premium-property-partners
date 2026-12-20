@@ -6,9 +6,10 @@
  * hence the default selection) with GREEN FOREST second, while the newest
  * apartments sat at the very end of the scrollable list and looked missing.
  * The bookable list therefore excludes the exited units and puts the newest
- * apartments first. The catalogue itself (and the approved 19-stay figure)
- * is untouched here; removing the exited units from every surface and
- * restating the figure is Adrian's separate decision.
+ * apartments first. Adrian then decided (20 Dec 2026) to remove the exited
+ * units from the catalogue and every surface and restate the figure as
+ * 17 active stays; this slug guard stays as defence in depth for stale
+ * pages and hand-built requests.
  * Edge mirror: supabase/functions/_shared/directBookingList.ts (parity-tested).
  */
 export const DIRECT_BOOKING_EXITED_SLUGS = [

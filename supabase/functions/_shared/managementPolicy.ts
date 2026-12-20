@@ -24,7 +24,7 @@ export const MANAGEMENT_POLICY = {
   invoicePaymentWorkingDays: 5,
   yieldMin: 0.065,
   yieldMax: 0.094,
-  activeStaysFallback: 19,
+  activeStaysFallback: 17,
   /** Setup/onboarding is EUR 0, as promised on the site; nothing is payable at signing for onboarding. */
   setupFeeEur: 0,
 } as const;

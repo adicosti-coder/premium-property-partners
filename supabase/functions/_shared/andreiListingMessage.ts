@@ -19,7 +19,7 @@
 // Gărzi deterministe, verificate în teste: intrarea e anonimizată (fără
 // telefon, nume de contact, URL sursă), observația nu conține cifre inventate
 // (fără digiți, procente sau sume), mesajul de continuare poate cita doar
-// cifrele aprobate (19 cazări, 9,7/10 din 574 recenzii Booking, pachete
+// cifrele aprobate (17 cazări, 9,7/10 din 574 recenzii Booking, pachete
 // 15/18/20/25% + TVA, randament până la 9,4% net), fără garanții, fără
 // fotografii „gratuite/incluse”, fără linkuri sau date de contact generate.
 // Orice încălcare aruncă textul modelului și folosește rezerva deterministă.
@@ -167,7 +167,7 @@ export function andreiMessageGuard(observation: string, continuation: string): s
   if (/(clienti|cumparatori|chiriasi|investitori)\b[^.]{0,60}\b(cauta|interesati|verificati|calificati|potriviti)\b/.test(t)) return "existing_buyers_claim";
   if (/inteleg perfect/.test(t)) return "empathy_tic";
   // Etapa preluării: dovada e vechimea agenției, nu cazările/Booking (decizie Adrian).
-  if (/19 cazari|booking/.test(t)) return "takeover_stage_proof";
+  if (/\d+ cazari|booking/.test(t)) return "takeover_stage_proof";
   // Alternativa de regim hotelier nu intră în continuarea de preluare.
   if (/regim hotelier|administrare in regim/.test(t)) return "hotelier_too_early";
   if (/doar azi|ultima sansa|grabiti|nu ratati/.test(t)) return "pressure";

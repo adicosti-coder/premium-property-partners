@@ -11,9 +11,7 @@ import { resolvePropertyCoordinates } from '@/utils/propertyGeo';
 // Property coordinates in Timișoara - matched to actual locations
 const propertyCoordinates: Record<string, [number, number]> = {
   // Calea Circumvalațiunii 4, Ansamblul NordOne (Timișoara)
-  'nordone-apart-hotel-premium': [21.217955, 45.756134],
   // Strada Constructorilor 52, Denya Forest 5 (zona Lipovei)
-  'green-forest-apart-hotel': [21.2490, 45.7785],
   // Str. Gheorghe Lazăr nr.24, clădirea Fructus Plaza
   'fructus-plaza-ultracentral-apart-hotel': [21.2209, 45.7595],
   // Calea Circumvalațiunii nr.1, City of Mara, M9 (spread for tap-target spacing)

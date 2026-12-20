@@ -3,17 +3,17 @@ import { getAccommodationProperties } from "./accommodationOrder";
 import { getActiveProperties, getPropertyBySlug } from "./properties";
 
 describe("accommodation ordering", () => {
-  it("places Green Forest second to last", () => {
-    expect(getAccommodationProperties().at(-2)?.slug).toBe("green-forest-apart-hotel");
-  });
-  it("places NordOne last", () => {
-    expect(getAccommodationProperties().at(-1)?.slug).toBe("nordone-apart-hotel-premium");
-  });
-  it("preserves all active properties and the other properties' relative order", () => {
+  it("offers exactly the 17 active stays, without the exited NordOne and GREEN FOREST", () => {
     const ordered = getAccommodationProperties();
-    expect(ordered).toHaveLength(getActiveProperties().length);
-    expect(ordered.slice(0, -2)).toEqual(getActiveProperties().filter((p) =>
-      !["green-forest-apart-hotel", "nordone-apart-hotel-premium"].includes(p.slug)));
+    expect(ordered).toHaveLength(17);
+    expect(ordered.map((p) => p.slug)).not.toContain("nordone-apart-hotel-premium");
+    expect(ordered.map((p) => p.slug)).not.toContain("green-forest-apart-hotel");
+    // Exited units stay in the catalogue data reversibly, inactive.
+    expect(getPropertyBySlug("nordone-apart-hotel-premium")?.isActive).toBe(false);
+    expect(getPropertyBySlug("green-forest-apart-hotel")?.isActive).toBe(false);
+  });
+  it("preserves all active properties in catalogue order", () => {
+    expect(getAccommodationProperties()).toEqual(getActiveProperties());
   });
   it("keeps Ateneo Studio's 44 sqm and 15 photos separate from Trevi 2", () => {
     const studio = getPropertyBySlug("ateneo-apart-hotel-studio-deluxe");

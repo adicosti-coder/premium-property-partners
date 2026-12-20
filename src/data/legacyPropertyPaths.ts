@@ -4,9 +4,6 @@
  * addresses (with different structured data) for the same apartment.
  */
 export const LEGACY_PROPERTY_REDIRECTS: Record<string, string> = {
-  "/nordone-apart-hotel-premium": "/proprietate/nordone-apart-hotel-premium",
-  "/ring-apart-hotel-spacious-deluxe": "/proprietate/nordone-apart-hotel-premium",
-  "/green-forest-apart-hotel": "/proprietate/green-forest-apart-hotel",
   "/fructus-plaza-ultracentral-apart-hotel": "/proprietate/fructus-plaza-ultracentral-apart-hotel",
   "/fullview-studio-deluxe": "/proprietate/fullview-studio-deluxe",
   "/avenue-of-mara-apart-hotel": "/proprietate/avenue-of-mara-apart-hotel",

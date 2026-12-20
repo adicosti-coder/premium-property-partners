@@ -277,7 +277,8 @@ const Guests = () => {
         descriptionEn: o.descriptionEn ?? p.descriptionEn,
         features: o.features ?? p.features,
         bookingUrl: o.bookingUrl ?? p.bookingUrl,
-        isActive: o.isActive ?? p.isActive,
+        // A catalogue-exited unit (isActive: false) is never reactivated by a DB override.
+        isActive: p.isActive === false ? false : o.isActive ?? p.isActive,
         // Only override images if DB has non-empty array with http URLs
         images: o.images && o.images.some((img: string) => img.startsWith("http"))
           ? o.images
