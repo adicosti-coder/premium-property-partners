@@ -22,10 +22,33 @@
 // completele, restul; în interior, cele din fereastra de 30 de zile
 // înaintea celor vechi, cele mai vechi întâi la egalitate.
 // Pragul de agenție (85) și excluderea agențiilor nu se schimbă.
+// Diagnostic 20 dec 2026 dimineața: debitul a căzut la ~0 (3 îmbogățiri
+// de la deploy, pending 22 cu 0 încercări) deși cronul rula la 5 minute
+// cu succes — workerul filtra prospect_type='proprietar', dar toate
+// pending-urile active erau prospect_type='necunoscut' (17 de_verificat,
+// 1 privat cu telefon), deci fiecare rulare alegea 0 candidați.
+// prospect_type nu e criteriu de îmbogățire: contează activ + neagenție
+// cunoscută (politica de mai jos), nu eticheta istorică a colectării.
 
 import { isKnownAgency } from "./verificationQueuePolicy.ts";
 
 export const ENRICHMENT_MAX_ATTEMPTS = 3;
+/**
+ * Bugetul unei rulări: după atât nu se mai pornește un candidat nou.
+ * Lotul e secvențial cu timeout de 90 s pe apel; fără buget, o rulare
+ * oprită de platformă la mijloc lasă candidatul în „processing” cu
+ * încercarea arsă și reluare abia după 30 de minute. Candidatul
+ * nepornit rămâne „pending” neatins pentru rularea următoare (5 min).
+ */
+export const ENRICHMENT_RUN_BUDGET_MS = 100_000;
+
+/** Mai e loc în rulare pentru încă un apel de îmbogățire? */
+export function enrichmentRunHasBudget(
+  startedMs: number,
+  nowMs: number,
+): boolean {
+  return nowMs - startedMs < ENRICHMENT_RUN_BUDGET_MS;
+}
 /** „Processing” mai vechi de atât = worker oprit la mijloc, se reia. */
 export const ENRICHMENT_STUCK_PROCESSING_MINUTES = 30;
 /** Fereastra de prim contact; previzualizarea ei contează întâi. */
