@@ -28,6 +28,8 @@ export interface BookingPaymentBadge {
   tone: BookingPaymentTone;
 }
 
+import { isPaymentLinkExpired } from "./bookingPaymentConfirmation";
+
 /** Plata e înregistrată (sandbox marchează paid fără confirmare, live confirmă). */
 export function isBookingPaid(row: BookingPaymentRow): boolean {
   return row.payment_status === "paid" && !!row.paid_at;
@@ -155,7 +157,7 @@ export function bookingPaymentSummary(rows: BookingPaymentRow[]): BookingPayment
     awaitingConfirmationCount: rows.filter(
       (r) =>
         !isBookingPaid(r) &&
-        !r.owner_confirmed_at &&
+        (!r.owner_confirmed_at || isPaymentLinkExpired(r)) &&
         r.status !== "cancelled" &&
         r.status !== "declined",
     ).length,
@@ -174,6 +176,9 @@ export function canConfirmForPayment(row: BookingPaymentRow): boolean {
 
 export function bookingConfirmationBadge(row: BookingPaymentRow): BookingPaymentBadge {
   if (isBookingPaid(row)) return { label: "Plătită cu cardul", tone: "paid" };
+  if (isPaymentLinkExpired(row)) {
+    return { label: "Link de plată expirat · nopți eliberate", tone: "waiting" };
+  }
   if (row.owner_confirmed_at) {
     const total = Number(row.confirmed_total);
     const sum = isFinite(total) && total > 0

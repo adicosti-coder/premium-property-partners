@@ -7,7 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { nightsBetween } from "../_shared/directBookingPricing.ts";
-import { canOpenCardPayment, confirmedAmountCents, confirmedTotalEur } from "../_shared/bookingPaymentConfirmation.ts";
+import { canOpenCardPayment, confirmedAmountCents, confirmedTotalEur, isPaymentLinkExpired, paymentLinkExpiresAt } from "../_shared/bookingPaymentConfirmation.ts";
 import { logAudit } from "../_shared/auditLog.ts";
 
 const corsHeaders = {
@@ -79,6 +79,13 @@ Deno.serve(async (req) => {
     if (!["pending", "contacted", "confirmed"].includes(booking.status)) {
       return json({ error: "Rezervarea nu mai poate fi plătită online" }, 409);
     }
+    // Payment link expires 24h after Adrian's confirmation: the nights
+    // are released and a new confirmation/link is needed.
+    if (isPaymentLinkExpired(booking)) {
+      return json({
+        error: "Linkul de plată a expirat (valabil 24 de ore de la confirmare), iar nopțile au fost eliberate. Contactați RealTrust pentru o reconfirmare și un link nou.",
+      }, 409);
+    }
     // Adrian's confirmation first (20 Dec 2026): no confirmation, no payment.
     if (!canOpenCardPayment(booking)) {
       return json({
@@ -97,6 +104,19 @@ Deno.serve(async (req) => {
       return json({ error: "Tariful confirmat lipsește pentru plata online" }, 409);
     }
 
+    // Align the Stripe session expiry with the payment link, so a
+    // checkout opened in time cannot be paid after the nights release.
+    // Stripe requires expires_at at least 30 minutes ahead.
+    const linkExpiresAt = paymentLinkExpiresAt(booking);
+    const sessionExpiresAt = linkExpiresAt
+      ? Math.floor(linkExpiresAt.getTime() / 1000)
+      : null;
+    if (sessionExpiresAt != null && sessionExpiresAt - Math.floor(Date.now() / 1000) < 31 * 60) {
+      return json({
+        error: "Linkul de plată expiră în mai puțin de 30 de minute. Contactați RealTrust pentru o reconfirmare și un link nou.",
+      }, 409);
+    }
+
     const stripe = createStripeClient(environment);
     const session = await stripe.checkout.sessions.create({
       line_items: [{
@@ -112,6 +132,7 @@ Deno.serve(async (req) => {
       }],
       mode: "payment",
       ui_mode: "embedded_page",
+      ...(sessionExpiresAt != null ? { expires_at: sessionExpiresAt } : {}),
       return_url: safeReturnUrl,
       customer_email: booking.guest_email ?? undefined,
       payment_intent_data: {

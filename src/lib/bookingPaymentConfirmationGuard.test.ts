@@ -2,10 +2,18 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  PAYMENT_LINK_TTL_HOURS,
   canOpenCardPayment,
   confirmedAmountCents,
+  holdsNightsForPayment,
+  isPaymentLinkExpired,
+  paymentLinkExpiresAt,
   validateConfirmedTotal,
 } from "./bookingPaymentConfirmation";
+import {
+  bookingConfirmationBadge,
+  bookingPaymentSummary,
+} from "./bookingRequestAdmin";
 
 /**
  * Gardă confirmarea lui Adrian înainte de plata cu cardul (20 Dec 2026):
@@ -18,6 +26,7 @@ const confirmFn = read("supabase/functions/confirm-booking-for-payment/index.ts"
 const rezervare = read("src/pages/Rezervare.tsx");
 const bookingForm = read("src/components/BookingForm.tsx");
 const panel = read("src/components/admin/BookingRequestsPanel.tsx");
+const edgePolicy = read("supabase/functions/_shared/bookingPaymentConfirmation.ts");
 const migration = read(
   "supabase/migrations/20261220210000_confirmare-inainte-plata-card.sql",
 );
@@ -32,13 +41,14 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 describe("Adrian confirms before card payment", () => {
   it("payment opens only after his confirmation, with his tariff", () => {
-    expect(canOpenCardPayment(row())).toBe(true);
+    const now = new Date("2026-12-20T19:00:00Z");
+    expect(canOpenCardPayment(row(), now)).toBe(true);
     expect(confirmedAmountCents(row())).toBe(11025);
-    expect(canOpenCardPayment(row({ owner_confirmed_at: null }))).toBe(false);
-    expect(canOpenCardPayment(row({ confirmed_total: null }))).toBe(false);
-    expect(canOpenCardPayment(row({ status: "cancelled" }))).toBe(false);
+    expect(canOpenCardPayment(row({ owner_confirmed_at: null }), now)).toBe(false);
+    expect(canOpenCardPayment(row({ confirmed_total: null }), now)).toBe(false);
+    expect(canOpenCardPayment(row({ status: "cancelled" }), now)).toBe(false);
     expect(
-      canOpenCardPayment(row({ status: "confirmed", paid_at: "2026-12-20T19:00:00Z" })),
+      canOpenCardPayment(row({ status: "confirmed", paid_at: "2026-12-20T19:00:00Z" }), now),
     ).toBe(false);
   });
 
@@ -69,6 +79,52 @@ describe("Adrian confirms before card payment", () => {
     expect(rezervare).not.toContain("payByCard");
     expect(rezervare).toContain('params.get("plata") === "deschisa"');
     expect(rezervare).toContain("Nu plăti nimic înainte de confirmare");
+  });
+
+  it("payment link expires after 24 hours and releases the nights", () => {
+    expect(PAYMENT_LINK_TTL_HOURS).toBe(24);
+    expect(paymentLinkExpiresAt(row())?.toISOString()).toBe("2026-12-21T18:00:00.000Z");
+    const before = new Date("2026-12-21T17:59:00Z");
+    const after = new Date("2026-12-21T18:00:00Z");
+    expect(isPaymentLinkExpired(row(), before)).toBe(false);
+    expect(isPaymentLinkExpired(row(), after)).toBe(true);
+    expect(canOpenCardPayment(row(), after)).toBe(false);
+    expect(holdsNightsForPayment(row(), before)).toBe(true);
+    expect(holdsNightsForPayment(row(), after)).toBe(false);
+    // A live-paid booking never expires.
+    const paid = row({ status: "confirmed", paid_at: "2026-12-20T19:00:00Z" });
+    expect(isPaymentLinkExpired(paid, after)).toBe(false);
+    expect(holdsNightsForPayment(paid, after)).toBe(true);
+    // Edge mirror carries the same policy.
+    expect(edgePolicy).toContain("PAYMENT_LINK_TTL_HOURS = 24");
+    expect(edgePolicy).toContain("isPaymentLinkExpired");
+    expect(edgePolicy).toContain("holdsNightsForPayment");
+  });
+
+  it("expired link is refused, nights freed, Admin shows it", () => {
+    expect(checkout).toContain("isPaymentLinkExpired(booking)");
+    expect(checkout).toContain("Linkul de plată a expirat");
+    expect(checkout).toContain("expires_at: sessionExpiresAt");
+    expect(confirmFn).toContain("holdsNightsForPayment(row)");
+    expect(confirmFn).toContain("valabil 24 de ore");
+    expect(confirmFn).toContain("Europe/Bucharest");
+    expect(panel).toContain("Reconfirmă și trimite link nou");
+    expect(rezervare).toContain("valabil 24 de ore de la confirmare");
+    const expiredRow = {
+      status: "contacted",
+      owner_confirmed_at: "2020-01-01T00:00:00Z",
+      confirmed_total: 110.25,
+      payment_status: null,
+      paid_at: null,
+      refunded_at: null,
+      payment_amount_cents: null,
+      payment_currency: null,
+      refund_amount_cents: null,
+    };
+    expect(bookingConfirmationBadge(expiredRow).label).toBe(
+      "Link de plată expirat · nopți eliberate",
+    );
+    expect(bookingPaymentSummary([expiredRow]).awaitingConfirmationCount).toBe(1);
   });
 
   it("Admin confirms with an editable tariff; migration adds the columns", () => {

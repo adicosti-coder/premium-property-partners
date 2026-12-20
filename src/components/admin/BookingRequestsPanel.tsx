@@ -22,6 +22,7 @@ import {
   showBookingEngineLink,
   sortBookingRequests,
 } from "@/lib/bookingRequestAdmin";
+import { isPaymentLinkExpired } from "@/lib/bookingPaymentConfirmation";
 
 /** Link către motorul real de rezervări, cu sejurul pre-completat. */
 const engineLink = (slug: string | null, checkIn: string, checkOut: string, guests: number | null, reference: string) => {
@@ -326,9 +327,9 @@ export default function BookingRequestsPanel() {
                         disabled={updatingId === r.id}
                         onClick={() => requestConfirm(r)}
                       >
-                        {r.owner_confirmed_at ? "Reconfirmă tariful" : "Confirmă pentru plată"}
+                        {isPaymentLinkExpired(r) ? "Reconfirmă și trimite link nou" : r.owner_confirmed_at ? "Reconfirmă tariful" : "Confirmă pentru plată"}
                       </Button>
-                      {r.owner_confirmed_at ? (
+                      {r.owner_confirmed_at && !isPaymentLinkExpired(r) ? (
                         <Button
                           size="sm"
                           variant="outline"
@@ -372,7 +373,7 @@ export default function BookingRequestsPanel() {
       }
       description={
         pendingConfirm
-          ? `Confirmi că ${pendingConfirm.row.property_name} este liberă ${pendingConfirm.row.check_in} → ${pendingConfirm.row.check_out} și că tariful corect este ${pendingConfirm.total.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €. Doar după această confirmare se deschide plata cu cardul, iar oaspetele primește linkul de plată pe e-mail. Suma încasată va fi exact totalul confirmat.`
+          ? `Confirmi că ${pendingConfirm.row.property_name} este liberă ${pendingConfirm.row.check_in} → ${pendingConfirm.row.check_out} și că tariful corect este ${pendingConfirm.total.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €. Doar după această confirmare se deschide plata cu cardul, iar oaspetele primește linkul de plată pe e-mail, valabil 24 de ore; după expirare nopțile se eliberează. Suma încasată va fi exact totalul confirmat.`
           : ""
       }
       confirmLabel="Da, confirmă și trimite linkul"
