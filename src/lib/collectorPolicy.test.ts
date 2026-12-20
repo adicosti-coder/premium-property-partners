@@ -12,6 +12,7 @@ import {
   prioritizeUnknownCards,
   searchBudgetForHost,
   shouldHydrateDetail,
+  selectRunQueries,
   shouldProcessFetchedResult,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
@@ -240,5 +241,42 @@ describe("imobiliare.ro unknown cards take capped slots (diagnostic 19 dec 2026 
     ]);
     expect(prioritizeUnknownCards(page, new Set(), 0)).toEqual([]);
     expect(prioritizeUnknownCards(page, new Set(), 15)).toHaveLength(15);
+  });
+});
+
+describe("per-run selection keeps every portal (diagnostic 20 dec 2026)", () => {
+  it("a two-keyword portal is not crowded out by sixty-keyword portals", () => {
+    // Live shape on 20 Dec 2026: OLX 58 + imobiliare.ro 26 active
+    // keywords partitioned ahead of the rest put Anuntul.ro (2 keywords)
+    // at position 63, past the cap of 12 — no cron run reached it.
+    const queries = [
+      ...Array.from({ length: 58 }, (_, i) => ({ platform: "OLX", query: `olx${i}` })),
+      ...Array.from({ length: 26 }, (_, i) => ({ platform: "imobiliare.ro", query: `imob${i}` })),
+      ...Array.from({ length: 60 }, (_, i) => ({ platform: "Storia.ro", query: `storia${i}` })),
+      { platform: "Anuntul.ro", query: "apartament vanzare timisoara anuntul" },
+      { platform: "Anuntul.ro", query: "apartament inchiriere timisoara anuntul" },
+      { platform: "Homezz.ro", query: "homezz0" },
+    ];
+    const selected = selectRunQueries(queries, 12);
+    expect(selected).toHaveLength(12);
+    // Slow proxy-bound portals still lead the first batch.
+    expect(selected.slice(0, 2).map((q) => q.platform).sort())
+      .toEqual(["OLX", "imobiliare.ro"]);
+    // Every platform's first query is inside the cap.
+    for (const platform of ["OLX", "imobiliare.ro", "Storia.ro", "Anuntul.ro", "Homezz.ro"]) {
+      expect(selected.some((q) => q.platform === platform)).toBe(true);
+    }
+    expect(selected.filter((q) => q.platform === "Anuntul.ro")).toHaveLength(2);
+  });
+
+  it("round-robin depth order, cap and empty cases", () => {
+    const queries = [
+      { platform: "Publi24", query: "p0" }, { platform: "Publi24", query: "p1" },
+      { platform: "Anuntul.ro", query: "a0" },
+    ];
+    expect(selectRunQueries(queries, 12).map((q) => q.query)).toEqual(["p0", "a0", "p1"]);
+    expect(selectRunQueries(queries, 2).map((q) => q.query)).toEqual(["p0", "a0"]);
+    expect(selectRunQueries(queries, 0)).toEqual([]);
+    expect(selectRunQueries([], 12)).toEqual([]);
   });
 });
