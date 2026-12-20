@@ -178,16 +178,27 @@ Deno.serve(async (req) => {
       const steps: Record<string, string> = {};
 
       if (needsAiScore(row)) {
-        const r = await callFn("prospect-ai-scorer", { prospect_id: row.id });
+        const rescore = needsOwnerRescore(row);
+        // Scorerul sare peste anunțurile deja scorate fără `force`
+        // („already scored”, răspuns 200): rescorarea selecta
+        // candidații, dar scorul proaspăt nu se scria niciodată
+        // (20 dec 2026: 6 selectați la 12:25 EET, ai_scored_at
+        // neschimbat, pasul raportat totuși „rescored”).
+        const r = await callFn("prospect-ai-scorer", {
+          prospect_id: row.id,
+          force: rescore,
+        });
         if (r.status === 402 || r.status === 403 || r.data?.code === "ember_billing_or_key" || r.data?.code === "ember_key_missing") {
           paused = r.data?.error || `scoring_blocked_${r.status}`;
           steps.score = "blocked";
-        } else if (r.status === 429 || r.status >= 500) {
-          // „serviciu supraaglomerat" — nu blocăm anunțul, se reia la următoarea rulare.
+        } else if (r.status === 429 || r.status >= 500 || r.data?.skipped) {
+          // „serviciu supraaglomerat" sau scorerul a sărit peste
+          // anunț: nu blocăm anunțul și nu raportăm un scor care
+          // nu s-a scris — se reia la următoarea rulare.
           steps.score = "retry_later";
         } else {
           steps.score = r.ok
-            ? needsOwnerRescore(row)
+            ? rescore
               ? "rescored"
               : "scored"
             : `error_${r.status}`;
