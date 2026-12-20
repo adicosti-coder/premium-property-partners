@@ -9,6 +9,7 @@ import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { logLeadEvent } from "../_shared/leadEvents.ts";
 import { logAudit } from "../_shared/auditLog.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
+import { markUnpaidBookingCheckoutFailed } from "./bookingCheckoutFailure.ts";
 
 // The payments client is created with the service-role key and no generated
 // Database type. Its type has to be inferred from the real call:
@@ -274,23 +275,28 @@ async function handleBookingRefundOrFailure(session: any, env: StripeEnv, kind: 
   const bookingId = session?.metadata?.booking_request_id;
   if (!bookingId) return;
   const supabase = getSupabase();
-  // A sandbox refund/failure/expiry must never overwrite a booking whose
-  // stored checkout session is not that sandbox session (e.g. live-paid).
-  if (env === "sandbox") {
-    const { data: booking } = await supabase
+  // Failures and expirations may only change the latest still-unpaid checkout,
+  // in either environment. The guarded UPDATE also protects concurrent payments.
+  if (kind === "failed") {
+    if (!await markUnpaidBookingCheckoutFailed(supabase, session)) return;
+  } else {
+    // A sandbox refund must never overwrite a booking whose stored checkout
+    // session is not that sandbox session (e.g. live-paid).
+    if (env === "sandbox") {
+      const { data: booking } = await supabase
+        .from("booking_requests")
+        .select("stripe_session_id, status")
+        .eq("id", bookingId)
+        .maybeSingle();
+      if (!booking || (booking as any).stripe_session_id !== session.id || (booking as any).status === "confirmed") return;
+    }
+    const refundAmount = session.refunds?.[0]?.amount ?? session.amount_refunded ?? 0;
+    await supabase
       .from("booking_requests")
-      .select("stripe_session_id, status")
-      .eq("id", bookingId)
-      .maybeSingle();
-    if (!booking || (booking as any).stripe_session_id !== session.id || (booking as any).status === "confirmed") return;
+      .update({ payment_status: "refunded", refunded_at: new Date().toISOString(), refund_amount_cents: refundAmount })
+      .eq("id", bookingId);
   }
-  const refundAmount = session.refunds?.[0]?.amount ?? session.amount_refunded ?? 0;
-  await supabase
-    .from("booking_requests")
-    .update(kind === "refunded"
-      ? { payment_status: "refunded", refunded_at: new Date().toISOString(), refund_amount_cents: refundAmount }
-      : { payment_status: "failed" })
-    .eq("id", bookingId);
+  const refundAmount = kind === "refunded" ? (session.refunds?.[0]?.amount ?? session.amount_refunded ?? 0) : 0;
   await logAudit(supabase, {
     action: kind === "refunded" ? "booking_payment_refunded" : "booking_payment_failed",
     actor_label: "stripe-webhook",
@@ -421,9 +427,12 @@ Deno.serve(async (req) => {
         else await handlePaymentFailure(event.data.object, env);
         break;
       case "charge.refunded":
-      case "checkout.session.expired":
         if (event.data.object?.metadata?.kind === "direct_booking") await handleBookingRefundOrFailure(event.data.object, env, "refunded");
         else await handleRefund(event.data.object, env);
+        break;
+      case "checkout.session.expired":
+        if (event.data.object?.metadata?.kind === "direct_booking") await handleBookingRefundOrFailure(event.data.object, env, "failed");
+        // An unpaid contract checkout expiry is not a refund either.
         break;
       default:
         console.log("payments-webhook: unhandled event", event.type);
