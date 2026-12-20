@@ -1,12 +1,13 @@
 // create-booking-checkout
-// Creates a Stripe Embedded Checkout session for a saved direct booking
-// (Adrian, 19 Dec 2026: card payment, DIRECT5 in the total). The amount is
-// recomputed here from properties.base_price_per_night via the shared quote
-// — the browser total is never charged. No new secrets: reuses the existing
-// Stripe connector keys via _shared/stripe.ts.
+// Creates a Stripe Embedded Checkout session for a saved direct booking.
+// Adrian confirms the request first (20 Dec 2026): checkout opens only
+// after his confirmation and charges his confirmed_total, never the
+// automatic estimate or the browser total — no overlaps, no wrong tariff.
+// No new secrets: reuses the existing Stripe connector keys via _shared/stripe.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
-import { quoteDirectBooking, cleaningFeeFor, discountForDirectCode, paymentAmountCents, nightsBetween } from "../_shared/directBookingPricing.ts";
+import { nightsBetween } from "../_shared/directBookingPricing.ts";
+import { canOpenCardPayment, confirmedAmountCents, confirmedTotalEur } from "../_shared/bookingPaymentConfirmation.ts";
 import { logAudit } from "../_shared/auditLog.ts";
 
 const corsHeaders = {
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
 
     const { data: booking, error } = await admin
       .from("booking_requests")
-      .select("id, reference, status, property_name, property_slug, guest_name, guest_email, guests, check_in, check_out, nights, discount_code, payment_status, paid_at")
+      .select("id, reference, status, property_name, property_slug, guest_name, guest_email, guests, check_in, check_out, nights, discount_code, payment_status, paid_at, owner_confirmed_at, confirmed_total")
       .eq("id", requestId)
       .eq("reference", reference)
       .maybeSingle();
@@ -75,46 +76,25 @@ Deno.serve(async (req) => {
     if (booking.paid_at && booking.status === "confirmed") {
       return json({ error: "Rezervarea este deja plătită" }, 409);
     }
-    if (!["pending", "contacted"].includes(booking.status)) {
+    if (!["pending", "contacted", "confirmed"].includes(booking.status)) {
       return json({ error: "Rezervarea nu mai poate fi plătită online" }, 409);
+    }
+    // Adrian's confirmation first (20 Dec 2026): no confirmation, no payment.
+    if (!canOpenCardPayment(booking)) {
+      return json({
+        error: "Plata cu cardul se deschide după confirmarea rezervării de către RealTrust. Vă trimitem linkul de plată pe e-mail imediat ce confirmăm disponibilitatea și tariful.",
+      }, 409);
     }
     if (!booking.property_slug) {
       return json({ error: "Plata online cere un apartament ales" }, 409);
     }
 
-    // Server-side amount: same quote as the page, DIRECT5 included.
-    const { data: prop } = await admin
-      .from("properties")
-      .select("base_price_per_night, rooms, bedrooms, property_subtype, name")
-      .eq("slug", booking.property_slug)
-      .maybeSingle();
-    const rate = Number(prop?.base_price_per_night);
+    // Amount = the tariff Adrian confirmed, never the automatic estimate.
     const nights = nightsBetween(booking.check_in, booking.check_out) || Number(booking.nights) || 0;
-    let discount = discountForDirectCode(booking.discount_code);
-    if (!discount && booking.discount_code) {
-      const { data: dc } = await admin
-        .from("discount_codes")
-        .select("discount_type, discount_value, valid_from, valid_until, max_uses, current_uses, min_booking_nights")
-        .eq("code", booking.discount_code)
-        .eq("is_active", true)
-        .maybeSingle();
-      const now = Date.now();
-      if (
-        dc &&
-        (!dc.valid_from || Date.parse(dc.valid_from) <= now) &&
-        (!dc.valid_until || Date.parse(dc.valid_until) >= now) &&
-        (dc.max_uses == null || dc.current_uses < dc.max_uses) &&
-        nights >= (dc.min_booking_nights ?? 0)
-      ) {
-        discount = { type: dc.discount_type, value: Number(dc.discount_value) };
-      }
-    }
-    const quote = rate > 0
-      ? quoteDirectBooking(rate, nights, discount, cleaningFeeFor(prop, booking.guests))
-      : null;
-    const amountCents = paymentAmountCents(quote);
-    if (!quote || !amountCents || amountCents < 200) {
-      return json({ error: "Prețul final nu poate fi calculat pentru plata online" }, 409);
+    const confirmedTotal = confirmedTotalEur(booking);
+    const amountCents = confirmedAmountCents(booking);
+    if (!confirmedTotal || !amountCents || amountCents < 200) {
+      return json({ error: "Tariful confirmat lipsește pentru plata online" }, 409);
     }
 
     const stripe = createStripeClient(environment);
@@ -124,9 +104,7 @@ Deno.serve(async (req) => {
           currency: "eur",
           product_data: {
             name: `Rezervare directă ${booking.property_name} (${booking.check_in} → ${booking.check_out})`,
-            description: quote.discount > 0
-              ? `${nights} nopți, reducere ${booking.discount_code} −€${quote.discount}, taxă de curățenie €${quote.cleaningFee}`
-              : `${nights} nopți, taxă de curățenie €${quote.cleaningFee}`,
+            description: `${nights} nopți, total confirmat de RealTrust${booking.discount_code ? `, cod ${booking.discount_code} inclus` : ""}`,
           },
           unit_amount: amountCents,
         },
@@ -165,7 +143,6 @@ Deno.serve(async (req) => {
         payment_status: "checkout_created",
         // A live checkout after a sandbox test payment starts unsettled.
         ...(environment === "live" ? { paid_at: null } : {}),
-        estimated_total: quote.total,
       })
       .eq("id", booking.id);
 
@@ -180,12 +157,12 @@ Deno.serve(async (req) => {
         session_id: session.id,
         amount_cents: amountCents,
         discount_code: booking.discount_code,
-        discount_eur: quote.discount,
+        confirmed_total: confirmedTotal,
       },
       severity: "warning",
     });
 
-    return json({ clientSecret: session.client_secret, amountCents, total: quote.total });
+    return json({ clientSecret: session.client_secret, amountCents, total: confirmedTotal });
   } catch (err) {
     console.error("create-booking-checkout error:", (err as Error)?.message);
     return json({ error: (err as Error)?.message ?? "Eroare internă" }, 500);

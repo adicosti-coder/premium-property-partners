@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Loader2, Inbox, MailWarning, MailCheck, RefreshCw, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import BookingFunnelChart from "@/components/admin/BookingFunnelChart";
@@ -11,7 +12,9 @@ import { properties } from "@/data/properties";
 import { buildPynbookingUrl, isPynbookingUrl } from "@/lib/pynbooking";
 import { ConfirmActionDialog } from "@/components/admin/shared/ConfirmActionDialog";
 import {
+  bookingConfirmationBadge,
   bookingPaymentBadge,
+  canConfirmForPayment,
   bookingPaymentSummary,
   formatBookingPaymentAmount,
   isBookingPaid,
@@ -52,6 +55,9 @@ interface BookingRequestRow {
   admin_email_sent: boolean | null;
   guest_email_sent: boolean | null;
   created_at: string;
+  owner_confirmed_at: string | null;
+  confirmed_total: number | null;
+  payment_link_sent_at: string | null;
   payment_status: string | null;
   paid_at: string | null;
   refunded_at: string | null;
@@ -75,6 +81,11 @@ export default function BookingRequestsPanel() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [confirmTotals, setConfirmTotals] = useState<Record<string, string>>({});
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    row: BookingRequestRow;
+    total: number;
+  } | null>(null);
   const [pendingStatus, setPendingStatus] = useState<{
     row: BookingRequestRow;
     status: string;
@@ -88,7 +99,7 @@ export default function BookingRequestsPanel() {
       const { data, error } = await supabase
         .from("booking_requests")
         .select(
-          "id, reference, property_name, property_slug, guest_name, guest_email, guest_phone, guests, check_in, check_out, nights, message, estimated_total, status, source, admin_email_sent, guest_email_sent, created_at, payment_status, paid_at, refunded_at, payment_amount_cents, payment_currency, refund_amount_cents",
+          "id, reference, property_name, property_slug, guest_name, guest_email, guest_phone, guests, check_in, check_out, nights, message, estimated_total, status, source, admin_email_sent, guest_email_sent, created_at, owner_confirmed_at, confirmed_total, payment_link_sent_at, payment_status, paid_at, refunded_at, payment_amount_cents, payment_currency, refund_amount_cents",
         )
         .order("created_at", { ascending: false })
         .limit(100);
@@ -108,6 +119,47 @@ export default function BookingRequestsPanel() {
     }
     toast({ title: `Status actualizat: ${STATUS_LABEL[status] || status}` });
     queryClient.invalidateQueries({ queryKey: ["admin-booking-requests"] });
+  };
+
+  // Confirmarea lui Adrian înainte de plata cu cardul (20 Dec 2026):
+  // verifică suprapunerile și tariful, confirmă totalul exact, iar oaspetele
+  // primește pe e-mail linkul de plată. Fără confirmare, plata nu se deschide.
+  const confirmForPayment = async (row: BookingRequestRow, total: number) => {
+    setUpdatingId(row.id);
+    const { data, error } = await supabase.functions.invoke("confirm-booking-for-payment", {
+      body: { requestId: row.id, confirmedTotal: total },
+    });
+    setUpdatingId(null);
+    if (error || !data?.success) {
+      let details = (data as { error?: string } | null)?.error;
+      if (!details && error && "context" in error) {
+        const ctx = (error as { context?: Response }).context;
+        details = (await ctx?.json().catch(() => null))?.error as string | undefined;
+      }
+      toast({
+        title: "Nu am putut confirma pentru plată",
+        description: details || "Încearcă din nou.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: `Confirmată pentru plată: ${row.reference}`,
+      description: data.emailSent
+        ? "Oaspetele a primit pe e-mail linkul de plată cu totalul confirmat."
+        : "Confirmarea e salvată, dar e-mailul nu a plecat; copiază linkul de plată din panou și trimite-l manual.",
+    });
+    queryClient.invalidateQueries({ queryKey: ["admin-booking-requests"] });
+  };
+
+  const requestConfirm = (row: BookingRequestRow) => {
+    const raw = confirmTotals[row.id] ?? String(row.confirmed_total ?? row.estimated_total ?? "");
+    const total = Number(raw.replace(",", "."));
+    if (!isFinite(total) || total < 2) {
+      toast({ title: "Tarif invalid", description: "Introdu totalul confirmat în euro (minimum 2 €).", variant: "destructive" });
+      return;
+    }
+    setPendingConfirm({ row, total: Math.round(total * 100) / 100 });
   };
 
   // Peste o plată înregistrată, schimbarea manuală de status trece prin
@@ -165,6 +217,9 @@ export default function BookingRequestsPanel() {
                   ? ` · ${summary.paidUnconfirmedCount} plătite, dar neconfirmate (verifică întâi)`
                   : ""}
                 {` · ${summary.unpaidPendingCount} noi, neplătite`}
+                {summary.awaitingConfirmationCount > 0
+                  ? ` · ${summary.awaitingConfirmationCount} așteaptă confirmarea ta înainte de plată`
+                  : ""}
               </p>
             );
           })()}
@@ -192,6 +247,14 @@ export default function BookingRequestsPanel() {
                           }
                         >
                           {payment.label}
+                        </Badge>
+                      );
+                    })()}
+                    {(() => {
+                      const confirmation = bookingConfirmationBadge(r);
+                      return (
+                        <Badge variant={confirmation.tone === "paid" ? "default" : "outline"}>
+                          {confirmation.label}
                         </Badge>
                       );
                     })()}
@@ -246,6 +309,40 @@ export default function BookingRequestsPanel() {
                       </Button>
                     ) : null;
                   })()}
+                  {canConfirmForPayment(r) ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Input
+                        className="w-28"
+                        inputMode="decimal"
+                        aria-label={`Total confirmat în euro pentru ${r.reference}`}
+                        placeholder="Total €"
+                        value={confirmTotals[r.id] ?? String(r.confirmed_total ?? r.estimated_total ?? "")}
+                        onChange={(e) =>
+                          setConfirmTotals((prev) => ({ ...prev, [r.id]: e.target.value }))
+                        }
+                      />
+                      <Button
+                        size="sm"
+                        disabled={updatingId === r.id}
+                        onClick={() => requestConfirm(r)}
+                      >
+                        {r.owner_confirmed_at ? "Reconfirmă tariful" : "Confirmă pentru plată"}
+                      </Button>
+                      {r.owner_confirmed_at ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const url = `https://realtrust.ro/rezervare?plata=deschisa&id=${r.id}&ref=${r.reference}`;
+                            void navigator.clipboard?.writeText(url);
+                            toast({ title: "Link de plată copiat", description: url });
+                          }}
+                        >
+                          Copiază linkul de plată
+                        </Button>
+                      ) : null}
+                    </span>
+                  ) : null}
                   {(["contacted", "confirmed", "declined", "cancelled"] as const).map((s) => (
                     <Button
                       key={s}
@@ -265,6 +362,28 @@ export default function BookingRequestsPanel() {
         )}
       </CardContent>
     </Card>
+    <ConfirmActionDialog
+      open={!!pendingConfirm}
+      onOpenChange={(open) => { if (!open) setPendingConfirm(null); }}
+      title={
+        pendingConfirm
+          ? `Confirmă pentru plată — ${pendingConfirm.row.reference}`
+          : ""
+      }
+      description={
+        pendingConfirm
+          ? `Confirmi că ${pendingConfirm.row.property_name} este liberă ${pendingConfirm.row.check_in} → ${pendingConfirm.row.check_out} și că tariful corect este ${pendingConfirm.total.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €. Doar după această confirmare se deschide plata cu cardul, iar oaspetele primește linkul de plată pe e-mail. Suma încasată va fi exact totalul confirmat.`
+          : ""
+      }
+      confirmLabel="Da, confirmă și trimite linkul"
+      destructive={false}
+      onConfirm={() => {
+        if (!pendingConfirm) return;
+        const { row, total } = pendingConfirm;
+        setPendingConfirm(null);
+        void confirmForPayment(row, total);
+      }}
+    />
     <ConfirmActionDialog
       open={!!pendingStatus}
       onOpenChange={(open) => { if (!open) setPendingStatus(null); }}

@@ -2,13 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { useQuery } from "@tanstack/react-query";
 import { quoteDirectBooking, rangeHitsUnavailable, cleaningFeeFor, discountForDirectCode, DIRECT_BOOKING_DISCOUNT_CODE, type CleaningUnit } from "@/lib/directBookingPricing";
 import { BookingEmbeddedCheckout } from "@/components/BookingEmbeddedCheckout";
-import { isPaymentsConfigured } from "@/lib/stripe";
 import { Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
-  ArrowRight, CalendarDays, Check, Loader2, Moon, Phone, ShieldCheck, Sparkles, Users,
+  CalendarDays, Check, Loader2, Moon, Phone, ShieldCheck, Sparkles, Users,
 } from "lucide-react";
 
 import SEOHead from "@/components/SEOHead";
@@ -66,10 +65,12 @@ export default function Rezervare() {
   const [confirmation, setConfirmation] = useState<{
     reference: string;
     emailSent: boolean;
-    pynbookingUrl: string | null;
-    requestId?: string;
-    payByCard: boolean;
   } | null>(null);
+  // Payment link sent by e-mail only after Adrian confirms the request and
+  // the tariff (20 Dec 2026): ?plata=deschisa&id=<requestId>&ref=<reference>.
+  const paymentRequestId = params.get("plata") === "deschisa" ? params.get("id") || "" : "";
+  const paymentReference = params.get("plata") === "deschisa" ? params.get("ref") || "" : "";
+  const paymentDoneReference = params.get("plata") === "confirmata" ? params.get("ref") || "" : "";
 
   useEffect(() => {
     if (previewHost) {
@@ -199,16 +200,6 @@ export default function Rezervare() {
       setConfirmation({
         reference,
         emailSent: data.emailSent === true,
-        requestId: data.requestId as string | undefined,
-        payByCard: isPaymentsConfigured() && !!quote?.isFinal,
-        pynbookingUrl: isPynbookingUrl(property.bookingUrl)
-          ? buildPynbookingUrl(property.bookingUrl, {
-              checkIn,
-              checkOut,
-              guests: Number(guests) || undefined,
-              reference,
-            })
-          : null,
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -274,18 +265,53 @@ export default function Rezervare() {
               Rezervare apartament în Timișoara
             </h1>
             <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-              Alege apartamentul și datele în calendar, vezi prețul total cu DIRECT5 −5% inclus
-              și plătește cu cardul pentru confirmare.
+              Alege apartamentul și datele în calendar și vezi prețul total cu DIRECT5 −5% inclus.
+              Confirmăm întâi disponibilitatea și tariful, apoi primești linkul de plată cu cardul.
             </p>
           </header>
 
-          {confirmation ? (
+          {paymentDoneReference ? (
             <Card className="max-w-2xl mx-auto">
               <CardHeader className="text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
                   <Check className="h-7 w-7 text-primary" aria-hidden="true" />
                 </div>
-                <CardTitle className="mt-3">{confirmation.payByCard ? "Plătește cu cardul pentru confirmare" : "Cerere înregistrată"}</CardTitle>
+                <CardTitle className="mt-3">Plata a fost înregistrată</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Referință: <span className="font-mono font-semibold text-foreground">{paymentDoneReference}</span>.
+                  Rezervarea confirmată de RealTrust este acum plătită cu cardul. Îți trimitem detaliile de check-in pe e-mail.
+                </p>
+                <Button asChild variant="ghost">
+                  <Link to="/cazare">Vezi toate apartamentele</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : paymentRequestId && paymentReference ? (
+            <Card className="max-w-2xl mx-auto">
+              <CardHeader className="text-center">
+                <CardTitle className="mt-3">Plata cu cardul — rezervare confirmată</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Referință: <span className="font-mono font-semibold text-foreground">{paymentReference}</span>.
+                  Am confirmat disponibilitatea și tariful; suma de plată este totalul confirmat de RealTrust.
+                </p>
+                <BookingEmbeddedCheckout
+                  requestId={paymentRequestId}
+                  reference={paymentReference}
+                  returnUrl={`${window.location.origin}/rezervare?plata=confirmata&ref=${paymentReference}`}
+                />
+              </CardContent>
+            </Card>
+          ) : confirmation ? (
+            <Card className="max-w-2xl mx-auto">
+              <CardHeader className="text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+                  <Check className="h-7 w-7 text-primary" aria-hidden="true" />
+                </div>
+                <CardTitle className="mt-3">Cerere înregistrată</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-center">
                 <p className="text-sm text-muted-foreground">
@@ -297,36 +323,11 @@ export default function Rezervare() {
                   {checkIn} → {checkOut} ({nights} nopți)
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {confirmation.payByCard
-                    ? "Totalul include deja reducerea DIRECT5 de 5%. Rezervarea se confirmă după plata cu cardul."
-                    : confirmation.emailSent
-                      ? "Ți-am trimis pe e-mail rezumatul cererii. Confirmăm disponibilitatea în maximum 24 de ore."
-                      : "Echipa a primit deja cererea; te contactăm pentru confirmare în maximum 24 de ore."}
+                  Verificăm disponibilitatea și tariful și confirmăm rezervarea în maximum 24 de ore.
+                  Plata cu cardul se face doar după confirmarea noastră: îți trimitem pe e-mail linkul de plată
+                  cu totalul confirmat. Nu plăti nimic înainte de confirmare.
+                  {confirmation.emailSent ? " Ți-am trimis pe e-mail rezumatul cererii." : ""}
                 </p>
-                {confirmation.payByCard && confirmation.requestId && (
-                  <BookingEmbeddedCheckout
-                    requestId={confirmation.requestId}
-                    reference={confirmation.reference}
-                    returnUrl={`${window.location.origin}/rezervare?plata=confirmata&ref=${confirmation.reference}`}
-                  />
-                )}
-                {confirmation.pynbookingUrl && (
-                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-left">
-                    <p className="text-sm font-semibold text-foreground">
-                      Alternativ: sistemul extern de rezervări
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Cererea ta este deja salvată. Dacă preferi, poți continua și pe Pynbooking, cu datele
-                      sejurului pre-completate.
-                    </p>
-                    <Button asChild className="mt-3 w-full sm:w-auto">
-                      <a href={confirmation.pynbookingUrl} target="_blank" rel="noopener noreferrer">
-                        Continuă pe Pynbooking
-                        <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-                      </a>
-                    </Button>
-                  </div>
-                )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
                   <Button asChild variant="outline">
                     <a href={whatsappUrl(confirmation.reference)} target="_blank" rel="noopener noreferrer">

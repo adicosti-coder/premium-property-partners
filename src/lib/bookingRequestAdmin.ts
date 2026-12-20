@@ -11,6 +11,8 @@
 
 export interface BookingPaymentRow {
   status: string | null;
+  owner_confirmed_at?: string | null;
+  confirmed_total?: number | string | null;
   payment_status: string | null;
   paid_at: string | null;
   refunded_at: string | null;
@@ -139,6 +141,8 @@ export interface BookingPaymentSummary {
   paidCount: number;
   paidUnconfirmedCount: number;
   unpaidPendingCount: number;
+  /** Cereri neplătite care așteaptă confirmarea lui Adrian înainte de plată. */
+  awaitingConfirmationCount: number;
 }
 
 export function bookingPaymentSummary(rows: BookingPaymentRow[]): BookingPaymentSummary {
@@ -148,5 +152,37 @@ export function bookingPaymentSummary(rows: BookingPaymentRow[]): BookingPayment
     unpaidPendingCount: rows.filter(
       (r) => !isBookingPaid(r) && (!r.status || r.status === "pending"),
     ).length,
+    awaitingConfirmationCount: rows.filter(
+      (r) =>
+        !isBookingPaid(r) &&
+        !r.owner_confirmed_at &&
+        r.status !== "cancelled" &&
+        r.status !== "declined",
+    ).length,
   };
+}
+
+/**
+ * Confirmarea lui Adrian înainte de plata cu cardul (20 Dec 2026): cererea
+ * așteaptă confirmarea lui, iar după confirmare plata se deschide cu
+ * tariful confirmat. O cerere plătită/anulată/refuzată nu se mai confirmă.
+ */
+export function canConfirmForPayment(row: BookingPaymentRow): boolean {
+  if (isBookingPaid(row)) return false;
+  return row.status !== "cancelled" && row.status !== "declined";
+}
+
+export function bookingConfirmationBadge(row: BookingPaymentRow): BookingPaymentBadge {
+  if (isBookingPaid(row)) return { label: "Plătită cu cardul", tone: "paid" };
+  if (row.owner_confirmed_at) {
+    const total = Number(row.confirmed_total);
+    const sum = isFinite(total) && total > 0
+      ? ` · ${total.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+      : "";
+    return { label: `Confirmată pentru plată${sum}`, tone: "waiting" };
+  }
+  if (row.status === "cancelled" || row.status === "declined") {
+    return { label: "Fără plată online", tone: "none" };
+  }
+  return { label: "Așteaptă confirmarea ta", tone: "waiting" };
 }
