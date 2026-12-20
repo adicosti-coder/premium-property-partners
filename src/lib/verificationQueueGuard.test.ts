@@ -11,6 +11,8 @@ import {
   matchesAutoVerifyPlatform,
   mergeClassifyCandidates,
   mergeClassifyCandidatesWithReserve,
+  needsAiScore,
+  needsOwnerRescore,
   phoneRecoveryDecision,
   phoneRecoveryPortalKey,
   rankAutoVerifyCandidates,
@@ -105,6 +107,13 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(verify).toContain("AUTO_VERIFY_PLATFORM_PATTERNS");
     expect(verify).toContain("rankAutoVerifyCandidates");
     expect(verify).toContain("selected_by_need");
+    // Rescorarea proprietarilor cu scor vechi ≤60 trece prin politica
+    // unică; filtrul pe încercări din interogare i-ar bloca pe cei cu
+    // încercările epuizate (8 din 23, 20 dec 2026).
+    expect(verify).toContain("needsAiScore");
+    expect(verify).toContain("needsOwnerRescore");
+    expect(verify).toContain("rescore");
+    expect(verify).not.toContain('.lt("auto_verify_attempts"');
     // Scorul Ember înaintea căutării scumpe a telefonului.
     expect(verify.indexOf('callFn("prospect-ai-scorer"')).toBeLessThan(
       verify.indexOf('callFn("prospect-listings-fetch-phone"'),
@@ -342,6 +351,51 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
       "photos",
     ]);
     expect(rankAutoVerifyCandidates(rows, 0)).toEqual([]);
+  });
+
+  it("auto-verify rescores owners stuck at old-criteria scores, once", () => {
+    // 20 dec 2026: 23 de proprietari `privat` cu telefon la scor ≤60
+    // pe criteriile vechi (plafon 75), 8 cu încercările epuizate.
+    // Criteriile rebalansate sunt live, dar scorurile vechi nu se
+    // rescorează singure.
+    const old = "2026-12-19T10:00:00Z";
+    const fresh = "2026-12-20T09:00:00Z"; // după criteriile noi
+    const base = {
+      seller_type: "privat",
+      contact_phone: "07",
+      quality_score: 50,
+      created_at: "2026-12-10",
+    };
+    expect(needsOwnerRescore({ id: "a", ...base, ai_scored_at: old, lead_score: 60 })).toBe(true);
+    expect(needsOwnerRescore({ id: "b", ...base, ai_scored_at: old, lead_score: 15 })).toBe(true);
+    // Scorul proaspăt ≤60 nu se rescorează din nou: fără buclă.
+    expect(needsOwnerRescore({ id: "c", ...base, ai_scored_at: fresh, lead_score: 40 })).toBe(false);
+    // Peste prag, fără telefon, neverificat sau nescorat: nu e rescorare.
+    expect(needsOwnerRescore({ id: "d", ...base, ai_scored_at: old, lead_score: 61 })).toBe(false);
+    expect(needsOwnerRescore({ id: "e", ...base, contact_phone: null, ai_scored_at: old, lead_score: 40 })).toBe(false);
+    expect(needsOwnerRescore({ id: "f", ...base, seller_type: "de_verificat", ai_scored_at: old, lead_score: 40 })).toBe(false);
+    expect(needsOwnerRescore({ id: "g", ...base, ai_scored_at: null, lead_score: 40 })).toBe(false);
+    expect(needsAiScore({ id: "g", ...base, ai_scored_at: null })).toBe(true);
+    expect(needsAiScore({ id: "c", ...base, ai_scored_at: fresh, lead_score: 40 })).toBe(false);
+
+    const rows = [
+      { id: "photos", ai_scored_at: old, contact_phone: "07", quality_score: null },
+      { id: "rescore-exhausted", ...base, ai_scored_at: old, lead_score: 60, auto_verify_attempts: 4 },
+      { id: "rescore", ...base, ai_scored_at: old, lead_score: 35, created_at: "2026-12-12" },
+      { id: "unscored-owner", ai_scored_at: null, seller_type: "privat", contact_phone: "07", created_at: "2026-12-18" },
+      { id: "unscored-classified", ai_scored_at: null, agency_suspicion_score: 10, created_at: "2026-12-10" },
+      // Epuizat fără nevoie de rescorare: rămâne afară, plafonul ține.
+      { id: "phone-exhausted", ai_scored_at: old, quality_score: 50, auto_verify_attempts: 4 },
+      // Agenție cunoscută cu scor vechi: excluderea nu se slăbește.
+      { id: "agency", ...base, seller_type: "agentie", ai_scored_at: old, lead_score: 40 },
+    ];
+    expect(rankAutoVerifyCandidates(rows, 6).map((r) => r.id)).toEqual([
+      "unscored-owner",
+      "rescore-exhausted",
+      "rescore",
+      "unscored-classified",
+      "photos",
+    ]);
   });
 
   it("scorer prompt carries only a contact boolean, never the number", () => {

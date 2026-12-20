@@ -10,6 +10,8 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   AUTO_VERIFY_PLATFORM_PATTERNS,
   AUTO_VERIFY_WINDOW_DAYS,
+  needsAiScore,
+  needsOwnerRescore,
   rankAutoVerifyCandidates,
 } from "../_shared/verificationQueuePolicy.ts";
 
@@ -23,7 +25,6 @@ const corsHeaders = {
 // Fragmente potrivite cu valorile stocate la ingest („Publi24”, „OLX”, …);
 // „publi24.ro”/„olx.ro” nu se potriveau niciodată și blocau coada.
 const PLATFORMS = AUTO_VERIFY_PLATFORM_PATTERNS;
-const MAX_ATTEMPTS = 4;
 const RETRY_AFTER_MIN = 20;
 const LEASE_MINUTES = 5;
 const json = (b: unknown, status = 200) =>
@@ -80,10 +81,12 @@ Deno.serve(async (req) => {
     const targeted = !!(ids?.length || urls?.length);
     let q = supabase
       .from("prospect_listings")
-      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, quality_score, images, auto_verify_attempts, seller_type, agency_suspicion_score, created_at")
+      .select("id, source_url, source_platform, phone_normalized, contact_phone, ai_scored_at, lead_score, quality_score, images, auto_verify_attempts, seller_type, agency_suspicion_score, created_at")
       .eq("is_active", true)
       .not("source_url", "is", null)
-      .lt("auto_verify_attempts", MAX_ATTEMPTS)
+      // Fără filtru pe încercări aici: plafonul îl aplică politica
+      // unică, cu excepția rescorării proprietarilor cu scor vechi
+      // ≤60 (20 dec 2026: 8 din 23 aveau încercările epuizate).
       // Cronul golește restanța de la cele mai vechi; țintit, ordinea nu contează.
       .order("created_at", { ascending: !targeted })
       // Citim larg (500), nu doar cele mai vechi 60: la diagnosticul din
@@ -112,11 +115,19 @@ Deno.serve(async (req) => {
     const pending = rankAutoVerifyCandidates(candidates ?? [], limit);
     const selectedByNeed = {
       unscored: pending.filter((r) => !r.ai_scored_at).length,
+      rescore: pending.filter((r) => needsOwnerRescore(r)).length,
       phone_only: pending.filter(
-        (r) => r.ai_scored_at && !r.phone_normalized && !r.contact_phone,
+        (r) =>
+          r.ai_scored_at &&
+          !needsOwnerRescore(r) &&
+          !r.phone_normalized &&
+          !r.contact_phone,
       ).length,
       photos_only: pending.filter(
-        (r) => r.ai_scored_at && (r.phone_normalized || r.contact_phone),
+        (r) =>
+          r.ai_scored_at &&
+          !needsOwnerRescore(r) &&
+          (r.phone_normalized || r.contact_phone),
       ).length,
     };
     if (pending.length === 0) {
@@ -166,7 +177,7 @@ Deno.serve(async (req) => {
       }).eq("id", row.id);
       const steps: Record<string, string> = {};
 
-      if (!row.ai_scored_at) {
+      if (needsAiScore(row)) {
         const r = await callFn("prospect-ai-scorer", { prospect_id: row.id });
         if (r.status === 402 || r.status === 403 || r.data?.code === "ember_billing_or_key" || r.data?.code === "ember_key_missing") {
           paused = r.data?.error || `scoring_blocked_${r.status}`;
@@ -175,7 +186,11 @@ Deno.serve(async (req) => {
           // „serviciu supraaglomerat" — nu blocăm anunțul, se reia la următoarea rulare.
           steps.score = "retry_later";
         } else {
-          steps.score = r.ok ? "scored" : `error_${r.status}`;
+          steps.score = r.ok
+            ? needsOwnerRescore(row)
+              ? "rescored"
+              : "scored"
+            : `error_${r.status}`;
         }
       } else {
         steps.score = "existing";
