@@ -26,6 +26,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabaseClient";
 import { properties } from "@/data/properties";
+import { getDirectBookingProperties } from "@/lib/directBookingList";
 import { buildPynbookingUrl, isPynbookingUrl, nightsBetween } from "@/lib/pynbooking";
 import { eurToRon } from "@/utils/currency";
 import { onTurnstilePreviewHost } from "@/lib/turnstilePreview";
@@ -39,7 +40,9 @@ const SEO_TITLE = "Rezervare directă apartamente Timișoara | RealTrust ApArt H
 const SEO_DESCRIPTION =
   "Rezervă direct un apartament în regim hotelier în Timișoara: calendar de disponibilitate, preț total cu DIRECT5 −5% inclus și plata cu cardul. Fără comisioane de platformă.";
 
-const bookable = properties.filter((p) => p.isActive !== false);
+// Exited units (NordOne, GREEN FOREST/Denya) never offered; newest first
+// so they cannot look missing at the end of the list (Adrian, 20 Dec 2026).
+const bookable = getDirectBookingProperties(properties);
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
