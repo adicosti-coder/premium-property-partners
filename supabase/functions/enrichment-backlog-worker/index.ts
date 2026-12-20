@@ -17,6 +17,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
   ENRICHMENT_MAX_ATTEMPTS,
   enrichmentDecision,
+  enrichmentRunHasBudget,
   rankEnrichmentCandidates,
 } from "../_shared/enrichmentQueuePolicy.ts";
 
@@ -53,9 +54,11 @@ serve(async (req) => {
   const { data, error } = await sb
     .from("prospect_listings")
     .select(
-      "id, seller_type, agency_suspicion_score, phone_normalized, contact_phone, lead_score, price, size, rooms, enrichment_status, enrichment_attempts, enrichment_next_retry_at, created_at, updated_at",
+      "id, prospect_type, seller_type, agency_suspicion_score, phone_normalized, contact_phone, lead_score, price, size, rooms, enrichment_status, enrichment_attempts, enrichment_next_retry_at, created_at, updated_at",
     )
-    .eq("prospect_type", "proprietar")
+    // Fără filtru pe prospect_type (diagnostic 20 dec 2026): pending-urile
+    // active erau toate 'necunoscut', filtrul 'proprietar' alegea 0 la
+    // fiecare rulare cron. Agențiile cunoscute ies prin politică.
     .eq("is_active", true)
     .not("source_url", "is", null)
     .or(
@@ -81,9 +84,19 @@ serve(async (req) => {
     selectedByStatus[status] = (selectedByStatus[status] ?? 0) + 1;
   }
 
+  const eligibleCandidates = rows.filter(
+    (r) => enrichmentDecision(r, nowMs).eligible,
+  ).length;
   const results: { id: string; ok: boolean; error?: string }[] = [];
+  let deferredBudget = 0;
 
   for (const cand of candidates) {
+    // Buget de rulare: candidatul nepornit rămâne „pending” neatins,
+    // fără încercare arsă, pentru rularea următoare de peste 5 minute.
+    if (results.length > 0 && !enrichmentRunHasBudget(nowMs, Date.now())) {
+      deferredBudget = candidates.length - results.length;
+      break;
+    }
     const nextAttempt = (cand.enrichment_attempts ?? 0) + 1;
     // mark processing + increment attempts upfront (so concurrent runs don't double-pick)
     await sb.from("prospect_listings")
@@ -132,6 +145,9 @@ serve(async (req) => {
   return new Response(JSON.stringify({
     ok: true,
     picked: candidates.length,
+    rows_considered: rows.length,
+    eligible_candidates: eligibleCandidates,
+    deferred_budget: deferredBudget,
     succeeded: ok,
     failed: results.length - ok,
     skipped_known_agencies: skippedKnownAgencies,
