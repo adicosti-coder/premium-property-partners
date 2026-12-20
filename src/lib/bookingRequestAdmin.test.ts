@@ -84,12 +84,13 @@ describe("Admin rezervări directe: plata e vizibilă și păzită (2026-12-19)"
       paidCount: 2,
       paidUnconfirmedCount: 1,
       unpaidPendingCount: 1,
+      awaitingConfirmationCount: 1,
     });
   });
 
   it("panoul citește câmpurile de plată și folosește politica + confirmarea", () => {
     const panel = readFileSync("src/components/admin/BookingRequestsPanel.tsx", "utf8");
-    for (const field of ["payment_status", "paid_at", "payment_amount_cents", "refunded_at"]) {
+    for (const field of ["payment_status", "paid_at", "payment_amount_cents", "refunded_at", "owner_confirmed_at", "confirmed_total"]) {
       expect(panel, field).toContain(field);
     }
     expect(panel).toContain("bookingRequestAdmin");

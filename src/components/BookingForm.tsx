@@ -15,11 +15,7 @@ import { Link } from "react-router-dom";
 import { z } from "zod";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { useFunnelTracking } from "@/hooks/useFunnelTracking";
-import { properties } from "@/data/properties";
-import { buildPynbookingUrl, isPynbookingUrl } from "@/lib/pynbooking";
 import { quoteDirectBooking, rangeHitsUnavailable, nightsBetween, cleaningFeeFor, discountForDirectCode, DIRECT_BOOKING_DISCOUNT_CODE, type CleaningUnit } from "@/lib/directBookingPricing";
-import { BookingEmbeddedCheckout } from "@/components/BookingEmbeddedCheckout";
-import { isPaymentsConfigured } from "@/lib/stripe";
 import { useQuery } from "@tanstack/react-query";
 import { onTurnstilePreviewHost } from "@/lib/turnstilePreview";
 
@@ -96,7 +92,7 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
-  const [submitted, setSubmitted] = useState<{ reference: string; emailSent: boolean; requestId?: string; payByCard: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ reference: string; emailSent: boolean } | null>(null);
   
   // Turnstile state
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -256,17 +252,6 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
   const propertyLabel = propertyName || (language === 'en' ? "Any available property" : "Orice proprietate disponibilă");
 
-  const engineUrl = (reference: string) => {
-    const property = properties.find((p) => p.slug === propertySlug);
-    if (!property || !isPynbookingUrl(property.bookingUrl)) return null;
-    return buildPynbookingUrl(property.bookingUrl, {
-      checkIn: formData.checkIn,
-      checkOut: formData.checkOut,
-      guests: Number(formData.guests) || undefined,
-      reference,
-    });
-  };
-
   const whatsappUrl = (reference: string) => {
     const lines = language === 'en'
       ? [`Booking request ${reference}`, `Property: ${propertyLabel}`, `${formData.checkIn} → ${formData.checkOut} (${nights} nights)`, `Guests: ${formData.guests}`, `Name: ${formData.name}`]
@@ -355,13 +340,13 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
 
       trackStep("booking_form_submit", { propertyName, discountCode: discountInfo ? discountCode : undefined });
 
-      setSubmitted({ reference: data.reference as string, emailSent: data.emailSent === true, requestId: data.requestId as string | undefined, payByCard: isPaymentsConfigured() && !!quote?.isFinal && !!propertySlug });
+      setSubmitted({ reference: data.reference as string, emailSent: data.emailSent === true });
       submissionKeyRef.current = null;
       toast({
         title: t.booking.success,
         description: language === 'en'
-          ? `Request ${data.reference} saved. Pay by card to confirm the booking.`
-          : `Cererea ${data.reference} a fost înregistrată. Plătește cu cardul pentru confirmarea rezervării.`,
+          ? `Request ${data.reference} saved. We confirm availability and the tariff first, then e-mail you the card payment link.`
+          : `Cererea ${data.reference} a fost înregistrată. Confirmăm întâi disponibilitatea și tariful, apoi îți trimitem pe e-mail linkul de plată cu cardul.`,
       });
 
       setFormData({ name: "", phone: "", email: "", checkIn: "", checkOut: "", guests: "", country: "", message: "" });
@@ -410,16 +395,12 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
             </div>
             <div className="space-y-1">
               <p className="text-lg font-semibold text-foreground">
-                {submitted.payByCard ? (language === 'en' ? 'Pay by card to confirm' : 'Plătește cu cardul pentru confirmare') : (language === 'en' ? 'Request received' : 'Cerere înregistrată')}
+                {language === 'en' ? 'Request received' : 'Cerere înregistrată'}
               </p>
               <p className="text-sm text-muted-foreground">
-                {submitted.payByCard
-                  ? (language === 'en'
-                      ? 'The total below already includes the DIRECT5 5% discount. The booking is confirmed once the card payment succeeds.'
-                      : 'Totalul de mai jos include deja reducerea DIRECT5 de 5%. Rezervarea se confirmă după plata cu cardul.')
-                  : (language === 'en'
-                      ? 'We saved your request and will confirm availability by email or phone within 24 hours at most.'
-                      : 'Am salvat cererea și confirmăm disponibilitatea pe e-mail sau telefon, în maximum 24 de ore.')}
+                {language === 'en'
+                  ? 'We check availability and the tariff and confirm within 24 hours at most. Card payment opens only after our confirmation: we e-mail you the payment link with the confirmed total. Please do not pay anything before confirmation.'
+                  : 'Verificăm disponibilitatea și tariful și confirmăm în maximum 24 de ore. Plata cu cardul se deschide doar după confirmarea noastră: îți trimitem pe e-mail linkul de plată cu totalul confirmat. Nu plăti nimic înainte de confirmare.'}
               </p>
             </div>
             <p className="text-sm">
@@ -435,20 +416,6 @@ const BookingForm = ({ isOpen, onClose, propertyName, propertySlug, propertyRefI
                     ? 'The confirmation email is delayed, but our team already received your request.'
                     : 'E-mailul de confirmare întârzie, dar echipa a primit deja cererea.')}
             </p>
-            {submitted.payByCard && submitted.requestId && (
-              <BookingEmbeddedCheckout
-                requestId={submitted.requestId}
-                reference={submitted.reference}
-                returnUrl={`${window.location.origin}${window.location.pathname}?plata=confirmata&ref=${submitted.reference}`}
-              />
-            )}
-            {engineUrl(submitted.reference) && (
-              <Button asChild className="w-full">
-                <a href={engineUrl(submitted.reference)!} target="_blank" rel="noopener noreferrer">
-                  {language === 'en' ? 'Continue on Pynbooking' : 'Continuă pe Pynbooking'}
-                </a>
-              </Button>
-            )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button asChild variant="outline" className="flex-1">
                 <a href={whatsappUrl(submitted.reference)} target="_blank" rel="noopener noreferrer">

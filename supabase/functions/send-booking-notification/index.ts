@@ -149,8 +149,8 @@ function buildGuestEmail(data: BookingNotificationRequest): string {
   <!-- Header -->
   <tr><td style="background:linear-gradient(135deg,#c9a961 0%,#e8d5a3 50%,#c9a961 100%);padding:32px 32px 24px;text-align:center">
     <p style="margin:0 0 4px;font-size:11px;color:#2d2a26;text-transform:uppercase;letter-spacing:3px;font-weight:600;opacity:0.7">RealTrust & ApArt Hotel</p>
-    <h1 style="margin:0;font-size:22px;color:#2d2a26;font-weight:700">✨ Rezervare Confirmată</h1>
-    <p style="margin:6px 0 0;font-size:13px;color:#2d2a26;opacity:0.6">Booking Confirmed</p>
+    <h1 style="margin:0;font-size:22px;color:#2d2a26;font-weight:700">✨ Cerere de rezervare primită</h1>
+    <p style="margin:6px 0 0;font-size:13px;color:#2d2a26;opacity:0.6">Booking Request Received</p>
   </td></tr>
 
   <!-- Property Image -->
@@ -160,8 +160,8 @@ function buildGuestEmail(data: BookingNotificationRequest): string {
   <tr><td style="padding:28px 32px 0">
     <h2 style="margin:0 0 8px;font-size:18px;color:#2d2a26">Bună${data.guestName ? `, ${escapeHtml(data.guestName)}` : ''}! 👋</h2>
     <p style="margin:0;font-size:14px;color:#6b6560;line-height:1.6">
-      Vă mulțumim pentru rezervare! Mai jos găsiți toate detaliile sejurului dumneavoastră.<br>
-      <span style="color:#8a7d6b;font-style:italic">Thank you for your booking! Below you'll find all the details of your stay.</span>
+      Vă mulțumim pentru cerere! Verificăm disponibilitatea și tariful și vă confirmăm rezervarea în maximum 24 de ore. Plata cu cardul se face doar după confirmarea noastră, de la linkul pe care vi-l trimitem atunci pe e-mail — nu plătiți nimic înainte de confirmare.<br>
+      <span style="color:#8a7d6b;font-style:italic">Thank you for your request! We check availability and the tariff and confirm within 24 hours at most. Card payment opens only after our confirmation, from the link we then e-mail you — please do not pay anything before confirmation.</span>
     </p>
   </td></tr>
 
