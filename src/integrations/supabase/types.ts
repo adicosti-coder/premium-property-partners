@@ -14060,7 +14060,7 @@ export type Database = {
         Returns: Json
       }
       firecrawl_reserve_credits: {
-        Args: { _credits: number }
+        Args: { _credits: number; _purpose?: string }
         Returns: boolean
       }
       gen_estimate_code: { Args: Record<PropertyKey, never>; Returns: string }

@@ -1618,6 +1618,13 @@
       "when": 1797718257796,
       "tag": "0230_web_vitals_summary_requires_admin_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1797790595639,
+      "tag": "0231_apply_20261220200000_felie_firecrawl_recuperare_telefoane",
+      "breakpoints": true
     }
   ]
 }
