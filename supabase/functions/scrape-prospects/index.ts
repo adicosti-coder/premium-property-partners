@@ -1,4 +1,4 @@
-import { isApifyAuthFailure, shouldAttemptApify } from "./apifyPolicy.ts";
+import { apifyActorTimeoutSeconds, isApifyAuthFailure, isUsableApifyHtml, shouldAttemptApify } from "./apifyPolicy.ts";
 import { runScope, createRunState, runState, tally } from "./runScope.ts";
 import { buildCollectionRows } from "./collectionReport.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
@@ -559,9 +559,13 @@ async function fetchHtml(url: string, timeoutMs = 6000, referer?: string): Promi
 }
 
 /**
- * OLX (CloudFront) blochează fetch-ul din datacenter, iar lista de anunțuri e
- * randată din JS. Deblocarea se face prin proxy real: Scrape.do (render JS,
- * IP rezidențial RO) și, ca rezervă, Firecrawl cu proxy stealth.
+ * OLX și imobiliare.ro blochează fetch-ul din datacenter (Cloudflare).
+ * Deblocarea se face prin proxy real: Apify (IP rezidențial RO, deja
+ * configurat pentru OLX) și, ca rezervă, Firecrawl cu proxy stealth.
+ * imobiliare.ro a intrat pe Apify pe 20 dec 2026: înainte avea doar
+ * Firecrawl stealth (5 credite), deci plafonul zilnic intern Firecrawl
+ * atins (156/160) a însemnat 0 carduri la 18:00, deși soldul lunar era
+ * 3.580/5.000 și Apify funcționa pentru OLX în aceeași rulare.
  */
 
 // OLX/Apify paused (prospect_ingest_sources OLX off) → no Apify calls with an invalid token.
@@ -597,7 +601,7 @@ async function proxyFetchHtml(
   url: string,
   timeoutMs = 25000,
   opts?: { raw?: boolean },
-): Promise<{ ok: boolean; status: number; html: string; via: 'apify' | 'firecrawl' | 'none' }> {
+): Promise<{ ok: boolean; status: number; html: string; via: 'apify' | 'firecrawl' | 'none'; reasonKind?: string }> {
   // Apify: Actor apify~playwright-scraper cu proxy rezidențial RO; întoarce HTML-ul
   // randat, ca parserele existente (OLX/Storia) să rămână neschimbate.
   const apifyToken = Deno.env.get('APIFY_API_TOKEN') || '';
@@ -606,12 +610,14 @@ async function proxyFetchHtml(
   if (isOlx && !apifyToken && !runState().apifyPaused) runState().apify.missingToken = true;
   if (apifyToken && shouldAttemptApify(url, runState().apify, runState().apifyPaused)) {
     runState().apify.attempts++;
+    if (isOlx) runState().apify.olxAttempts++;
+    const actorTimeout = apifyActorTimeoutSeconds(url);
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.max(timeoutMs, 95000));
+    const timer = setTimeout(() => ctrl.abort(), Math.max(timeoutMs, (actorTimeout + 5) * 1000));
     try {
       // Cheerio (fără browser) pornește în câteva secunde; Playwright depășea
       // limita de 55s (TIMED-OUT). OLX/Storia au datele în HTML-ul brut.
-      const endpoint = `https://api.apify.com/v2/acts/apify~cheerio-scraper/run-sync-get-dataset-items?timeout=90&memory=1024`;
+      const endpoint = `https://api.apify.com/v2/acts/apify~cheerio-scraper/run-sync-get-dataset-items?timeout=${actorTimeout}&memory=1024`;
       const resp = await fetch(endpoint, {
         method: 'POST',
         signal: ctrl.signal,
@@ -628,16 +634,23 @@ async function proxyFetchHtml(
       if (resp.ok) {
         const items = await resp.json().catch(() => []);
         const html = Array.isArray(items) && typeof items[0]?.html === 'string' ? items[0].html : '';
-        if (html.length > 0) { runState().apify.ok++; runState().apify.lastStatus = resp.status; return { ok: true, status: 200, html, via: 'apify' }; }
+        if (isUsableApifyHtml(url, html)) { runState().apify.ok++; if (isOlx) runState().apify.olxOk++; runState().apify.lastStatus = resp.status; return { ok: true, status: 200, html, via: 'apify' }; }
+        // Challenge/empty page: not a true zero — fall through to Firecrawl.
         runState().apify.lastStatus = 200;
-        console.warn(JSON.stringify({ kind: 'proxy_apify_empty', url, len: html.length }));
+        console.warn(JSON.stringify({ kind: 'proxy_apify_unusable', url, len: html.length }));
       } else {
         const body = await resp.text().catch(() => '');
         runState().apify.lastStatus = resp.status; runState().apify.lastError = `Apify HTTP ${resp.status}`;
         console.warn(JSON.stringify({ kind: 'proxy_apify_failed', status: resp.status }));
         if (isApifyAuthFailure(resp.status)) {
-          await pauseOlxForAuthFailure(resp.status);
-          return { ok: false, status: resp.status, html: '', via: 'apify' };
+          runState().apify.stopped = true;
+          if (isOlx) {
+            await pauseOlxForAuthFailure(resp.status);
+            return { ok: false, status: resp.status, html: '', via: 'apify' };
+          }
+          // imobiliare.ro: tokenul Apify respins nu oprește portalul;
+          // cădem pe rezerva Firecrawl, fără alte apeluri Apify în rulare.
+          console.warn(JSON.stringify({ kind: 'proxy_apify_auth_fallback_firecrawl', url, status: resp.status }));
         }
       }
     } catch (e) {
@@ -710,8 +723,13 @@ async function proxyFetchHtml(
     }
     if (!resp.ok) {
       const body = await resp.text().catch(() => '');
-      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_failed', url, status: resp.status, body: body.slice(0, 200) }));
-      return { ok: false, status: resp.status, html: '', via: 'firecrawl' };
+      // Synthetic reserve refusals carry the real cause (daily cap /
+      // phone-recovery slice / monthly cap / genuine provider pause);
+      // propagate it so the platform error and incident name it correctly.
+      let reasonKind: string | undefined;
+      try { reasonKind = JSON.parse(body)?.reason_kind; } catch { /* corp non-JSON */ }
+      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_failed', url, status: resp.status, reason_kind: reasonKind, body: body.slice(0, 200) }));
+      return { ok: false, status: resp.status, html: '', via: 'firecrawl', reasonKind };
     }
     const json = await resp.json().catch(() => ({} as Record<string, unknown>));
     const doc = (json as { data?: Record<string, unknown> }).data ?? (json as Record<string, unknown>);
@@ -740,7 +758,7 @@ async function proxyFetchHtml(
 }
 
 /**
- * Buget de apeluri prin proxy (Scrape.do / Firecrawl stealth) pe invocare.
+ * Buget de apeluri prin proxy (Apify / Firecrawl stealth) pe invocare.
  * Fiecare apel costă credite, deci separăm bugetul pentru listele de căutare
  * (scump și repetitiv) de cel pentru paginile de anunț (valoare mare: preț,
  * telefon, descriere reală).
@@ -827,7 +845,7 @@ async function fetchHtmlUnblockable(
     // A budget-exhausted non-request must not erase a real earlier result
     // for the same host (it made successful OLX runs report "Timeout").
     if (!(res.budgetExhausted && prev && (prev.ok || prev.status !== 0))) {
-      runState().lastFetch[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !!res.budgetExhausted };
+      runState().lastFetch[host] = { status: res.status, ok: res.ok, len: res.html.length, budget: !!res.budgetExhausted, reasonKind: res.reasonKind };
     }
   } catch { /* ignore */ }
   return res;
@@ -838,7 +856,7 @@ async function fetchHtmlUnblockable(
 /** Raport pe platformă: câte căutări, câte carduri și ultima eroare explicită. */
 
 
-export function describePlatformFailure(label: string, last?: { status: number; ok: boolean; len: number; budget?: boolean }): string {
+export function describePlatformFailure(label: string, last?: { status: number; ok: boolean; len: number; budget?: boolean; reasonKind?: string }): string {
   return describeFailureReason(label, last);
 }
 
@@ -847,7 +865,7 @@ async function fetchHtmlUnblockableInner(
   timeoutMs: number,
   referer: string | undefined,
   opts: { alwaysProxy?: boolean; budget?: 'search' | 'detail'; raw?: boolean; proxyTimeoutMs?: number },
-): Promise<{ ok: boolean; status: number; html: string; unblocked: boolean; budgetExhausted?: boolean }> {
+): Promise<{ ok: boolean; status: number; html: string; unblocked: boolean; budgetExhausted?: boolean; reasonKind?: string }> {
   // Known Cloudflare-blocked hosts: skip the doomed direct fetch entirely.
   if (!opts.alwaysProxy && !isKnownBlockedHost(url)) {
     const direct = await fetchHtml(url, timeoutMs, referer);
@@ -874,7 +892,7 @@ async function fetchHtmlUnblockableInner(
     console.log(JSON.stringify({ kind: 'proxy_unblocked', url, via: viaProxy.via, len: viaProxy.html.length }));
     return { ok: true, status: 200, html: viaProxy.html, unblocked: true };
   }
-  return { ok: false, status: viaProxy.status, html: '', unblocked: false };
+  return { ok: false, status: viaProxy.status, html: '', unblocked: false, reasonKind: viaProxy.reasonKind };
 }
 
 function stripQueryOperators(q: string): string {
@@ -2294,7 +2312,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     // Explicit, reversible source switch (prospect_ingest_sources); Bursa/Facebook off since audit 11 dec 2026.
     const disabledSources = await loadDisabledSources(supabase);
-    Object.assign(runState().apify, { attempts: 0, ok: 0, lastStatus: 0, lastError: '', missingToken: false });
+    Object.assign(runState().apify, { attempts: 0, olxAttempts: 0, ok: 0, olxOk: 0, lastStatus: 0, lastError: '', missingToken: false });
     runState().apifyPaused = disabledSources.includes('OLX');
     // Real Firecrawl balance (free endpoint): lifts the 402 pause and raises the <500 alert.
     let fcBalance: Record<string, unknown> | null = null;
@@ -3340,7 +3358,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     // Alertă Admin (Sănătate scraper) când Apify eșuează la toate paginile sau lipsește cheia.
     try {
       const target = 'apify_olx';
-      const failedAll = !runState().apifyPaused && (runState().apify.missingToken || (runState().apify.attempts > 0 && runState().apify.ok === 0));
+      const failedAll = !runState().apifyPaused && (runState().apify.missingToken || (runState().apify.olxAttempts > 0 && runState().apify.olxOk === 0));
       const { data: openInc } = await supabase.from('scraper_health_incidents')
         .select('id, occurrences').eq('target', target).eq('status', 'open').limit(1).maybeSingle();
       if (failedAll) {
@@ -3363,7 +3381,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             target, severity: 'critical', detail, remediation,
           });
         }
-      } else if (openInc && runState().apify.ok > 0) {
+      } else if (openInc && runState().apify.olxOk > 0) {
         await supabase.from('scraper_health_incidents').update({
           status: 'resolved', resolved_at: new Date().toISOString(),
         }).eq('id', openInc.id);
@@ -3381,7 +3399,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
           .select('id, occurrences').eq('target', target).eq('status', 'open').limit(1).maybeSingle();
         const now = new Date().toISOString();
         if (rep.last_error && /HTTP 402/.test(rep.last_error) && rep.cards === 0) {
-          const remediation = `${platform}: serviciul de deblocare nu mai are credite (402). Adaugă credite; celelalte platforme continuă normal.`;
+          const remediation = `${platform}: cauza numită în eroare e cotă lunară Firecrawl atinsă sau pauză după 402 real de la furnizor. Verifică soldul Firecrawl înainte de orice reîncărcare; celelalte platforme continuă normal.`;
           const detail = { ...rep, at: now };
           if (openInc) {
             await supabase.from('scraper_health_incidents').update({
