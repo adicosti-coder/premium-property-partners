@@ -302,3 +302,46 @@ export function prioritizeUnknownCards<T extends { url: string }>(
   }
   return [...unknown, ...known].slice(0, max);
 }
+
+/**
+ * Per-run query selection with a guaranteed first slot per platform.
+ * Diagnostic 20 dec 2026: Anuntul.ro brought 0 new in 24 h and no cron
+ * run on 19 Dec reported it. The interleave gave every platform a slot,
+ * but prioritizeSlowDirectQueries then partitioned ALL OLX/imobiliare.ro
+ * queries (58 + 26 active keywords) ahead of the rest and the cap
+ * (slice 12) kept only slow portals — Anuntul.ro's first query sat at
+ * position 63, Homezz/Publi24/Storia likewise starved on every cron run
+ * after that repair went live. Selection must cap per platform, not
+ * per speed: the first query of every platform enters first (slow
+ * proxy-bound ones lead, so they still start in the first batch), then
+ * second queries round-robin, and so on, until the cap. A platform
+ * with two keywords (Anuntul.ro) can no longer be crowded out by a
+ * platform with sixty.
+ */
+export function selectRunQueries<T extends { platform: string }>(
+  queries: T[],
+  limit: number,
+): T[] {
+  if (limit <= 0) return [];
+  const slow = (platform: string) =>
+    /imobiliare\.ro/i.test(platform) && !/anunturi-imobiliare/i.test(platform)
+    || /^olx$/i.test(platform.trim());
+  const groups = new Map<string, T[]>();
+  for (const q of queries) {
+    if (!groups.has(q.platform)) groups.set(q.platform, []);
+    groups.get(q.platform)!.push(q);
+  }
+  // Slow platforms first within each round; appearance order otherwise.
+  const orderedGroups = [...groups.values()].sort((a, b) =>
+    Number(slow(b[0].platform)) - Number(slow(a[0].platform)));
+  const out: T[] = [];
+  for (let depth = 0; out.length < limit; depth++) {
+    let added = false;
+    for (const group of orderedGroups) {
+      if (out.length >= limit) break;
+      if (group[depth]) { out.push(group[depth]); added = true; }
+    }
+    if (!added) break;
+  }
+  return out;
+}
