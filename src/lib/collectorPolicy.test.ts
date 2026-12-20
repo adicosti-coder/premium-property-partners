@@ -42,6 +42,21 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
       .toContain("Timeout");
     expect(describeFailureReason("imobiliare.ro", { status: 402, ok: false, len: 0 }))
       .toContain("402");
+    // 20 Dec 2026: synthetic Firecrawl refusal (daily cap 156/160, monthly
+    // balance 3,580/5,000) was reported as "proxy no credits" and opened an
+    // incident asking to add credits. The real cause must be named, and
+    // only genuine provider/monthly failures keep the HTTP 402 wording.
+    const dailyCap = describeFailureReason("imobiliare.ro", { status: 402, ok: false, len: 0, reasonKind: "daily_cap" });
+    expect(dailyCap).toContain("plafonul zilnic intern");
+    expect(dailyCap).not.toContain("nu mai are credite");
+    expect(dailyCap).not.toContain("HTTP 402");
+    const reserve = describeFailureReason("imobiliare.ro", { status: 402, ok: false, len: 0, reasonKind: "daily_reserve" });
+    expect(reserve).toContain("felia zilnică");
+    expect(reserve).not.toContain("HTTP 402");
+    expect(describeFailureReason("imobiliare.ro", { status: 402, ok: false, len: 0, reasonKind: "paused_402" }))
+      .toContain("HTTP 402");
+    expect(describeFailureReason("imobiliare.ro", { status: 402, ok: false, len: 0, reasonKind: "monthly_cap" }))
+      .toContain("cota lunară");
   });
 
   it("proven keywords lead, recent winners rotate away, dead keywords sink", () => {
