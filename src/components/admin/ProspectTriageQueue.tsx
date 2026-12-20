@@ -307,16 +307,7 @@ export default function ProspectTriageQueue() {
                       )}
                       <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                         {row.contact_phone && <span>📞 {row.contact_phone}</span>}
-                        {row.source_url && (
-                          <a
-                            href={row.source_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 hover:text-primary underline truncate max-w-[200px]"
-                          >
-                            <ExternalLink className="h-3 w-3 shrink-0" /> sursa
-                          </a>
-                        )}
+                        {row.source_url && <SourceLink url={row.source_url} platform={row.source_platform} compact />}
                       </div>
                       {!row.contact_phone && !row.phone_normalized && (
                         <div className="mt-2 rounded-md border border-dashed p-2">

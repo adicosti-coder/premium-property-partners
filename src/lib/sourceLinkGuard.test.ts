@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 // Gardă (Adrian, 2026-12-19: „Nu am link de anunț”): linkul către anunțul
@@ -15,6 +15,48 @@ describe("Linkul anunțului original e vizibil în Admin (2026-12-19)", () => {
     expect(text).toContain("min-h-8");
     expect(text).toContain('target="_blank"');
     expect(text).toContain("Fără link");
+  });
+
+  it("varianta compactă păstrează eticheta explicită pentru tabele", () => {
+    const text = read("src/components/admin/shared/SourceLink.tsx");
+    expect(text).toContain("compact");
+    expect(text).toContain('compact ? "Vezi anunțul original"');
+  });
+
+  it("nicio suprafață Admin nu mai arată sursa doar ca domeniu, platformă, iconiță sau etichetă vagă", () => {
+    const aligned = [
+      "ListingMarketAnalysesPanel.tsx",
+      "InvestitiiPremiumManager.tsx",
+      "property/columns/propertyColumns.tsx",
+      "ProspectManager.tsx",
+      "ProspectTriageQueue.tsx",
+      "AggregatorRejectionLog.tsx",
+      "PipelineReconciliationPanel.tsx",
+      "PmLeadsPanel.tsx",
+      "ProspectInjectionRejectionStats.tsx",
+      "scraper/columns/scraperColumns.tsx",
+      "ManualProspectingPanel.tsx",
+      "KeywordRadarNewListings.tsx",
+      "PropertyAnalysesPanel.tsx",
+      "ProspectPriceHistory.tsx",
+      "WhatsappAgentInbox.tsx",
+      "ListingPriceReport.tsx",
+    ];
+    for (const file of aligned) {
+      const text = read(`src/components/admin/${file}`);
+      expect(text, file).toContain("<SourceLink");
+      expect(text, file).not.toContain("> sursa");
+      expect(text, file).not.toContain("{new URL(");
+    }
+    // Niciun link spre source_url randat doar cu iconița ExternalLink, în tot Admin-ul.
+    const walk = (dir: string): string[] =>
+      readdirSync(resolve(process.cwd(), dir), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith(".tsx") ? [`${dir}/${e.name}`] : [],
+      );
+    const iconOnly = /href=\{[^}]*source_?url[^}]*\}[^>]*>\s*<ExternalLink[^>]*\/>\s*<\/a>/i;
+    for (const file of walk("src/components/admin")) {
+      expect(iconOnly.test(read(file)), file).toBe(false);
+    }
   });
 
   it("titlul cardului de triere și al variantei deschid anunțul original", () => {

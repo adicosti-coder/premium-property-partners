@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
+import { SourceLink } from "./shared/SourceLink";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -445,9 +446,7 @@ export default function WhatsappAgentInbox() {
                   )}
                   {prospect.status && <span className="text-muted-foreground">· {prospect.status}</span>}
                   {prospect.source_url && (
-                    <a href={prospect.source_url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-primary hover:underline">
-                      Anunț <ExternalLink className="h-3 w-3" />
-                    </a>
+                    <span className="ml-auto"><SourceLink url={prospect.source_url} compact /></span>
                   )}
                 </div>
               )}

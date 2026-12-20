@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, PhoneOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { SourceLink } from "./shared/SourceLink";
 import ManualProspectingStats from "@/components/admin/ManualProspectingStats";
 import ManualConsentStats from "@/components/admin/ManualConsentStats";
 import ManualDailyIntake from "@/components/admin/ManualDailyIntake";
@@ -91,13 +92,7 @@ export default function ManualProspectingPanel() {
                 <Button size="sm" variant="outline" disabled={busy === r.prospect_listing_id} onClick={() => retry(r.prospect_listing_id)}>
                   {busy === r.prospect_listing_id ? "Caut…" : "Caută iar telefonul"}
                 </Button>
-                {p?.source_url && (
-                  <Button size="sm" variant="ghost" asChild>
-                    <a href={p.source_url} target="_blank" rel="noopener noreferrer" aria-label="Deschide anunțul original">
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                )}
+                {p?.source_url && <SourceLink url={p.source_url} platform={p.source_platform} compact />}
               </div>
             );
           })}

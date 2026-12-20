@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SourceLink } from "./shared/SourceLink";
 import { Loader2, Send, ExternalLink, RefreshCw, Mail, Copy, Search, Save, Settings, SlidersHorizontal } from "lucide-react";
 
 interface PmLead {
@@ -357,9 +358,7 @@ const PmLeadsPanel = () => {
                         {lead.capacity && <span>{lead.capacity} pers</span>}
                       </div>
                     </div>
-                    <a href={lead.source_url} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm"><ExternalLink className="w-4 h-4" /></Button>
-                    </a>
+                    <SourceLink url={lead.source_url} compact />
                   </div>
 
                   {lead.ai_pitch && (

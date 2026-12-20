@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Edit, Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
 import { RevealableField } from "../../shared/RevealableField";
+import { SourceLink } from "../../shared/SourceLink";
 import type { PropertyRow } from "../hooks/useProperties";
 
 interface Labels {
@@ -104,14 +105,7 @@ export function PropertyTableRow({
       </TableCell>
       <TableCell className="text-muted-foreground">
         {property.source_url ? (
-          <a
-            href={property.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline text-xs max-w-[100px] truncate block"
-          >
-            {property.source_platform || "Link"}
-          </a>
+          <SourceLink url={property.source_url} platform={property.source_platform} compact />
         ) : (
           property.source_platform || "–"
         )}

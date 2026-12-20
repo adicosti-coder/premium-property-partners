@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { ConfirmActionDialog } from "./shared/ConfirmActionDialog";
+import { SourceLink } from "./shared/SourceLink";
 import { cleanPropertyName, validatePropertyPrices } from "@/lib/propertyDataRules";
 import PropertyImageGallery from "./PropertyImageGallery";
 import MapLocationPicker from "./MapLocationPicker";
@@ -812,9 +813,7 @@ export default function InvestitiiPremiumManager() {
                 </TableCell>
                 <TableCell>
                   {property.source_url ? (
-                    <a href={property.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1">
-                      <ExternalLink className="w-3 h-3" />{property.source_platform || "Link"}
-                    </a>
+                    <SourceLink url={property.source_url} platform={property.source_platform} compact />
                   ) : (
                     <span className="text-xs text-muted-foreground">Manual</span>
                   )}

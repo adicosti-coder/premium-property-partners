@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, RefreshCw, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { SourceLink } from "./shared/SourceLink";
 
 type Row = {
   id: string; created_at: string; channel: string; phone: string | null; source_url: string | null;
@@ -104,11 +105,7 @@ export default function ListingMarketAnalysesPanel() {
                     <div className="font-medium truncate">{r.title || "—"}</div>
                     <div className="text-xs text-muted-foreground">{[r.zone, r.rooms ? `${r.rooms} cam.` : null, r.size ? `${r.size} m²` : null].filter(Boolean).join(" · ")}</div>
                     <GoogleMapButton query={r.zone} title={r.title || "Locație anunț"} />
-                    {r.source_url && (
-                      <a href={r.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                        {new URL(r.source_url).hostname.replace(/^www\./, "")} <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                    {r.source_url && <SourceLink url={r.source_url} compact />}
                   </td>
                   <td className="p-2 whitespace-nowrap">{eur(r.price)}</td>
                   <td className="p-2 font-semibold">{r.total_score ?? "—"}</td>

@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { ro } from "date-fns/locale";
 import { detectObjection, OBJECTION_LABEL } from "@/lib/voiceObjections";
 import ProspectInjectionRejectionStats from "./ProspectInjectionRejectionStats";
+import { SourceLink } from "./shared/SourceLink";
 import ProspectRejectionAlerts from "./ProspectRejectionAlerts";
 import ProspectAlertSettings from "./ProspectAlertSettings";
 import PropertyVisionSettingsCard from "./PropertyVisionSettingsCard";
@@ -737,16 +738,7 @@ const ProspectManager = () => {
           <Badge variant={getScoreBadgeVariant(listing.score)} className="shrink-0 text-xs">
             {listing.score}
           </Badge>
-          <a
-            href={listing.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={e => e.stopPropagation()}
-            className="text-[10px] text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors bg-muted/50 px-1.5 py-0.5 rounded"
-            title="Deschide anunțul"
-          >
-            <ExternalLink className="w-3 h-3" /> Link
-          </a>
+          <SourceLink url={listing.source_url} platform={listing.source_platform} compact onClick={e => e.stopPropagation()} />
         </div>
       </div>
       <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground flex-wrap">
@@ -817,11 +809,7 @@ const ProspectManager = () => {
                 <Copy className="w-4 h-4" />
               </Button>
             )}
-            <Button size="sm" variant="ghost" asChild>
-              <a href={listing.source_url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </Button>
+            <SourceLink url={listing.source_url} platform={listing.source_platform} compact onClick={e => e.stopPropagation()} />
           </div>
         </div>
       </div>

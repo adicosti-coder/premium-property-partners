@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { SourceLink } from "./shared/SourceLink";
 import {
   Loader2,
   RefreshCw,
@@ -285,22 +286,7 @@ const AggregatorRejectionLog = forwardRef<HTMLDivElement>(function AggregatorRej
                           {dt ? dt.toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" }) : "—"}
                         </td>
                         <td className="py-2 pr-2">
-                          <div className="flex items-center gap-1.5">
-                            <Badge variant="secondary" className="text-[10px]">
-                              {detectSourceLabel(row.source_url, row.source_platform)}
-                            </Badge>
-                            {row.source_url && (
-                              <a
-                                href={row.source_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-muted-foreground hover:text-primary"
-                                aria-label="Deschide sursa într-un tab nou"
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            )}
-                          </div>
+                          <SourceLink url={row.source_url} platform={detectSourceLabel(row.source_url, row.source_platform)} compact />
                         </td>
                         <td className="py-2 pr-2 max-w-[240px]">
                           <div className="truncate" title={row.title || ""}>{row.title || "(fără titlu)"}</div>
@@ -359,9 +345,7 @@ const AggregatorRejectionLog = forwardRef<HTMLDivElement>(function AggregatorRej
                       <span className="text-[10px] text-muted-foreground">
                         {dt ? dt.toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" }) : "—"}
                       </span>
-                      <Badge variant="secondary" className="text-[10px]">
-                        {detectSourceLabel(row.source_url, row.source_platform)}
-                      </Badge>
+                      <SourceLink url={row.source_url} platform={detectSourceLabel(row.source_url, row.source_platform)} compact />
                     </div>
                     <div className="text-sm font-medium line-clamp-2 mb-1">{row.title || "(fără titlu)"}</div>
                     <div className="mt-2">
