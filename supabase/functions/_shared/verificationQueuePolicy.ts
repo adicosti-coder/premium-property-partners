@@ -325,9 +325,51 @@ export type AutoVerifyCandidate = {
   contact_phone?: string | null;
   phone_normalized?: string | null;
   ai_scored_at?: string | null;
+  lead_score?: number | null;
   quality_score?: number | null;
+  auto_verify_attempts?: number | null;
   created_at?: string | null;
 };
+
+/** Plafonul de încercări al verificării automate per anunț. */
+export const AUTO_VERIFY_MAX_ATTEMPTS = 4;
+/** Pragul de contactare al lui Adrian: scor de lead strict peste 60. */
+export const OWNER_CONTACT_SCORE_THRESHOLD = 60;
+/**
+ * Momentul de la care scorurile folosesc criteriile rebalansate la
+ * sumă 100 (PR #122, live 20 dec 2026 ~09:54 EET). Scorurile de
+ * dinainte au fost date pe criteriile cu plafon 75, pe care un
+ * proprietar verificat cu telefon se oprea la exact 60 fără urgență.
+ */
+export const RESCORE_SCORED_BEFORE = "2026-12-20T07:55:00Z";
+
+const hasPhone = (r: AutoVerifyCandidate) =>
+  !!(r.phone_normalized || r.contact_phone);
+
+/**
+ * Proprietar verificat, cu telefon, blocat sub pragul de contactare
+ * de un scor vechi (criteriile cu plafon 75): se rescorează o singură
+ * dată pe criteriile noi. După rescorare `ai_scored_at` e proaspăt,
+ * deci nu intră în buclă nici dacă scorul rămâne ≤60. Pragurile lui
+ * Adrian nu se schimbă: contactare >60, agenție 85 (agențiile
+ * cunoscute ies oricum din lot).
+ */
+export function needsOwnerRescore(r: AutoVerifyCandidate): boolean {
+  if (r.seller_type !== "privat" || !hasPhone(r) || !r.ai_scored_at) {
+    return false;
+  }
+  if ((r.lead_score ?? 0) > OWNER_CONTACT_SCORE_THRESHOLD) return false;
+  const scoredMs = Date.parse(r.ai_scored_at);
+  return (
+    Number.isFinite(scoredMs) &&
+    scoredMs < Date.parse(RESCORE_SCORED_BEFORE)
+  );
+}
+
+/** Scorul AI lipsește sau e vechiul scor sub prag, de rescorat. */
+export function needsAiScore(r: AutoVerifyCandidate): boolean {
+  return !r.ai_scored_at || needsOwnerRescore(r);
+}
 
 /**
  * Lotul verificării automate, rangat pe nevoie.
@@ -344,6 +386,13 @@ export type AutoVerifyCandidate = {
  *  - nescoratele primele (proprietarii `privat` cu telefon întâi —
  *    ei sunt cei blocați sub pragul de contactare fără un scor
  *    proaspăt — apoi clasificații sub 85, apoi restul);
+ *  - rescorarea proprietarilor cu scor vechi ≤60 imediat după
+ *    nescoratul proprietar (20 dec 2026: 23 de proprietari cu telefon
+ *    la ≤60 pe criteriile vechi, 8 cu încercările de verificare deja
+ *    epuizate — plafonul de încercări nu îi mai poate bloca, altfel
+ *    rescorarea decisă nu ar ajunge niciodată la ei; plafonul rămâne
+ *    pentru restul nevoilor, ca un anunț lent să nu fie reluat la
+ *    nesfârșit);
  *  - apoi cele cărora le lipsește doar telefonul, apoi doar pozele;
  *  - agențiile cunoscute ies complet, ca înainte; pragurile lui
  *    Adrian (scor >60 la contactare, agenție 85) nu se schimbă.
@@ -355,21 +404,23 @@ export function rankAutoVerifyCandidates<T extends AutoVerifyCandidate>(
   limit: number,
 ): T[] {
   if (limit <= 0) return [];
-  const hasPhone = (r: T) => !!(r.phone_normalized || r.contact_phone);
   const group = (r: T): number => {
     if (!r.ai_scored_at) {
       if (r.seller_type === "privat" && hasPhone(r)) return 0;
-      if (r.agency_suspicion_score != null) return 1;
-      return 2;
+      if (r.agency_suspicion_score != null) return 2;
+      return 3;
     }
-    if (!hasPhone(r)) return 3;
-    return 4;
+    if (needsOwnerRescore(r)) return 1;
+    if (!hasPhone(r)) return 4;
+    return 5;
   };
   return rows
     .filter(
       (r) =>
         !isKnownAgency(r) &&
-        (!hasPhone(r) || !r.ai_scored_at || r.quality_score === null),
+        (needsAiScore(r) || !hasPhone(r) || r.quality_score === null) &&
+        ((r.auto_verify_attempts ?? 0) < AUTO_VERIFY_MAX_ATTEMPTS ||
+          needsOwnerRescore(r)),
     )
     .sort((a, b) => {
       const byGroup = group(a) - group(b);
