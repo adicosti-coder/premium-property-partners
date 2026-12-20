@@ -6,7 +6,7 @@
 // intern, vezi classifyFirecrawlReserveRefusal) — apelanții tratează deja `!resp.ok` ca eșec.
 // `directScrape` este scraperul intern (fără credite) folosit înainte de Firecrawl.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { parseCreditUsage, isFirecrawlCreditFailure, classifyFirecrawlReserveRefusal } from "./firecrawlBalance.ts";
+import { parseCreditUsage, isFirecrawlCreditFailure, classifyFirecrawlReserveRefusal, type FirecrawlPurpose } from "./firecrawlBalance.ts";
 export { parseCreditUsage };
 
 // deno-lint-ignore no-explicit-any
@@ -32,15 +32,22 @@ const budgetResponse = (reason: string, reasonKind?: string) =>
     status: 402, headers: { "Content-Type": "application/json" },
   });
 
-/** Drop-in pentru fetch către api.firecrawl.dev; respectă bugetul lunar și modul gateway. */
-export async function firecrawlFetch(url: string, init: RequestInit = {}): Promise<Response> {
+/** Drop-in pentru fetch către api.firecrawl.dev; respectă bugetul lunar și modul gateway.
+ *  `purpose: "phone_recovery"` poate folosi felia zilnică rezervată recuperării
+ *  telefoanelor; celelalte apeluri (colectare, SEO) o ating abia după 21:00. */
+export async function firecrawlFetch(
+  url: string,
+  init: RequestInit = {},
+  options: { purpose?: FirecrawlPurpose } = {},
+): Promise<Response> {
+  const purpose: FirecrawlPurpose = options.purpose ?? "other";
   const path = new URL(url).pathname;
   let body: Record<string, unknown> = {};
   try { body = JSON.parse(String(init.body ?? "{}")); } catch { /* ignore */ }
   const est = estimateFirecrawlCredits(path, body);
 
   try {
-    const { data: ok, error } = await sb().rpc("firecrawl_reserve_credits", { _credits: est });
+    const { data: ok, error } = await sb().rpc("firecrawl_reserve_credits", { _credits: est, _purpose: purpose });
     if (error) {
       console.warn(JSON.stringify({ kind: "firecrawl_budget_rpc_error", message: error.message }));
       return budgetResponse("Bugetul Firecrawl nu a putut fi verificat; apelul nu a fost făcut.");
@@ -54,8 +61,9 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
       const { data: usage } = await sb().from("firecrawl_usage")
         .select("paused_until, credits_used, credit_limit, day, day_used, daily_limit")
         .eq("month", month).maybeSingle();
-      const refusal = classifyFirecrawlReserveRefusal(usage, est, now, today);
-      console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est, reason_kind: refusal.kind }));
+      const bucharestHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", hour: "2-digit", hour12: false }).format(now)) % 24;
+      const refusal = classifyFirecrawlReserveRefusal(usage, est, now, today, purpose, bucharestHour);
+      console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est, purpose, reason_kind: refusal.kind }));
       return budgetResponse(refusal.message, refusal.kind);
     }
   } catch (e) {
