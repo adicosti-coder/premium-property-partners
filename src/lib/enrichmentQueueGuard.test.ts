@@ -5,7 +5,9 @@ import {
   ENRICHMENT_FRESH_WINDOW_DAYS,
   ENRICHMENT_MAX_ATTEMPTS,
   ENRICHMENT_STUCK_PROCESSING_MINUTES,
+  ENRICHMENT_RUN_BUDGET_MS,
   enrichmentDecision,
+  enrichmentRunHasBudget,
   rankEnrichmentCandidates,
 } from "../../supabase/functions/_shared/enrichmentQueuePolicy";
 
@@ -167,5 +169,21 @@ describe("enrichment queue policy (diagnostic 19 dec 2026 seara)", () => {
     expect(worker).toContain("selected_by_status");
     // Restanța nu se mai citește cele mai noi întâi.
     expect(worker).not.toContain("ascending: false");
+  });
+
+  it("run budget stops starting new candidates, leaving them pending", () => {
+    expect(ENRICHMENT_RUN_BUDGET_MS).toBe(100_000);
+    expect(enrichmentRunHasBudget(NOW, NOW + 99_999)).toBe(true);
+    expect(enrichmentRunHasBudget(NOW, NOW + 100_000)).toBe(false);
+  });
+
+  it("worker does not filter by prospect_type (diagnostic 20 dec 2026)", () => {
+    const worker = read("supabase/functions/enrichment-backlog-worker/index.ts");
+    // Pending-urile active erau toate prospect_type='necunoscut'; filtrul
+    // 'proprietar' făcea fiecare rulare cron să aleagă 0 candidați.
+    expect(worker).not.toContain('.eq("prospect_type"');
+    expect(worker).toContain("enrichmentRunHasBudget");
+    expect(worker).toContain("deferred_budget");
+    expect(worker).toContain("eligible_candidates");
   });
 });
