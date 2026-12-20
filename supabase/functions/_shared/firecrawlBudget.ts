@@ -1,11 +1,12 @@
 // Firecrawl = doar rezervă secundară, limitată la planul lunar real (Hobby 5.000 credite, reconciliat cu soldul API).
 // La primul 402 apelurile intră pe pauză până la miezul nopții (Europe/Bucharest) sau la o verificare reușită a soldului.
 // `firecrawlFetch` înlocuiește `fetch` pentru apelurile Firecrawl: rezervă creditele estimate
-// atomic în DB, iar când bugetul e epuizat (sau Firecrawl răspunde 402) întoarce un răspuns
-// 402 sintetic, fără apel extern — apelanții tratează deja `!resp.ok` ca eșec și continuă.
+// atomic în DB, iar când rezervarea e refuzată întoarce un răspuns 402 sintetic, fără apel
+// extern, cu cauza reală numită (pauză 402 de la furnizor / cotă lunară / plafon zilnic
+// intern, vezi classifyFirecrawlReserveRefusal) — apelanții tratează deja `!resp.ok` ca eșec.
 // `directScrape` este scraperul intern (fără credite) folosit înainte de Firecrawl.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { parseCreditUsage, isFirecrawlCreditFailure } from "./firecrawlBalance.ts";
+import { parseCreditUsage, isFirecrawlCreditFailure, classifyFirecrawlReserveRefusal } from "./firecrawlBalance.ts";
 export { parseCreditUsage };
 
 // deno-lint-ignore no-explicit-any
@@ -26,8 +27,8 @@ export function estimateFirecrawlCredits(path: string, body: Record<string, unkn
   return c;
 }
 
-const budgetResponse = (reason: string) =>
-  new Response(JSON.stringify({ success: false, error: reason, budget_exhausted: true }), {
+const budgetResponse = (reason: string, reasonKind?: string) =>
+  new Response(JSON.stringify({ success: false, error: reason, budget_exhausted: true, ...(reasonKind ? { reason_kind: reasonKind } : {}) }), {
     status: 402, headers: { "Content-Type": "application/json" },
   });
 
@@ -45,8 +46,17 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
       return budgetResponse("Bugetul Firecrawl nu a putut fi verificat; apelul nu a fost făcut.");
     }
     else if (!ok) {
-      console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est }));
-      return budgetResponse("Firecrawl este pe pauză (402 azi) sau cota lunară a fost atinsă — se folosește doar scraperul intern.");
+      // RPC-ul răspunde doar boolean; citim contorul ca nota să numească cauza
+      // reală: pauză 402 de la furnizor, cotă lunară sau plafon zilnic intern.
+      const now = new Date();
+      const month = new Intl.DateTimeFormat("sv", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit" }).format(now);
+      const today = new Intl.DateTimeFormat("sv", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+      const { data: usage } = await sb().from("firecrawl_usage")
+        .select("paused_until, credits_used, credit_limit, day, day_used, daily_limit")
+        .eq("month", month).maybeSingle();
+      const refusal = classifyFirecrawlReserveRefusal(usage, est, now, today);
+      console.warn(JSON.stringify({ kind: "firecrawl_budget_exhausted", path, est, reason_kind: refusal.kind }));
+      return budgetResponse(refusal.message, refusal.kind);
     }
   } catch (e) {
     console.warn(JSON.stringify({ kind: "firecrawl_budget_error", message: (e as Error).message }));
@@ -72,7 +82,7 @@ export async function firecrawlFetch(url: string, init: RequestInit = {}): Promi
   }
   if (isFirecrawlCreditFailure(resp.status, resp.status === 403 ? await resp.clone().text().catch(() => "") : "")) {
     await sb().rpc("firecrawl_adjust_credits", { _delta: -est, _exhausted: true }).then(() => {}, () => {});
-    return budgetResponse("Creditele Firecrawl sunt epuizate — se folosesc doar Apify și scraperul intern.");
+    return budgetResponse(`Firecrawl a răspuns ${resp.status} (credite epuizate la furnizor) — apelurile intră pe pauză până la miezul nopții (Europe/Bucharest); se folosesc doar Apify și scraperul intern.`, "paused_402");
   }
   if (!resp.ok) {
     await sb().rpc("firecrawl_adjust_credits", { _delta: -est, _exhausted: false }).then(() => {}, () => {});

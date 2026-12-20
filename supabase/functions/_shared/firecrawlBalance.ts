@@ -17,3 +17,64 @@ export function parseCreditUsage(j: unknown): { remaining: number; plan: number 
 export const isLowBalance = (remaining: number) => remaining < FIRECRAWL_LOW_CREDITS;
 
 export const isFirecrawlCreditFailure = (status: number, body: string) => status === 402 || (status === 403 && /Credit limit reached/i.test(body));
+
+/** Snapshot of the firecrawl_usage row read after firecrawl_reserve_credits refused. */
+export interface FirecrawlUsageSnapshot {
+  paused_until?: string | null;
+  credits_used?: number | null;
+  credit_limit?: number | null;
+  day?: string | null;
+  day_used?: number | null;
+  daily_limit?: number | null;
+}
+
+export type FirecrawlReserveRefusalKind = "paused_402" | "monthly_cap" | "daily_cap" | "unknown";
+
+/**
+ * Why firecrawl_reserve_credits returned false. The RPC answers only a boolean,
+ * so the caller reads the usage row and this policy names the real cause:
+ * a genuine provider 402 pause, the monthly plan cap, or the internal daily
+ * cap (which resets at Bucharest midnight and is neither a 402 nor the
+ * monthly quota). The old note conflated all three and sent diagnosis wrong.
+ */
+export function classifyFirecrawlReserveRefusal(
+  usage: FirecrawlUsageSnapshot | null | undefined,
+  estimatedCredits: number,
+  now: Date,
+  todayBucharest: string,
+): { kind: FirecrawlReserveRefusalKind; message: string } {
+  const suffix = " — apelul Firecrawl nu a fost făcut, se folosește doar scraperul intern.";
+  if (!usage) {
+    return {
+      kind: "unknown",
+      message: `Rezervarea Firecrawl a fost refuzată, cauza nu a putut fi citită${suffix}`,
+    };
+  }
+  const pausedUntil = usage.paused_until ? Date.parse(usage.paused_until) : NaN;
+  if (Number.isFinite(pausedUntil) && pausedUntil > now.getTime()) {
+    return {
+      kind: "paused_402",
+      message: `Firecrawl este pe pauză după un 402 real de la furnizor, până la ${usage.paused_until}${suffix}`,
+    };
+  }
+  const creditsUsed = Number(usage.credits_used);
+  const creditLimit = Number(usage.credit_limit);
+  if (Number.isFinite(creditsUsed) && Number.isFinite(creditLimit) && creditsUsed + estimatedCredits > creditLimit) {
+    return {
+      kind: "monthly_cap",
+      message: `Cota lunară Firecrawl a fost atinsă (${creditsUsed}/${creditLimit} credite folosite)${suffix}`,
+    };
+  }
+  const dayUsed = usage.day === todayBucharest ? Number(usage.day_used) : 0;
+  const dailyLimit = Number(usage.daily_limit);
+  if (Number.isFinite(dayUsed) && Number.isFinite(dailyLimit) && dayUsed + estimatedCredits > dailyLimit) {
+    return {
+      kind: "daily_cap",
+      message: `Plafonul zilnic intern Firecrawl a fost atins (${dayUsed}/${dailyLimit} credite azi, apel estimat ${estimatedCredits}); se resetează la miezul nopții (Europe/Bucharest), nu e 402 de la furnizor și nu e cota lunară${suffix}`,
+    };
+  }
+  return {
+    kind: "unknown",
+    message: `Rezervarea Firecrawl a fost refuzată, cauza nu reiese din contor${suffix}`,
+  };
+}
