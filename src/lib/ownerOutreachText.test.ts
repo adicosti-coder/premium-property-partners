@@ -84,7 +84,7 @@ describe("șabloanele de preluare pentru Meta", () => {
     ];
     for (const [text, reply] of cases) {
       expect(ownerOutreachObjectionReply(ownerOutreachReplySignals(text))).toBe(reply);
-      expect(reply).not.toMatch(/regim hotelier|19 cazări|Booking|Înțelegem perfect/);
+      expect(reply).not.toMatch(/regim hotelier|\d+ cazări|Booking|Înțelegem perfect/);
     }
     expect(OWNER_OUTREACH_FEE_REPLY).toContain("0 lei la listare și 0% comision");
     expect(OWNER_OUTREACH_TRUST_REPLY).toContain("peste 25 de ani de activitate în Timișoara");

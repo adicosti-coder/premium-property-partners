@@ -1,5 +1,6 @@
 /**
- * Dovadă socială pe zonă în calculator: proprietăți de cazare reale administrate de noi,
+ * Dovadă socială pe zonă în calculator: proprietăți de cazare reale administrate de noi
+ * (NordOne și Denya au ieșit din portofoliu pe 20 dec 2026, fără tipar pentru ele),
  * potrivite strict după nume/adresă. Fără potrivire → nimic afișat (nu inventăm vecinătăți).
  */
 import type { UnifiedZoneValue } from "./unifiedCalculator";
@@ -10,13 +11,11 @@ const PATTERNS: Partial<Record<UnifiedZoneValue, RegExp>> = {
   "city-of-mara": /\bmara\b|circumvala[tț]iunii\s*1\b/i,
   fructus: /fructus/i,
   ateneo: /ateneo|torontalului\s*104/i,
-  nordone: /nord\s*one/i,
   xcity: /x\s*-?\s*city/i,
   vivalia: /vivalia/i,
   monarch: /monarch/i,
   "ring-residence": /\bring\b/i,
   paltim: /paltim/i,
-  "denya-forest": /denya/i,
   "future-residence": /future\s*residence/i,
   alenia: /alenia/i,
   torontalului: /torontal/i,

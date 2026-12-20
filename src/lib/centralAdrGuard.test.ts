@@ -3,7 +3,7 @@ import { estimateOwnerIncome, ZONES } from "./ownerIncomeEstimate";
 
 /**
  * ADR central recalibrat 18 dec. 2026: 1,20 → 1,05 (nivelul Fructus/City of Mara).
- * Sursa: portofoliul RealTrust (19 cazări active, mediana tarifului de bază cerut
+ * Sursa: portofoliul RealTrust la calibrare (mediana tarifului de bază cerut
  * 80 €/noapte, preponderent premium) + indicele central VDI.ro oct. 2026
  * (vânzare 1.807 €/mp, chirie 430 €). La 1,20 cazurile centrale ieșeau peste plafonul de 9,4%, deci plafonul devenea regulă.
  */

@@ -41,11 +41,11 @@ const Favorites = () => {
   }, []);
 
   const favoriteProperties = useMemo(() => {
-    return properties.filter((p) => favorites.includes(String(p.id)));
+    return properties.filter((p) => p.isActive !== false && favorites.includes(String(p.id)));
   }, [favorites]);
 
   const compareProperties = useMemo(() => {
-    return properties.filter((p) => selectedForCompare.includes(p.id));
+    return properties.filter((p) => p.isActive !== false && selectedForCompare.includes(p.id));
   }, [selectedForCompare]);
 
   const handleRemoveFavorite = (propertyId: string, propertyName: string) => {

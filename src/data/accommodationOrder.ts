@@ -1,10 +1,8 @@
 import { getActiveProperties } from "./properties";
 
-export const getAccommodationProperties = () => {
-  const active = getActiveProperties();
-  const lastSlugs = ["green-forest-apart-hotel", "nordone-apart-hotel-premium"];
-  return [
-    ...active.filter((property) => !lastSlugs.includes(property.slug)),
-    ...lastSlugs.flatMap((slug) => active.filter((property) => property.slug === slug)),
-  ];
-};
+/**
+ * Accommodation list order. NordOne and GREEN FOREST (Denya) exited the
+ * portfolio on 20 Dec 2026 and are inactive in the catalogue, so the list
+ * is exactly the 17 active stays in catalogue order.
+ */
+export const getAccommodationProperties = () => getActiveProperties();

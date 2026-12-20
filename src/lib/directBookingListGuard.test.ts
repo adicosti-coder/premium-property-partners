@@ -34,7 +34,8 @@ describe("direct-booking list (Adrian, 20 Dec 2026)", () => {
   });
 
   it("keeps every other active catalogue unit exactly once", () => {
-    expect(bookable).toHaveLength(getActiveProperties().length - DIRECT_BOOKING_EXITED_SLUGS.length);
+    expect(getActiveProperties()).toHaveLength(17);
+    expect(bookable).toHaveLength(getActiveProperties().length);
     expect(new Set(bookable.map((p) => p.slug)).size).toBe(bookable.length);
   });
 

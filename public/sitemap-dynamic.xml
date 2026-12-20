@@ -1779,14 +1779,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/studio-deluxe-city-of-mara-design-premium-etaj-9-management-realtrust"/>
   </url>
 <url>
-    <loc>https://realtrust.ro/proprietate/nordone-apart-hotel-premium</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/nordone-apart-hotel-premium"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/nordone-apart-hotel-premium"/>
-  </url>
-<url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-2-camere-calea-circumvalatiunii</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -1809,18 +1801,6 @@
     </image:image>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/oportunitate-investitie-city-of-mara-2-1-camere-63-mp"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/oportunitate-investitie-city-of-mara-2-1-camere-63-mp"/>
-  </url>
-<url>
-    <loc>https://realtrust.ro/proprietate/green-forest-apart-hotel</loc>
-    <lastmod>2026-10-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images//assets/apt-06.webp</image:loc>
-      <image:title>GREEN FOREST ApArt Hotel - ApArt Hotel Timișoara</image:title>
-    </image:image>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/green-forest-apart-hotel"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/green-forest-apart-hotel"/>
   </url>
 <url>
     <loc>https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel</loc>

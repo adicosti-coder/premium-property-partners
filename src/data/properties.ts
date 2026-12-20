@@ -59,6 +59,7 @@ export const properties: Property[] = [
   {
     id: 1,
     slug: "nordone-apart-hotel-premium",
+    isActive: false, // Ieșit din portofoliu 20 dec 2026 (decizie Adrian); reversibil.
     name: "NordOne ApArt Hotel - Premium 60 mp",
     location: "Calea Circumvalațiunii 4, Timișoara",
     images: [pyn(27,7804,73035), pyn(27,7804,73036), pyn(27,7804,73037), pyn(27,7804,73038), pyn(27,7804,73040), pyn(27,7804,73041), pyn(27,7804,73042), pyn(27,7804,73043)],
@@ -108,6 +109,7 @@ export const properties: Property[] = [
   {
     id: 2,
     slug: "green-forest-apart-hotel",
+    isActive: false, // Ieșit din portofoliu 20 dec 2026 (decizie Adrian); reversibil.
     name: "GREEN FOREST ApArt Hotel",
     location: "Str. Constructorilor 52, Timișoara",
     images: [apt06, pyn(22,7395,63580), pyn(22,7395,63569), pyn(22,7395,63570), pyn(22,7395,63571), pyn(22,7395,63572), pyn(22,7395,63573), pyn(22,7395,63574)],

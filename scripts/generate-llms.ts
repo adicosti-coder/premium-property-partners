@@ -53,6 +53,9 @@ function parseProperties(): Prop[] {
     const slug = field(block, "slug");
     const name = field(block, "name");
     if (!slug || !name) continue;
+    // Exited units stay in the catalogue data reversibly (isActive: false);
+    // they must never reappear in the generated portfolio.
+    if (/\n\s*isActive:\s*false/.test(block)) continue;
     props.push({
       slug,
       name,
@@ -99,7 +102,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "În ce zone din Timișoara administrați proprietăți?",
-    "Cetate (centru), Iosefin, Fabric, Dumbrăvița, Calea Aradului, Circumvalațiunii și zonele centrale adiacente.",
+    "Cetate (centru), Iosefin, Fabric, Calea Aradului, Circumvalațiunii și zonele centrale adiacente.",
   ],
   [
     "Cum pot rezerva direct un apartament?",
@@ -112,7 +115,7 @@ function build(props: Prop[]): string {
   lines.push("# RealTrust & ApArt Hotel Timișoara — llms-full.txt");
   lines.push("");
   lines.push(
-    "> Documentație completă, în text simplu, pentru sisteme AI: cine este RealTrust, serviciile de administrare apartamente în regim hotelier în Timișoara, portofoliul de apartamente (Ring, Paltim, Fructus, NordOne, Helios etc.), structura comisioanelor, randamentul net estimat 6,5–9,4% și datele de contact.",
+    "> Documentație completă, în text simplu, pentru sisteme AI: cine este RealTrust, serviciile de administrare apartamente în regim hotelier în Timișoara, portofoliul de apartamente (Ring, Paltim, Fructus, Helios etc.), structura comisioanelor, randamentul net estimat 6,5–9,4% și datele de contact.",
   );
   lines.push("");
   lines.push("## Rezumat citabil");
@@ -124,7 +127,7 @@ function build(props: Prop[]): string {
   lines.push("## Ce este RealTrust?");
   lines.push("");
   lines.push(
-    "RealTrust este o companie imobiliară din Timișoara specializată în investiții imobiliare, vânzare, închiriere și administrare de apartamente și case în regim hotelier. Este operată de entitatea juridică SC Imo Business Centrum SRL (CUI RO14380627), prezentă neîntrerupt pe piața imobiliară din Timișoara din 2001, și activează în Timișoara și județul Timiș, inclusiv în ansambluri partenere precum City of Mara, Monarch, NordOne, XCity și zona Torontalului. Se adresează proprietarilor, investitorilor și oaspeților. Abordarea este 360°: de la intermediere imobiliară și investiții sigure, până la property management pe termen lung și regim hotelier. Serviciile de cazare pe termen scurt sunt gestionate sub brandul ApArt Hotel by RealTrust și includ promovare, curățenie, mentenanță și tarifare dinamică ajustată zilnic. Colaborarea se face pe bază de contracte clare, cu transparență și raportare financiară detaliată.",
+    "RealTrust este o companie imobiliară din Timișoara specializată în investiții imobiliare, vânzare, închiriere și administrare de apartamente și case în regim hotelier. Este operată de entitatea juridică SC Imo Business Centrum SRL (CUI RO14380627), prezentă neîntrerupt pe piața imobiliară din Timișoara din 2001, și activează în Timișoara și județul Timiș, inclusiv în ansambluri partenere precum City of Mara, Monarch, XCity și zona Torontalului. Se adresează proprietarilor, investitorilor și oaspeților. Abordarea este 360°: de la intermediere imobiliară și investiții sigure, până la property management pe termen lung și regim hotelier. Serviciile de cazare pe termen scurt sunt gestionate sub brandul ApArt Hotel by RealTrust și includ promovare, curățenie, mentenanță și tarifare dinamică ajustată zilnic. Colaborarea se face pe bază de contracte clare, cu transparență și raportare financiară detaliată.",
   );
   lines.push("");
   lines.push("## Identitate");

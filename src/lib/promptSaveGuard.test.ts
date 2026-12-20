@@ -6,7 +6,7 @@ import {
 describe("promptSaveGuard", () => {
   it("acceptă prompturi cu cifrele aprobate", () => {
     expect(promptSaveGuard(
-      "Administrăm 19 cazări active, scor 9,7/10 din 574 recenzii Booking.com. " +
+      "Administrăm 17 cazări active, scor 9,7/10 din 574 recenzii Booking.com. " +
       "Randamentul se prezintă până la 9,4% net estimat. Pachetele: comision 15%, 18%, 20% sau 25% + TVA. " +
       "Fotografiile sunt 50/50 la toate pachetele. Listarea e 0 lei, comision 0% la preluare.",
     )).toBe(true);
@@ -33,6 +33,7 @@ describe("promptSaveGuard", () => {
     expect(promptSaveGuard("Avem scor 9,8/10 pe Booking.")).toBe(false);
     expect(promptSaveGuard("Peste 600 recenzii de la oaspeți.")).toBe(false);
     expect(promptSaveGuard("Administrăm 25 cazări în Timișoara.")).toBe(false);
+    expect(promptSaveGuard("Administrăm 19 cazări active în Timișoara.")).toBe(false);
     expect(promptSaveGuard("Portofoliu de 30 proprietăți administrate.")).toBe(false);
   });
 

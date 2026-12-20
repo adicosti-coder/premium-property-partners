@@ -255,7 +255,7 @@ export const en: Translations = {
     badge: "RealTrust · property management",
     title: "Frequently Asked",
     titleHighlight: "Questions",
-    subtitle: "Clear answers about ATENEO, GREEN FOREST, Cross Square House, HELIOS apartments and short-term rental accommodation in Timișoara.",
+    subtitle: "Clear answers about ATENEO, Cross Square House, HELIOS apartments and short-term rental accommodation in Timișoara.",
     notFound: "Didn't find the answer you were looking for?",
     contactUs: "Contact us directly",
     items: [
@@ -297,7 +297,7 @@ export const en: Translations = {
       // Referral program
       { 
         question: "Do you have a referral program?", 
-        answer: "Yes. If you refer an owner who signs a management contract, you choose between a bonus of up to €100, a free stay in one of our apartments (ATENEO, GREEN FOREST, Cross Square House, HELIOS) or a discount on the management fee." 
+        answer: "Yes. If you refer an owner who signs a management contract, you choose between a bonus of up to €100, a free stay in one of our apartments (ATENEO, Cross Square House, HELIOS) or a discount on the management fee." 
       },
     ],
   },

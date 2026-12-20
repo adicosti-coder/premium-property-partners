@@ -164,7 +164,7 @@ export const CALC_VISITOR_TEMPLATE_GENERIC = {
   ].join("\n"),
   example: [
     "Ion",
-    "Apartament: NordOne • Sejur: 4 nopți • Oaspeți: 2 • Total direct (DIRECT5): 324 € • Booking.com: 340 €",
+    "Apartament: ATENEO • Sejur: 4 nopți • Oaspeți: 2 • Total direct (DIRECT5): 324 € • Booking.com: 340 €",
     "Andrei verifică disponibilitatea și confirmă oferta aici pe WhatsApp. Rezervarea nu este finalizată automat.",
   ],
 };

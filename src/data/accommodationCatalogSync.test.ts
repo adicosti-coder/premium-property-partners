@@ -8,10 +8,18 @@ if (!payload) throw new Error("Missing catalog synchronization payload");
 const rows = JSON.parse(payload) as Array<{ slug: string; pricePerNight: number; capacity: number; size: number }>;
 
 describe("approved accommodation catalog synchronization", () => {
-  it("covers all 19 accommodations exactly once without mixing their identities", () => {
+  it("covers the historical 19 accommodations exactly once; the active catalogue is the 17 that remain", () => {
+    // The 2026-11-30 sync payload is history: NordOne and GREEN FOREST
+    // (Denya) exited on 20 Dec 2026 and are inactive in the catalogue.
     expect(rows).toHaveLength(19);
     expect(new Set(rows.map((row) => row.slug)).size).toBe(19);
-    expect(rows.map((row) => row.slug).sort()).toEqual(getActiveProperties().map((property) => property.slug).sort());
+    const activeSlugs = getActiveProperties().map((property) => property.slug).sort();
+    expect(activeSlugs).toHaveLength(17);
+    for (const slug of activeSlugs) {
+      expect(rows.some((row) => row.slug === slug)).toBe(true);
+    }
+    expect(activeSlugs).not.toContain("nordone-apart-hotel-premium");
+    expect(activeSlugs).not.toContain("green-forest-apart-hotel");
   });
   for (const property of getActiveProperties()) {
     it(`preserves the catalog's rate, capacity and area for ${property.slug}`, () => {

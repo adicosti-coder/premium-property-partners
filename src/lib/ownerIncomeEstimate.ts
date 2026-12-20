@@ -19,7 +19,7 @@ export const PROPERTY_TYPES = [
 // rent = chiria mediană reală pe zonă / mediana Timișoara (~460 €, 2 camere),
 // din anunțurile de închiriere colectate de RealTrust în ultimele 12 luni (oct. 2026).
 // adr = cererea pe termen scurt. Central recalibrat 18 dec. 2026: 1,20 → 1,05, nivelul
-// Fructus Plaza / City of Mara. Sursa: portofoliul RealTrust (19 cazări active, mediana
+// Fructus Plaza / City of Mara. Sursa: portofoliul RealTrust la calibrare (mediana
 // tarifului de bază cerut 80 €/noapte, unități preponderent premium în ansambluri noi) și
 // indicele central VDI.ro oct. 2026 (Cetății + Iosefin: vânzare 1.807 €/mp, chirie 430 €);
 // fondul vechi central (Iosefin/Elisabetin/Fabric, chirie 0,93) nu susține cel mai mare ADR

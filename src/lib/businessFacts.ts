@@ -77,16 +77,16 @@ export const GUEST_SCORE_EN = guestRatingLabel("en");
 
 /**
  * Booking.com host score line for trust sections (homepage, owners page).
- * Update the counts here only — e.g. when managed properties grow 19 → 20.
+ * Update the counts here only — e.g. when the managed portfolio changes (17 stays since 20 Dec 2026, after NordOne and GREEN FOREST/Denya exited).
  */
 export const HOST_TRUST = {
   bookingScore: 9.7,
   bookingReviews: 574,
-  managedProperties: 19,
+  managedProperties: 17,
   updated: { ro: "actualizat decembrie 2026", en: "updated December 2026" } as Record<Lang, string>,
 } as const;
 
-/** „Scor de gazdă 9,7/10 pe Booking.com, din 574 de evaluări pe 19 proprietăți administrate. Superhost pe Airbnb.” */
+/** „Scor de gazdă 9,7/10 pe Booking.com, din 574 de evaluări pe 17 proprietăți administrate. Superhost pe Airbnb.” */
 export const hostTrustSentence = (lang?: string) => {
   const h = HOST_TRUST;
   return pick(

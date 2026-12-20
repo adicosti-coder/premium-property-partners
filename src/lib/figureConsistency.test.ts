@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Approved figures (Adrian, 15–16 dec 2026): listing on 10+ channels
- * (Standard/Premium), exactly 574 verified Booking.com reviews across
- * 19 managed properties, guest score
+ * Approved figures (Adrian, 15–16 dec 2026; portfolio restated to 17 on
+ * 20 dec 2026 after NordOne and GREEN FOREST/Denya exited): listing on 10+
+ * channels (Standard/Premium), exactly 574 verified Booking.com reviews
+ * across 17 managed properties, guest score
  * written 9,7/10 in Romanian copy and 9.7/10 in English copy, self-management
  * effort 20–40 hours/month, methodology figures verified December 2026.
  */
@@ -44,6 +45,11 @@ const PORTFOLIO_SOURCES = [
   "scripts/generate-llms.ts",
   "public/llms.txt",
   "public/llms-full.txt",
+  "src/data/neighborhoodProfiles.ts",
+  "src/components/hub/GuestsTeaser.tsx",
+  "src/pages/PentruOaspeti.tsx",
+  "src/i18n/translations.ro.ts",
+  "src/i18n/translations.en.ts",
 ];
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf-8");
@@ -69,19 +75,34 @@ describe("approved channel, review-count and score figures", () => {
     },
   );
 
-  it("central sources state 574 Booking reviews and 19 managed properties", () => {
+  it("central sources state 574 Booking reviews and 17 managed properties", () => {
     const businessFacts = read("src/lib/businessFacts.ts");
     expect(businessFacts).toContain("reviewCount: 574");
     expect(businessFacts).toContain("bookingReviews: 574");
-    expect(businessFacts).toContain("managedProperties: 19");
+    expect(businessFacts).toContain("managedProperties: 17");
     expect(read("supabase/functions/_shared/guestReputation.ts")).toContain("reviewCount: 574");
-    expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 19");
-    expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 19");
+    expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 17");
+    expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 17");
   });
 
-  it.each(PORTFOLIO_SOURCES)("%s states no stale 17-property portfolio", (file) => {
-    expect(read(file)).not.toMatch(/\b17\s+(proprietăți|apartamente|cazări|unități|properties|apartments|active)\b/);
-    expect(read(file)).not.toMatch(/administr\w*[^\n]{0,40}\b17\b/);
+  it.each(PORTFOLIO_SOURCES)("%s states no stale 19-property portfolio", (file) => {
+    expect(read(file)).not.toMatch(/\b19\s+(proprietăți|apartamente|cazări|unități|properties|apartments|active)\b/);
+    expect(read(file)).not.toMatch(/administr\w*[^\n]{0,40}\b19\b/);
+  });
+
+  it.each([
+    "src/components/hub/GuestsTeaser.tsx",
+    "src/pages/PentruOaspeti.tsx",
+    "src/i18n/translations.ro.ts",
+    "src/i18n/translations.en.ts",
+    "public/llms.txt",
+    "public/llms-full.txt",
+    "public/sitemap-dynamic.xml",
+  ])("%s no longer offers the exited NordOne / GREEN FOREST units", (file) => {
+    const text = read(file);
+    expect(text).not.toContain("nordone-apart-hotel-premium");
+    expect(text).not.toContain("green-forest-apart-hotel");
+    expect(text).not.toMatch(/ATENEO, GREEN FOREST|NordOne, ATENEO|NordOne, GREEN FOREST/);
   });
 
   it("Romanian guests meta writes the guest score with a comma", () => {

@@ -254,7 +254,7 @@ export const ro = {
     badge: "RealTrust · administrare proprietăți",
     title: "Întrebări",
     titleHighlight: "Frecvente",
-    subtitle: "Răspunsuri clare despre apartamentele ATENEO, GREEN FOREST, Cross Square House, HELIOS și cazarea în regim hotelier în Timișoara.",
+    subtitle: "Răspunsuri clare despre apartamentele ATENEO, Cross Square House, HELIOS și cazarea în regim hotelier în Timișoara.",
     notFound: "Nu ai găsit răspunsul căutat?",
     contactUs: "Contactează-ne direct",
     items: [
@@ -296,7 +296,7 @@ export const ro = {
       // Program referral
       { 
         question: "Aveți program de recomandări?", 
-        answer: "Da. Dacă ne recomanzi un proprietar care semnează un contract de administrare, alegi între bonus de până la 100€, o cazare gratuită în unul dintre apartamentele noastre (ATENEO, GREEN FOREST, Cross Square House, HELIOS) sau o reducere la comisionul de administrare." 
+        answer: "Da. Dacă ne recomanzi un proprietar care semnează un contract de administrare, alegi între bonus de până la 100€, o cazare gratuită în unul dintre apartamentele noastre (ATENEO, Cross Square House, HELIOS) sau o reducere la comisionul de administrare." 
       },
     ],
   },
