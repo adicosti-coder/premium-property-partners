@@ -81,9 +81,16 @@ export function mergeClassifyCandidates<T extends { id: string }>(
  * Diagnostic 19 dec 2026 seara: regexul local din lot excludea
  * imobiliare.ro și Homezz, deci 11 anunțuri imobiliare.ro fără telefon
  * nu erau încercate niciodată, deși recuperarea mergea pe alte surse.
+ * Diagnostic 20 dec 2026: forma adăugată atunci pentru imobiliare.ro
+ * cerea un segment „/<id>”, dar URL-urile reale sunt
+ * „/oferta/<slug>-<id>” (396 din 559 în bază, toate cele 11 fără
+ * telefon) — filtrul le scotea înainte de rang și de rezerva pe
+ * portal, deci rezerva nu avea ce selecta. Garda trebuie să folosească
+ * formele reale de URL, nu inventate; paginile de categorie
+ * („/vanzare-apartamente/…/locuinte-noi”) rămân afară.
  */
 const INDIVIDUAL_LISTING_URL =
-  /olx\.ro\/d\/oferta\/|storia\.ro\/ro\/oferta\/|publi24\.ro\/anunturi\/.+\/anunt\/|anuntul\.ro\/anunt|imobiliare\.ro\/.+\/\d{6,}|homezz\.ro\/.+\d{4,}|bursaimobiliara\.ro\/.+\d{5,}/i;
+  /olx\.ro\/d\/oferta\/|storia\.ro\/ro\/oferta\/|publi24\.ro\/anunturi\/.+\/anunt\/|anuntul\.ro\/anunt|imobiliare\.ro\/oferta\/[^/?#]+-\d{6,}(?:[/?#]|$)|homezz\.ro\/.+\d{4,}|bursaimobiliara\.ro\/.+\d{5,}/i;
 
 export function isIndividualListingUrl(
   sourceUrl: string | null | undefined,
@@ -115,11 +122,22 @@ export function phoneRecoveryDecision(
   // Ambele căi de recuperare contează ca încercare: lotul automat
   // ([recover-phone …]) și forțarea cu reluări ([fetch-phone …]).
   // Altfel comutarea lotului pe calea puternică ar reseta plafonul.
+  // Marcajele identice (același minut, același text) sunt o singură
+  // încercare scrisă de două ori — cele 11 imobiliare.ro aveau nota
+  // duplicată din 13 dec și ar fi epuizat plafonul după o singură
+  // încercare reală în plus.
+  const seenMarks = new Set<string>();
   const marks = [
     ...(adminNotes ?? "").matchAll(
       /\[(?:recover|fetch)-phone (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\]([^\n]*)/g,
     ),
-  ].filter((m) => !/recuperat:/i.test(m[2]));
+  ].filter((m) => {
+    if (/recuperat:/i.test(m[2])) return false;
+    const key = `${m[1]}${m[2]}`;
+    if (seenMarks.has(key)) return false;
+    seenMarks.add(key);
+    return true;
+  });
   const attempts = marks.length;
   if (attempts === 0) return { eligible: true, attempts, reason: "never_tried" };
   if (attempts >= PHONE_RECOVERY_MAX_ATTEMPTS) {
@@ -254,7 +272,11 @@ export const PHONE_RECOVERY_UNCLASSIFIED_URGENT_DAYS = 25;
  *    așteaptă;
  *  - rezervă de lot pe portal: cel mai bun candidat al fiecărui portal
  *    primește un loc, până la jumătate din lot, ca un portal dominant
- *    să nu înfometeze restul;
+ *    să nu înfometeze restul; portalurile al căror cel mai bun candidat
+ *    e deja clasificat sub 85 își păstrează locul chiar peste jumătate
+ *    (20 dec 2026: cu 6 portaluri și plafon 4 din 8, portalul cu cel
+ *    mai bun candidat incomplet — imobiliare.ro, fără preț/suprafață —
+ *    ieșea sistematic din rezervă, deși clasificat);
  *  - agențiile cunoscute ies complet, ca înainte — excluderea nu se
  *    slăbește, numărul unei agenții cunoscute nu e căutat deloc.
  * În interiorul unui grup: complete (preț + suprafață + camere —
@@ -293,8 +315,22 @@ export function rankPhoneRecoveryCandidates<T extends PhoneRecoveryCandidate>(
       return String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""));
     });
   // Rezerva pe portal: un loc pentru cel mai bun candidat al fiecărui
-  // portal, cel mult jumătate din lot; restul locurilor merg pe rang.
-  const reserveCap = Math.ceil(limit / 2);
+  // portal, cel mult jumătate din lot — dar fiecare portal cu cel mai
+  // bun candidat clasificat sub prag își păstrează locul peste plafon,
+  // altfel portalul incomplet e înfometat sistematic de cele complete.
+  // Restul locurilor merg pe rang.
+  const bestByPortal = new Map<string, T>();
+  for (const row of ranked) {
+    const portal = phoneRecoveryPortalKey(row);
+    if (!bestByPortal.has(portal)) bestByPortal.set(portal, row);
+  }
+  const classifiedPortals = [...bestByPortal.values()].filter(
+    (r) => r.agency_suspicion_score != null,
+  ).length;
+  const reserveCap = Math.min(
+    limit,
+    Math.max(Math.ceil(limit / 2), classifiedPortals),
+  );
   const selected: T[] = [];
   const selectedIds = new Set<string>();
   const reservedPortals = new Set<string>();

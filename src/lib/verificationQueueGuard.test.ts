@@ -173,17 +173,33 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
   it("individual listing URLs cover every collected portal", () => {
     // 19 dec 2026 seara: imobiliare.ro lipsea din regexul lotului,
     // 11 anunțuri fără telefon nu erau încercate niciodată.
+    // 20 dec 2026: forma testată atunci („…/apartament-2-camere/1234567”)
+    // era inventată; URL-urile reale sunt „/oferta/<slug>-<id>”, deci
+    // cele 11 ieșeau din filtru înainte de rezerva pe portal. Formele
+    // de mai jos sunt cele reale din bază.
     for (const url of [
       "https://olx.ro/d/oferta/apartament-IDabc.html",
       "https://www.storia.ro/ro/oferta/apartament-IDabc",
       "https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/x/123",
       "https://anuntul.ro/anunt-apartament-123",
-      "https://www.imobiliare.ro/vanzare-apartamente/timisoara/apartament-2-camere/1234567",
+      "https://imobiliare.ro/oferta/apartament-de-inchiriat-timisoara-lipovei-mobilat-2-camere-276297609",
+      "https://www.imobiliare.ro/oferta/garsoniera-de-inchiriat-timisoara-bucovina-mobilata-30mp-276295497",
       "https://homezz.ro/anunt/apartament-12345",
     ]) {
       expect(isIndividualListingUrl(url)).toBe(true);
     }
     expect(isIndividualListingUrl("https://publi24.ro/anunturi/imobiliare")).toBe(false);
+    // Paginile de categorie imobiliare.ro nu sunt anunțuri individuale.
+    expect(
+      isIndividualListingUrl(
+        "https://www.imobiliare.ro/vanzare-apartamente/judetul-timis/timisoara/central/locuinte-noi",
+      ),
+    ).toBe(false);
+    expect(
+      isIndividualListingUrl(
+        "https://www.imobiliare.ro/ansamblu-rezidential/fabrik-complex-studentesc",
+      ),
+    ).toBe(false);
     expect(isIndividualListingUrl(null)).toBe(false);
   });
 
@@ -196,6 +212,13 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
       attempts: 1,
       reason: "too_soon",
     });
+    // Marcajul identic scris de două ori e o singură încercare
+    // (cele 11 imobiliare.ro, notă duplicată din 13 dec 2026).
+    const duplicated = [
+      "[fetch-phone 2026-12-13T20:56] 1 încercări (proxy stealth + UA rotation) — nimic găsit · ultima eroare: Firecrawl este pe pauză",
+      "[fetch-phone 2026-12-13T20:56] 1 încercări (proxy stealth + UA rotation) — nimic găsit · ultima eroare: Firecrawl este pe pauză",
+    ].join("\n");
+    expect(phoneRecoveryDecision(duplicated, now).attempts).toBe(1);
     const mixed = [
       "[recover-phone 2026-12-10T10:01] niciun telefon găsit",
       "[fetch-phone 2026-12-12T10:01] 3 încercări — nimic găsit",
@@ -333,6 +356,33 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     );
     expect(batch2.map((r) => r.id)).toContain("imob");
     expect(batch2.filter((r) => r.id.startsWith("p"))).toHaveLength(7);
+    // 20 dec 2026: 6 portaluri, lot de 8, plafon de rezervă 4 — dacă
+    // cel mai bun candidat al unui portal e clasificat dar incomplet
+    // (imobiliare.ro fără preț/suprafață), portalurile complete îi
+    // umpleau rezerva și ieșea sistematic. Fiecare portal clasificat
+    // își păstrează locul; restul lotului merge pe rang.
+    const otherPortals = [
+      "OLX",
+      "Storia.ro",
+      "Homezz.ro",
+      "Anuntul.ro",
+      "imobiliare.ro",
+    ].map((platform, i) => ({
+      id: `portal-${platform}`,
+      agency_suspicion_score: 10,
+      lead_score: 50 - i,
+      source_platform: platform,
+      created_at: "2026-12-12T00:00:00Z",
+    }));
+    const sixPortals = rankPhoneRecoveryCandidates(
+      [...publi, ...otherPortals],
+      8,
+      now,
+    );
+    expect(sixPortals).toHaveLength(8);
+    for (const row of otherPortals) {
+      expect(sixPortals.map((r) => r.id)).toContain(row.id);
+    }
     // Un singur portal: rezerva nu schimbă rangul.
     expect(
       rankPhoneRecoveryCandidates(publi, 8, now).map((r) => r.id),
