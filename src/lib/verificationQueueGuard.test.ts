@@ -114,6 +114,16 @@ describe("verification queue policy (diagnostic 19 dec 2026)", () => {
     expect(verify).toContain("needsOwnerRescore");
     expect(verify).toContain("rescore");
     expect(verify).not.toContain('.lt("auto_verify_attempts"');
+    // Scorerul sare peste anunțurile deja scorate fără `force`
+    // („already scored”, 200): fără el rescorarea selecta
+    // candidații, dar scorul proaspăt nu se scria (20 dec 2026,
+    // 6 selectați la 12:25 EET, ai_scored_at neschimbat), iar un
+    // răspuns „skipped” nu are voie să fie raportat „rescored”.
+    expect(verify).toContain("force: rescore");
+    expect(verify).toContain("r.data?.skipped");
+    const scorer = read("supabase/functions/prospect-ai-scorer/index.ts");
+    expect(scorer).toContain('skipped: "already scored"');
+    expect(scorer).toContain("body.force === true");
     // Scorul Ember înaintea căutării scumpe a telefonului.
     expect(verify.indexOf('callFn("prospect-ai-scorer"')).toBeLessThan(
       verify.indexOf('callFn("prospect-listings-fetch-phone"'),
