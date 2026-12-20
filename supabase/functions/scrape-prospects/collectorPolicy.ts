@@ -77,13 +77,25 @@ export function sortKeywords<T extends KeywordRow>(rows: T[], now = Date.now()):
 /** Human reason for a platform that returned no cards, from its last fetch. */
 export function describeFailureReason(
   label: string,
-  last?: { status: number; ok: boolean; len: number; budget?: boolean },
+  last?: { status: number; ok: boolean; len: number; budget?: boolean; reasonKind?: string },
 ): string {
   if (!last) return `${label}: nicio cerere trimisă (buget proxy epuizat sau eroare înainte de rețea)`;
   if (last.budget) return `${label}: buget proxy de căutare epuizat pe această rulare (nu timeout)`;
   if (last.ok && last.len > 0) return `${label}: Selector not found — pagina s-a încărcat (${last.len} caractere) dar nu am găsit carduri de anunț`;
   if (last.status === 403 || last.status === 503) return `${label}: Cloudflare/anti-bot blocked (HTTP ${last.status}), proxy-ul nu a reușit`;
-  if (last.status === 402) return `${label}: Cloudflare/anti-bot blocked, iar serviciul proxy de rezervă nu mai are credite (HTTP 402)`;
+  if (last.status === 402) {
+    // The 402 here is usually Firecrawl's synthetic reserve refusal, not a
+    // provider with no credits (20 Dec 2026: internal daily cap 156/160,
+    // monthly balance 3,580/5,000, reported as "proxy no credits" and an
+    // incident asking to add credits). Name the real cause; only a genuine
+    // provider pause / monthly cap keeps the HTTP 402 wording that opens
+    // the proxy_no_credits incident.
+    if (last.reasonKind === 'daily_cap') return `${label}: plafonul zilnic intern Firecrawl a fost atins; se resetează la miezul nopții (Europe/Bucharest), nu e lipsă de credite la furnizor`;
+    if (last.reasonKind === 'daily_reserve') return `${label}: felia zilnică Firecrawl rezervată recuperării telefoanelor nu poate fi folosită de colectare; se eliberează la 21:00 (Europe/Bucharest), nu e lipsă de credite la furnizor`;
+    if (last.reasonKind === 'monthly_cap') return `${label}: cota lunară Firecrawl a fost atinsă (HTTP 402)`;
+    if (last.reasonKind === 'paused_402') return `${label}: Firecrawl este pe pauză după un 402 real de la furnizor (HTTP 402)`;
+    return `${label}: rezervarea Firecrawl a fost refuzată, cauza nu reiese din contor (HTTP 402 sintetic)`;
+  }
   if (last.status === 429) return `${label}: Rate limited (HTTP 429), proxy-ul nu a reușit`;
   if (last.status === 0) return `${label}: Timeout / fără răspuns`;
   return `${label}: HTTP ${last.status}`;
