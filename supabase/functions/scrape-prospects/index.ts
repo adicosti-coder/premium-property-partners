@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeSlowDirectQueries, prioritizeUnknownCards, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -1464,7 +1464,7 @@ async function directHomezzSearch(query: string, max: number): Promise<FreeResul
 }
 
 /** Anuntul.ro — lista pe județ/oraș; ?q=timisoara prindea mai ales Bd. Timișoara din București (diagnostic 16 dec 2026: 0 noi, aceleași carduri). */
-async function directAnuntulSearch(query: string, max: number): Promise<FreeResult[]> {
+async function directAnuntulSearch(query: string, max: number, knownUrlKeys?: ReadonlySet<string>): Promise<FreeResult[]> {
   const intent = searchIntent(query);
   const transaction = intent.rent ? 'inchirieri' : 'vanzari';
   const out: FreeResult[] = [];
@@ -1472,9 +1472,12 @@ async function directAnuntulSearch(query: string, max: number): Promise<FreeResu
   for (const url of [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/toate/judetul-timis/timisoara`]) {
     const { ok, html } = await fetchHtml(url, 5500, 'https://www.anuntul.ro/');
     if (!ok || !html) continue;
-    out.push(...parseAnuntulList(html, max, seen).map((r) => ({ ...r, ownerReview: true })));
+    // Pagina întreagă, necunoscutele întâi (diagnostic 20 dec 2026, ca la
+    // imobiliare.ro): plafonul tăia pagina la cardurile cunoscute din vârf
+    // (19 carduri, 16 cunoscute, 0 noi), jumătatea de jos nu era văzută.
+    out.push(...parseAnuntulList(html, Math.max(max * 3, 45), seen).map((r) => ({ ...r, ownerReview: true })));
   }
-  return out;
+  return prioritizeUnknownCards(out, knownUrlKeys ?? new Set(), max);
 }
 
 /** Generic portal scraper: listă de URL-uri + regex pentru linkul de anunț. */
@@ -1646,7 +1649,7 @@ async function freeSearchWithRetry(
     { name: 'imobiliare_direct',  key: 'olx_direct', match: (d) => d.includes('imobiliare.ro'), run: () => directImobiliareSearch(query, maxResults, opts.knownUrlKeys) },
     { name: 'publi24_direct',     key: 'olx_direct', match: (d) => d.includes('publi24.ro'),    run: () => directPubli24Search(query, maxResults) },
     { name: 'homezz_direct',      key: 'olx_direct', match: (d) => d.includes('homezz.ro'),     run: () => directHomezzSearch(query, maxResults) },
-    { name: 'anuntul_direct',     key: 'olx_direct', match: (d) => d.includes('anuntul.ro'),    run: () => directAnuntulSearch(query, maxResults) },
+    { name: 'anuntul_direct',     key: 'olx_direct', match: (d) => d.includes('anuntul.ro'),    run: () => directAnuntulSearch(query, maxResults, opts.knownUrlKeys) },
     { name: 'bursa_direct',       key: 'olx_direct', match: (d) => d.includes('bursaimobiliara.ro'), run: () => directBursaSearch(query, maxResults) },
     { name: 'tocmai_direct',      key: 'olx_direct', match: (d) => d.includes('tocmai.ro'),     run: () => directTocmaiSearch(query, maxResults) },
   ];
@@ -2570,11 +2573,11 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       // căutare și ar consuma sloturi din plafon recitind aceeași pagină
       // (diagnostic 19 dec 2026). Păstrăm primul cuvânt per căutare
       // identică, sloturile eliberate merg la celelalte portaluri.
-      if (!customQuery) queries = prioritizeSlowDirectQueries(dedupeDirectIntentQueries(queries));
-      if (!customQuery && queries.length > queryLimit) {
-        // Already interleaved per source; keep that order so each portal gets a slot.
-        queries = queries.slice(0, queryLimit);
-      }
+      // Selecția pe rulare garantează primul slot fiecărui portal
+      // (diagnostic 20 dec 2026: partiția lent/rapid + plafonul de 12
+      // lăsau doar OLX/imobiliare.ro, Anunțul la poziția 63). Lentele
+      // conduc prima rundă, deci pornesc tot în primul lot.
+      if (!customQuery) queries = selectRunQueries(dedupeDirectIntentQueries(queries), queryLimit);
     }
     console.log(`Expanded to ${queries.length} ${discoveryMode ? 'discovery' : 'owner-only'} search queries (cap=${queryLimit})`);
 
