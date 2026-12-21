@@ -5073,6 +5073,49 @@ export type Database = {
           },
         ]
       }
+      owner_first_contact_release_log: {
+        Row: {
+          batch: string
+          claimed_at: string
+          claimed_on: string
+          created_at: string
+          id: string
+          phone_normalized: string
+          prospect_listing_id: string | null
+          queue_id: string | null
+          reason: string
+          source: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch: string
+          claimed_at: string
+          claimed_on: string
+          created_at?: string
+          id?: string
+          phone_normalized: string
+          prospect_listing_id?: string | null
+          queue_id?: string | null
+          reason: string
+          source: string
+          status: string
+        }
+        Update: {
+          batch?: string
+          claimed_at?: string
+          claimed_on?: string
+          created_at?: string
+          id?: string
+          phone_normalized?: string
+          prospect_listing_id?: string | null
+          queue_id?: string | null
+          reason?: string
+          source?: string
+          status?: string
+        }
+        Relationships: []
+      }
       owner_outreach_messages: {
         Row: {
           channel: string

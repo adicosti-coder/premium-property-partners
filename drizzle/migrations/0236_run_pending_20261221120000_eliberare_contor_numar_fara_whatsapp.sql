@@ -1,0 +1,1 @@
+-- Aplică evidența 0235 deja existentă; nicio schimbare suplimentară.

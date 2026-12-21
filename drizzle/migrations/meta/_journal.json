@@ -1653,6 +1653,13 @@
       "when": 1797847200000,
       "tag": "0235_apply_20261221120000_eliberare_contor_numar_fara_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1797852266496,
+      "tag": "0236_run_pending_20261221120000_eliberare_contor_numar_fara_whatsapp",
+      "breakpoints": true
     }
   ]
 }
