@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -281,5 +281,28 @@ describe('per-request collector state', () => {
     });
     expect(await Promise.all([run('Homezz.ro', 1), run('imobiliare.ro', 2)]))
       .toEqual([{ report: ['Homezz.ro'], spent: 1 }, { report: ['imobiliare.ro'], spent: 2 }]);
+  });
+});
+
+describe("detectZone — completarea zonei la colectare (21 dec 2026)", () => {
+  it("formele reale ale proprietarilor activi cu zona null", () => {
+    expect(detectZone("Medicinei De inchiriat apartament in zona Medicinei")).toBe("Medicina");
+    expect(detectZone("Apartament De Inchiriat Timisoara Calea Urseni Mobilat 2 Camere")).toBe("Urseni");
+    expect(detectZone("OFERTA | Apartament cu 2 camere | Tmisoara , Modern")).toBe("Modern");
+    expect(detectZone("Garsoniera situata in Complexul Studentesc et 3")).toBe("Complex Studențesc");
+    expect(detectZone("apartament cu 1 camera, la parter, in zona AEM, ocupabila imediat")).toBe("AEM");
+    expect(detectZone("Complex langa Facultatea de drept 250 euro")).toBe("Complex Studențesc");
+  });
+  it("strada exactă și încălzirea nu devin zonă", () => {
+    expect(detectZone("Localizare: Timisoara, Simion Barnutiu, centrala proprie")).toBeNull();
+    expect(detectZone("apartament amenajat modern, centrala termica, bloc nou")).toBeNull();
+    expect(detectZone("Inchiriez garsoniera in Timisoara")).toBeNull();
+  });
+  it("zonele existente rămân, cu sufixe de articulare", () => {
+    expect(detectZone("apartament in Fabricii, langa piata")).toBe("Fabric");
+    expect(detectZone("zona Dambovitei, 2 camere")).toBe("Dâmbovița");
+    expect(detectZone("apartament zona lipovei aradului")).toBe("Lipovei-Aradului");
+    expect(detectZone("Calea Sagului, bloc nou")).toBe("Șagului");
+    expect(detectZone("zona centrala, langa opera")).toBe("Centru");
   });
 });

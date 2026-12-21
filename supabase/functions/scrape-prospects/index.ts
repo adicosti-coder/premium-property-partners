@@ -5,7 +5,7 @@ import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/
 import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
+import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -36,61 +36,6 @@ async function requireAdminOr401(req: Request): Promise<Response | null> {
 // Timișoara zones with scoring weights
 const PREMIUM_ZONES = ['Centru', 'Iosefin', 'Fabric', 'Elisabetin', 'Circumvalațiunii'];
 const GOOD_ZONES = ['Iulius Town', 'Complex Studențesc', 'Dâmbovița', 'Lipovei', 'Soarelui', 'Torontalului'];
-const ZONE_KEYWORDS: Record<string, string[]> = {
-  'Centru': ['centru', 'central', 'cetate', 'piata victoriei', 'piata unirii', 'opera', 'lloyd'],
-  'Iosefin': ['iosefin', 'josefin'],
-  'Fabric': ['fabric'],
-  'Elisabetin': ['elisabetin'],
-  'Circumvalațiunii': ['circumvalatiunii', 'circumvalațiunii'],
-  'Take Ionescu': ['take ionescu', 'take-ionescu'],
-  'Iulius Town': ['iulius', 'openville'],
-  'Complex Studențesc': ['complex studentesc', 'studențesc', 'studentesc', 'studenti'],
-  'Dâmbovița': ['dambovita', 'dâmbovița'],
-  'Lipovei': ['lipovei'],
-  'Soarelui': ['soarelui'],
-  'Torontalului': ['torontalului'],
-  'Aradului': ['aradului', 'calea aradului'],
-  'Șagului': ['sagului', 'șagului', 'calea sagului'],
-  'Girocului': ['girocului', 'calea girocului'],
-  'Buziașului': ['buziasului', 'buziașului', 'calea buziasului'],
-  'Martirilor': ['calea martirilor', 'martirilor'],
-  'Lugojului': ['lugojului', 'calea lugojului'],
-  'Mehala': ['mehala'],
-  'Ronaț': ['ronat', 'ronaț'],
-  'Bucovina': ['bucovina'],
-  'Blașcovici': ['blascovici', 'blașcovici'],
-  'Freidorf': ['freidorf'],
-  'Plopi': ['plopi'],
-  'Olimpia-Stadion': ['olimpia', 'stadion'],
-  'Braytim': ['braytim'],
-  'Steaua': ['steaua'],
-  'Kuncz': ['kuncz'],
-  'Gheorghe Lazăr': ['gheorghe lazar', 'gheorghe lazăr'],
-  'Tipografilor': ['tipografilor'],
-  'Medicina': ['zona medicina', 'umf', 'zona umf'],
-  'Lipovei-Aradului': ['zona lipovei aradului'],
-  'ISHO': ['isho'],
-  'Giroc': ['giroc'],
-  'Chișoda': ['chisoda', 'chișoda'],
-  'Dumbrăvița': ['dumbravita', 'dumbrăvița'],
-  'Ghiroda': ['ghiroda'],
-  'Moșnița': ['mosnita', 'moșnița'],
-  'Săcălaz': ['sacalaz', 'săcălaz'],
-  'Remetea Mare': ['remetea'],
-  'Sânmihaiu Român': ['sanmihaiu', 'sânmihaiu'],
-};
-
-function detectZone(text: string): string | null {
-  const lower = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [zone, keywords] of Object.entries(ZONE_KEYWORDS)) {
-    for (const kw of keywords) {
-      const normalKw = kw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      if (lower.includes(normalKw)) return zone;
-    }
-  }
-  return null;
-}
-
 /** Score a listing 0-100 based on potential for short-term rental */
 function scoreListing(data: {
   zone: string | null;
@@ -2888,6 +2833,15 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 if (known.price == null && cardFacts.price) fill.price = cardFacts.price;
                 if (known.size == null && cardFacts.size) fill.size = cardFacts.size;
                 if (known.rooms == null && cardFacts.rooms) fill.rooms = cardFacts.rooms;
+                // Zona la fel (21 dec 2026): rândurile cu zona null o poartă
+                // uneori doar în descrierea deja salvată („Complexul
+                // Studentesc", „zona AEM") — completăm doar zona goală.
+                if (known.zone == null) {
+                  const foundZone = detectZone(
+                    `${result.title || ''} ${url} ${result.markdown || result.description || ''} ${known.title || ''} ${(known.description || '').substring(0, 1500)}`,
+                  );
+                  if (foundZone) fill.zone = foundZone;
+                }
                 const fillPrice = (fill.price as number | undefined) ?? known.price;
                 const fillSize = (fill.size as number | undefined) ?? known.size;
                 if ((fill.price || fill.size) && fillPrice && fillSize) {
@@ -3290,6 +3244,14 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                   search_keywords: mergedKeywords,
                   source_platform: canonicalPlatform(existingRow.source_platform || platform, url),
                 };
+                // Zona goală se completează la revedere din titlu/URL/text,
+                // niciodată suprascrisă (21 dec 2026).
+                if (!existingRow.zone) {
+                  const foundZone = detectZone(
+                    `${result.title || ''} ${url} ${(markdown || '').substring(0, 1500)} ${existingRow.title || ''} ${(existingRow.description || '').substring(0, 1500)}`,
+                  );
+                  if (foundZone) patch.zone = foundZone;
+                }
                 // Completăm data publicării dacă lipsea (filtrarea anunțurilor vechi).
                 const freshPublishedAt = extractPublishedAt(`${markdown}\n${result.markdown || ''}`);
                 if (freshPublishedAt) patch.published_at = freshPublishedAt;

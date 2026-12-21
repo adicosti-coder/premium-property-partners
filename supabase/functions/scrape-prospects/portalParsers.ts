@@ -503,3 +503,79 @@ export function parseDetailFacts(html: string): DetailFacts {
     images,
   };
 }
+
+/**
+ * Zona din titlu/locație/descriere/URL, la colectare (diagnostic 21 dec
+ * 2026: proprietari activi cu zona null deși anunțul o poartă — „zona
+ * Medicinei" cu locația „Medicinei", „Calea Urseni", „Tmisoara , Modern",
+ * „Complexul Studentesc" și „zona AEM" doar în descriere). Formele reale
+ * lipsesc din cuvintele-cheie, iar o revedere a unui anunț cunoscut nu
+ * completa zona niciodată. Strada exactă nu devine zonă: doar cartiere,
+ * artere-zonă (Calea X) și repere de zonă; „centrala proprie" (încălzire)
+ * nu e Centru, iar ISHO rămâne detectat intern, blocat ca țintă în pasul 1.
+ */
+const ZONE_KEYWORDS: Record<string, string[]> = {
+  'Lipovei-Aradului': ['zona lipovei aradului', 'lipovei aradului'],
+  'Complex Studențesc': ['complex studentesc', 'complexul studentesc', 'studențesc', 'studentesc', 'studenti', 'facultatea de drept'],
+  'Medicina': ['zona medicinei', 'medicinei', 'zona medicina', 'umf', 'zona umf'],
+  'Centru': ['centru', 'zona centrala', 'pozitie centrala', 'locatie centrala', 'central', 'cetate', 'piata victoriei', 'piata unirii', 'opera', 'lloyd'],
+  'Iosefin': ['iosefin', 'josefin'],
+  'Fabric': ['fabric'],
+  'Elisabetin': ['elisabetin'],
+  'Circumvalațiunii': ['circumvalatiunii', 'circumvalațiunii'],
+  'Take Ionescu': ['take ionescu', 'take-ionescu'],
+  'Iulius Town': ['iulius', 'openville'],
+  'Dâmbovița': ['dambovita', 'dâmbovița', 'dambovitei'],
+  'Lipovei': ['lipovei'],
+  'Soarelui': ['soarelui'],
+  'Torontalului': ['torontalului'],
+  'Aradului': ['aradului', 'calea aradului'],
+  'Șagului': ['sagului', 'șagului', 'calea sagului'],
+  'Girocului': ['girocului', 'calea girocului'],
+  'Buziașului': ['buziasului', 'buziașului', 'calea buziasului'],
+  'Martirilor': ['calea martirilor', 'martirilor'],
+  'Lugojului': ['lugojului', 'calea lugojului'],
+  'Urseni': ['calea urseni', 'urseni'],
+  'Modern': ['cartierul modern', 'cartier modern', 'zona modern', ', modern'],
+  'Dacia': ['cartierul dacia', 'cartier dacia', 'zona dacia'],
+  'AEM': ['zona aem', 'aem'],
+  'Mehala': ['mehala'],
+  'Ronaț': ['ronat', 'ronaț'],
+  'Bucovina': ['bucovina', 'bucovinei'],
+  'Blașcovici': ['blascovici', 'blașcovici'],
+  'Freidorf': ['freidorf'],
+  'Plopi': ['plopi'],
+  'Olimpia-Stadion': ['olimpia', 'stadion'],
+  'Braytim': ['braytim'],
+  'Steaua': ['steaua'],
+  'Kuncz': ['kuncz'],
+  'Gheorghe Lazăr': ['gheorghe lazar', 'gheorghe lazăr'],
+  'Tipografilor': ['tipografilor'],
+  'ISHO': ['isho'],
+  'Giroc': ['giroc'],
+  'Chișoda': ['chisoda', 'chișoda'],
+  'Dumbrăvița': ['dumbravita', 'dumbrăvița'],
+  'Ghiroda': ['ghiroda'],
+  'Moșnița': ['mosnita', 'moșnița'],
+  'Săcălaz': ['sacalaz', 'săcălaz'],
+  'Remetea Mare': ['remetea'],
+  'Sânmihaiu Român': ['sanmihaiu', 'sânmihaiu'],
+};
+
+const foldZoneText = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+export function detectZone(text: string): string | null {
+  const lower = foldZoneText(text || '');
+  for (const [zone, keywords] of Object.entries(ZONE_KEYWORDS)) {
+    for (const kw of keywords) {
+      const folded = foldZoneText(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // Cuvânt întreg cu sufixe de articulare/genitiv (fabricii, centrului,
+      // dambovitei), niciodată continuare liberă: „centrala proprie" nu e
+      // Centru și „aem" nu se potrivește în interiorul altui cuvânt.
+      const re = new RegExp(`(^|[^a-z0-9])${folded}(ului|ul|ei|ii|lor|i)?([^a-z0-9]|$)`);
+      if (re.test(lower)) return zone;
+    }
+  }
+  return null;
+}
