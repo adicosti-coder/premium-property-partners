@@ -13,6 +13,8 @@ import {
   searchBudgetForHost,
   shouldHydrateDetail,
   selectRunQueries,
+  COLLECTOR_BATCH_SIZE,
+  queriesToStart,
   shouldProcessFetchedResult,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
@@ -293,5 +295,60 @@ describe("per-run selection keeps every portal (diagnostic 20 dec 2026)", () => 
     expect(selectRunQueries(queries, 2).map((q) => q.query)).toEqual(["p0", "a0"]);
     expect(selectRunQueries(queries, 0)).toEqual([]);
     expect(selectRunQueries([], 12)).toEqual([]);
+  });
+});
+
+describe("execution reaches every portal (diagnostic 21 dec 2026)", () => {
+  it("slow first batch eating the budget no longer starves fast portals", () => {
+    // Live shape on 21 Dec 2026: 06:00 and 12:00 runs reported only
+    // imobiliare.ro + OLX — the 2-wide first batch was exactly the two
+    // slow proxy portals and alone exceeded the 42 s soft budget, so
+    // Anuntul.ro (selected, third morning of zero) never executed.
+    const queries = [
+      { platform: "imobiliare.ro", query: "imob0" },
+      { platform: "OLX", query: "olx0" },
+      { platform: "Anuntul.ro", query: "anuntul0" },
+      { platform: "Publi24", query: "publi0" },
+      { platform: "Homezz.ro", query: "homezz0" },
+      { platform: "Storia.ro", query: "storia0" },
+      { platform: "Anuntul.ro", query: "anuntul1" },
+      { platform: "OLX", query: "olx1" },
+    ];
+    expect(COLLECTOR_BATCH_SIZE).toBe(4);
+    const started = new Set<string>();
+    const executed: string[] = [];
+    // Batch 1 starts inside the budget and takes 44 s (the slow pair).
+    let elapsedMs = 0;
+    for (let i = 0; i < queries.length; i += COLLECTOR_BATCH_SIZE) {
+      const batch = queriesToStart({
+        elapsedMs, maxRuntimeMs: 42_000,
+        batch: queries.slice(i, i + COLLECTOR_BATCH_SIZE),
+        startedPlatforms: started,
+      });
+      if (batch.length === 0) break;
+      for (const q of batch) { started.add(q.platform); executed.push(q.query); }
+      elapsedMs = 44_000;
+    }
+    // Anuntul.ro runs in the first batch, beside the slow portals.
+    expect(executed.slice(0, 4)).toContain("anuntul0");
+    // Every platform's first query executes, grace included.
+    for (const first of ["imob0", "olx0", "anuntul0", "publi0", "homezz0", "storia0"]) {
+      expect(executed).toContain(first);
+    }
+    // Second-depth queries past the budget defer to the next run.
+    expect(executed).not.toContain("anuntul1");
+    expect(executed).not.toContain("olx1");
+  });
+
+  it("grace ceiling and within-budget batches", () => {
+    const batch = [{ platform: "Anuntul.ro", query: "a0" }];
+    const none = new Set<string>();
+    expect(queriesToStart({ elapsedMs: 10_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual(batch);
+    expect(queriesToStart({ elapsedMs: 71_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual(batch);
+    expect(queriesToStart({ elapsedMs: 73_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual([]);
+    expect(queriesToStart({
+      elapsedMs: 50_000, maxRuntimeMs: 42_000, batch,
+      startedPlatforms: new Set(["Anuntul.ro"]),
+    })).toEqual([]);
   });
 });

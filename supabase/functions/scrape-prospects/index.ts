@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -2681,14 +2681,31 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     }
 
     // Parallelize free-engine batches (separate hosts → no shared quota).
-    // Manual single-query stays at 1; cron sweeps run 4-wide.
-    const BATCH_SIZE = customQuery ? 1 : 2;
+    // Manual single-query stays at 1; cron sweeps run 4-wide
+    // (collectorPolicy.COLLECTOR_BATCH_SIZE — 2-wide made the first batch
+    // exactly the two slow proxy portals, and when they ate the whole
+    // soft budget no fast portal ever started, diagnostic 21 dec 2026).
+    const BATCH_SIZE = customQuery ? 1 : COLLECTOR_BATCH_SIZE;
+    const startedPlatforms = new Set<string>();
     for (let i = 0; i < queries.length; i += BATCH_SIZE) {
-      if (Date.now() - scanStartedAt > MAX_BACKGROUND_RUNTIME_MS) {
-        await markTimedOut(i, queries.length);
+      // Past the soft budget only a not-yet-started platform's first
+      // query may still start, inside the grace (queriesToStart): the
+      // guaranteed per-platform slot must execute, not just be selected.
+      const batch = queriesToStart({
+        elapsedMs: Date.now() - scanStartedAt,
+        maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
+        batch: queries.slice(i, i + BATCH_SIZE),
+        startedPlatforms,
+      });
+      if (batch.length === 0) {
+        // Deferred second-depth queries are normal rotation, not a
+        // timeout; only a platform that never started is a failure.
+        if (queries.slice(i).some((q) => !startedPlatforms.has(q.platform))) {
+          await markTimedOut(i, queries.length);
+        }
         break;
       }
-      const batch = queries.slice(i, i + BATCH_SIZE);
+      for (const q of batch) startedPlatforms.add(q.platform);
 
       // ── progress update (best-effort) ────────────────────────────────
       await updateJob({
