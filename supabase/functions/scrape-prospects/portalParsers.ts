@@ -18,7 +18,7 @@ const slugTitle = (href: string) => {
 export function parseSurfaceSqm(text: string): number | null {
   const t = text || "";
   const labelled = t.match(
-    /suprafa[țt]a(?:\s+util[aă])?[:\s]*(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m2|m²)\b/i,
+    /suprafa[țt]a(?:\s+util[aă])?(?:\s+de)?[:\s]*(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m2|m²)\b/i,
   )?.[1];
   const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
   const raw = labelled ?? generic;
@@ -204,6 +204,7 @@ export function sourceAllowed(label: string, query: string, disabled: string[]):
 export function parseImobiliareList(html: string, max: number): ParsedResult[] {
   const out: ParsedResult[] = [];
   const seen = new Set<string>();
+  const droppedAgency = new Set<string>();
   // Serialized cards may arrive JSON-escaped (\"id\":…,\"url\":\"\/oferta\/…\")
   // inside a script payload; unescape once so one set of patterns covers both.
   // Diagnostic 15 dec 2026: new listings arrived with title only (description
@@ -237,7 +238,7 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
     const href = `https://www.imobiliare.ro${path.toLowerCase()}`;
     if (seen.has(href)) continue;
     const sellerType = str(block, ['sellerType', 'seller_type', 'ownerType']).toLowerCase();
-    if (sellerType === 'agency' || sellerType === 'developer') continue;
+    if (sellerType === 'agency' || sellerType === 'developer') { droppedAgency.add(href); continue; }
     seen.add(href);
     const title = str(block, ['title']) || slugTitle(href);
     const price = num(block, ['price', 'pret', 'priceValue', 'amount']);
@@ -256,7 +257,73 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
       .filter(Boolean).join('\n');
     out.push({ url: href, title: title.slice(0, TITLE_MAX), markdown });
   }
-  return out;
+  // Diagnostic 21 dec 2026: the 12 imobiliare.ro listings whose phones were
+  // recovered that day were ALL without price and 11 without surface, 7
+  // owners over the contact threshold blocked by incompleteness alone.
+  // The proxy returns Firecrawl 'html' (scripts stripped), so the
+  // serialized card JSON the loop above reads carries only url/image —
+  // slug title, no price/surface/rooms keys — while the visible HTML card
+  // shows title, price and zone as text. Read the card window bounded by
+  // the neighbouring distinct /oferta/ anchors (the Anuntul.ro repair
+  // shape) and merge its facts into the JSON row; HTML-only cards are
+  // appended. Agency/developer cards dropped above are never re-added.
+  const stripTags = (x: string) => decode(x.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const anchorRe = /<a\b[^>]*href=["']((?:https?:\/\/(?:www\.)?imobiliare\.ro)?\/oferta\/[a-z0-9][a-z0-9-]{8,}[a-z0-9])[^"']*["'][^>]*>/gi;
+  const firstAt = new Map<string, number>();
+  for (const a of html.matchAll(anchorRe)) {
+    const href = `https://www.imobiliare.ro${a[1].replace(/^https?:\/\/(?:www\.)?imobiliare\.ro/i, '').toLowerCase()}`;
+    if (!firstAt.has(href)) firstAt.set(href, a.index ?? 0);
+  }
+  const ordered = [...firstAt.entries()].sort((x, y) => x[1] - y[1]);
+  const byUrl = new Map(out.map((r) => [r.url, r]));
+  for (let i = 0; i < ordered.length; i++) {
+    const [href, start] = ordered[i];
+    if (droppedAgency.has(href)) continue;
+    const end = i + 1 < ordered.length ? ordered[i + 1][1] : Math.min(html.length, start + 20000);
+    const card = html.slice(start, Math.min(end, start + 20000));
+    const cardText = stripTags(card);
+    if (cardText.length < 20) continue;
+    const heading = stripTags(card.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/i)?.[1] ?? '');
+    const alt = decode(card.match(/<img[^>]+alt=["']([^"']{8,300})["']/i)?.[1] ?? '').trim();
+    const title = heading || alt;
+    // Card price is the standalone amount after the title; description
+    // snippets can carry other sums (parking, per-m²) before it.
+    const priceRe = /(\d[\d.\s]{2,})\s*(€|EUR\b|lei\b|RON\b)/gi;
+    const prices = [...cardText.matchAll(priceRe)]
+      .filter((x) => !/^\s*\/\s*m/i.test(cardText.slice((x.index ?? 0) + x[0].length)));
+    const afterTitle = title ? prices.filter((x) => (x.index ?? 0) > cardText.indexOf(title)) : [];
+    const price = (afterTitle[0] ?? prices[prices.length - 1]) ?? null;
+    const surface = parseSurfaceSqm(cardText);
+    const rooms = cardText.match(/(\d+)\s*camere/i)?.[1] ?? href.match(/(\d+)-camere/)?.[1] ?? '';
+    const image = card.match(/https?:\/\/[^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?/i)?.[0];
+    const facts = [
+      price && `Preț: ${price[1].trim()} ${price[2]}`,
+      surface && `Suprafață: ${surface} mp`,
+      rooms && `${rooms} camere`,
+    ].filter(Boolean).join(' · ');
+    if (!facts && !title) continue;
+    const existing = byUrl.get(href);
+    if (existing) {
+      if (title && existing.title === slugTitle(href)) existing.title = title.slice(0, TITLE_MAX);
+      const md = existing.markdown ?? '';
+      const missing = [
+        price && !/Preț:/.test(md) && `Preț: ${price[1].trim()} ${price[2]}`,
+        surface && !/Suprafață:/.test(md) && `Suprafață: ${surface} mp`,
+        rooms && !/\d+\s*camere/i.test(md) && `${rooms} camere`,
+      ].filter(Boolean).join(' · ');
+      if (missing) existing.markdown = [md, missing].filter(Boolean).join('\n');
+    } else if (out.length < max) {
+      const row = {
+        url: href,
+        title: (title || slugTitle(href)).slice(0, TITLE_MAX),
+        markdown: [title || slugTitle(href), facts, image ? `![](${image})` : ''].filter(Boolean).join('\n'),
+      };
+      out.push(row);
+      byUrl.set(href, row);
+    }
+  }
+  return out.slice(0, max);
 }
 
 /**
@@ -294,11 +361,30 @@ export function parseDetailFacts(html: string): DetailFacts {
   const images = [...new Set(
     [...text.matchAll(/https?:\/\/[^"'\s\\]+\.(?:jpe?g|png|webp)(?:\?[^"'\s\\]*)?/gi)].map((x) => x[0]),
   )].slice(0, 8);
+  // Visible-text fallback (21 dec 2026): Firecrawl 'html' strips the
+  // serialized payload, so the JSON keys above are absent on live detail
+  // pages and hydrated listings still saved without price/surface. The
+  // <title> carries the exact price ("… preț 108.860 € | Imobiliare.ro")
+  // and the description the surface ("suprafata utila de 40.4mp").
+  const visible = decode(html.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ');
+  const titleText = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+  const amount = (raw?: string) => {
+    if (!raw) return null;
+    const n = Number(raw.replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+    return Number.isFinite(n) && n >= 100 ? n : null;
+  };
+  const visiblePrice = amount(titleText.match(/pre[țt]\s*(\d[\d.\s]*)\s*(?:€|eur|euro)/i)?.[1])
+    ?? amount(visible.match(/pre[țt][^\d]{0,12}(\d[\d.\s]{2,})\s*(?:€|eur\b|euro\b)/i)?.[1]);
+  const visibleRooms = visible.match(/(\d+)\s*camere/i)?.[1];
   return {
-    price: num(['price', 'pret', 'priceValue']),
+    price: num(['price', 'pret', 'priceValue']) ?? visiblePrice,
     currency,
-    size: num(['surface', 'suprafata', 'usableArea', 'surfaceArea', 'floorSize']),
-    rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms']),
+    size: num(['surface', 'suprafata', 'usableArea', 'surfaceArea', 'floorSize'])
+      ?? parseSurfaceSqm(visible),
+    rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms'])
+      ?? (visibleRooms ? Number(visibleRooms) : null),
     phone,
     images,
   };

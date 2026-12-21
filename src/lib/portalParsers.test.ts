@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseHomezzList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -87,6 +87,45 @@ describe("continuous collector list parsers", () => {
     expect(parseSurfaceSqm("2 364 EUR/m2 | 55 m2")).toBeNull();
     expect(parseSurfaceSqm("Suprafata 97 mp An 1994")).toBe(97);
     expect(parseSurfaceSqm("fără suprafață")).toBeNull();
+  });
+
+  it("imobiliare.ro: HTML card facts complete the slug-only JSON row, agency never re-added (21 dec 2026)", () => {
+    // Live shape: Firecrawl 'html' strips scripts, serialized cards carry
+    // only url/image (slug title, no price/surface), visible card shows
+    // title/price/zone. All 12 phone-recovered listings on 21 dec 2026
+    // were without price, 11 without surface.
+    const html = `
+      {"id":275964315,"url":"/oferta/apartament-de-vanzare-timisoara-lipovei-2-camere-275964315","image":"https://i.roamcdn.net/x/foto.jpg"}
+      {"id":276000001,"url":"/oferta/apartament-de-vanzare-timisoara-aradului-3-camere-276000001","sellerType":"agency"}
+      <div><a href="/oferta/apartament-de-vanzare-timisoara-lipovei-2-camere-275964315"><img alt="Apartament decomandat cu 2 camere în zona Lipovei" src="https://i.roamcdn.net/x/foto.jpg"></a>
+      <p>Apartamentul dispune de o suprafata utila de 40.4mp. Parcare 8.236 euro.</p>
+      <h2>Apartament decomandat cu 2 camere în zona Lipovei</h2><span>108.860 €</span><span>Lipovei, Timișoara</span></div>
+      <div><a href="https://www.imobiliare.ro/oferta/apartament-de-vanzare-timisoara-aradului-3-camere-276000001"><img alt="Agency flat"></a>
+      <h2>Agency flat 3 camere</h2><span>150.000 €</span><p>Suprafata 80 mp</p></div>
+      <div><a href="/oferta/apartament-de-inchiriat-timisoara-torontalului-mobilat-2-camere-276101710"><img alt="Proprietar închiriez apartament cu 2 camere de lux nou"></a>
+      <p>Suprafata utila 55 mp, mobilat</p>
+      <h2>Proprietar închiriez apartament cu 2 camere de lux nou</h2><span>550 €</span></div>`;
+    const r = parseImobiliareList(html, 10);
+    expect(r.map((x) => x.url)).toEqual([
+      "https://www.imobiliare.ro/oferta/apartament-de-vanzare-timisoara-lipovei-2-camere-275964315",
+      "https://www.imobiliare.ro/oferta/apartament-de-inchiriat-timisoara-torontalului-mobilat-2-camere-276101710",
+    ]);
+    expect(r[0].title).toBe("Apartament decomandat cu 2 camere în zona Lipovei");
+    expect(r[0].markdown).toContain("Preț: 108.860 €");
+    expect(r[0].markdown).not.toContain("8.236");
+    expect(r[0].markdown).toContain("Suprafață: 40.4 mp");
+    expect(r[1].markdown).toContain("Preț: 550 €");
+    expect(r[1].markdown).toContain("Suprafață: 55 mp");
+  });
+
+  it("imobiliare.ro detail: visible title/description facts when payload is stripped (21 dec 2026)", () => {
+    const html = `<html><head><title>Apartament decomandat cu 2 camere în zona Lipovei, Timișoara preț 108.860 € | Imobiliare.ro</title></head>
+      <body><p>Prețuri parcare de la 8.236 euro. Apartamentul dispune de o suprafata utila de 40.4mp, 2 camere.</p></body></html>`;
+    const f = parseDetailFacts(html);
+    expect(f.price).toBe(108860);
+    expect(f.size).toBe(40.4);
+    expect(f.rooms).toBe(2);
+    expect(parseSurfaceSqm("suprafata utila de 40.4mp")).toBe(40.4);
   });
 
   it("imobiliare.ro fallback: individual /oferta/ links only, deduplicated, JSON-escaped included", () => {
