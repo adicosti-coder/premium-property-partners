@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { relayToMake } from "../_shared/makeRelay.ts";
 import { verifyWhatsAppSubscription } from "../_shared/waWebhookVerification.ts";
 import { extractWaLeadDetails, waEngagementBonus, gradeForScore, waSimulationFields } from "../_shared/waLeadExtract.ts";
+import { leadNotificationState, ownerTwoStepLeadState } from "../_shared/leadNotificationPolicy.ts";
 import { canonicalWaPhone, phoneVariants, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.ts";
 import {
   isHotelCalcRequest, looksLikeOwnerQuestion, ownerOutreachConsentCheck, OWNER_CONSENT_UNVERIFIED_ACK, isOwnerOutreachTemplate,
@@ -963,13 +964,16 @@ Deno.serve(async (req) => {
             // Lead din răspunsul la șablonul de prim contact
             const { data: existingLead } = await supabase
               .from("leads")
-              .select("id, email, lead_score, simulation_data")
+              .select("id, email, lead_score, simulation_data, crm_status")
               .eq("whatsapp_number", from)
               .eq("source", "whatsapp_reply")
               .limit(1)
               .maybeSingle();
 
             let leadId: string | null = existingLead?.id ?? null;
+            // Starea în doi pași pleacă pe lead: notificarea și reminderul
+            // nu mai cer contactare când pasul 2 pleacă automat / e refuz.
+            const twoStepState = ownerTwoStepLeadState(quick?.kind, nowIso);
             const details = extractWaLeadDetails(text);
             const bonus = waEngagementBonus(details);
 
@@ -977,10 +981,17 @@ Deno.serve(async (req) => {
               // Lead existent: completăm datele noi și aplicăm doar diferența de bonus.
               const prevSim = (existingLead?.simulation_data ?? {}) as Record<string, unknown>;
               const applied = Number(prevSim.wa_engagement_bonus ?? 0) || 0;
-              const merged = { ...prevSim, ...waSimulationFields(details, text) };
+              const merged = {
+                ...prevSim,
+                ...waSimulationFields(details, text),
+                ...(twoStepState ? { owner_two_step: twoStepState } : {}),
+              };
               const finalBonus = Math.max(applied, bonus);
               merged.wa_engagement_bonus = finalBonus;
               const upd: Record<string, unknown> = { simulation_data: merged };
+              if (twoStepState && (!existingLead?.crm_status || existingLead.crm_status === "nou_necontactat")) {
+                upd.crm_status = leadNotificationState(merged).crmStatus;
+              }
               if (!existingLead?.email && details.email) upd.email = details.email;
               if (finalBonus > applied) {
                 const score = Math.min(100, Number(existingLead?.lead_score ?? 0) + finalBonus - applied);
@@ -1022,7 +1033,14 @@ Deno.serve(async (req) => {
                   property_area: area,
                   property_type: propType,
                   ...(details.email ? { email: details.email } : {}),
-                  simulation_data: { ...waSimulationFields(details, text), wa_engagement_bonus: bonus },
+                  ...(twoStepState
+                    ? { crm_status: leadNotificationState({ owner_two_step: twoStepState }).crmStatus }
+                    : {}),
+                  simulation_data: {
+                    ...waSimulationFields(details, text),
+                    wa_engagement_bonus: bonus,
+                    ...(twoStepState ? { owner_two_step: twoStepState } : {}),
+                  },
                 })
                 .select("id")
                 .maybeSingle();
