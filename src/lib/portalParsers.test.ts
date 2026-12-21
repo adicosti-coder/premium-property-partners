@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -159,6 +159,25 @@ describe("continuous collector list parsers", () => {
     const f = parseDetailFacts("<body><p>Numar camere, 3, Suprafata utila, 70, m2</p></body>");
     expect(f.rooms).toBe(3);
     expect(f.size).toBe(70);
+  });
+
+  it("Publi24 rental price: card fact wins, rent forms pass, guarantee never (21 dec 2026)", () => {
+    // Live case: description said "chirie 400eur", the card said 350 EUR
+    // and 400 was saved — the extractor took the first "euro" in
+    // title+description, ahead of the card's labelled fact.
+    expect(parseListingPrice("inchirieri\nchirie 400eur. Apartament pretabil.\nPreț: 350 EUR · Suprafață: 60 m²"))
+      .toEqual({ price: 350, currency: "EUR" });
+    expect(parseListingPrice("420 euro pe lună plus garanție.")).toEqual({ price: 420, currency: "EUR" });
+    expect(parseListingPrice("Pret: 180 Euro chiria luna + 180 Euro garantie.")).toEqual({ price: 180, currency: "EUR" });
+    expect(parseListingPrice("garanție 500 euro, chirie 420 euro")).toEqual({ price: 420, currency: "EUR" });
+    // Rent forms without a written currency, and lei under the old 500 floor.
+    expect(parseListingPrice("chirie 420/lună, mobilat")).toEqual({ price: 420, currency: "EUR" });
+    expect(parseListingPrice("1.800 lei/lună")).toEqual({ price: 1800, currency: "RON" });
+    expect(parseListingPrice("450 lei pe lună")).toEqual({ price: 450, currency: "RON" });
+    // Sale forms unchanged; EUR/m2 is never the price.
+    expect(parseListingPrice("Preț: 195 000 EUR · Suprafață: 120 mp")).toEqual({ price: 195000, currency: "EUR" });
+    expect(parseListingPrice("1 625 EUR/m2 | 120 m2")).toBeNull();
+    expect(parseListingPrice("Apartament 2 camere, 60 mp, fără preț scris")).toBeNull();
   });
 
   it("imobiliare.ro: HTML card facts complete the slug-only JSON row, agency never re-added (21 dec 2026)", () => {

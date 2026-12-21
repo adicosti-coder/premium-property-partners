@@ -76,6 +76,63 @@ export function parseSurfaceSqm(text: string): number | null {
   return parseLabelledSurfaceSqm(t) ?? surfaceValue(generic);
 }
 
+/**
+ * Prețul anunțului, cu faptul de pe card câștigător (diagnostic 21 dec
+ * 2026, închirieri Publi24): extractorul lua primul „euro” din titlu +
+ * descriere, înaintea faptului „Preț: …” emis de card — cazul live
+ * „chirie 400eur” în descriere cu cardul la 350 EUR s-a salvat 400, iar
+ * o garanție/utilități scrise înaintea chiriei ar fi devenit prețul.
+ * Ordinea: faptul etichetat de pe card („Preț: 420 EUR”), forma de
+ * chirie („420 euro pe lună”, „chirie 420/lună”, „1.800 lei/lună”),
+ * apoi suma generică în euro/lei — niciodată EUR/m2 și niciodată suma
+ * etichetată garanție. Pragurile >60/85 și excluderea agențiilor
+ * neschimbate; conversia RON→EUR rămâne la apelant.
+ */
+export function parseListingPrice(text: string): { price: number; currency: string } | null {
+  const t = text || "";
+  const amount = (raw?: string): number | null => {
+    if (!raw) return null;
+    const n = Number(raw.replace(/\s/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+    return Number.isFinite(n) && n >= 50 ? n : null;
+  };
+  const cur = (raw?: string) => (/lei|ron/i.test(raw || "") ? "RON" : "EUR");
+  const NUM = String.raw`(\d{1,3}(?:[ .]\d{3})+|\d+(?:[.,]\d+)?)`;
+  const CUR = String.raw`(€|eur\b|euro\b|lei\b|ron\b)`;
+  // 1. Faptul etichetat emis de card/parser („Preț: 420 EUR · …”) bate
+  //    orice sumă din descriere.
+  const labelled = t.match(new RegExp(String.raw`preț:\s*${NUM}\s*${CUR}`, "i"))
+    ?? t.match(new RegExp(String.raw`pre[țt]:\s*${NUM}\s*${CUR}`, "i"));
+  if (labelled) {
+    const v = amount(labelled[1]);
+    if (v) return { price: v, currency: cur(labelled[2]) };
+  }
+  // 2. Forma de chirie, cu sau fără monedă scrisă.
+  const rentAfter = t.match(new RegExp(String.raw`${NUM}\s*${CUR}?\s*(?:/|pe\s+)(?:luna|lună|lunar)(?![a-zăâîșț])`, "i"));
+  if (rentAfter) {
+    const v = amount(rentAfter[1]);
+    if (v) return { price: v, currency: cur(rentAfter[2]) };
+  }
+  const rentBefore = t.match(new RegExp(String.raw`chiri[ae](?:\s+este|\s+de|:)?\s*${NUM}\s*${CUR}?`, "i"));
+  if (rentBefore) {
+    const v = amount(rentBefore[1]);
+    if (v) return { price: v, currency: cur(rentBefore[2]) };
+  }
+  // 3. Suma generică, sărind EUR/m2 și garanția.
+  for (const m of t.matchAll(new RegExp(String.raw`${NUM}\s*${CUR}`, "gi"))) {
+    const after = t.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 24);
+    const before = t.slice(Math.max(0, (m.index ?? 0) - 24), m.index ?? 0);
+    if (/^\s*\/\s*m(?:2|²|p)\b/i.test(after)) continue;
+    if (/garan[țt]i/i.test(after) || /garan[țt]i[ae]?\s*(?:de|:)?\s*$/i.test(before)) continue;
+    const v = amount(m[1]);
+    if (v) return { price: v, currency: cur(m[2]) };
+  }
+  for (const m of t.matchAll(new RegExp(String.raw`${CUR}\s*${NUM}`, "gi"))) {
+    const v = amount(m[2]);
+    if (v) return { price: v, currency: cur(m[1]) };
+  }
+  return null;
+}
+
 /** Keyword „… pagina N” (2–3) reads a deeper results page of the same Timișoara owner list. */
 export function pageFromQuery(query: string): number {
   const n = Number(query.match(/\bpagina\s*([1-3])\b/i)?.[1] ?? 1);

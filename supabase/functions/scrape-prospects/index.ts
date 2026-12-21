@@ -5,7 +5,7 @@ import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/
 import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -2189,38 +2189,13 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
 } {
   const text = markdown || '';
   
-  // Price extraction — multe portaluri scriu prețul în formate diferite
-  // ("120.000 €", "€ 120,000", "120000 EUR", "Preț: 550 euro/lună", "2.500 lei").
-  // Fără aceste variante prețul rămâne gol și raportul pe zonă nu are ce compara.
-  let price: number | null = null;
-  let currency = 'EUR';
-  const haystack = `${title || ''}\n${text}`;
-  const num = (raw: string) => {
-    const cleaned = raw.replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
-    const v = parseFloat(cleaned);
-    return Number.isFinite(v) ? v : null;
-  };
-  const eurPatterns = [
-    /(\d[\d\s.,]{2,})\s*(?:€|eur\b|euro\b)/i,
-    /(?:€|eur\b|euro\b)\s*(\d[\d\s.,]{2,})/i,
-    /pre[țt][^\d]{0,12}(\d[\d\s.,]{2,})/i,
-  ];
-  const ronPatterns = [
-    /(\d[\d\s.,]{2,})\s*(?:ron\b|lei\b)/i,
-    /(?:ron\b|lei\b)\s*(\d[\d\s.,]{2,})/i,
-  ];
-  for (const re of eurPatterns) {
-    const m = haystack.match(re);
-    const v = m ? num(m[1]) : null;
-    if (v && v >= 100) { price = v; currency = 'EUR'; break; }
-  }
-  if (!price) {
-    for (const re of ronPatterns) {
-      const m = haystack.match(re);
-      const v = m ? num(m[1]) : null;
-      if (v && v >= 500) { price = v; currency = 'RON'; break; }
-    }
-  }
+  // Price extraction — parser unic (portalParsers.ts): faptul „Preț: …”
+  // de pe card bate primul „euro” din descriere (garanție/utilități/chirie
+  // veche), forma de chirie „420 euro pe lună”/„chirie 420/lună” trece și
+  // fără monedă, EUR/m2 și garanția nu sunt niciodată prețul (21 dec 2026).
+  const parsedPrice = parseListingPrice(`${title || ''}\n${text}`);
+  const price: number | null = parsedPrice?.price ?? null;
+  const currency = parsedPrice?.currency ?? 'EUR';
 
   // Size extraction — zecimala se păstrează („54,5 mp” → 54.5, niciodată
   // 545 cu virgula pierdută sau 5 din coada zecimalei; diagnostic 17 dec 2026).
