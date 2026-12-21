@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { logLeadEvent } from "../_shared/leadEvents.ts";
+import { isLeadHandledByAutomation } from "../_shared/leadNotificationPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,6 +42,15 @@ Deno.serve(async (req) => {
         .select("id");
       if (!claimed?.length) continue;
       const sim = (l.simulation_data ?? {}) as Record<string, unknown>;
+      // Conversație în doi pași preluată automat (pasul 2 trimis / refuz):
+      // reminderul de necontactat ar fi fals — revendicarea de mai sus îl
+      // oprește definitiv, fără e-mail.
+      if (isLeadHandledByAutomation(sim)) {
+        await logLeadEvent({ leadId: l.id, type: "uncontacted_reminder", status: "info",
+          message: "Reminder omis — conversația în doi pași e preluată automat (pasul 2 / refuz)",
+          actor: "lead-uncontacted-reminder" }, admin);
+        continue;
+      }
       const mins = Math.round((now - new Date(l.created_at).getTime()) / 60_000);
       const digits = String(l.whatsapp_number || "").replace(/\D/g, "");
       const html = `<div style="font-family:system-ui,sans-serif;max-width:560px">
