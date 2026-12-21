@@ -2624,7 +2624,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       };
       const [{ data: archiveRows }, { data: prospectRows }, { data: blockRows }, { data: whitelistRows }] = await Promise.all([
         fetchAllRows('scraper_leads_archive_2026', 'url, phone, prospect_category, status'),
-        fetchAllRows('prospect_listings', 'source_url, title, description, price, contact_phone, phone_normalized, zone, rooms, source_platform, prospect_type, is_active, lifecycle_status'),
+        fetchAllRows('prospect_listings', 'source_url, title, description, price, size, contact_phone, phone_normalized, zone, rooms, source_platform, prospect_type, is_active, lifecycle_status'),
         fetchAllRows('agency_blocklist', 'phone_normalized, domain'),
         fetchAllRows('agency_whitelist', 'phone_normalized, domain'),
       ]);
@@ -2901,8 +2901,24 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               // A verified individual item on the portal's live list is a genuine sighting;
               // indexed search-engine links are not. Preserve every CRM field.
               if (known && ((rawResult as FreeResult).ownerList || (rawResult as FreeResult).ownerReview)) {
+                // Completion of known incomplete rows (21 dec 2026): the
+                // 12 imobiliare.ro listings with recovered phones were all
+                // without price, 11 without surface, and a known sighting
+                // only refreshed last_seen_at, so they could never become
+                // complete. Fill ONLY empty price/size/rooms from the card
+                // facts now parsed at ingest; CRM fields stay untouched.
+                const cardFacts = extractFromMarkdown(result.markdown || result.description || '', result.title || '', url);
+                const fill: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
+                if (known.price == null && cardFacts.price) fill.price = cardFacts.price;
+                if (known.size == null && cardFacts.size) fill.size = cardFacts.size;
+                if (known.rooms == null && cardFacts.rooms) fill.rooms = cardFacts.rooms;
+                const fillPrice = (fill.price as number | undefined) ?? known.price;
+                const fillSize = (fill.size as number | undefined) ?? known.size;
+                if ((fill.price || fill.size) && fillPrice && fillSize) {
+                  fill.price_per_sqm = Math.round(fillPrice / fillSize);
+                }
                 const { data: refreshed, error } = await supabase.from('prospect_listings')
-                  .update({ last_seen_at: new Date().toISOString() }).eq('source_url', known.source_url)
+                  .update(fill).eq('source_url', known.source_url)
                   .select('id');
                 if (!error) { updatedCount += refreshed?.length ?? 0; tally(canonicalPlatform(platform, url), 'updated', '', refreshed?.length ?? 0); }
                 else tally(canonicalPlatform(platform, url), 'rejected', 'duplicat_deja_in_baza');
