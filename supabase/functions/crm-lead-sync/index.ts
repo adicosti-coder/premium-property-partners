@@ -17,6 +17,7 @@ import { logLeadEvent } from "../_shared/leadEvents.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { isCalculatorLeadSource } from "../_shared/calculatorLeadFlow.ts";
 import { notificationOutcome } from "../_shared/calculatorNotificationPolicy.ts";
+import { leadNotificationState } from "../_shared/leadNotificationPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -81,6 +82,9 @@ Deno.serve(async (req) => {
       : record.simulation_data ?? {}) as Record<string, unknown>;
 
     const leadTag = typeof sim.lead_tag === "string" ? sim.lead_tag.trim().slice(0, 40) : "";
+    // Conversația în doi pași preluată automat nu e „Nou / Necontactat”:
+    // titlul, îndemnul și starea CRM reflectă pasul 2 / refuzul.
+    const notifState2 = leadNotificationState(sim);
     const isCalculatorLead = isCalculatorLeadSource(record.source);
 
     const str = (v: unknown) =>
@@ -109,8 +113,8 @@ Deno.serve(async (req) => {
     const crmPayload = {
       event: "new_lead",
       timestamp: new Date().toISOString(),
-      status: "Nou / Necontactat",
-      status_code: "nou_necontactat",
+      status: notifState2.crmStatusLabel,
+      status_code: notifState2.crmStatus,
       lead: {
         id: record.id,
         name: s(record.name) || "Client",
@@ -289,8 +293,8 @@ Deno.serve(async (req) => {
 
       const html = `
         <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px">
-          <h2 style="color:#1a365d;margin:0 0 4px">Lead nou — Nou / Necontactat</h2>
-          <p style="color:#6e7480;margin:0 0 16px">Contactează-l în primele 5 minute pentru rata maximă de conversie.</p>
+          <h2 style="color:#1a365d;margin:0 0 4px">${escapeHtml(notifState2.heading)}</h2>
+          <p style="color:#6e7480;margin:0 0 16px">${escapeHtml(notifState2.subline)}</p>
           <table style="width:100%;border-collapse:collapse;font-size:14px">
             ${rows.map(([k, v]) => `<tr><td style="padding:6px 0;color:#6e7480">${escapeHtml(k)}</td><td style="padding:6px 0;color:#1a365d;font-weight:600">${escapeHtml(v)}</td></tr>`).join("")}
           </table>
@@ -307,7 +311,7 @@ Deno.serve(async (req) => {
       const tEmail = Date.now();
       const mail = await sendTeamEmail({
         to: teamEmail,
-        subject: `🚨 ${leadTag ? `${leadTag}: ` : "Lead nou: "}${record.name} — ${crmPayload.lead.neighbourhood || crmPayload.lead.source || "website"}`,
+        subject: `${notifState2.handled ? "✅" : "🚨"} ${leadTag ? `${leadTag}: ` : notifState2.subjectPrefix}${record.name} — ${crmPayload.lead.neighbourhood || crmPayload.lead.source || "website"}`,
         html,
         leadId: record.id,
         source: "crm-lead-sync",
@@ -372,7 +376,7 @@ Deno.serve(async (req) => {
     } else {
       update.crm_next_retry_at = null;
     }
-    if (!isRetry) update.crm_status = "nou_necontactat";
+    if (!isRetry) update.crm_status = notifState2.crmStatus;
 
     await admin.from("leads").update(update).eq("id", record.id);
 
