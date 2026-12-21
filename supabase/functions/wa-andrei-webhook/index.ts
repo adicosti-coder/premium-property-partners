@@ -32,6 +32,10 @@ import {
   ownerGreetingReply,
 } from "../_shared/waAutoReply.ts";
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import {
+  isFirstContactSource,
+  shouldReleaseFirstContactClaimOnDeliveryStatus,
+} from "../_shared/ownerOutreachAutomation.ts";
 import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
 import { notifyAgentInbound, notifyOwnerHandover, notifyClientCallRequest, ADMIN_WA_ALERT_NUMBERS, type OwnerHandoverResult } from "../_shared/waAgentNotify.ts";
 import { notifyConsentReply } from "../_shared/waPublishConsentNotify.ts";
@@ -1128,8 +1132,7 @@ Deno.serve(async (req) => {
         const patch: Record<string, unknown> = {};
         if (state === "delivered") patch.delivered_at = tsIso;
         else if (state === "read") patch.read_at = tsIso;
-        const undeliverable = state === "failed" &&
-          (st?.errors ?? []).some((e: any) => Number(e?.code) === 131026);
+        const undeliverable = shouldReleaseFirstContactClaimOnDeliveryStatus(state, st?.errors);
         if (state === "failed") {
           patch.status = "failed";
           patch.last_error = `${undeliverable ? "undeliverable_131026" : "meta_status_failed"}: ${JSON.stringify(st?.errors ?? {}).slice(0, 400)}`;
@@ -1154,6 +1157,38 @@ Deno.serve(async (req) => {
               .update({ status: "cancelled", last_error: "undeliverable_131026: număr fără WhatsApp" })
               .in("phone_normalized", [phone, phoneDigits])
               .eq("status", "pending");
+            // Mesajul nu a ajuns niciodată la proprietar, deci claim-ul
+            // contorului comun de prim contact se eliberează (decizie
+            // Adrian, 21 dec 2026) — altfel plafonul de 10/zi se consumă
+            // pe numere fără WhatsApp. Numărul rămâne marcat DNC mai sus,
+            // deci eliberarea nu poate produce un al doilea contact.
+            const { data: queueRow } = await supabase.from("wa_outbound_queue")
+              .select("id, source")
+              .eq("wa_message_id", waId)
+              .maybeSingle();
+            if (queueRow && isFirstContactSource(queueRow.source)) {
+              const { data: released, error: releaseErr } = await supabase.rpc(
+                "release_owner_first_contact",
+                { p_phone: phone, p_queue_id: queueRow.id },
+              );
+              if (releaseErr) {
+                console.error("[wa-webhook] 131026 claim release failed:", releaseErr);
+              } else {
+                console.log(`[wa-webhook] 131026 first-contact claim released=${released === true} queue=${queueRow.id}`);
+              }
+            } else if (!queueRow) {
+              // Callback sosit înainte ca worker-ul să salveze wa_message_id
+              // pe rândul din coadă: eliberăm claim-ul direct pe număr,
+              // doar cel încă „claimed” (service role, ca restul webhook-ului).
+              const { error: releaseErr } = await supabase
+                .from("owner_first_contact_claims")
+                .delete()
+                .eq("phone_normalized", phone)
+                .eq("status", "claimed");
+              if (releaseErr) {
+                console.error("[wa-webhook] 131026 claim release (early callback) failed:", releaseErr);
+              }
+            }
           } catch (e) {
             console.error("[wa-webhook] 131026 block failed:", e);
           }

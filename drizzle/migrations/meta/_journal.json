@@ -1646,6 +1646,13 @@
       "when": 1797800114605,
       "tag": "0234_apply_20261220220000_iesire_nordone_green_forest",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1797847200000,
+      "tag": "0235_apply_20261221120000_eliberare_contor_numar_fara_whatsapp",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,41 @@ export function isFirstContactSource(source: unknown): boolean {
 
 export type FirstContactGateReason = "outside_window" | "daily_cap" | "already_contacted";
 
+/**
+ * Eroarea definitivă de livrare Meta 131026 „Message undeliverable”
+ * (decizie Adrian, 21 dec 2026): numărul nu are WhatsApp / e nelivrabil,
+ * deci mesajul de prim contact nu a ajuns niciodată la proprietar.
+ * Spre deosebire de respingerea sincronă din worker, ea vine asincron,
+ * prin callback-ul de status din webhook, după ce Meta a acceptat
+ * mesajul — claim-ul contorului comun trebuie eliberat acolo, altfel
+ * plafonul de 10/zi se consumă pe numere moarte (primele două trimiteri
+ * din 21 dec 2026 au eșuat așa și contorul a rămas la 2/10). Numărul se
+ * marchează fără WhatsApp (DNC), ca să nu mai intre în coadă. Orice alt
+ * eșec de livrare păstrează claim-ul: rezultatul poate fi incert, iar
+ * eliberarea ar risca un al doilea prim contact. Pragurile >60/85 și
+ * plafonul de 10/zi rămân neschimbate.
+ */
+export const META_UNDELIVERABLE_ERROR_CODE = 131026;
+
+export function isMetaUndeliverableStatus(
+  state: unknown,
+  errors: unknown,
+): boolean {
+  return String(state ?? "") === "failed" &&
+    Array.isArray(errors) &&
+    errors.some((e) =>
+      Number((e as { code?: unknown } | null)?.code) === META_UNDELIVERABLE_ERROR_CODE
+    );
+}
+
+/** Doar eșecul definitiv 131026 eliberează claim-ul contorului comun. */
+export function shouldReleaseFirstContactClaimOnDeliveryStatus(
+  state: unknown,
+  errors: unknown,
+): boolean {
+  return isMetaUndeliverableStatus(state, errors);
+}
+
 /** Decizia contorului comun pentru un prim contact, sau null dacă poate pleca. */
 export function firstContactGateDecision(input: {
   source: unknown;
