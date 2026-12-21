@@ -357,3 +357,37 @@ export function selectRunQueries<T extends { platform: string }>(
   }
   return out;
 }
+
+/**
+ * Execution batches for one run. The comment in scrape-prospects always
+ * said cron sweeps run 4-wide, but the code ran 2-wide: the first batch
+ * was exactly the two slow proxy-bound portals (imobiliare.ro + OLX),
+ * and when that batch alone ate the 42 s soft budget (21 Dec 2026,
+ * 06:00 and 12:00 runs finished at ~44 s with only those two searches
+ * reported) the runtime guard broke the loop before any fast portal
+ * started — Anuntul.ro, Homezz, Publi24 and Storia were selected by
+ * selectRunQueries yet never executed, a third morning of Anuntul.ro
+ * zero that selection alone could not fix. Four-wide puts fast direct
+ * portals in the first batch beside the slow ones.
+ */
+export const COLLECTOR_BATCH_SIZE = 4;
+
+/**
+ * Which queries of a batch may still start. Within the soft budget,
+ * all of them. Past it, only the first query of a platform that has
+ * not started yet this run, and only inside a 30 s grace — the
+ * per-platform slot selectRunQueries guarantees must be an execution
+ * guarantee, not just a selection one. Second-depth queries of an
+ * already-started platform defer to the next run instead of extending
+ * this one; past the grace nothing new starts.
+ */
+export function queriesToStart<T extends { platform: string }>(opts: {
+  elapsedMs: number;
+  maxRuntimeMs: number;
+  batch: T[];
+  startedPlatforms: ReadonlySet<string>;
+}): T[] {
+  if (opts.elapsedMs <= opts.maxRuntimeMs) return opts.batch;
+  if (opts.elapsedMs > opts.maxRuntimeMs + 30_000) return [];
+  return opts.batch.filter((q) => !opts.startedPlatforms.has(q.platform));
+}
