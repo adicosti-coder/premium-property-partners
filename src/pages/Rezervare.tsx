@@ -300,6 +300,7 @@ export default function Rezervare() {
                 <p className="text-sm text-muted-foreground">
                   Referință: <span className="font-mono font-semibold text-foreground">{paymentReference}</span>.
                   Am confirmat disponibilitatea și tariful; suma de plată este totalul confirmat de RealTrust.
+                  Linkul de plată este valabil 24 de ore de la confirmare; după expirare nopțile se eliberează.
                 </p>
                 <BookingEmbeddedCheckout
                   requestId={paymentRequestId}
@@ -328,7 +329,7 @@ export default function Rezervare() {
                 <p className="text-sm text-muted-foreground">
                   Verificăm disponibilitatea și tariful și confirmăm rezervarea în maximum 24 de ore.
                   Plata cu cardul se face doar după confirmarea noastră: îți trimitem pe e-mail linkul de plată
-                  cu totalul confirmat. Nu plăti nimic înainte de confirmare.
+                  cu totalul confirmat, valabil 24 de ore de la confirmare. Nu plăti nimic înainte de confirmare.
                   {confirmation.emailSent ? " Ți-am trimis pe e-mail rezumatul cererii." : ""}
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">

@@ -8,7 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { logAudit } from "../_shared/auditLog.ts";
-import { validateConfirmedTotal } from "../_shared/bookingPaymentConfirmation.ts";
+import { holdsNightsForPayment, paymentLinkExpiresAt, validateConfirmedTotal } from "../_shared/bookingPaymentConfirmation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,17 +83,20 @@ Deno.serve(async (req) => {
     }
     const { data: confirmedOverlap } = await admin
       .from("booking_requests")
-      .select("id, reference")
+      .select("id, reference, status, owner_confirmed_at, confirmed_total, paid_at")
       .eq("property_slug", booking.property_slug)
       .neq("id", booking.id)
       .not("owner_confirmed_at", "is", null)
       .not("status", "in", "(cancelled,declined)")
       .lt("check_in", booking.check_out)
       .gt("check_out", booking.check_in)
-      .limit(1);
-    if (confirmedOverlap && confirmedOverlap.length) {
+      .limit(20);
+    // Expired unpaid links release their nights: only a request whose
+    // payment link is still valid (or already live-paid) blocks.
+    const holder = (confirmedOverlap ?? []).find((row) => holdsNightsForPayment(row));
+    if (holder) {
       return json({
-        error: `Perioada se suprapune cu cererea ${confirmedOverlap[0].reference}, deja confirmată pentru plată. Anulează întâi una dintre ele.`,
+        error: `Perioada se suprapune cu cererea ${holder.reference}, deja confirmată pentru plată. Anulează întâi una dintre ele.`,
       }, 409);
     }
 
@@ -115,6 +118,14 @@ Deno.serve(async (req) => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+    const expiresAt = paymentLinkExpiresAt({ status: booking.status, owner_confirmed_at: now, confirmed_total: confirmedTotal, paid_at: booking.paid_at });
+    const expiresRo = expiresAt
+      ? new Intl.DateTimeFormat("ro-RO", {
+          timeZone: "Europe/Bucharest",
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit",
+        }).format(expiresAt)
+      : "";
 
     // Guest e-mail with the payment link — only now, after confirmation.
     const email = await sendTeamEmail(
@@ -133,13 +144,14 @@ Bună, ${escapeHtml(booking.guest_name)}! Am verificat disponibilitatea pentru
 </p>
 <p style="margin:0 0 20px;font-size:14px;color:#6b6560;line-height:1.6">
 Totalul confirmat este <strong>${totalRo} €</strong>. Plata cu cardul se face de la linkul de mai jos;
-rezervarea rămâne confirmată după plata reușită.
+rezervarea rămâne confirmată după plata reușită. Linkul de plată este valabil 24 de ore,
+până la ${expiresRo} (ora României); după expirare nopțile se eliberează și este nevoie de o reconfirmare.
 </p>
 <p style="margin:0 0 20px"><a href="${paymentUrl}" style="display:inline-block;background:#2d2a26;color:#e8d5a3;padding:14px 32px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:700">Plătește cu cardul — ${totalRo} €</a></p>
 <p style="margin:0;font-size:12px;color:#8a7d6b">RealTrust &amp; ApArt Hotel, Timișoara • info@realtrust.ro</p>
 </td></tr></table></body></html>`,
         source: "booking-confirmed-payment-link",
-        idempotencyKey: `booking-confirmed-${booking.id}-${confirmedTotal}`,
+        idempotencyKey: `booking-confirmed-${booking.id}-${confirmedTotal}-${now}`,
       },
       admin,
     );
@@ -161,6 +173,7 @@ rezervarea rămâne confirmată după plata reușită.
         confirmed_total: confirmedTotal,
         estimated_total: booking.estimated_total,
         email_sent: email.sent,
+        payment_link_expires_at: expiresAt?.toISOString() ?? null,
       },
       severity: "warning",
     });
@@ -171,6 +184,7 @@ rezervarea rămâne confirmată după plata reușită.
       confirmedTotal,
       emailSent: email.sent,
       paymentUrl,
+      paymentLinkExpiresAt: expiresAt?.toISOString() ?? null,
     });
   } catch (err) {
     console.error("confirm-booking-for-payment error:", (err as Error)?.message);
