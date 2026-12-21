@@ -15,16 +15,34 @@ const slugTitle = (href: string) => {
  * de 11 mp din descriere nu e suprafața apartamentului), iar prețul pe
  * metru pătrat („2 364 EUR/m2”) nu e niciodată suprafață.
  */
-export function parseSurfaceSqm(text: string): number | null {
-  const t = text || "";
-  const labelled = t.match(
-    /suprafa[țt]a(?:\s+util[aă])?(?:\s+de)?[:\s]*(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m2|m²)\b/i,
-  )?.[1];
-  const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
-  const raw = labelled ?? generic;
+function surfaceValue(raw: string | undefined): number | null {
   if (!raw) return null;
   const v = Number(raw.replace(",", "."));
   return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * Doar suprafața etichetată, în formele reale de pe Publi24 (diagnostic
+ * 21 dec 2026: proprietari cu scor 43–52 blocați de suprafața lipsă, deși
+ * pagina o arată): specificația „Suprafata utila, 52, m2” (virgule ca
+ * separatori), „Suprafață de aproximativ 115 m2” și „87 metri utili”.
+ * Prețul pe metru pătrat („2 364 EUR/m2”) nu e niciodată suprafață.
+ */
+export function parseLabelledSurfaceSqm(text: string): number | null {
+  const t = text || "";
+  const labelled = t.match(
+    /suprafa[țt][aă](?:\s+(?:util[aă]|total[aă]))?(?:\s+de)?(?:\s+aproximativ)?[:\s,]*?(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*,?\s*(?:mp|m2|m²|metri(?:\s+(?:utili|p[aă]tra[țt]i))?)\b/i,
+  )?.[1];
+  const metriUtili = t.match(
+    /(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*metri\s+(?:utili|p[aă]tra[țt]i)\b/i,
+  )?.[1];
+  return surfaceValue(labelled) ?? surfaceValue(metriUtili);
+}
+
+export function parseSurfaceSqm(text: string): number | null {
+  const t = text || "";
+  const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
+  return parseLabelledSurfaceSqm(t) ?? surfaceValue(generic);
 }
 
 /** Keyword „… pagina N” (2–3) reads a deeper results page of the same Timișoara owner list. */
@@ -146,7 +164,11 @@ export function parsePubli24Cards(html: string): ParsedResult[] {
     // extractor never saw "120 mp" and 104/292 saved without surface.
     const shortInfo = strip(block.match(/<p class="article-short-info[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
     const surface = shortInfo.match(/(?:^|\|)\s*(\d+(?:[.,]\d+)?)\s*m(?:2|²|p)\b/i)?.[1]
-      || shortInfo.match(/(\d+(?:[.,]\d+)?)\s*mp\b/i)?.[1];
+      || shortInfo.match(/(\d+(?:[.,]\d+)?)\s*mp\b/i)?.[1]
+      // Fără short-info, suprafața etichetată din titlu/descrierea scurtă
+      // („suprafata utila de 51 mp”, „87 metri utili”) — niciodată o
+      // mențiune generică de curte/terasă (21 dec 2026).
+      || parseLabelledSurfaceSqm(`${title} ${short}`)?.toString();
     const location = strip(block.match(/<p class="article-location"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
     const img = block.match(/<img[^>]+(?:data-src|src)="(https:\/\/s3\.publi24\.ro\/[^"]+)"/i)?.[1];
     const facts = [

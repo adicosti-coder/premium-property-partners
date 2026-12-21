@@ -89,6 +89,37 @@ describe("continuous collector list parsers", () => {
     expect(parseSurfaceSqm("fără suprafață")).toBeNull();
   });
 
+  it("Publi24 surface forms: specs commas, aproximativ, metri utili (21 dec 2026)", () => {
+    // Live detail specs read "Suprafata utila, 52, m2"; owners scoring
+    // 43–52 stayed incomplete although the page shows the surface.
+    expect(parseSurfaceSqm("Suprafata utila, 52, m2, Numar camere, 2 camere")).toBe(52);
+    expect(parseSurfaceSqm("Suprafață de aproximativ 115 m2, ultracentral")).toBe(115);
+    expect(parseSurfaceSqm("87 metri utili in conformitate cu Certificatul Energetic")).toBe(87);
+    expect(parseSurfaceSqm("420 EUR 8 EUR/m2")).toBeNull();
+    expect(parseSurfaceSqm("la 500 metri de centru")).toBeNull();
+  });
+
+  it("Publi24 card without short-info takes the labelled surface, never the yard", () => {
+    const html = `
+      <div class="article-item">
+        <a href="https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/casa-3-camere/abc.html">
+        <h2 class="article-title">Casa de vanzare 3 camere - curte</h2></a>
+        <span class="article-price">135 000 EUR</span>
+        <p class="article-description">Apartament Casa, 87 metri utili, curte de 103 mp.</p>
+        <p class="article-location">Timisoara</p>
+      </div>
+      <div class="article-item">
+        <a href="https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/anunt/apartament-2-camere/def.html">
+        <h2 class="article-title">Apartament 2 camere</h2></a>
+        <span class="article-price">86 000 EUR</span>
+        <p class="article-description">Balcon mare, curte de 103 mp.</p>
+      </div>`;
+    const r = parsePubli24Cards(html);
+    expect(r).toHaveLength(2);
+    expect(r[0].markdown).toContain("Suprafață: 87 mp");
+    expect(r[1].markdown).not.toContain("Suprafață:");
+  });
+
   it("imobiliare.ro: HTML card facts complete the slug-only JSON row, agency never re-added (21 dec 2026)", () => {
     // Live shape: Firecrawl 'html' strips scripts, serialized cards carry
     // only url/image (slug title, no price/surface), visible card shows
