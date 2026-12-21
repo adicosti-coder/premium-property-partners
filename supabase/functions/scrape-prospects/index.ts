@@ -2228,7 +2228,8 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
 
   // Rooms
   let rooms: number | null = null;
-  const roomsMatch = text.match(/(\d+)\s*camer/i) || text.match(/(\d+)\s*room/i);
+  // Lookbehind: „1,5 camere” nu e 5 camere (caz live Publi24, 21 dec 2026).
+  const roomsMatch = text.match(/(?<![\d.,])(\d+)\s*camer/i) || text.match(/(?<![\d.,])(\d+)\s*room/i);
   if (roomsMatch) rooms = parseInt(roomsMatch[1]);
   if (!rooms && /garsonier/i.test(text)) rooms = 1;
 

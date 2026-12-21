@@ -39,6 +39,37 @@ export function parseLabelledSurfaceSqm(text: string): number | null {
   return surfaceValue(labelled) ?? surfaceValue(metriUtili);
 }
 
+/**
+ * Numărul de camere, în formele reale de pe Publi24 (diagnostic 21 dec
+ * 2026: cele 3 anunțuri active fără camere erau proprietari `privat` cu
+ * scor 77–82, blocați doar de camere — cardul nu emitea deloc faptul
+ * „N camere”, iar titlurile nu-l conțineau: „2 dormitoare + living open
+ * space”, „Proprietar inchiriez apartament in centr”, „Apartament 70 mp
+ * la vilă”). Ordinea: specificația etichetată („Numar camere, 3”),
+ * mențiunea explicită („3 camere”), dormitoare + living (2 + 1 = 3),
+ * segmentul de categorie din URL (`/apartamente-3-camere/`, verificat pe
+ * 30 de zile: coincide cu camerele cunoscute în 324/329 de cazuri, cele
+ * 5 diferențe având mențiune explicită contrară — de aceea e doar
+ * rezervă), garsonieră = 1. „1,5 camere” nu e niciodată 5.
+ */
+export function parseRoomsCount(text: string, url = ""): number | null {
+  const t = text || "";
+  const sane = (raw?: string) => {
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
+  };
+  const labelled = sane(t.match(/num[aă]r(?:ul)?\s+(?:de\s+)?camere[:\s,]*(\d{1,2})\b/i)?.[1]);
+  if (labelled) return labelled;
+  const explicit = sane(t.match(/(?<![\d.,])(\d{1,2})[-\s]?camere\b/i)?.[1]);
+  if (explicit) return explicit;
+  const bedrooms = sane(t.match(/(?<![\d.,])(\d{1,2})\s*dormitoare\b/i)?.[1]);
+  if (bedrooms && /\bliving\b/i.test(t)) return bedrooms + 1;
+  const fromUrl = sane(url.match(/\/apartamente-(\d{1,2})-camere\//i)?.[1]);
+  if (fromUrl) return fromUrl;
+  if (/garsonier/i.test(t) || /\/garsoniera\//i.test(url)) return 1;
+  return null;
+}
+
 export function parseSurfaceSqm(text: string): number | null {
   const t = text || "";
   const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
@@ -171,9 +202,14 @@ export function parsePubli24Cards(html: string): ParsedResult[] {
       || parseLabelledSurfaceSqm(`${title} ${short}`)?.toString();
     const location = strip(block.match(/<p class="article-location"[^>]*>([\s\S]*?)<\/p>/i)?.[1]);
     const img = block.match(/<img[^>]+(?:data-src|src)="(https:\/\/s3\.publi24\.ro\/[^"]+)"/i)?.[1];
+    // Camerele lipsă (21 dec 2026): cardul nu emitea faptul „N camere”,
+    // deci titlul fără mențiune explicită salva rooms gol deși categoria
+    // din URL îl poartă. Vezi parseRoomsCount pentru ordine.
+    const rooms = parseRoomsCount(`${title} ${short} ${shortInfo}`, href);
     const facts = [
       price && `Preț: ${price}`,
       surface && `Suprafață: ${surface.replace(",", ".")} mp`,
+      rooms && `${rooms} camere`,
       location && `Localitate: ${location}`,
     ].filter(Boolean).join(' · ');
     out.push({
@@ -399,14 +435,13 @@ export function parseDetailFacts(html: string): DetailFacts {
   };
   const visiblePrice = amount(titleText.match(/pre[țt]\s*(\d[\d.\s]*)\s*(?:€|eur|euro)/i)?.[1])
     ?? amount(visible.match(/pre[țt][^\d]{0,12}(\d[\d.\s]{2,})\s*(?:€|eur\b|euro\b)/i)?.[1]);
-  const visibleRooms = visible.match(/(\d+)\s*camere/i)?.[1];
+  const visibleRooms = parseRoomsCount(visible);
   return {
     price: num(['price', 'pret', 'priceValue']) ?? visiblePrice,
     currency,
     size: num(['surface', 'suprafata', 'usableArea', 'surfaceArea', 'floorSize'])
       ?? parseSurfaceSqm(visible),
-    rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms'])
-      ?? (visibleRooms ? Number(visibleRooms) : null),
+    rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms']) ?? visibleRooms,
     phone,
     images,
   };
