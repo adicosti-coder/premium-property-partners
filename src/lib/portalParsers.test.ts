@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -118,6 +118,47 @@ describe("continuous collector list parsers", () => {
     expect(r).toHaveLength(2);
     expect(r[0].markdown).toContain("Suprafață: 87 mp");
     expect(r[1].markdown).not.toContain("Suprafață:");
+  });
+
+  it("Publi24 rooms: category URL and dormitoare+living complete the card (21 dec 2026)", () => {
+    // The 3 active Publi24 listings without rooms were private owners
+    // scoring 77–82; none of the titles says "N camere", but every URL
+    // carries /apartamente-N-camere/.
+    const card = (href: string, title: string, short: string) => `
+      <div class="article-item">
+        <a href="${href}"><h2 class="article-title">${title}</h2></a>
+        <span class="article-price">100 000 EUR</span>
+        <p class="article-description">${short}</p>
+        <p class="article-location">Timisoara</p>
+      </div>`;
+    const r = parsePubli24Cards([
+      card("https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-3-camere/anunt/apartament-elegant/abc.html",
+        "Apartament elegant la casă | 2 dormitoare + living open space | curte proprie", "Zona liniștită de case."),
+      card("https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-2-camere/anunt/proprietar-inchiriez/def.html",
+        "Proprietar inchiriez apartament in centr", "Apartament decomandat, mobilat utilat."),
+      card("https://publi24.ro/anunturi/imobiliare/de-inchiriat/apartamente/apartamente-3-camere/anunt/apartament-70-mp/ghi.html",
+        "Apartament 70 mp la vilă | Complex Studențesc", "Apartament spațios, proprietar."),
+      // Explicit text wins over the URL category (324/329 match live;
+      // the mismatches carry a contrary explicit mention).
+      card("https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-3-camere/anunt/apartament-nou/jkl.html",
+        "Apartament imobil nou 4 camere", "Finisaje de calitate."),
+      card("https://publi24.ro/anunturi/imobiliare/de-inchiriat/apartamente/garsoniera/anunt/garsoniera-umt/mno.html",
+        "De inchiriat zona UMT", "Mobilată, utilată."),
+    ].join("\n"));
+    expect(r).toHaveLength(5);
+    expect(r[0].markdown).toContain("3 camere");
+    expect(r[1].markdown).toContain("2 camere");
+    expect(r[2].markdown).toContain("3 camere");
+    expect(r[3].markdown).toContain("4 camere");
+    expect(r[3].markdown).not.toContain("3 camere");
+    expect(r[4].markdown).toContain("1 camere");
+    // Labelled specs and the decimal form: "1,5 camere" is never 5.
+    expect(parseRoomsCount("Numar camere, 3, Suprafata utila, 70, m2")).toBe(3);
+    expect(parseRoomsCount("1,5 camere Lipovei")).toBeNull();
+    expect(parseRoomsCount("2 dormitoare, bucatarie separata")).toBeNull();
+    const f = parseDetailFacts("<body><p>Numar camere, 3, Suprafata utila, 70, m2</p></body>");
+    expect(f.rooms).toBe(3);
+    expect(f.size).toBe(70);
   });
 
   it("imobiliare.ro: HTML card facts complete the slug-only JSON row, agency never re-added (21 dec 2026)", () => {
