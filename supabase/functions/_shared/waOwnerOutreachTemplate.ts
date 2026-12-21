@@ -355,10 +355,49 @@ export function isIshoListing(p: TwoStepListing): boolean {
   return /\bisho\b/.test(twoStepHaystack(p));
 }
 
+/** Cartiere cunoscute, căutate în titlu/locație când zona lipsește. */
+const TWO_STEP_KNOWN_ZONES: readonly string[] = [
+  "Complex Studențesc", "Circumvalațiunii", "Torontalului", "Aradului",
+  "Șagului", "Lipovei", "Girocului", "Urseni", "Soarelui", "Dâmbovița",
+  "Blașcovici", "Take Ionescu", "Ultracentral", "Medicinei", "Stadion",
+  "Braytim", "Mehala", "Iosefin", "Steaua", "Cetate", "Centru",
+];
+
+/**
+ * Curăță un candidat de zonă: „Calea Aradului” → „Aradului” (arterele
+ * Calea X sunt nume de zonă), „ȘAGULUI – DÂMBOVIȚA” → „Șagului”.
+ * Strada exactă (Strada/Bulevardul…, orice cifră) și frazele descriptive
+ * din locație nu trec niciodată.
+ */
+function cleanZoneCandidate(raw?: string | null): string | null {
+  let z = String(raw ?? "")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim()
+    .split(/\s*[–—|/]\s*|\s+-\s+/)[0].trim()
+    .replace(/,?\s*(timișoara|timisoara)$/i, "").trim()
+    .replace(/^complexul\s+/i, "").replace(/^zona\s+/i, "").trim()
+    .replace(/^calea\s+/i, "").trim();
+  if (!z || /\d/.test(z) || z.length > 32) return null;
+  if (/^(str\.?|strada|bd\.?|bulevardul|splaiul|aleea|piata|piața)\b/i.test(z)) return null;
+  if (/^(timișoara|timisoara)$/i.test(z)) return null;
+  const words = z.split(" ");
+  if (words.length > 3) return null;
+  // Frază descriptivă din locație („liniștită de case”), nu nume de zonă.
+  if (/\b(de|si|cu|pe|la|foarte|bine|excelent|accesibil|conectat|linistit|situat)/.test(norm(z))) return null;
+  if (z === z.toUpperCase()) {
+    z = words.map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(" ");
+  }
+  return z;
+}
+
 /**
  * Variabila {{2}}: complexul aprobat („complexul City of Mara”, fără
  * „complexul” dublat) sau, ca rezervă, cartierul/zona („zona Ultracentral”),
- * niciodată strada exactă lungă.
+ * niciodată strada exactă lungă. Zona se caută în ordine: câmpul zone
+ * (curățat, inclusiv „Calea X” → „zona X”), locație, „zona X”/cartier
+ * cunoscut în titlu; „Timișoara” rămâne doar rezerva onestă când anunțul
+ * nu poartă nicio zonă (21 dec 2026: 2 din 3 generice aveau zona în
+ * „Calea Aradului”/„Calea Șagului”, respinsă ca stradă).
  */
 export function twoStepZoneParam(p: TwoStepListing): string {
   const hay = twoStepHaystack(p);
@@ -367,10 +406,20 @@ export function twoStepZoneParam(p: TwoStepListing): string {
       return `complexul ${c.name}`;
     }
   }
-  const zone = String(p?.zone || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim()
-    .replace(/^complexul\s+/i, "").replace(/^zona\s+/i, "").trim();
-  const streetLike = /^(str\.?|strada|bd\.?|bulevardul|calea|splaiul|aleea|piata|piața)\b/i.test(zone) || /\d/.test(zone);
-  if (zone && !streetLike && zone.length <= 32) return `zona ${zone}`;
+  const fromZone = cleanZoneCandidate(p?.zone);
+  if (fromZone) return `zona ${fromZone}`;
+  const fromLocation = cleanZoneCandidate(p?.location);
+  if (fromLocation) return `zona ${fromLocation}`;
+  const title = String(p?.title ?? "");
+  const labelled = title.match(/(?:zona|cartierul)\s+([A-ZĂÂÎȘȚ][\wăâîșț-]*(?:\s+[A-ZĂÂÎȘȚ][\wăâîșț-]*)?)/i);
+  const fromTitle = cleanZoneCandidate(labelled?.[1]);
+  if (fromTitle) return `zona ${fromTitle}`;
+  const titleHay = norm(`${title} ${p?.location ?? ""}`);
+  for (const z of TWO_STEP_KNOWN_ZONES) {
+    if (new RegExp(`\\b${norm(z).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(titleHay)) {
+      return `zona ${z}`;
+    }
+  }
   return "Timișoara";
 }
 

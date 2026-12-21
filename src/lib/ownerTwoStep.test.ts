@@ -35,6 +35,28 @@ describe("abordarea în 2 pași", () => {
     expect(twoStepZoneParam({ title: "Apartament", zone: "" })).toBe("Timișoara");
   });
 
+  it("variabila {{2}}: „Calea X” e zonă, locația/titlul sunt rezervă (21 dec 2026)", () => {
+    // Cazurile reale generice din coada de azi: zona exista, respinsă ca stradă.
+    expect(twoStepZoneParam({ title: "Timisoara, Aradului", zone: "Calea Aradului", location: "Timișoara" }))
+      .toBe("zona Aradului");
+    expect(twoStepZoneParam({
+      title: "APARTAMENT 2 camere de vanzare – ZONA ȘAGULUI – D&#194;MBOVIȚA",
+      zone: "Calea Șagului", location: "ȘAGULUI – D&#194;MBOVIȚA",
+    })).toBe("zona Șagului");
+    // Zona lipsește: locația curată, apoi cartierul cunoscut din titlu.
+    expect(twoStepZoneParam({ title: "De inchiriat apartament in zona Medicinei", zone: null, location: "Medicinei" }))
+      .toBe("zona Medicinei");
+    expect(twoStepZoneParam({ title: "Apartament De Inchiriat Timisoara Aradului Mobilat 2 Camere", zone: null, location: "Timișoara" }))
+      .toBe("zona Aradului");
+    expect(twoStepZoneParam({ title: "Penthouse elegant - Zona Calea Aradului - Timisoara", zone: null, location: "Calea Aradului - Timisoara" }))
+      .toBe("zona Aradului");
+    // Fără zonă nicăieri sau frază descriptivă: rezerva onestă rămâne.
+    expect(twoStepZoneParam({ title: "Inchiriez garsoniera", zone: null, location: "Timișoara" })).toBe("Timișoara");
+    expect(twoStepZoneParam({ title: "Apartament", zone: null, location: "liniștită de case" })).toBe("Timișoara");
+    expect(twoStepZoneParam({ title: "Apartament", zone: "Bulevardul Take Ionescu 12", location: "Timișoara" }))
+      .toBe("Timișoara");
+  });
+
   it("ISHO e blocat automat din flux", () => {
     expect(isIshoListing({ title: "Apartament ISHO", zone: "Centru" })).toBe(true);
     expect(isIshoListing({ title: "Apartament Isho Riverside", zone: "Centru" })).toBe(true);
