@@ -11,7 +11,6 @@ const SEODualCTASection = lazy(() => import("@/components/SEODualCTASection").th
 const ServicesH2Strip = lazy(() => import("@/components/ServicesH2Strip").then(m => ({ default: m.ServicesH2Strip })));
 const SEOConsultingStrip = lazy(() => import("@/components/SEOConsultingStrip").then(m => ({ default: m.SEOConsultingStrip })));
 const LocalLandmarksStrip = lazy(() => import("@/components/LocalLandmarksStrip").then(m => ({ default: m.LocalLandmarksStrip })));
-import { generateHomepageSchemas, generateSpeakableSchema } from "@/utils/schemaGenerators";
 
 const StatsCounters = lazy(() => import("@/components/StatsCounters"));
 
@@ -24,8 +23,10 @@ import AIQuoteBlock from "@/components/AIQuoteBlock";
 // Factual intro paragraph directly under the H1 — tiny, kept eager so it is
 // present in the initial HTML for crawlers and AI engines.
 import HomeIntro from "@/components/home/HomeIntro";
-import HomeSocialProofStrip from "@/components/HomeSocialProofStrip";
-import HomeAudienceCards from "@/components/HomeAudienceCards";
+// These below-fold cards pull the icon bundle. Let the hero render without
+// waiting for them; their prerendered copy remains available to crawlers.
+const HomeSocialProofStrip = lazy(() => import("@/components/HomeSocialProofStrip"));
+const HomeAudienceCards = lazy(() => import("@/components/HomeAudienceCards"));
 
 // Hero MUST be eager: it is the LCP element and the static shell in
 // index.html is wiped by React mount. Any Suspense gap here produces
@@ -210,17 +211,9 @@ const BottomFoldSecondarySection = () => (
   </div>
 );
 
-const STATIC_HOMEPAGE_SCHEMAS = [
-  ...generateHomepageSchemas(),
-  generateSpeakableSchema("RealTrust", "https://realtrust.ro", [
-    ".page-summary",
-    "h1",
-    "h2",
-    ".faq-section",
-  ]),
-];
-
-// Deferred review schema enrichment — loaded after first paint to avoid blocking render
+// Homepage schemas are generated only by DeferredHomeSEO after the first
+// interaction. The prerender already carries them for crawlers, so generating
+// the same objects here would add code and work to the critical LCP path.
 const DeferredHomeSEO = lazy(() => import("@/components/DeferredHomeSEO"));
 
 const Index = () => {
@@ -311,7 +304,6 @@ const Index = () => {
         description={homepageSeo.description}
         socialDescription={homepageSeo.socialDescription}
         url={HOMEPAGE_CANONICAL}
-        jsonLd={STATIC_HOMEPAGE_SCHEMAS}
       />
       {/* Skip to content link for screen readers & keyboard users */}
       <a
@@ -333,8 +325,10 @@ const Index = () => {
             index.html paints first; React Hero replaces it on mount with
             an identical layout (#root has min-height to prevent CLS). */}
         <Hero />
-        <HomeAudienceCards />
-        <HomeSocialProofStrip />
+        <Suspense fallback={<div className="min-h-[220px] bg-background" aria-hidden="true" />}>
+          <HomeAudienceCards />
+          <HomeSocialProofStrip />
+        </Suspense>
         {/* Factual, link-rich intro right under the H1 */}
         <HomeIntro />
         <PageSummary
