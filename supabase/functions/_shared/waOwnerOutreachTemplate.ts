@@ -447,6 +447,33 @@ export const TWO_STEP_BUTTONS = [
   { id: "btn_opt_out", title: "Nu doresc" },
 ] as const;
 
+/**
+ * Apăsarea pe buton dintr-un mesaj WhatsApp primit (Adrian, 22 dec 2026):
+ * se înregistrează ca atare în bază și în firul Admin, deosebită de textul
+ * liber. Acoperă butoanele interactive (pasul 2), butoanele de șablon și
+ * listele. Textul liber întoarce null.
+ */
+export function waButtonPress(
+  msg: {
+    type?: string;
+    button?: { text?: string; payload?: string };
+    interactive?: {
+      button_reply?: { id?: string; title?: string };
+      list_reply?: { id?: string; title?: string };
+    };
+  } | null | undefined,
+): { buttonId: string | null; buttonTitle: string } | null {
+  if (!msg) return null;
+  if (msg.type === "button" && msg.button?.text) {
+    return { buttonId: msg.button.payload || null, buttonTitle: msg.button.text };
+  }
+  if (msg.type === "interactive") {
+    const reply = msg.interactive?.button_reply || msg.interactive?.list_reply;
+    if (reply?.title) return { buttonId: reply.id || null, buttonTitle: reply.title };
+  }
+  return null;
+}
+
 /** Închiderea politicoasă la refuz (forma lui Adrian). */
 export const TWO_STEP_OPT_OUT_CLOSING =
   "Am înțeles, vă mulțumesc pentru răspuns! Nu vă mai contactăm în legătură cu acest anunț. O zi frumoasă!";
