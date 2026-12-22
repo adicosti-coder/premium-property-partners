@@ -1681,6 +1681,13 @@
       "when": 1797970490376,
       "tag": "0239_scan_jobs_admin_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1797973686070,
+      "tag": "0240_apply_20261222230000_curatare_pending_credentials",
+      "breakpoints": true
     }
   ]
 }
