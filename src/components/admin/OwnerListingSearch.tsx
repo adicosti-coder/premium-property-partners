@@ -1562,7 +1562,7 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
                     {exactPrices[(l.url || "").trim()] != null ? (
                       <span className="font-medium text-foreground">
                         {Math.round(exactPrices[(l.url || "").trim()]).toLocaleString("ro-RO")} €
-                        <span className="ml-1 text-[10px] text-emerald-600">preț exact</span>
+                        <span className="ml-1 text-[10px] text-emerald-700 dark:text-emerald-300">preț exact</span>
                       </span>
                     ) : l.price ? (
                       <span>{String(l.price)}</span>
