@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Layers, MessageSquare } from "lucide-react";
 
@@ -18,7 +17,6 @@ const VIEWS: Array<{ key: OwnerQueueView; label: string; icon: typeof MessageSqu
 ];
 
 export default function OwnerQueueViews({ active }: { active: OwnerQueueView }) {
-  const navigate = useNavigate();
   return (
     <nav aria-label="Vederile cozii de proprietari" className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-medium text-muted-foreground">Coadă proprietari:</span>
@@ -27,11 +25,12 @@ export default function OwnerQueueViews({ active }: { active: OwnerQueueView }) 
           key={v.key}
           size="sm"
           variant={active === v.key ? "default" : "outline"}
-          aria-current={active === v.key ? "page" : undefined}
-          onClick={() => { if (active !== v.key) navigate(v.path); }}
+          asChild
           className="min-h-[36px] gap-1.5"
         >
-          <v.icon className="h-3.5 w-3.5" /> {v.label}
+          <a href={v.path} aria-current={active === v.key ? "page" : undefined}>
+            <v.icon className="h-3.5 w-3.5" /> {v.label}
+          </a>
         </Button>
       ))}
     </nav>
