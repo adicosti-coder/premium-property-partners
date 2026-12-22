@@ -10,7 +10,7 @@ import {
   isHotelCalcRequest, looksLikeOwnerQuestion, ownerOutreachConsentCheck, OWNER_CONSENT_UNVERIFIED_ACK, isOwnerOutreachTemplate,
   ownerOutreachReplySignals, ownerOutreachObjectionReply, OWNER_CUSTOM_NOTES_ACK, OWNER_LISTING_CLOSED_ACK,
   WA_OWNER_TWO_STEP_TEMPLATE, TWO_STEP_BUTTONS, TWO_STEP_OPT_OUT_CLOSING,
-  classifyTwoStepFirstReply, classifyTwoStepSecondReply, ownerOutreachPreviewUrl, twoStepSecondMessage,
+  classifyTwoStepFirstReply, classifyTwoStepSecondReply, ownerOutreachPreviewUrl, twoStepSecondMessage, waButtonPress,
 } from "../_shared/waOwnerOutreachTemplate.ts";
 import { recordOwnerConsent } from "../_shared/ownerConsentApproval.ts";
 import {
@@ -340,15 +340,30 @@ Deno.serve(async (req) => {
           convId = inserted.id;
         }
 
-        // Insert message (idempotent via unique wa_message_id)
-        const { error: msgErr } = await supabase.from("wa_messages").insert({
+        // Insert message (idempotent via unique wa_message_id).
+        // Apăsarea pe buton se înregistrează ca atare (buton + oră în fir),
+        // deosebită de textul liber; comportamentul la acord/întrebare/refuz
+        // rămâne cel existent, pe textul butonului.
+        const buttonPress = waButtonPress(msg);
+        const inboundRow = {
           conversation_id: convId,
           wa_message_id: waId,
           direction: "inbound",
           role: "user",
           content: text,
           media_url: mediaUrl,
+        };
+        let { error: msgErr } = await supabase.from("wa_messages").insert({
+          ...inboundRow,
+          message_type: type,
+          button_id: buttonPress?.buttonId ?? null,
+          button_title: buttonPress?.buttonTitle ?? null,
         });
+        // Migrarea coloanelor poate ajunge după deploy-ul funcției: mesajul
+        // nu se pierde, se salvează fără marcajul de buton.
+        if (msgErr && ["PGRST204", "42703"].includes((msgErr as any).code)) {
+          ({ error: msgErr } = await supabase.from("wa_messages").insert(inboundRow));
+        }
 
         if (msgErr) {
           // Duplicate → already processed
