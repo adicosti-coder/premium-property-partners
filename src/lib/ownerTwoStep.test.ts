@@ -3,7 +3,7 @@ import {
   TWO_STEP_BUTTONS, TWO_STEP_OPT_OUT_CLOSING, WA_OWNER_TWO_STEP_BODY,
   WA_OWNER_TWO_STEP_TEMPLATE, classifyTwoStepFirstReply, classifyTwoStepSecondReply,
   isIshoListing, isOwnerOutreachTemplate, ownerOutreachConsentCheck,
-  twoStepSecondMessage, twoStepTemplateParams, twoStepZoneParam,
+  twoStepSecondMessage, twoStepTemplateParams, twoStepZoneParam, waButtonPress,
 } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
 // Abordarea în 2 pași (Adrian, 19 dec 2026): pasul 1 fără transparență,
@@ -115,5 +115,20 @@ describe("abordarea în 2 pași", () => {
     expect(ownerOutreachConsentCheck("DA, publicați", WA_OWNER_TWO_STEP_TEMPLATE))
       .toEqual({ status: "valid", trigger: "outreach_button" });
     expect(ownerOutreachConsentCheck("ok", WA_OWNER_TWO_STEP_TEMPLATE).status).toBe("valid");
+  });
+
+  it("apăsarea pe buton se înregistrează deosebit de textul liber", () => {
+    expect(waButtonPress({
+      type: "interactive",
+      interactive: { button_reply: { id: "btn_publish_yes", title: "DA, publicați" } },
+    })).toEqual({ buttonId: "btn_publish_yes", buttonTitle: "DA, publicați" });
+    expect(waButtonPress({
+      type: "interactive",
+      interactive: { button_reply: { id: "btn_opt_out", title: "Nu doresc" } },
+    })).toEqual({ buttonId: "btn_opt_out", buttonTitle: "Nu doresc" });
+    expect(waButtonPress({ type: "button", button: { text: "Am o întrebare", payload: "q" } }))
+      .toEqual({ buttonId: "q", buttonTitle: "Am o întrebare" });
+    expect(waButtonPress({ type: "text" })).toBeNull();
+    expect(waButtonPress(null)).toBeNull();
   });
 });
