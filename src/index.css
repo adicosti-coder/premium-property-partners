@@ -173,8 +173,10 @@
     --accent: 45 70% 50%;
     --accent-foreground: 222 47% 6%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    /* Light red so action text (Marchează agenție, Anunț expirat) stays
+       readable on dark cards; dark foreground on filled destructive. */
+    --destructive: 0 84% 68%;
+    --destructive-foreground: 222 47% 6%;
 
     --success: 142 70% 65%;
     --success-foreground: 222 47% 6%;
