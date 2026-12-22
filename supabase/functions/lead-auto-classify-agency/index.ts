@@ -41,7 +41,7 @@ import { isAiQuotaError } from "../_shared/enrichmentQueuePolicy.ts";
 //    spre aprobare, niciodată automat (decizie Adrian, 16 dec 2026).
 //    Un rezultat AI suspect nu primește scor → rămâne „de verificat” + propunere de verificare.
 // 3. Cel mult 5 particulari proaspăt clasificați și eligibili sunt trimiși la `outreach-dispatch` (auto),
-//    care aplică intervalul 09:00–19:30, limita de 30 de zile pe număr și dezabonările.
+//    care aplică intervalul 09:00–19:00, limita de 30 de zile pe număr și dezabonările.
 // dry_run: citește și clasifică, fără nicio scriere și fără trimitere.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";

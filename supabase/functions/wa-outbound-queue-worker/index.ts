@@ -427,7 +427,7 @@ Deno.serve(async (req) => {
         continue;
       }
     }
-    // Reluarea (30 de zile) și follow-up-ul după deschiderea linkului pleacă doar 09:00–19:30, ora României.
+    // Reluarea (30 de zile) și follow-up-ul după deschiderea linkului pleacă doar 09:00–19:00, ora României.
     if ((item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup) && !outreachWindow(new Date()).open) {
       results.push({ id: item.id, status: "deferred", reason: isEstimateFollowup ? "estimate_followup_window" : "owner_recontact_window" });
       continue;
