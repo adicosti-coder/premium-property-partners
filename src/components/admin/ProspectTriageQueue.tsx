@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
+import OwnerQueueViews from "@/components/admin/OwnerQueueViews";
 import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 import {
   confirmProspectPrivate, dismissProspect, isAgencyOverrideError,
@@ -289,6 +290,7 @@ export default function ProspectTriageQueue() {
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
+      <div className="px-6 pb-2"><OwnerQueueViews active="verify" /></div>
       <CardContent>
         {loading && rows.length === 0 ? (
           <div className="text-sm text-muted-foreground py-8 text-center">Se încarcă…</div>

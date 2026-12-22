@@ -21,7 +21,7 @@ import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import {
   Phone, Sparkles, ArrowLeft, Loader2, ExternalLink, RefreshCw, Clock,
-  MapPin, Euro, Building2, Home, Hotel, Download, AlertTriangle, PlayCircle, Rocket, StopCircle, History, Bot, Zap, Trash2, ShieldAlert, MoreVertical,
+  MapPin, Euro, Building2, Home, Hotel, Download, AlertTriangle, History, Bot, Zap, Trash2, ShieldAlert, MoreVertical,
   RotateCcw, CheckSquare, Send, MessageSquare, PhoneOff,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -35,6 +35,7 @@ import { ProspectKeywordsEditor } from "@/components/admin/ProspectKeywordsEdito
 import { ProspectPersonaSnapshot } from "@/components/admin/ProspectPersonaSnapshot";
 import SEOHead from "@/components/SEOHead";
 import { DismissExpiredButton } from "@/components/admin/DismissExpiredButton";
+import OwnerQueueViews from "@/components/admin/OwnerQueueViews";
 import Header from "@/components/Header";
 import { computeProspectGeoMatch } from "@/lib/timisoaraGeo";
 import { useAgencyDetectionSettings } from "@/hooks/useAgencyDetectionSettings";
@@ -45,7 +46,7 @@ import ProspectPhoneEditor from "@/components/admin/ProspectPhoneEditor";
 import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 import {
   AGENCY_BLOCK_SCORE, DAILY_FIRST_CONTACT_CAP, OWNER_CONTACT_SCORE_THRESHOLD,
-  countStep1SentToday, deriveTwoStepState, isEligibleToContactToday,
+  canVoiceCallAfterInterestedReply, countStep1SentToday, deriveTwoStepState, isEligibleToContactToday,
   type ProspectTwoStepState, type TwoStepMessageRow, type TwoStepQueueRow,
 } from "@/lib/prospectTwoStepState";
 import { Phone as PhoneEditIcon } from "lucide-react";
@@ -59,7 +60,6 @@ const lifecycleColors: Record<string, string> = {
   rejected: "border-destructive/40 text-destructive",
   failed: "border-destructive/60 text-destructive bg-destructive/5",
   posted: "border-muted-foreground/40 text-muted-foreground",
-  pending_credentials: "border-amber-500/60 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30",
 };
 
 const categoryIcons: Record<string, React.ReactNode> = {
@@ -700,7 +700,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
       setRecoveringPhoneId(null);
     }
   };
-  const [resuming, setResuming] = useState(false);
   const [expiryChecking, setExpiryChecking] = useState(false);
 
   const handleExpiryRecheck = async (mode: "batch" | "all", confirmed = false) => {
@@ -734,15 +733,9 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
       setExpiryChecking(false);
     }
   };
-  const [campaignOpen, setCampaignOpen] = useState(false);
-  const [campaignRunning, setCampaignRunning] = useState(false);
-  const [currentCampaignId, setCurrentCampaignId] = useState<string | null>(null);
-  const [stopping, setStopping] = useState(false);
-  const [stopOpen, setStopOpen] = useState(false);
   const [pendingTypeFilter, setPendingTypeFilter] = useState<ProspectTypeFilter | null>(null);
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [explainerData, setExplainerData] = useState<AgencyExplainerInput | null>(null);
-  const CAMPAIGN_LIMIT = 10; // capul zilnic comun de prim contact
 
   const openAgencyExplainer = (p: any) => {
     const blob = `${p.title || ""}  ${p.description || ""}  ${p.contact_name || ""}`.toLowerCase();
@@ -1371,6 +1364,10 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
 
       if (k === "c") {
         e.preventDefault();
+        if (!canVoiceCallAfterInterestedReply(twoStepByProspect.get(target.id), target.lifecycle_status)) {
+          sonnerToast.error("Vocea intră doar după un răspuns interesat pe WhatsApp.");
+          return;
+        }
         const callable = getProspectPhone(target);
         if (!callable) {
           sonnerToast.error("Lead-ul nu are telefon valid pentru apel.");
@@ -1429,17 +1426,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [enriched]);
 
-  // Eligible prospects for the bulk campaign — top N filtered, with phone, not currently calling.
-  // Hard rule: never auto-call agencies, even if the view filter shows "all".
-  const campaignTargets = useMemo(() => {
-    return filtered
-      .filter((p) => !p.isAgency)
-      .filter((p) => !isImportedFromPlatformSearch(p) || hasOwnerFilterSignal(p))
-      .filter((p) => getProspectPhone(p))
-      .filter((p) => !["calling", "interested", "rejected"].includes(p.lifecycle_status))
-      .slice(0, CAMPAIGN_LIMIT);
-  }, [filtered]);
-
   // Debug: log render state
   useEffect(() => {
     console.log("[ProspectListings] State:", {
@@ -1458,7 +1444,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     raspunsuri: workSets.raspunsuri.size,
     ferestre: workSets.ferestre.size,
     deVerificat: workSets.de_verificat.size,
-    pending: prospects.filter((p) => p.lifecycle_status === "pending_credentials").length,
   };
 
   const [dismissingId, setDismissingId] = useState<string | null>(null);
@@ -1678,6 +1663,10 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   };
 
   const handleCall = async (p: Prospect) => {
+    if (!canVoiceCallAfterInterestedReply(twoStepByProspect.get(p.id), p.lifecycle_status)) {
+      toast({ title: "Voce doar după răspuns interesat", description: "Contactul începe pe WhatsApp; apelul se deschide după acord, întrebare sau răspuns interesat.", variant: "destructive" });
+      return;
+    }
     if (isGenericSearchProspect(p)) {
       toast({ title: "Nu este anunț apelabil", description: "Această intrare este o căutare generică de platformă, nu un anunț de proprietar.", variant: "destructive" });
       return;
@@ -1693,11 +1682,8 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         body: { prospect_id: p.id, manual: true },
       });
       if (error) throw error;
-      if (data?.skipped === "pending_credentials") {
-        toast({
-          title: "🔧 Apel suspendat — lipsesc cheile Twilio",
-          description: "Lead-ul a fost marcat 'pending_credentials'. Configurează TWILIO_API_KEY + TWILIO_FROM_NUMBER pentru a relua apelurile.",
-        });
+      if (data?.skipped) {
+        toast({ title: "Apel nepornit", description: "Apelul vocal nu este disponibil acum; proprietarul rămâne în fluxul WhatsApp." });
         refetch();
         return;
       }
@@ -1763,84 +1749,17 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     return ageMs < 5 * 60 * 1000;
   };
 
-  const handleResumePending = async () => {
-    setResuming(true);
-    try {
-      let processed = 0;
-      // Loop a few times — each call processes top pending prospect
-      for (let i = 0; i < Math.min(stats.pending, 10); i++) {
-        const { data } = await supabase.functions.invoke("voice-agent-auto-dial", {
-          body: { resume_pending: true },
-        });
-        if (data?.skipped === "pending_credentials") {
-          toast({ title: "Tot lipsesc cheile Twilio", description: "Configurează secretele întâi.", variant: "destructive" });
-          break;
-        }
-        if (data?.success) processed++;
-        else break;
-      }
-      toast({ title: `Procesate ${processed} proprietari în așteptare`, description: "Verifică tabelul." });
-      refetch();
-    } catch (e: any) {
-      toast({ title: "Eroare", description: e.message, variant: "destructive" });
-    } finally {
-      setResuming(false);
-    }
-  };
-
-  const handleLaunchCampaign = async () => {
-    if (!campaignTargets.length) {
-      toast({ title: "Niciun lead eligibil", description: "Ajustează filtrele.", variant: "destructive" });
+  const handleExportCSV = (confirmed = false) => {
+    if (!confirmed) {
+      const withPhone = filtered.filter((p) => getProspectPhone(p)).length;
+      confirm.ask({
+        title: "Exportezi lista cu telefoane?",
+        description: `Fișierul CSV va conține ${filtered.length} proprietari, dintre care ${withPhone} cu număr de telefon în clar. Oricine primește fișierul vede numerele; păstrează-l doar unde ai nevoie de el și șterge-l după folosire.`,
+        confirmLabel: "Exportă cu telefoane",
+        onConfirm: () => handleExportCSV(true),
+      });
       return;
     }
-    setCampaignRunning(true);
-    setCampaignOpen(false);
-    try {
-      const ids = campaignTargets.map((p) => p.id);
-      // Optimistically mark in queue locally for instant UI feedback
-      qc.setQueryData<Prospect[]>(["prospect-listings", statusFilter, categoryFilter], (old) =>
-        (old || []).map((p) => ids.includes(p.id) ? { ...p, lifecycle_status: "calling", auto_call_triggered_at: new Date().toISOString() } : p)
-      );
-      const { data, error } = await supabase.functions.invoke("voice-agent-bulk-campaign", {
-        body: { prospect_ids: ids, zone: zoneFilter === "all" ? null : zoneFilter, manual_override: true },
-      });
-      if (error) throw error;
-      if (data?.campaign_id) setCurrentCampaignId(data.campaign_id);
-      toast({
-        title: data?.cancelled ? `🛑 Campanie oprită` : `🚀 Campanie finalizată`,
-        description: `${data?.dialed ?? 0}/${ids.length} apeluri inițiate${zoneFilter !== "all" ? ` în zona ${zoneFilter}` : ""}.`,
-      });
-      refetch();
-    } catch (e: any) {
-      toast({ title: "Campanie eșuată", description: e.message, variant: "destructive" });
-      refetch();
-    } finally {
-      setCampaignRunning(false);
-      setCurrentCampaignId(null);
-    }
-  };
-
-  const handleStopCampaign = async () => {
-    setStopping(true);
-    setStopOpen(false);
-    try {
-      const { data, error } = await supabase.functions.invoke("voice-agent-stop-campaign", {
-        body: currentCampaignId ? { campaign_id: currentCampaignId } : {},
-      });
-      if (error) throw error;
-      toast({
-        title: "🛑 Campanie oprită",
-        description: `${data?.reverted_count ?? 0} lead-uri din coadă au fost resetate la statusul anterior. Apelurile deja în curs nu sunt întrerupte.`,
-      });
-      refetch();
-    } catch (e: any) {
-      toast({ title: "Oprire eșuată", description: e.message, variant: "destructive" });
-    } finally {
-      setStopping(false);
-    }
-  };
-
-  const handleExportCSV = () => {
     const headers = ["Scor", "Scor AI", "Scor zonă", "Sentiment", "Urgență", "Titlu", "Categorie", "Telefon", "Contact", "Locație", "Zonă", "Preț", "Stare", "URL sursă"];
     const rows = filtered.map((p) => [
       p.score ?? "",
@@ -1957,25 +1876,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {campaignRunning && (
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => setStopOpen(true)}
-                disabled={stopping}
-                className="shadow-lg font-semibold"
-              >
-                {stopping ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <StopCircle className="h-4 w-4 mr-1" />}
-                Oprește campania
-              </Button>
-            )}
-            {stats.pending > 0 && (
-              <Button variant="default" size="sm" onClick={handleResumePending} disabled={resuming} className="bg-amber-600 hover:bg-amber-500 text-white">
-                {resuming ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <PlayCircle className="h-4 w-4 mr-1" />}
-                Reia apelurile în așteptare ({stats.pending})
-              </Button>
-            )}
-            <Button variant="outline" size="sm" onClick={handleExportCSV}>
+            <Button variant="outline" size="sm" onClick={() => handleExportCSV()}>
               <Download className="h-4 w-4 mr-1" /> Exportă lista (CSV)
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate("/admin/call-dashboard")}>
@@ -1991,19 +1892,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
           </div>
         </div>
 
-        {stats.pending > 0 && (
-          <Card className="border-amber-500/40 bg-amber-50 dark:bg-amber-950/20">
-            <CardContent className="p-3 flex items-center gap-3 text-sm">
-              <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
-              <div>
-                <strong>{stats.pending} proprietari în așteptare</strong> — Twilio nu este configurat.
-                Adaugă secretele <code className="text-xs bg-background px-1 rounded">TWILIO_API_KEY</code> și
-                <code className="text-xs bg-background px-1 rounded ml-1">TWILIO_FROM_NUMBER</code> apoi apasă "Reia apelurile în așteptare".
-                Webhook-ul MAKE primește deja datele pentru WhatsApp manual.
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        <OwnerQueueViews active="contact" />
 
         {/* Carduri de lucru: fiecare filtrează lista la apăsare */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -2070,7 +1959,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                 <SelectItem value="callback">De sunat înapoi</SelectItem>
                 <SelectItem value="rejected">Refuzați</SelectItem>
                 <SelectItem value="posted">Publicate</SelectItem>
-                <SelectItem value="pending_credentials">⏸ În așteptare credențiale</SelectItem>
               </SelectContent>
             </Select>
             <label
@@ -2452,7 +2340,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                   <strong>Contactul se face automat pe WhatsApp, nu prin apel.</strong> Mesajul aprobat
                   („prospect_intro_premium_v3”) pleacă singur: la fiecare prospect nou din re-import, la
                   prospecții activi încă necontactați și când marcajul „nu contacta” vine dintr-un blocaj
-                  tehnic (număr fix, VoIP, număr invalid, robot). Trimiterea respectă programul 09:00–20:00,
+                  tehnic (număr fix, VoIP, număr invalid, robot). Trimiterea respectă programul 09:00–19:00,
                   luni–sâmbătă. Butonul din coloana „Mesaj WhatsApp” rămâne doar pentru trimitere imediată,
                   la nevoie. Dacă persoana a cerut expres să nu fie contactată, rămâne blocată pe toate
                   canalele, inclusiv WhatsApp.
@@ -2764,7 +2652,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                           <Badge className={`${lifecycleColors[p.lifecycle_status] || ""} text-xs`} variant="outline">
-                            {p.lifecycle_status === "pending_credentials" ? "⏸ pending" : p.lifecycle_status}
+                            {p.lifecycle_status === "pending_credentials" ? "În așteptare" : p.lifecycle_status}
                           </Badge>
                           {p.isStale && (
                             <Badge
@@ -2816,19 +2704,25 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                         </TableCell>
                         <TableCell className="text-right px-2 md:px-4">
                           <div className="flex flex-col gap-1.5 items-end">
-                            {/* Acțiune primară — singura mare/colorată, pentru triere rapidă */}
-                            <Button
-                              size="sm"
-                              variant={score > 80 ? "default" : "outline"}
-                              onClick={() => handleCall(p)}
-                              disabled={!callablePhone || callingId === p.id || callLocked}
-                              className="w-full min-h-[40px] px-2 text-[11px] sm:text-xs font-medium"
-                              title={callablePhone ? "Pornește apel AI (Andrei)" : "Nu există telefon valid"}
-                            >
-                              {callingId === p.id
-                                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                : <><Phone className="h-3.5 w-3.5 mr-1" /><span>Apelează AI</span></>}
-                            </Button>
+                            {/* Vocea doar după răspuns interesat; înainte, WhatsApp e canalul */}
+                            {canVoiceCallAfterInterestedReply(twoStepByProspect.get(p.id), p.lifecycle_status) ? (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                onClick={() => handleCall(p)}
+                                disabled={!callablePhone || callingId === p.id || callLocked}
+                                className="w-full min-h-[40px] px-2 text-[11px] sm:text-xs font-medium"
+                                title={callablePhone ? "Pornește apel AI (Andrei), după răspunsul interesat" : "Nu există telefon valid"}
+                              >
+                                {callingId === p.id
+                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  : <><Phone className="h-3.5 w-3.5 mr-1" /><span>Apelează AI</span></>}
+                              </Button>
+                            ) : (
+                              <span className="w-full text-center text-[10px] text-muted-foreground" title="Apelul vocal se deschide după acord, întrebare sau răspuns interesat pe WhatsApp">
+                                Voce după răspuns interesat
+                              </span>
+                            )}
 
                             {/* Toate celelalte acțiuni (inclusiv distructive) — în spatele unui meniu, 2 tap-uri intenționate */}
                             <DropdownMenu>
@@ -3248,71 +3142,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
       </AlertDialog>
 
 
-
-      <AlertDialog open={campaignOpen} onOpenChange={setCampaignOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <Rocket className="h-5 w-5 text-orange-500" />
-              Lansare Campanie AI
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm">
-                <p>
-                  <strong>Override manual conștient:</strong> suni direct <strong>{campaignTargets.length} proprietari</strong>, fără WhatsApp întâi, ocolind ordinea aprobată (WhatsApp → voce doar după răspuns interesat)
-                  {zoneFilter !== "all" ? <> din zona <strong>{zoneFilter}</strong></> : <> din toate zonele filtrate</>}?
-                </p>
-                <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                  <div>📞 Voice Agent va apela secvențial cu pauză de 1,5s, doar Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie</div>
-                  <div>🔒 Doar proprietari privați verificați, scor &gt; 60, prag agenție 85; neeligibilii sunt săriți pe server</div>
-                  <div>🔒 Lead-urile vor fi marcate <code className="bg-background px-1 rounded">calling</code> imediat</div>
-                  <div>📊 Rezultatele apar în <strong>Panou apeluri</strong> live</div>
-                  <div>⚠️ Acțiunea <strong>nu poate fi anulată</strong> odată inițiată</div>
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleLaunchCampaign}
-              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
-            >
-              <Rocket className="h-4 w-4 mr-1" /> Da, lansează campania
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={stopOpen} onOpenChange={setStopOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <StopCircle className="h-5 w-5 text-destructive" />
-              Oprește campania activă
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-2 text-sm">
-                <p>Sigur vrei să oprești campania în curs?</p>
-                <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                  <div>🛑 Apelurile rămase din coadă vor fi <strong>anulate</strong></div>
-                  <div>↩️ Lead-urile neapelate revin la statusul <strong>anterior</strong> (ex: <code className="bg-background px-1 rounded">new</code>)</div>
-                  <div>📞 Apelurile <strong>deja în desfășurare</strong> nu sunt întrerupte</div>
-                </div>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Continuă campania</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleStopCampaign}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              <StopCircle className="h-4 w-4 mr-1" /> Da, oprește campania
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={pendingTypeFilter !== null} onOpenChange={(o) => { if (!o) setPendingTypeFilter(null); }}>
         <AlertDialogContent>

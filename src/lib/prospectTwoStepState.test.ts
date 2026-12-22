@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canVoiceCallAfterInterestedReply,
   countStep1SentToday,
   deriveTwoStepState,
   isEligibleToContactToday,
@@ -124,5 +125,21 @@ describe("contorul zilnic", () => {
       queue({ prospect_listing_id: "p4", template_name: "alt_sablon", sent_at: "2026-12-22T10:15:00+02:00" }),
     ];
     expect(countStep1SentToday(rows, new Date(NOW))).toBe(2);
+  });
+});
+
+describe("voce doar după răspuns interesat", () => {
+  it("fără răspuns: fără apel", () => {
+    expect(canVoiceCallAfterInterestedReply(deriveTwoStepState([], [], { now: NOW }), "new")).toBe(false);
+  });
+  it("acord sau întrebare: apel permis", () => {
+    const agreed = deriveTwoStepState([queue({})], [msg({ content: "DA, publicați", button_title: "DA, publicați" })], { now: NOW });
+    expect(canVoiceCallAfterInterestedReply(agreed, "new")).toBe(true);
+    const question = deriveTwoStepState([queue({})], [msg({ content: "Am o întrebare", button_title: "Am o întrebare" })], { now: NOW });
+    expect(canVoiceCallAfterInterestedReply(question, "new")).toBe(true);
+  });
+  it("refuz: fără apel, chiar dacă starea spune interested", () => {
+    const refused = deriveTwoStepState([queue({})], [msg({ content: "Nu doresc", button_title: "Nu doresc" })], { now: NOW });
+    expect(canVoiceCallAfterInterestedReply(refused, "interested")).toBe(false);
   });
 });
