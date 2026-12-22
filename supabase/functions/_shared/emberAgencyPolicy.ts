@@ -101,3 +101,92 @@ export function parseEmberAgencyResults(
     .map((i) => i.listing_id);
   return { results, missingIds, formatErrors: formatErrors + missingIds.length };
 }
+
+// ── Rezerva Gemini la eroare de furnizor (decizie Adrian, 22 dec 2026) ──────
+// Ember rămâne clasificatorul principal, validat pe eșantionul din
+// 2026-12-15. Gemini gratuit direct intră DOAR când Ember eșuează ca
+// furnizor (402 billing_not_configured, alt HTTP de eroare, rețea/timeout
+// sau răspuns neparsabil) — niciodată ca rută obișnuită și niciodată prin
+// gateway-ul Lovable. Aceeași intrare anonimizată, același prompt, aceeași
+// schemă de ieșire și același prag 85; blacklistul rămâne propunere spre
+// aprobarea lui Adrian, iar rezultatul poartă modelul care a clasificat.
+
+export type AgencyClassifierProvider = "ember" | "gemini";
+
+export interface AgencyClassifierAttempt {
+  provider: AgencyClassifierProvider;
+  model: string;
+}
+
+/**
+ * Ordinea încercărilor: Ember întâi (dacă cheia există), rezerva Gemini
+ * după (dacă cheia gratuită există). Fără nicio cheie, lista e goală și
+ * apelantul se oprește curat, fără scoruri aplicate.
+ */
+export function agencyClassifierAttempts(env: {
+  modelApiKey?: string | null;
+  geminiApiKey?: string | null;
+  geminiModel: string;
+}): AgencyClassifierAttempt[] {
+  const attempts: AgencyClassifierAttempt[] = [];
+  if ((env.modelApiKey ?? "").trim()) {
+    attempts.push({ provider: "ember", model: EMBER_AGENCY_MODEL });
+  }
+  if ((env.geminiApiKey ?? "").trim()) {
+    attempts.push({ provider: "gemini", model: env.geminiModel });
+  }
+  return attempts;
+}
+
+export interface AgencyClassificationRun<T> {
+  value: T;
+  attempt: AgencyClassifierAttempt;
+  /** True doar când principalul a eșuat și a clasificat rezerva. */
+  fellBack: boolean;
+  /** Erorile încercărilor eșuate înainte de reușită (diagnostic, fără secrete). */
+  primaryErrors: string[];
+}
+
+/**
+ * Rulează încercările în ordine: prima reușită câștigă și rezerva nu e
+ * apelată deloc după o reușită Ember. O eroare de furnizor trece la
+ * următoarea încercare; dacă toate eșuează, eroarea finală le numește pe
+ * toate, ca anomalia să arate cauza reală, nu doar ultima verigă.
+ */
+export async function runAgencyClassification<T>(
+  attempts: AgencyClassifierAttempt[],
+  runner: (attempt: AgencyClassifierAttempt) => Promise<T>,
+): Promise<AgencyClassificationRun<T>> {
+  if (attempts.length === 0) {
+    throw new Error("MODEL_API_KEY și GEMINI_API_KEY lipsesc — clasificarea agențiilor nu poate rula");
+  }
+  const primaryErrors: string[] = [];
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      const value = await runner(attempts[i]);
+      return { value, attempt: attempts[i], fellBack: i > 0, primaryErrors };
+    } catch (e) {
+      primaryErrors.push(
+        `${attempts[i].provider} (${attempts[i].model}): ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+  }
+  throw new Error(`Clasificarea agențiilor a eșuat pe toți furnizorii — ${primaryErrors.join(" | ")}`);
+}
+
+/**
+ * Motivul stocat poartă modelul care a clasificat, ca Adrian să vadă la
+ * propunerea de blacklist dacă scorul vine de la Ember sau de la rezerva
+ * Gemini. Plafonul de 200 de caractere al coloanei rămâne respectat.
+ */
+export function markAgencyReason(
+  reason: string,
+  attempt: AgencyClassifierAttempt,
+  fellBack: boolean,
+): string {
+  const marker = fellBack
+    ? ` [clasificat: ${attempt.model}, rezervă după eroare Ember]`
+    : ` [clasificat: ${attempt.model}]`;
+  const base = (reason ?? "").trim();
+  return `${base.slice(0, Math.max(0, 200 - marker.length))}${marker}`.trim();
+}
