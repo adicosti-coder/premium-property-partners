@@ -162,6 +162,25 @@ export function directSearchPages(
 }
 
 /**
+ * imobiliare.ro owner-list search URL. Diagnostic 22 dec 2026: the portal's
+ * page parameter is `page=`, not `pagina=` — the old `&pagina=2/3` was
+ * ignored, so the 1-2-1-3 rotation re-read page 1 every run (4 runs,
+ * 15 cards each, only 16 distinct listings seen in 36 h, 0 new). Without
+ * `sort=latest` the default relevance order also keeps promoted old cards
+ * on top, so a fresh owner listing may not reach the first pages for days.
+ * Newest-first plus the real page parameter makes each rotated page the
+ * next slice of fresh listings.
+ */
+export function imobiliareSearchUrl(
+  transaction: string,
+  category: string,
+  page: number,
+): string {
+  const base = `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica&sort=latest`;
+  return page > 1 ? `${base}&page=${page}` : base;
+}
+
+/**
  * Merge page 1 with the rotating page without the cap starving the
  * rotating page: a third of the slots are reserved for cards only the
  * rotating page brought, the rest fill from page 1, then any remaining
@@ -217,15 +236,32 @@ export function directIntentKey(platform: string, query: string): string | null 
 /** Keep only the first keyword per identical direct-portal search. */
 export function dedupeDirectIntentQueries<T extends { platform: string; query: string }>(
   queries: T[],
+  now = Date.now(),
 ): T[] {
   const seen = new Set<string>();
-  return queries.filter((q) => {
+  const deduped = queries.filter((q) => {
     const key = directIntentKey(q.platform, q.query);
     if (!key) return true;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+  // Diagnostic 22 dec 2026: imobiliare.ro ran only its sale search — the
+  // rent search is second-depth for the same platform, so the runtime
+  // guard deferred it every run (all proxy-logged searches 20-22 dec are
+  // vanzare-apartamente). Alternate which transaction leads by run slot,
+  // so rent gets the guaranteed first slot on odd slots instead of never.
+  const slot = Math.floor(now / (6 * 3_600_000));
+  if (slot % 2 === 1) {
+    const keyOf = (q: T) => directIntentKey(q.platform, q.query) ?? '';
+    const rentIdx = deduped.findIndex((q) => keyOf(q).startsWith('imobiliare|rent|'));
+    const saleIdx = deduped.findIndex((q) => keyOf(q).startsWith('imobiliare|sale|'));
+    if (rentIdx > saleIdx && saleIdx >= 0) {
+      const [rent] = deduped.splice(rentIdx, 1);
+      deduped.splice(saleIdx, 0, rent);
+    }
+  }
+  return deduped;
 }
 
 /**
