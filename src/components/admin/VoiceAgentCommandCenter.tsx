@@ -306,7 +306,7 @@ export default function VoiceAgentCommandCenter() {
         .lte("next_callback_at", endOfDay.toISOString())
         .eq("is_active", true)
         .neq("prospect_type", "agentie")
-        .in("lifecycle_status", ["new", "callback", "interested", "scoring", "pending_credentials"])
+        .in("lifecycle_status", ["new", "callback", "interested", "scoring"])
         .order("next_callback_at", { ascending: true }).limit(30);
 
       // Exclude aggregator/index pages (e.g. Trovit category listings like

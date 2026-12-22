@@ -6,7 +6,7 @@
 // - boții de previzualizare (WhatsApp/Facebook/crawlere) nu contează ca deschidere;
 // - doar proprietar particular confirmat, fără agenție, scor > 60, fără opt-out și
 //   fără niciun răspuns după primul mesaj; primul mesaj trebuie să fi plecat;
-// - un singur follow-up per anunț, la 24h după prima deschidere, trimis doar 09:00–19:30
+// - un singur follow-up per anunț, la 24h după prima deschidere, trimis doar 09:00–19:00
 //   (Europe/Bucharest) — altfel la 09:00 dimineața următoare;
 // - orice mesaj primit de la proprietar înainte de trimitere anulează follow-up-ul.
 import { autoOutreachBlockReason, type OutreachProspect } from "./ownerOutreachEligibility.ts";
@@ -71,7 +71,7 @@ export function isPreviewBot(userAgent: string | null | undefined): boolean {
 }
 
 // ── Programare ───────────────────────────────────────────────────────────────
-/** Ora trimiterii: 24h după prima deschidere; în afara 09:00–19:30 → următorul 09:00. */
+/** Ora trimiterii: 24h după prima deschidere; în afara 09:00–19:00 → următorul 09:00. */
 export function estimateFollowupDueAt(openedAt: Date): Date {
   const target = new Date(openedAt.getTime() + ESTIMATE_FOLLOWUP_DELAY_MS);
   const win = outreachWindow(target);

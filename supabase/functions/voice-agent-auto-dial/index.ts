@@ -10,12 +10,13 @@ import { signSessionId } from "../_shared/twimlWebhookSig.ts";
      - cron (no body) → dials top eligible lead
      - DB trigger ({triggered_prospect_id}) → dials that prospect
      - Manual UI ({prospect_id, manual:true}) → bypasses quota
-     - "Resume pending" UI ({resume_pending:true}) → re-tries pending_credentials queue
+     - "Resume pending" UI ({resume_pending:true}) → dials top eligible lead
 
-   SAFE-CHECK: if Twilio creds missing, prospect is marked
-   `pending_credentials`, an admin notification is created, and
-   (optionally) MAKE_WEBHOOK_URL receives the lead so WhatsApp can
-   be sent manually until Twilio is wired up. NO 5xx error is thrown.
+   SAFE-CHECK: if Twilio creds missing, the prospect lifecycle is left
+   untouched (the old `pending_credentials` state is retired, Adrian
+   22 dec 2026), an admin notification is created, and (optionally)
+   MAKE_WEBHOOK_URL receives the lead so WhatsApp can be sent manually
+   until Twilio is wired up. NO 5xx error is thrown.
 ─────────────────────────────────────────────────────────────── */
 
 const corsHeaders = {
@@ -206,11 +207,12 @@ serve(async (req) => {
         .maybeSingle();
       prospect = data;
     } else if (resumePending) {
-      // Pick top pending_credentials prospect
+      // Pick top eligible prospect (pending_credentials retired)
       const { data: leads } = await supabase
         .from("prospect_listings")
         .select(PROSPECT_COLS)
-        .eq("lifecycle_status", "pending_credentials" as any)
+        .eq("lifecycle_status", "new")
+        .not("phone_normalized", "is", null)
         .order("lead_score", { ascending: false })
         .limit(1);
       prospect = leads?.[0];
@@ -242,18 +244,10 @@ serve(async (req) => {
       return jsonResp({ skipped: "generic_search_page_not_callable", prospect_id: prospect.id });
     }
 
-    // ── If Twilio missing → mark pending_credentials, alert admins, fire MAKE webhook ──
+    // ── If Twilio missing → leave lifecycle untouched, alert admins, fire MAKE webhook ──
     if (!twilioReady) {
       const reason = `Missing Twilio secrets (LOVABLE_API_KEY=${!!LOVABLE_API_KEY}, TWILIO_API_KEY=${!!TWILIO_API_KEY}, TWILIO_FROM_NUMBER=${!!TWILIO_FROM_NUMBER})`;
-      console.log(`[Safe-Check] ${reason} — prospect ${prospect.id} marked pending_credentials`);
-
-      await supabase
-        .from("prospect_listings")
-        .update({
-          lifecycle_status: "pending_credentials" as any,
-          admin_notes: `[Safe-Check] ${new Date().toISOString()} — Twilio nu este configurat. Apel suspendat. ${prospect.admin_notes || ""}`.slice(0, 1000),
-        })
-        .eq("id", prospect.id);
+      console.log(`[Safe-Check] ${reason} — prospect ${prospect.id} left unchanged`);
 
       // Webhook MAKE (best-effort, non-blocking errors)
       const makeResult = await postToMakeWebhook(prospect, "twilio_not_configured");
@@ -280,7 +274,7 @@ serve(async (req) => {
       }
 
       return jsonResp({
-        skipped: "pending_credentials",
+        skipped: "twilio_not_configured",
         reason,
         prospect_id: prospect.id,
         make_webhook: makeResult,
