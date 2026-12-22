@@ -1674,6 +1674,13 @@
       "when": 1797967212080,
       "tag": "0238_admin_mfa_prompts_drills_outreach_phone_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1797970490376,
+      "tag": "0239_scan_jobs_admin_mfa",
+      "breakpoints": true
     }
   ]
 }

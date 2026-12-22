@@ -4,7 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { isInternalCall } from "../_shared/cronAuth.ts";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 import { phoneVariants, toOutreachPhone } from "../_shared/waPhone.ts";
 import {
   alertPeriodMonth,
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
 
   let triggeredBy: string | null = null;
   if (!(await isInternalCall(req))) {
-    const auth = await requireAdmin(req, corsHeaders);
+    const auth = await requireAdminMfa(req, corsHeaders);
     if (!auth.ok) return auth.response ?? json({ error: "Forbidden" }, 403);
     triggeredBy = auth.userId && !/^0{8}-/.test(auth.userId) ? auth.userId : null;
   }

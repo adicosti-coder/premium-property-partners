@@ -3,7 +3,7 @@
 // by email + WhatsApp alert webhook. Runs every 6h via pg_cron; admins can run
 // it on demand from /admin/viteza-site.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
@@ -36,7 +36,7 @@ type StatRow = { metric: string; device: string; samples: number; p75: number };
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (!(await isInternalCall(req))) {
-    const auth = await requireAdmin(req, corsHeaders);
+    const auth = await requireAdminMfa(req, corsHeaders);
     if (!auth.ok) return auth.response!;
   }
 

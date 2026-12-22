@@ -1,8 +1,8 @@
 // admin-lead-report-url
-// Returns a short-lived signed URL for the yield-report PDF attached to a lead.
-// Admin-only: the `lead-reports` bucket is private and never exposed to clients.
+// Streams the yield-report PDF attached to a lead; no shareable link is issued.
+// Admin-only, with live admin verification: the `lead-reports` bucket is private and never exposed to clients.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 import { logLeadEvent } from "../_shared/leadEvents.ts";
 
 const corsHeaders = {
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const auth = await requireAdmin(req, corsHeaders);
+  const auth = await requireAdminMfa(req, corsHeaders);
   if (!auth.ok) return auth.response!;
 
   try {
@@ -46,11 +46,12 @@ Deno.serve(async (req) => {
     if (error) return json({ error: "lookup_failed" }, 500);
     if (!lead?.report_pdf_path) return json({ error: "no_report" }, 404);
 
-    const { data: signed, error: signErr } = await admin.storage
+    // Returned in this authenticated response; never as a link that outlives access.
+    const { data: file, error: fileErr } = await admin.storage
       .from("lead-reports")
-      .createSignedUrl(lead.report_pdf_path, 60);
+      .download(lead.report_pdf_path);
 
-    if (signErr || !signed?.signedUrl) return json({ error: "sign_failed" }, 500);
+    if (fileErr || !file) return json({ error: "download_failed" }, 500);
 
     await logLeadEvent({
       leadId,
@@ -58,10 +59,13 @@ Deno.serve(async (req) => {
       status: "info",
       message: "Raportul PDF a fost deschis de un administrator",
       actor: "admin",
-      metadata: { admin_user_id: auth.userId ?? null, ttl_seconds: 600 },
+      metadata: { admin_user_id: auth.userId ?? null },
     }, admin);
 
-    return json({ ok: true, url: signed.signedUrl });
+    return new Response(file, {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" },
+    });
   } catch (err) {
     console.error("admin-lead-report-url error:", err);
     return json({ error: "unexpected" }, 500);

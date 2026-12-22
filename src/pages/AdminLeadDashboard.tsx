@@ -1,3 +1,4 @@
+import { openPrivatePdf } from "@/lib/privatePdf";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -269,12 +270,7 @@ const AdminLeadDashboard = () => {
 
   const openReport = async (id: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke("admin-lead-report-url", {
-        body: { leadId: id },
-      });
-      const url = (data as { url?: string } | null)?.url;
-      if (error || !url) throw new Error("Raportul nu este disponibil");
-      window.open(url, "_blank", "noopener,noreferrer");
+      await openPrivatePdf("admin-lead-report-url", { leadId: id }, "Raportul nu este disponibil");
     } catch (e) {
       toast({
         title: "Raport indisponibil",

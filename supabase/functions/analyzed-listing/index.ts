@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { relayToMake } from "../_shared/makeRelay.ts";
 import { issueTicket, verifyTicket } from "../_shared/signedTicket.ts";
+import { isServiceCaller, resolveSaveScope } from "./saveScope.ts";
 
 // Numărarea descărcării PDF e permisă doar pentru analiza servită acestui vizitator:
 // lookup/save întorc un bilet semnat legat de id-ul rândului, valabil 24h.
@@ -106,10 +107,15 @@ Deno.serve(async (req) => {
   const negotiation = m?.ok ? { target_low: num(m.target_low), target_high: num(m.target_high), negotiation_eur: num(m.negotiation_eur) } : {};
   const phone = str(body?.phone, 30);
 
+  // Visitors can neither claim the WhatsApp channel nor attach their submission to a
+  // privately collected listing; only our own server (WhatsApp analysis bot) can.
+  const scope = resolveSaveScope(isServiceCaller(req.headers.get("Authorization"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")), body?.channel);
+  const channel = scope.channel;
   const bare = url.replace(/^https:\/\/www\./, "https://");
-  const { data: prospect } = await sb.from("prospect_listings").select("id")
-    .in("source_url", [url, bare, bare.replace("https://", "https://www.")]).limit(1).maybeSingle();
-  const channel = body?.channel === "whatsapp" ? "whatsapp" : "web";
+  const { data: prospect } = scope.linkProspect
+    ? await sb.from("prospect_listings").select("id")
+      .in("source_url", [url, bare, bare.replace("https://", "https://www.")]).limit(1).maybeSingle()
+    : { data: null };
   const { data: row, error } = await sb.from("analyzed_listings").insert({
     url, phone_number: phone, channel, prospect_listing_id: prospect?.id ?? null, extracted_data: extracted, calculated_score: score,
     negotiation_range: negotiation, market_result: m,

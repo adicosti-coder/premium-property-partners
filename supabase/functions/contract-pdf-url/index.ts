@@ -1,9 +1,9 @@
 // contract-pdf-url
-// Admin-only: returns a short-lived signed URL for a signed-contract PDF stored
-// in the private `owner-contracts` bucket. Regenerates the PDF on demand
+// Admin-only (with live admin verification): streams a signed-contract PDF stored
+// in the private `owner-contracts` bucket. No shareable link is ever issued. Regenerates the PDF on demand
 // (?regenerate=true) if it is missing or the contract data changed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 import { BUCKET, generateAndStoreContractPdf } from "../_shared/contractPdf.ts";
 import { logAudit } from "../_shared/auditLog.ts";
 
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const auth = await requireAdmin(req, corsHeaders);
+  const auth = await requireAdminMfa(req, corsHeaders);
   if (!auth.ok) return auth.response!;
 
   const admin = createClient(
@@ -55,10 +55,10 @@ Deno.serve(async (req) => {
       path = result.path;
     }
 
-    const { data: signed, error: signErr } = await admin.storage
-      .from(BUCKET)
-      .createSignedUrl(path, 60);
-    if (signErr || !signed?.signedUrl) return json({ error: signErr?.message ?? "Signed URL eșuat" }, 500);
+    // The file is returned in this authenticated response; a link that keeps
+    // working after access is removed is never created.
+    const { data: file, error: fileErr } = await admin.storage.from(BUCKET).download(path);
+    if (fileErr || !file) return json({ error: "PDF indisponibil" }, 500);
 
     await logAudit(admin, {
       action: regenerate ? "contract_pdf_regenerated" : "contract_pdf_accessed",
@@ -70,7 +70,10 @@ Deno.serve(async (req) => {
       severity: "warning",
     });
 
-    return json({ ok: true, url: signed.signedUrl, path, expires_in: 600 });
+    return new Response(file, {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/octet-stream", "Cache-Control": "no-store" },
+    });
   } catch (err) {
     console.error("contract-pdf-url error:", (err as Error)?.message);
     return json({ error: "Eroare internă" }, 500);

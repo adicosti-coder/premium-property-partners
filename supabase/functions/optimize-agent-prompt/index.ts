@@ -2,7 +2,7 @@
 // și salvează O propunere de prompt „pending” pentru aprobarea adminului. Nu aplică nimic singur.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { requireAdmin } from "../_shared/adminAuth.ts";
+import { requireAdminMfa } from "../_shared/adminAuth.ts";
 import { TrainingAiError, callTrainingAi } from "../_shared/andreiTrainingAi.ts";
 import { promptSaveViolations } from "../_shared/promptSaveGuard.ts";
 
@@ -11,7 +11,7 @@ const json = (b: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const auth = await requireAdmin(req, corsHeaders);
+  const auth = await requireAdminMfa(req, corsHeaders);
   if (!auth.ok) return auth.response!;
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 

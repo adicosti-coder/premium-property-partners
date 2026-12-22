@@ -3,6 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
+import { escapeHtml, escapeUrl } from "../_shared/htmlEscape.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,8 +24,7 @@ interface Row {
   created_at: string | null;
 }
 
-const esc = (v: unknown) =>
-  String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = escapeHtml;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
               r.contact_phone ? `tel: ${esc(r.contact_phone)}` : "fără telefon",
             ].filter(Boolean).join(" · ");
             const link = r.source_url
-              ? ` — <a href="${esc(r.source_url)}">vezi anunțul</a>`
+              ? ` — <a href="${escapeUrl(r.source_url)}">vezi anunțul</a>`
               : "";
             return `<li><strong>${esc(r.title || "Anunț fără titlu")}</strong><br/><span style="color:#555">${bits}</span>${link}</li>`;
           })

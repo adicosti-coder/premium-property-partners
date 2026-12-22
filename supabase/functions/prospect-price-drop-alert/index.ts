@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
+import { escapeHtml, escapeUrl } from "../_shared/htmlEscape.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,8 +27,7 @@ interface HistoryRow {
   rooms: number | null;
 }
 
-const esc = (v: unknown) =>
-  String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = escapeHtml;
 
 const eur = (v: number) => `${Math.round(v).toLocaleString("ro-RO")} €`;
 
@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
         `${eur(d.old_price)} → <strong>${eur(d.new_price)}</strong> (−${d.drop_pct}%)`,
         new Date(d.recorded_at).toLocaleString("ro-RO"),
       ].filter(Boolean).map((b) => esc(String(b))).join(" · ");
-      const link = d.url ? ` — <a href="${esc(d.url)}">vezi anunțul</a>` : "";
+      const link = escapeUrl(d.url) ? ` — <a href="${escapeUrl(d.url)}">vezi anunțul</a>` : "";
       return `<li><strong>${esc(d.title || "Anunț fără titlu")}</strong><br/><span style="color:#555">${
         bits.replace("&lt;strong&gt;", "<strong>").replace("&lt;/strong&gt;", "</strong>")
       }</span>${link}</li>`;
