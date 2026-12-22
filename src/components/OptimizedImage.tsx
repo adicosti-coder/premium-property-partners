@@ -33,12 +33,14 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(priority);
   const [hasError, setHasError] = useState(false);
+  const [useDirectFallback, setUseDirectFallback] = useState(false);
   const imgRef = useRef<HTMLDivElement>(null);
 
   const containerRef = (ref as React.RefObject<HTMLDivElement>) || imgRef;
 
   useEffect(() => {
     setHasError(false);
+    setUseDirectFallback(false);
     setIsLoaded(false);
   }, [src]);
 
@@ -73,10 +75,6 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
     onLoad?.();
   };
 
-  const handleError = () => {
-    setHasError(true);
-    onError?.();
-  };
 
   // Guard against missing src (scraped listings without imagery, race conditions, etc.)
   const safeSrc = typeof src === "string" ? src : "";
@@ -113,6 +111,22 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
     : isSkipCdn
       ? undefined
       : cloudinarySrcSet(safeSrc);
+
+  // Durable fallback: if the CDN-transformed URL fails (e.g. Cloudinary
+  // fetch answering 400 for a host), retry the original URL direct once
+  // before showing the placeholder. The two newest stays showed the
+  // placeholder on the phone even though their photos exist.
+  const displaySrc = useDirectFallback ? safeSrc : cdnSrc;
+  const displaySrcSet = useDirectFallback ? undefined : cdnSrcSet;
+
+  const handleError = () => {
+    if (!useDirectFallback && safeSrc && cdnSrc !== safeSrc) {
+      setUseDirectFallback(true);
+      return;
+    }
+    setHasError(true);
+    onError?.();
+  };
 
   // CLS guard: if neither explicit dimensions nor an aspectRatio are supplied,
   // reserve a 4/3 box so the container never collapses to 0px before the image
@@ -175,8 +189,8 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
       {/* Actual image with <picture> for format negotiation */}
       {hasSrc && isInView && !hasError && (
         <img
-          src={cdnSrc}
-          srcSet={cdnSrcSet}
+          src={displaySrc}
+          srcSet={displaySrcSet}
           alt={alt}
           width={width}
           height={height}
