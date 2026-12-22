@@ -34,6 +34,29 @@ import { isKnownAgency } from "./verificationQueuePolicy.ts";
 
 export const ENRICHMENT_MAX_ATTEMPTS = 3;
 /**
+ * Cota AI gratuită epuizată (decizie Adrian, 22 dec 2026: coadă gratuită
+ * de reîncercare, fără rută plătită): rescrierea nu se marchează „done”
+ * fără text și nu arde plafonul normal de 3 încercări în câteva minute.
+ * Rămâne „failed” cu eroarea de mai jos, reîncercată la 6 ore (cota
+ * gratuită se resetează zilnic), până la 12 încercări (~3 zile), apoi
+ * se oprește curat, anunțul păstrat cu textul original.
+ */
+export const AI_QUOTA_ERROR = "ai_quota_exhausted";
+export const ENRICHMENT_QUOTA_MAX_ATTEMPTS = 12;
+export const ENRICHMENT_QUOTA_RETRY_MINUTES = 360;
+
+/** Eroarea e de cotă/facturare AI (429/402), nu un eșec al anunțului? */
+export function isAiQuotaError(status: number, body: string): boolean {
+  if (status === 429 || status === 402) return true;
+  return /quota|rate.?limit|resource_exhausted|billing_not_configured/i.test(body);
+}
+
+/** Următoarea reîncercare după cotă epuizată, sau null la plafon. */
+export function aiQuotaNextRetryAt(attempts: number, nowMs: number): string | null {
+  if (attempts >= ENRICHMENT_QUOTA_MAX_ATTEMPTS) return null;
+  return new Date(nowMs + ENRICHMENT_QUOTA_RETRY_MINUTES * 60_000).toISOString();
+}
+/**
  * Bugetul unei rulări: după atât nu se mai pornește un candidat nou.
  * Lotul e secvențial cu timeout de 90 s pe apel; fără buget, o rulare
  * oprită de platformă la mijloc lasă candidatul în „processing” cu
@@ -67,6 +90,7 @@ export type EnrichmentCandidate = {
   enrichment_status?: string | null;
   enrichment_attempts?: number | null;
   enrichment_next_retry_at?: string | null;
+  enrichment_error?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 };
@@ -96,10 +120,26 @@ export function enrichmentDecision(
   const status = row.enrichment_status ?? "pending";
   const attempts = row.enrichment_attempts ?? 0;
   if (status === "done") {
+    // Restanța de dinainte de coadă: „done” fără rescriere AI (cotă
+    // epuizată) reintră o dată în coadă, cu același plafon de cotă;
+    // după prima reîncercare eroarea devine AI_QUOTA_ERROR.
+    if (
+      row.enrichment_error === "ai_rewrite_skipped" &&
+      attempts < ENRICHMENT_QUOTA_MAX_ATTEMPTS
+    ) {
+      const dueMs = Date.parse(row.enrichment_next_retry_at ?? "");
+      if (Number.isFinite(dueMs) && dueMs > nowMs) {
+        return { eligible: false, retry: true, reason: "retry_not_due" };
+      }
+      return { eligible: true, retry: true, reason: "failed_due" };
+    }
     return { eligible: false, retry: false, reason: "done" };
   }
   if (status === "failed") {
-    if (attempts >= ENRICHMENT_MAX_ATTEMPTS) {
+    const maxAttempts = row.enrichment_error === AI_QUOTA_ERROR
+      ? ENRICHMENT_QUOTA_MAX_ATTEMPTS
+      : ENRICHMENT_MAX_ATTEMPTS;
+    if (attempts >= maxAttempts) {
       return { eligible: false, retry: false, reason: "attempts_exhausted" };
     }
     const dueMs = Date.parse(row.enrichment_next_retry_at ?? "");

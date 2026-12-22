@@ -18,6 +18,7 @@ import {
   type AgencyClassifierAttempt,
 } from "../_shared/emberAgencyPolicy.ts";
 import { GEMINI_FREE_ENDPOINT, GEMINI_FREE_MODEL } from "../_shared/aiCostPolicy.ts";
+import { isAiQuotaError } from "../_shared/enrichmentQueuePolicy.ts";
 // Lead Auto-Classify Agency — rulat de orchestrator la 20 de minute (job `lead.auto_classify_agency`).
 // 1. Anunțurile fără telefon primesc eticheta „necesita-telefon”, dar sunt
 //    clasificate și ele (intrarea Ember e anonimizată, fără număr): agențiile
@@ -309,7 +310,24 @@ Deno.serve(async (req) => {
       }
     }
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : String(e), classified, keyword_agencies: keywordAgencies, dry_run: dryRun }, 500);
+    const msg = e instanceof Error ? e.message : String(e);
+    // Cotă/facturare la ambii furnizori (Ember 402, Gemini 429): anunțurile
+    // rămân neclasificate în coadă și rularea următoare (20 min) reia
+    // singură după resetare. Răspuns 200 „deferred”, ca jobul să nu se
+    // auto-dezactiveze după 5 eșecuri și să nu mai ridice anomalie
+    // critică pentru o stare așteptată; niciun scor nu se aplică.
+    const statusMatch = msg.match(/\b(402|429)\b/);
+    if (statusMatch || isAiQuotaError(0, msg)) {
+      console.warn(`agency classification deferred (quota/billing): ${msg.slice(0, 200)}`);
+      return json({
+        classified,
+        keyword_agencies: keywordAgencies,
+        deferred: "ai_quota_or_billing",
+        pending_ai: forAi.length,
+        dry_run: dryRun,
+      });
+    }
+    return json({ error: msg, classified, keyword_agencies: keywordAgencies, dry_run: dryRun }, 500);
   }
 
   // 3. Primul mesaj pentru particularii proaspăt confirmați (strict, în loturi mici).

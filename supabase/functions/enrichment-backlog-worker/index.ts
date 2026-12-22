@@ -15,6 +15,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import {
+  AI_QUOTA_ERROR,
+  aiQuotaNextRetryAt,
   ENRICHMENT_MAX_ATTEMPTS,
   enrichmentDecision,
   enrichmentRunHasBudget,
@@ -54,7 +56,7 @@ serve(async (req) => {
   const { data, error } = await sb
     .from("prospect_listings")
     .select(
-      "id, prospect_type, seller_type, agency_suspicion_score, phone_normalized, contact_phone, lead_score, price, size, rooms, enrichment_status, enrichment_attempts, enrichment_next_retry_at, created_at, updated_at",
+      "id, prospect_type, seller_type, agency_suspicion_score, phone_normalized, contact_phone, lead_score, price, size, rooms, enrichment_status, enrichment_attempts, enrichment_next_retry_at, enrichment_error, created_at, updated_at",
     )
     // Fără filtru pe prospect_type (diagnostic 20 dec 2026): pending-urile
     // active erau toate 'necunoscut', filtrul 'proprietar' alegea 0 la
@@ -62,7 +64,7 @@ serve(async (req) => {
     .eq("is_active", true)
     .not("source_url", "is", null)
     .or(
-      "enrichment_status.is.null,enrichment_status.eq.pending,enrichment_status.eq.failed,enrichment_status.eq.processing",
+      "enrichment_status.is.null,enrichment_status.eq.pending,enrichment_status.eq.failed,enrichment_status.eq.processing,enrichment_error.eq.ai_rewrite_skipped",
     )
     .order("created_at", { ascending: true })
     .limit(500);
@@ -124,6 +126,20 @@ serve(async (req) => {
       if (!resp.ok) {
         const txt = await resp.text();
         throw new Error(`enrich HTTP ${resp.status}: ${txt.slice(0, 200)}`);
+      }
+      const out = await resp.json().catch(() => ({}));
+      if (out?.quota_exhausted) {
+        // Cotă AI epuizată: anunțul rămâne în coadă cu backoff lung,
+        // iar lotul se oprește — restul ar eșua identic și ar arde
+        // încercări degeaba. Nicio rută plătită.
+        await sb.from("prospect_listings").update({
+          enrichment_status: "failed",
+          enrichment_error: AI_QUOTA_ERROR,
+          enrichment_next_retry_at: aiQuotaNextRetryAt(nextAttempt, Date.now()),
+        }).eq("id", cand.id);
+        results.push({ id: cand.id, ok: false, error: AI_QUOTA_ERROR });
+        deferredBudget = candidates.length - results.length;
+        break;
       }
       results.push({ id: cand.id, ok: true });
     } catch (e) {

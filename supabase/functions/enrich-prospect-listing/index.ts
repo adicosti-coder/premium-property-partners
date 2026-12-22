@@ -17,6 +17,11 @@ import {
 } from "../_shared/enrichmentImagePolicy.ts";
 import { fetchStoriaDetail } from "../_shared/storiaDetail.ts";
 import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import {
+  AI_QUOTA_ERROR,
+  aiQuotaNextRetryAt,
+  isAiQuotaError,
+} from "../_shared/enrichmentQueuePolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,11 +103,16 @@ function buildAlt(p: ProspectRow, idx: number): string {
   return `${tag} - ${room} ${zone}, Timișoara - RealTrust`.slice(0, 125);
 }
 
-async function rewriteWithAI(p: ProspectRow): Promise<{ title: string; description: string } | null> {
+type RewriteResult =
+  | { kind: "ok"; title: string; description: string }
+  | { kind: "quota" }
+  | { kind: "skipped" };
+
+async function rewriteWithAI(p: ProspectRow): Promise<RewriteResult> {
   const apiKey = aiChatKey();
   if (!apiKey) {
     console.warn("LOVABLE_API_KEY missing — skip text rewrite");
-    return null;
+    return { kind: "skipped" };
   }
 
   const cleanTitle = sanitizeListingText(p.title);
@@ -144,7 +154,10 @@ CERINȚE STRICTE:
   if (!r.ok) {
     const t = await r.text().catch(() => "");
     console.error("AI rewrite failed", r.status, t.slice(0, 300));
-    return null;
+    // Cotă gratuită epuizată: nu trecem pe ruta plătită și nu pierdem
+    // anunțul; coada reîncearcă după resetare (politica unică).
+    if (isAiQuotaError(r.status, t)) return { kind: "quota" };
+    return { kind: "skipped" };
   }
   const data = await r.json();
   const raw = data.choices?.[0]?.message?.content || "";
@@ -155,12 +168,12 @@ CERINȚE STRICTE:
       // Defense-in-depth: sanitize AI output too, in case it slipped any banned terms.
       const title = sanitizeListingText(String(parsed.title)).slice(0, 150);
       const description = sanitizeListingText(String(parsed.description));
-      return { title, description };
+      return { kind: "ok", title, description };
     }
   } catch (e) {
     console.error("AI rewrite JSON parse fail", e, raw.slice(0, 200));
   }
-  return null;
+  return { kind: "skipped" };
 }
 
 // Try removing source watermarks via Dewatermark.ai. Returns cleaned bytes or null on failure.
@@ -325,7 +338,7 @@ serve(async (req) => {
 
     const { data: row, error: selErr } = await sb
       .from("prospect_listings")
-      .select("id,title,description,zone,location,rooms,size,price,features,images,category,source_url")
+      .select("id,title,description,zone,location,rooms,size,price,features,images,category,source_url,enrichment_attempts")
       .eq("id", prospectId)
       .maybeSingle();
 
@@ -362,13 +375,24 @@ serve(async (req) => {
       enrichImages(sb, prospectId, p),
     ]);
 
+    const quotaExhausted = rewrite.kind === "quota";
+    const attempts = Number((row as any).enrichment_attempts ?? 0);
     const update: Record<string, unknown> = {
-      enriched_title: rewrite?.title ?? p.title,
-      enriched_description: rewrite?.description ?? p.description,
+      enriched_title: rewrite.kind === "ok" ? rewrite.title : p.title,
+      enriched_description: rewrite.kind === "ok" ? rewrite.description : p.description,
       enriched_images: images,
-      enrichment_status: "done",
-      enriched_at: new Date().toISOString(),
-      enrichment_error: rewrite ? null : "ai_rewrite_skipped",
+      // La cotă epuizată NU e „done”: rămâne în coadă, cu reîncercare
+      // după resetare; pozele deja optimizate se păstrează.
+      enrichment_status: quotaExhausted ? "failed" : "done",
+      enriched_at: quotaExhausted ? null : new Date().toISOString(),
+      enrichment_error: rewrite.kind === "ok"
+        ? null
+        : quotaExhausted
+        ? AI_QUOTA_ERROR
+        : "ai_rewrite_skipped",
+      enrichment_next_retry_at: quotaExhausted
+        ? aiQuotaNextRetryAt(Math.max(attempts, 1), Date.now())
+        : null,
     };
 
     const { error: updErr } = await sb.from("prospect_listings").update(update).eq("id", prospectId);
@@ -378,7 +402,8 @@ serve(async (req) => {
       ok: true,
       prospect_id: prospectId,
       images_processed: images.length,
-      rewritten: !!rewrite,
+      rewritten: rewrite.kind === "ok",
+      quota_exhausted: quotaExhausted,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("enrich-prospect-listing error:", e);
