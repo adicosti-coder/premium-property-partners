@@ -35,7 +35,7 @@ export default function EstimateLinkOpensPanel() {
           <div>
             <CardTitle id="estimate-opens-title" className="text-base">Linkuri de estimare deschise ({data?.length ?? 0})</CardTitle>
             <CardDescription>
-              Un singur follow-up la 24h după prima deschidere, doar 09:00–19:30. Se anulează automat dacă proprietarul răspunde.
+              Un singur follow-up la 24h după prima deschidere, doar 09:00–19:00. Se anulează automat dacă proprietarul răspunde.
               {scheduled ? ` ${scheduled} programate.` : ""}
             </CardDescription>
           </div>
