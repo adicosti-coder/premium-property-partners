@@ -13228,6 +13228,8 @@ export type Database = {
           ai_model: string | null
           ai_tokens_in: number | null
           ai_tokens_out: number | null
+          button_id: string | null
+          button_title: string | null
           content: string
           conversation_id: string
           created_at: string
@@ -13237,6 +13239,7 @@ export type Database = {
           error: string | null
           id: string
           media_url: string | null
+          message_type: string | null
           read_at: string | null
           role: string
           template_name: string | null
@@ -13248,6 +13251,8 @@ export type Database = {
           ai_model?: string | null
           ai_tokens_in?: number | null
           ai_tokens_out?: number | null
+          button_id?: string | null
+          button_title?: string | null
           content?: string
           conversation_id: string
           created_at?: string
@@ -13257,6 +13262,7 @@ export type Database = {
           error?: string | null
           id?: string
           media_url?: string | null
+          message_type?: string | null
           read_at?: string | null
           role: string
           template_name?: string | null
@@ -13267,6 +13273,8 @@ export type Database = {
           ai_model?: string | null
           ai_tokens_in?: number | null
           ai_tokens_out?: number | null
+          button_id?: string | null
+          button_title?: string | null
           content?: string
           conversation_id?: string
           created_at?: string
@@ -13276,6 +13284,7 @@ export type Database = {
           error?: string | null
           id?: string
           media_url?: string | null
+          message_type?: string | null
           read_at?: string | null
           role?: string
           template_name?: string | null
