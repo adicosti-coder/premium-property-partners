@@ -21,7 +21,7 @@ import { toast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import {
   Phone, Sparkles, ArrowLeft, Loader2, ExternalLink, RefreshCw, Clock,
-  TrendingUp, MapPin, Euro, Building2, Home, Hotel, Download, AlertTriangle, PlayCircle, Rocket, StopCircle, History, Bot, Zap, Trash2, ShieldAlert, MoreVertical,
+  MapPin, Euro, Building2, Home, Hotel, Download, AlertTriangle, PlayCircle, Rocket, StopCircle, History, Bot, Zap, Trash2, ShieldAlert, MoreVertical,
   RotateCcw, CheckSquare, Send, MessageSquare, PhoneOff,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -42,8 +42,13 @@ import type { User } from "@supabase/supabase-js";
 import { markAsAgency } from "@/lib/markAsAgency";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ProspectPhoneEditor from "@/components/admin/ProspectPhoneEditor";
-import { Phone as PhoneEditIcon } from "lucide-react";
 import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
+import {
+  AGENCY_BLOCK_SCORE, DAILY_FIRST_CONTACT_CAP, OWNER_CONTACT_SCORE_THRESHOLD,
+  countStep1SentToday, deriveTwoStepState, isEligibleToContactToday,
+  type ProspectTwoStepState, type TwoStepMessageRow, type TwoStepQueueRow,
+} from "@/lib/prospectTwoStepState";
+import { Phone as PhoneEditIcon } from "lucide-react";
 
 const lifecycleColors: Record<string, string> = {
   new: "border-primary/40 text-primary",
@@ -127,6 +132,7 @@ interface Prospect {
   persona_generated_at: string | null;
   do_not_call: boolean | null;
   do_not_call_reason: string | null;
+  agency_suspicion_score: number | null;
 }
 
 /**
@@ -532,6 +538,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const [showStale, setShowStale] = useState<boolean>(false);
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
   // ── Bulk selection + keyboard navigation ────────────────────────────────────
+  const confirm = useConfirmAction();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // Hard cap on manual "force-fetch phone" runs per prospect (matches edge function).
   const MAX_PHONE_FETCH_ATTEMPTS = 5;
@@ -542,7 +549,6 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   const [confirmKbdDismissId, setConfirmKbdDismissId] = useState<string | null>(null);
   const [bulkPending, setBulkPending] = useState<"dismiss" | "rescore" | "recover_phones" | "push_to_review" | null>(null);
   const [pushingId, setPushingId] = useState<string | null>(null);
-  const confirm = useConfirmAction();
 
   const handlePushToFastReview = async (prospectId: string) => {
     setPushingId(prospectId);
@@ -807,7 +813,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     queryFn: async () => {
     let q = supabase
         .from("prospect_listings")
-        .select("id,title,description,price,currency,location,zone,rooms,size,contact_name,contact_phone,phone_normalized,source_url,source_platform,is_active,lead_score,score,category,prospect_type,lifecycle_status,call_summary,admin_notes,ai_score_breakdown,ai_scored_at,voice_call_session_id,scraped_at,created_at,followup_sent_at,owner_sentiment,urgency_level,auto_call_triggered_at,search_keywords,auto_blacklisted_at,auto_blacklist_reason,persona_snapshot,persona_generated_at,do_not_call,do_not_call_reason")
+        .select("id,title,description,price,currency,location,zone,rooms,size,contact_name,contact_phone,phone_normalized,source_url,source_platform,is_active,lead_score,score,category,prospect_type,lifecycle_status,call_summary,admin_notes,ai_score_breakdown,ai_scored_at,voice_call_session_id,scraped_at,created_at,followup_sent_at,owner_sentiment,urgency_level,auto_call_triggered_at,search_keywords,auto_blacklisted_at,auto_blacklist_reason,persona_snapshot,persona_generated_at,do_not_call,do_not_call_reason,agency_suspicion_score")
         // Hard exclusion: dismissed/expired/agency rows are persisted as inactive.
         .eq("is_active", true)
         .order("lead_score", { ascending: false, nullsFirst: false })
@@ -957,7 +963,99 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     return () => { cancelled = true; };
   }, [enriched, detectionSettings?.enabled, detectionSettings?.suspicion_threshold, triggeredRef, qc]);
 
+  // Starea în doi pași per proprietar, din coada WhatsApp + mesaje.
+  const prospectIds = useMemo(() => prospects.map((p) => p.id), [prospects]);
+  const { data: twoStepData } = useQuery({
+    queryKey: ["prospect-two-step", prospectIds.join(",")],
+    enabled: prospectIds.length > 0,
+    queryFn: async () => {
+      const sb = supabase as any;
+      const [{ data: queue }, { data: convs }] = await Promise.all([
+        sb.from("wa_outbound_queue")
+          .select("prospect_listing_id,template_name,status,sent_at,delivered_at,read_at,replied_at,created_at")
+          .in("prospect_listing_id", prospectIds)
+          .order("created_at", { ascending: false })
+          .limit(1000),
+        sb.from("wa_conversations")
+          .select("id,prospect_id")
+          .in("prospect_id", prospectIds),
+      ]);
+      const convIds = (convs ?? []).map((c: any) => c.id);
+      let messages: any[] = [];
+      if (convIds.length) {
+        const withButtons = await sb.from("wa_messages")
+          .select("conversation_id,direction,content,button_title,read_at,created_at")
+          .in("conversation_id", convIds)
+          .order("created_at", { ascending: false })
+          .limit(1000);
+        if (!withButtons.error) messages = withButtons.data ?? [];
+        else {
+          const plain = await sb.from("wa_messages")
+            .select("conversation_id,direction,content,read_at,created_at")
+            .in("conversation_id", convIds)
+            .order("created_at", { ascending: false })
+            .limit(1000);
+          messages = (plain.data ?? []).map((m: any) => ({ ...m, button_title: null }));
+        }
+      }
+      return {
+        queue: (queue ?? []) as TwoStepQueueRow[],
+        convs: (convs ?? []) as { id: string; prospect_id: string }[],
+        messages: messages as (TwoStepMessageRow & { conversation_id: string })[],
+      };
+    },
+  });
+
+  const twoStepByProspect = useMemo(() => {
+    const map = new Map<string, ProspectTwoStepState>();
+    const queueBy = new Map<string, TwoStepQueueRow[]>();
+    for (const q of twoStepData?.queue ?? []) {
+      if (!q.prospect_listing_id) continue;
+      queueBy.set(q.prospect_listing_id, [...(queueBy.get(q.prospect_listing_id) ?? []), q]);
+    }
+    const convToProspect = new Map((twoStepData?.convs ?? []).map((c) => [c.id, c.prospect_id]));
+    const msgBy = new Map<string, TwoStepMessageRow[]>();
+    for (const m of twoStepData?.messages ?? []) {
+      const pid = convToProspect.get(m.conversation_id);
+      if (!pid) continue;
+      msgBy.set(pid, [...(msgBy.get(pid) ?? []), m]);
+    }
+    for (const p of prospects) {
+      map.set(p.id, deriveTwoStepState(queueBy.get(p.id) ?? [], msgBy.get(p.id) ?? [], {
+        doNotCall: p.do_not_call, lifecycleStatus: p.lifecycle_status,
+      }));
+    }
+    return map;
+  }, [twoStepData, prospects]);
+
+  type WorkFilter = "eligibili" | "contactati_azi" | "raspunsuri" | "ferestre" | "de_verificat";
+  const [workFilter, setWorkFilter] = useState<WorkFilter | null>(null);
+
+  const workSets = useMemo(() => {
+    const sets: Record<WorkFilter, Set<string>> = {
+      eligibili: new Set(), contactati_azi: new Set(), raspunsuri: new Set(),
+      ferestre: new Set(), de_verificat: new Set(),
+    };
+    const today = new Date().toDateString();
+    for (const p of enriched) {
+      const st = twoStepByProspect.get(p.id);
+      if (isEligibleToContactToday({
+        isAgency: p.isAgency, agencySuspicionScore: p.agency_suspicion_score,
+        leadScore: p.lead_score, score: p.score, hasPhone: !!getProspectPhone(p),
+        isActive: p.is_active, price: p.price, size: p.size, zone: p.zone,
+        doNotCall: p.do_not_call, lifecycleStatus: p.lifecycle_status,
+        step1SentAt: st?.step1SentAt ?? null,
+      })) sets.eligibili.add(p.id);
+      if (st?.step1SentAt && new Date(st.step1SentAt).toDateString() === today) sets.contactati_azi.add(p.id);
+      if (st?.needsReply) sets.raspunsuri.add(p.id);
+      if (st?.windowExpiringSoon) sets.ferestre.add(p.id);
+      if (p.agency_suspicion_score == null && p.is_active !== false) sets.de_verificat.add(p.id);
+    }
+    return sets;
+  }, [enriched, twoStepByProspect]);
+
   const filtered = enriched.filter((p) => {
+    if (workFilter && !workSets[workFilter].has(p.id)) return false;
     // Hide rejected by default unless toggle is on or user explicitly filters by "rejected".
     if (p.lifecycle_status === "rejected" && !showRejected && statusFilter !== "rejected") return false;
     // Hide stale (no-phone, >14d) by default — cron archives them nightly, this is the UI defense.
@@ -1355,10 +1453,11 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   }, [isAdmin, adminLoading, user, prospects.length, filtered.length, isLoading]);
 
   const stats = {
-    total: prospects.length,
-    hot: prospects.filter((p) => (p.lead_score || 0) > 80).length,
-    interested: prospects.filter((p) => p.lifecycle_status === "interested").length,
-    calling: prospects.filter((p) => p.lifecycle_status === "calling").length,
+    eligibili: workSets.eligibili.size,
+    contactatiAzi: countStep1SentToday(twoStepData?.queue ?? []),
+    raspunsuri: workSets.raspunsuri.size,
+    ferestre: workSets.ferestre.size,
+    deVerificat: workSets.de_verificat.size,
     pending: prospects.filter((p) => p.lifecycle_status === "pending_credentials").length,
   };
 
@@ -1420,7 +1519,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
       sonnerToast.success("Anunț marcat ca renunțat", {
         description: label,
         action: {
-          label: "Undo",
+          label: "Anulează",
           onClick: async () => {
             await supabase
               .from("prospect_listings")
@@ -1465,7 +1564,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         phone,
         rawPhone: p.contact_phone,
         url: p.source_url,
-        contextLabel: `Prospect Listings · ${p.title?.slice(0, 80) || p.id}`,
+        contextLabel: `Proprietari de contactat · ${p.title?.slice(0, 80) || p.id}`,
       });
       if (!result.ok) {
         toast({ title: "Eroare", description: result.message, variant: "destructive" });
@@ -1680,7 +1779,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
         if (data?.success) processed++;
         else break;
       }
-      toast({ title: `Procesate ${processed} lead-uri pending`, description: "Verifică tabelul." });
+      toast({ title: `Procesate ${processed} proprietari în așteptare`, description: "Verifică tabelul." });
       refetch();
     } catch (e: any) {
       toast({ title: "Eroare", description: e.message, variant: "destructive" });
@@ -1742,7 +1841,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
   };
 
   const handleExportCSV = () => {
-    const headers = ["Score", "AI Score", "Geo Score", "Sentiment", "Urgency", "Title", "Category", "Phone", "Contact", "Location", "Zone", "Price", "Status", "Source URL"];
+    const headers = ["Scor", "Scor AI", "Scor zonă", "Sentiment", "Urgență", "Titlu", "Categorie", "Telefon", "Contact", "Locație", "Zonă", "Preț", "Stare", "URL sursă"];
     const rows = filtered.map((p) => [
       p.score ?? "",
       p.lead_score ?? "",
@@ -1767,7 +1866,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
     a.download = `prospect-listings-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast({ title: `Export CSV`, description: `${rows.length} prospecte exportate.` });
+    toast({ title: `Exportă lista (CSV)`, description: `${rows.length} proprietari exportați.` });
   };
 
   if (!authReady || adminLoading) {
@@ -1829,21 +1928,19 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
 
   return (
     <>
-      {confirm.dialog}
       {!embedded && <Header />}
+      {confirm.dialog}
       <div className={embedded ? "" : "min-h-screen bg-background p-4 md:p-6 pt-24 md:pt-28"}>
-        {!embedded && <SEOHead title="Prospect Listings | Admin" description="AI-scored leads pipeline" />}
+        {!embedded && <SEOHead title="Proprietari de contactat | Admin" description="Proprietari verificați, pregătiți pentru mesajul WhatsApp în doi pași" />}
 
 
-      {/* Debug banner — vizibil pe mobil pentru diagnoză */}
-      <div className="max-w-[1600px] mx-auto mb-3 p-3 rounded-md border border-blue-300 bg-blue-50 dark:bg-blue-950/30 text-xs space-y-1">
-        <div><strong>👤 User:</strong> {user?.email ?? "—"} <span className="text-muted-foreground">({user?.id?.slice(0, 8)}…)</span></div>
-        <div><strong>🔐 Admin:</strong> {isAdmin ? "✅ DA" : "❌ NU"} {adminLoading && "(loading…)"}</div>
-        <div><strong>📊 Prospecte încărcate:</strong> {prospects.length} | <strong>După filtre:</strong> {filtered.length} | {isLoading && "(loading…)"}</div>
-        {queryError ? <div className="text-destructive"><strong>❌ Eroare query:</strong> {(queryError as Error).message}</div> : null}
-      </div>
 
       <div className="max-w-[1600px] mx-auto space-y-4">
+        {queryError ? (
+          <Card className="border-destructive/50"><CardContent className="p-3 text-sm text-destructive">
+            Eroare la încărcarea proprietarilor: {(queryError as Error).message}
+          </CardContent></Card>
+        ) : null}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate("/admin")}>
@@ -1852,23 +1949,14 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
                 <Sparkles className="h-6 w-6 text-primary" />
-                Prospect Listings
+                Proprietari de contactat
               </h1>
               <p className="text-sm text-muted-foreground">
-                Lead-uri scrape-uite, scorate AI și pregătite pentru apel automat (scor &gt; 80).
+                Proprietari verificați, pregătiți pentru mesajul WhatsApp în doi pași.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              size="sm"
-              onClick={() => setCampaignOpen(true)}
-              disabled={campaignRunning || campaignTargets.length === 0}
-              className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg hover:shadow-xl font-semibold border-2 border-orange-300/50"
-            >
-              {campaignRunning ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Rocket className="h-4 w-4 mr-1" />}
-              🚀 Campanie vocală directă (override manual)
-            </Button>
             {campaignRunning && (
               <Button
                 size="sm"
@@ -1884,21 +1972,21 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
             {stats.pending > 0 && (
               <Button variant="default" size="sm" onClick={handleResumePending} disabled={resuming} className="bg-amber-600 hover:bg-amber-500 text-white">
                 {resuming ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <PlayCircle className="h-4 w-4 mr-1" />}
-                Reia apelurile pending ({stats.pending})
+                Reia apelurile în așteptare ({stats.pending})
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={handleExportCSV}>
-              <Download className="h-4 w-4 mr-1" /> Export CSV
+              <Download className="h-4 w-4 mr-1" /> Exportă lista (CSV)
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate("/admin/call-dashboard")}>
-              <Phone className="h-4 w-4 mr-1" /> Call Dashboard
+              <Phone className="h-4 w-4 mr-1" /> Panou apeluri
             </Button>
             <Button variant="outline" size="sm" onClick={() => handleExpiryRecheck("batch")} disabled={expiryChecking} title="Verifică pe sursă dacă anunțurile mai sunt active și retrage automat pe cele expirate">
               {expiryChecking ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <ShieldAlert className="h-4 w-4 mr-1" />}
               Reverifică expirate
             </Button>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
-              <RefreshCw className="h-4 w-4 mr-1" /> Refresh
+              <RefreshCw className="h-4 w-4 mr-1" /> Reîncarcă
             </Button>
           </div>
         </div>
@@ -1908,31 +1996,39 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
             <CardContent className="p-3 flex items-center gap-3 text-sm">
               <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
               <div>
-                <strong>{stats.pending} lead-uri pending</strong> — Twilio nu este configurat.
+                <strong>{stats.pending} proprietari în așteptare</strong> — Twilio nu este configurat.
                 Adaugă secretele <code className="text-xs bg-background px-1 rounded">TWILIO_API_KEY</code> și
-                <code className="text-xs bg-background px-1 rounded ml-1">TWILIO_FROM_NUMBER</code> apoi apasă "Reia apelurile pending".
+                <code className="text-xs bg-background px-1 rounded ml-1">TWILIO_FROM_NUMBER</code> apoi apasă "Reia apelurile în așteptare".
                 Webhook-ul MAKE primește deja datele pentru WhatsApp manual.
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Stats */}
+        {/* Carduri de lucru: fiecare filtrează lista la apăsare */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {[
-            { label: "Total", value: stats.total, icon: <TrendingUp className="h-4 w-4" /> },
-            { label: "🔥 Hot (>80)", value: stats.hot, icon: <Sparkles className="h-4 w-4 text-orange-500" /> },
-            { label: "În apelare", value: stats.calling, icon: <Phone className="h-4 w-4 text-amber-500" /> },
-            { label: "Interesați", value: stats.interested, icon: <TrendingUp className="h-4 w-4 text-green-500" /> },
-            { label: "⏸ Pending", value: stats.pending, icon: <AlertTriangle className="h-4 w-4 text-amber-600" /> },
-          ].map((s) => (
-            <Card key={s.label}>
+          {([
+            { key: "eligibili", label: `Eligibili de contactat azi (scor > ${OWNER_CONTACT_SCORE_THRESHOLD})`, value: stats.eligibili, icon: <Send className="h-4 w-4 text-green-600" /> },
+            { key: "contactati_azi", label: `Pasul 1 trimis azi (din ${DAILY_FIRST_CONTACT_CAP})`, value: stats.contactatiAzi, icon: <MessageSquare className="h-4 w-4 text-primary" /> },
+            { key: "raspunsuri", label: "Răspunsuri de tratat", value: stats.raspunsuri, icon: <AlertTriangle className="h-4 w-4 text-amber-600" /> },
+            { key: "ferestre", label: "Ferestre de 24 de ore care expiră", value: stats.ferestre, icon: <Clock className="h-4 w-4 text-orange-600" /> },
+            { key: "de_verificat", label: "De verificat (neclasificați)", value: stats.deVerificat, icon: <ShieldAlert className="h-4 w-4 text-muted-foreground" /> },
+          ] as const).map((c) => (
+            <Card
+              key={c.key}
+              role="button"
+              tabIndex={0}
+              aria-pressed={workFilter === c.key}
+              onClick={() => setWorkFilter(workFilter === c.key ? null : c.key)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWorkFilter(workFilter === c.key ? null : c.key); } }}
+              className={`cursor-pointer transition-colors hover:bg-muted/40 ${workFilter === c.key ? "ring-2 ring-primary/60" : ""}`}
+            >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-muted-foreground">{s.label}</p>
-                  <p className="text-2xl font-bold">{s.value}</p>
+                  <p className="text-xs text-muted-foreground">{c.label}</p>
+                  <p className="text-2xl font-bold">{c.value}</p>
                 </div>
-                {s.icon}
+                {c.icon}
               </CardContent>
             </Card>
           ))}
@@ -1965,16 +2061,16 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Stare" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Toate statusurile</SelectItem>
+                <SelectItem value="all">Toate stările</SelectItem>
                 <SelectItem value="new">Noi</SelectItem>
                 <SelectItem value="calling">În apelare</SelectItem>
                 <SelectItem value="interested">Interesați</SelectItem>
-                <SelectItem value="callback">Callback</SelectItem>
+                <SelectItem value="callback">De sunat înapoi</SelectItem>
                 <SelectItem value="rejected">Refuzați</SelectItem>
-                <SelectItem value="posted">Postate</SelectItem>
-                <SelectItem value="pending_credentials">⏸ Pending Credentials</SelectItem>
+                <SelectItem value="posted">Publicate</SelectItem>
+                <SelectItem value="pending_credentials">⏸ În așteptare credențiale</SelectItem>
               </SelectContent>
             </Select>
             <label
@@ -2391,7 +2487,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                     <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">Niciun prospect.</TableCell></TableRow>
                   ) : filtered.map((p, idx) => {
                     const score = p.lead_score ?? p.score ?? 0;
-                    const scoreColor = score > 80 ? "text-orange-600" : score > 60 ? "text-amber-600" : "text-muted-foreground";
+                    const scoreColor = score > OWNER_CONTACT_SCORE_THRESHOLD ? "text-green-600 dark:text-green-400" : "text-muted-foreground";
                     const phoneInfo = getVisibleProspectPhoneInfo(p);
                     const phone = phoneInfo?.phone ?? null;
                     const callablePhone = getProspectPhone(p);
@@ -2508,6 +2604,39 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                               />
                             );
                           })()}
+                          {(() => {
+                            const st = twoStepByProspect.get(p.id);
+                            if (!st) return null;
+                            const step1Label = {
+                              netrimis: "Pasul 1 netrimis", programat: "Pasul 1 programat",
+                              trimis: "Pasul 1 trimis", livrat: "Pasul 1 livrat",
+                              citit: "Pasul 1 citit", esuat: "Pasul 1 eșuat", anulat: "Pasul 1 anulat",
+                            }[st.step1Status];
+                            return (
+                              <div className="text-[11px] mt-1 space-y-0.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <Badge variant="outline" className="text-[10px] py-0 px-1.5">{step1Label}</Badge>
+                                  {st.repliedAt && <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-green-500/60 text-green-700 dark:text-green-300">A răspuns</Badge>}
+                                  {st.step2SentAt && (
+                                    <Badge variant="outline" className="text-[10px] py-0 px-1.5">
+                                      Pasul 2 {st.step2ReadAt ? "citit" : "trimis"}
+                                    </Badge>
+                                  )}
+                                  {st.buttonPressed && (
+                                    <Badge variant="outline" className={`text-[10px] py-0 px-1.5 ${st.refused ? "border-destructive/60 text-destructive" : "border-green-500/60 text-green-700 dark:text-green-300"}`}>
+                                      Buton apăsat: {st.buttonPressed}
+                                    </Badge>
+                                  )}
+                                  {st.windowOpen && st.windowExpiresAt && (
+                                    <span className={st.windowExpiringSoon ? "text-orange-600 font-medium" : "text-muted-foreground"}>
+                                      Fereastra expiră {new Date(st.windowExpiresAt).toLocaleString("ro-RO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-muted-foreground">Următoarea acțiune: {st.nextAction}</div>
+                              </div>
+                            );
+                          })()}
                           {p.call_summary && (
                             <div className="text-xs text-green-700 mt-1 line-clamp-2">📞 {p.call_summary}</div>
                           )}
@@ -2532,6 +2661,11 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                         <TableCell className="px-2 md:px-4">
                           <div className="text-sm font-medium flex items-center gap-1.5 flex-wrap">
                             {contactName || (phoneInfo ? "Contact anunț" : "—")}
+                            {p.agency_suspicion_score != null && p.agency_suspicion_score >= AGENCY_BLOCK_SCORE && (
+                              <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-destructive/60 text-destructive">
+                                Agenție {p.agency_suspicion_score} (blocat la {AGENCY_BLOCK_SCORE}+)
+                              </Badge>
+                            )}
                             {p.isAgency && (
                               <button
                                 type="button"
@@ -3132,7 +3266,7 @@ const ProspectListings = ({ embedded = false }: { embedded?: boolean } = {}) => 
                   <div>📞 Voice Agent va apela secvențial cu pauză de 1,5s, doar Luni–Sâmbătă 09:00–19:00, maximum 10 per campanie</div>
                   <div>🔒 Doar proprietari privați verificați, scor &gt; 60, prag agenție 85; neeligibilii sunt săriți pe server</div>
                   <div>🔒 Lead-urile vor fi marcate <code className="bg-background px-1 rounded">calling</code> imediat</div>
-                  <div>📊 Rezultatele apar în <strong>Call Dashboard</strong> live</div>
+                  <div>📊 Rezultatele apar în <strong>Panou apeluri</strong> live</div>
                   <div>⚠️ Acțiunea <strong>nu poate fi anulată</strong> odată inițiată</div>
                 </div>
               </div>

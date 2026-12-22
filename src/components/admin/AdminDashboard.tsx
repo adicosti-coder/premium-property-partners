@@ -530,10 +530,10 @@ const AdminDashboard = () => {
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                  Prospect Listings — Oportunități AI
+                  Proprietari de contactat — mesaje WhatsApp în doi pași
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-bold text-destructive text-base">{hotProspects?.hot ?? 0}</span> prospecți fierbinți (score &gt; 80, status = new) ·{" "}
+                  <span className="font-bold text-destructive text-base">{hotProspects?.hot ?? 0}</span> proprietari noi cu scor peste 80 ·{" "}
                   <span className="font-medium text-amber-600 dark:text-amber-400">{hotProspects?.calling ?? 0}</span> în apelare ·{" "}
                   <span className="font-medium text-green-600 dark:text-green-400">{hotProspects?.interested ?? 0}</span> interesați
                 </p>
@@ -546,7 +546,7 @@ const AdminDashboard = () => {
               className="w-full sm:w-auto"
             >
               <Phone className="w-4 h-4 mr-2" />
-              {language === "ro" ? "Deschide Prospect Listings" : "Open Prospect Listings"}
+              {language === "ro" ? "Deschide proprietarii de contactat" : "Open owners to contact"}
             </Button>
           </div>
         </CardContent>
