@@ -47,6 +47,10 @@ export function cloudinaryUrl(
   // Skip if already a Cloudinary URL
   if (src.includes("res.cloudinary.com")) return src;
 
+  // Booking.com CDN images (the two newest stays) fail Cloudinary fetch
+  // with HTTP 400, so the cards showed the placeholder. Serve them direct.
+  if (src.includes("cf.bstatic.com")) return src;
+
   // Skip Vite-bundled local assets — Cloudinary can't fetch these from preview/dev domains
   if (src.startsWith("/assets/") || src.startsWith("/src/")) return src;
 

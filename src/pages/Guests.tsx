@@ -17,6 +17,7 @@ import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { properties as staticProperties } from "@/data/properties";
 import { supabase } from "@/lib/supabaseClient";
 import { getLegacyBookingPropertyId } from "@/lib/legacyBookingPropertyId";
+import { DIRECT_BOOKING_NEWEST_SLUGS } from "@/lib/directBookingList";
 import { toast } from "sonner";
 import SEOHead from "@/components/SEOHead";
 import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
@@ -426,8 +427,16 @@ const Guests = () => {
       return true;
     });
 
-    // Sort
-    if (sortBy !== "default") {
+    // Sort. Default puts the newest apartments first (Adrian, 20 Dec 2026),
+    // the same order as the direct-booking list, so they cannot look missing
+    // at the end of the catalogue.
+    if (sortBy === "default") {
+      const newestRank = (slug: string) => {
+        const rank = (DIRECT_BOOKING_NEWEST_SLUGS as readonly string[]).indexOf(slug);
+        return rank === -1 ? DIRECT_BOOKING_NEWEST_SLUGS.length : rank;
+      };
+      result = [...result].sort((a, b) => newestRank(a.slug) - newestRank(b.slug));
+    } else {
       result = [...result].sort((a, b) => {
         switch (sortBy) {
           case "price-asc":
