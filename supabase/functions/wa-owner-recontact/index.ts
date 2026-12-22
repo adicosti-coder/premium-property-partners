@@ -1,6 +1,6 @@
 // wa-owner-recontact — un SINGUR mesaj de reluare („încă disponibil?”) pentru proprietarii
 // care nu au răspuns la mesajul cu butoane, la 30 de zile după outreach, dacă anunțul e activ.
-// Rulează zilnic prin orchestrator (job `wa.owner_recontact`); doar 09:00–19:30.
+// Rulează zilnic prin orchestrator (job `wa.owner_recontact`); doar 09:00–19:00.
 // action "preview" listează eligibilii; "ensure_template" trimite șablonul la Meta.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";

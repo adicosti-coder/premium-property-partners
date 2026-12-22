@@ -114,7 +114,7 @@ serve(async (req) => {
     // Pre-mark targets as 'calling' + attach campaign_run_id + remember pre_campaign_status
     if (existing?.length) {
       const eligible = existing.filter((r: any) =>
-        ["new", "callback", "pending_credentials"].includes(r.lifecycle_status)
+        ["new", "callback"].includes(r.lifecycle_status)
       );
       // Bulk update per status group to preserve `pre_campaign_status`
       for (const row of eligible) {
