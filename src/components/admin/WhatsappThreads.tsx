@@ -8,6 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeChannel } from "@/hooks/admin/useRealtimeChannel";
 import { offerStatus } from "@/lib/waOfferStatus";
+import {
+  templateParamsForMessage,
+  waMessageDisplayText,
+  type WaQueueTemplateRow,
+} from "@/lib/waTemplateDisplay";
 import { MessageSquare, RefreshCw, Search } from "lucide-react";
 
 /**
@@ -86,6 +91,7 @@ export default function WhatsappThreads() {
   const [convs, setConvs] = useState<Conv[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [queueRows, setQueueRows] = useState<WaQueueTemplateRow[]>([]);
   const [txEvents, setTxEvents] = useState<Tx[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -134,6 +140,24 @@ export default function WhatsappThreads() {
     ]);
     setMessages((msgRes.data ?? []) as Msg[]);
     setTxEvents((txRes.data ?? []) as Tx[]);
+    // Parametrii șabloanelor trăiesc în coada de trimitere, nu în wa_messages:
+    // fără ei firul arată placeholder-ul tehnic în loc de textul real.
+    const { data: convRow } = await supabase
+      .from("wa_conversations")
+      .select("phone_normalized")
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (convRow?.phone_normalized) {
+      const { data: q } = await supabase
+        .from("wa_outbound_queue")
+        .select("template_name, template_params, sent_at, created_at")
+        .eq("phone_normalized", convRow.phone_normalized)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      setQueueRows((q ?? []) as WaQueueTemplateRow[]);
+    } else {
+      setQueueRows([]);
+    }
     setLoadingThread(false);
   }, []);
 
@@ -332,7 +356,13 @@ export default function WhatsappThreads() {
                           </span>
                           {m.template_name && <Badge variant="outline">{m.template_name}</Badge>}
                         </div>
-                        <p className="text-sm whitespace-pre-wrap break-words">{m.content || "—"}</p>
+                        <p className="text-sm whitespace-pre-wrap break-words">
+                          {waMessageDisplayText(
+                            m.content,
+                            m.template_name,
+                            templateParamsForMessage(queueRows, m.template_name, m.created_at),
+                          )}
+                        </p>
                         <div className="mt-1 flex items-center justify-end gap-2 text-[11px]">
                           <span className="text-muted-foreground">{fmt(m.created_at)}</span>
                           {metaStatus && (
