@@ -7,12 +7,17 @@ import {
   shouldCreateBlacklistApproval,
 } from "../_shared/verificationQueuePolicy.ts";
 import {
+  agencyClassifierAttempts,
   buildEmberAgencyItems,
   buildEmberAgencyPrompt,
   EMBER_AGENCY_MODEL,
   EMBER_AGENCY_SYSTEM_PROMPT,
+  markAgencyReason,
   parseEmberAgencyResults,
+  runAgencyClassification,
+  type AgencyClassifierAttempt,
 } from "../_shared/emberAgencyPolicy.ts";
+import { GEMINI_FREE_ENDPOINT, GEMINI_FREE_MODEL } from "../_shared/aiCostPolicy.ts";
 // Lead Auto-Classify Agency — rulat de orchestrator la 20 de minute (job `lead.auto_classify_agency`).
 // 1. Anunțurile fără telefon primesc eticheta „necesita-telefon”, dar sunt
 //    clasificate și ele (intrarea Ember e anonimizată, fără număr): agențiile
@@ -24,8 +29,13 @@ import {
 //    restul primesc scor Muse Ember direct (secret MODEL_API_KEY, mod Standard, intrare
 //    anonimizată ca în testul din 2026-12-15: fără telefon/URL/nume, titlu 120, descriere 240);
 //    triggerele din baza de date setează seller_type și blocked_agency.
-//    Fără secret sau cu API refuzat, rularea se oprește curat cu eroare, fără scoruri aplicate
-//    și fără credite Lovable. Sub pragul de 85 mesajele nu se blochează și anunțul nu e
+//    Ember e principalul; Gemini gratuit direct (GEMINI_API_KEY, fără gateway
+//    Lovable) intră doar ca rezervă la eroare de furnizor Ember (decizie
+//    Adrian, 22 dec 2026, după 402 billing_not_configured), cu aceeași
+//    intrare/prompt/schemă și același prag 85. Rezultatul și motivul stocat
+//    poartă modelul care a clasificat. Fără nicio cheie sau cu ambii
+//    furnizori refuzați, rularea se oprește curat cu eroare, fără scoruri
+//    aplicate și fără credite Lovable. Sub pragul de 85 mesajele nu se blochează și anunțul nu e
 //    marcat agenție pentru fluxul de mesaje; de la 85 în sus, blacklistul e doar propunere
 //    spre aprobare, niciodată automat (decizie Adrian, 16 dec 2026).
 //    Un rezultat AI suspect nu primește scor → rămâne „de verificat” + propunere de verificare.
@@ -64,39 +74,59 @@ type Listing = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-async function classifyBatch(
-  items: Listing[],
+async function classifyBatchWith(
+  attempt: AgencyClassifierAttempt,
+  batch: ReturnType<typeof buildEmberAgencyItems>,
   apiKey: string,
 ): Promise<Array<{ id: string; score: number; reason: string }>> {
-  const batch = buildEmberAgencyItems(items);
-  const resp = await fetch("https://api.meta.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model: MODEL,
-      temperature: 0,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: EMBER_AGENCY_SYSTEM_PROMPT },
-        { role: "user", content: buildEmberAgencyPrompt(batch) },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
+  const isEmber = attempt.provider === "ember";
+  const resp = await fetch(
+    isEmber ? "https://api.meta.ai/v1/chat/completions" : GEMINI_FREE_ENDPOINT,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: attempt.model,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: EMBER_AGENCY_SYSTEM_PROMPT },
+          { role: "user", content: buildEmberAgencyPrompt(batch) },
+        ],
+      }),
+      signal: AbortSignal.timeout(120_000),
+    },
+  );
   if (!resp.ok) {
-    // Clean stop: no score from this batch is applied, listings stay
-    // unclassified for the next run, and no Lovable credits are consumed.
-    throw new Error(`Meta Model API ${resp.status}: ${(await resp.text()).slice(0, 500)}`);
+    // Eroare de furnizor: niciun scor din lot nu se aplică de pe această
+    // încercare; rezerva (sau rularea următoare) preia anunțurile.
+    throw new Error(
+      `${isEmber ? "Meta Model API" : "Gemini direct"} ${resp.status}: ${(await resp.text()).slice(0, 300)}`,
+    );
   }
   const data = await resp.json();
   const content = data?.choices?.[0]?.message?.content ?? "";
   const { results, missingIds, formatErrors } = parseEmberAgencyResults(content, batch);
   if (formatErrors > 0) {
     console.warn(
-      `ember classification format_errors=${formatErrors} missing=${missingIds.length}/${batch.length}`,
+      `${attempt.provider} classification format_errors=${formatErrors} missing=${missingIds.length}/${batch.length}`,
     );
   }
   return results;
+}
+
+async function classifyBatch(
+  items: Listing[],
+  keys: { modelApiKey?: string | null; geminiApiKey?: string | null },
+) {
+  const batch = buildEmberAgencyItems(items);
+  const attempts = agencyClassifierAttempts({ ...keys, geminiModel: GEMINI_FREE_MODEL });
+  return runAgencyClassification(attempts, (attempt) =>
+    classifyBatchWith(
+      attempt,
+      batch,
+      (attempt.provider === "ember" ? keys.modelApiKey : keys.geminiApiKey) ?? "",
+    ));
 }
 
 Deno.serve(async (req) => {
@@ -105,8 +135,9 @@ Deno.serve(async (req) => {
   if (denied) return denied;
 
   const modelApiKey = Deno.env.get("MODEL_API_KEY");
-  if (!modelApiKey) {
-    return json({ error: "MODEL_API_KEY missing", step: "config" }, 500);
+  const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!modelApiKey && !geminiApiKey) {
+    return json({ error: "MODEL_API_KEY și GEMINI_API_KEY lipsesc", step: "config" }, 500);
   }
 
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
@@ -180,7 +211,7 @@ Deno.serve(async (req) => {
   let keywordAgencies = 0;
   let approvalsCreated = 0;
   let flagged = 0;
-  const sample: Array<{ id: string; score: number | null; reason: string; would_blacklist: boolean }> = [];
+  const sample: Array<{ id: string; score: number | null; reason: string; would_blacklist: boolean; model: string }> = [];
   const now = new Date().toISOString();
 
   // Filtrul de cuvinte existent: agențiile evidente nu consumă AI.
@@ -189,7 +220,7 @@ Deno.serve(async (req) => {
     if (!isAgencyProspect(l)) { forAi.push(l); continue; }
     keywordAgencies++;
     classified++;
-    if (sample.length < 10) sample.push({ id: l.id, score: KEYWORD_AGENCY_SCORE, reason: "Semne de agenție (tip contact, nume, titlu sau etichete)", would_blacklist: false });
+    if (sample.length < 10) sample.push({ id: l.id, score: KEYWORD_AGENCY_SCORE, reason: "Semne de agenție (tip contact, nume, titlu sau etichete)", would_blacklist: false, model: "cuvinte-cheie" });
     if (!dryRun) {
       await supabase.from("prospect_listings").update({
         agency_suspicion_score: Math.max(KEYWORD_AGENCY_SCORE, Number(l.agency_suspicion_score ?? 0)),
@@ -200,14 +231,27 @@ Deno.serve(async (req) => {
   }
 
   const touched: string[] = [];
+  let classifier: { provider: string; model: string; fallback: boolean; primary_error: string | null } | null = null;
   try {
-    const results = forAi.length ? await classifyBatch(forAi, modelApiKey) : [];
+    const run = forAi.length ? await classifyBatch(forAi, { modelApiKey, geminiApiKey }) : null;
+    const results = run?.value ?? [];
+    if (run) {
+      classifier = {
+        provider: run.attempt.provider,
+        model: run.attempt.model,
+        fallback: run.fellBack,
+        primary_error: run.primaryErrors[0]?.slice(0, 300) ?? null,
+      };
+      if (run.fellBack) {
+        console.warn(`agency classification fell back to ${run.attempt.model}: ${classifier.primary_error}`);
+      }
+    }
     for (const r of results) {
       const src = forAi.find((p) => p.id === r.id);
       const issues = checkAgencyClassification(src, r, APPROVAL_THRESHOLD);
       if (!src) continue;
       const score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)));
-      const reason = (r.reason ?? "").slice(0, 200);
+      const reason = run ? markAgencyReason(r.reason ?? "", run.attempt, run.fellBack) : (r.reason ?? "").slice(0, 200);
       const suspicious = issues.length > 0;
       const wouldBlacklist = shouldCreateBlacklistApproval({
         score,
@@ -216,7 +260,7 @@ Deno.serve(async (req) => {
         hasPhone: !!src.phone_normalized,
       });
       const agencySuspect = !suspicious && score >= APPROVAL_THRESHOLD;
-      if (sample.length < 10) sample.push({ id: r.id, score: suspicious ? null : score, reason, would_blacklist: wouldBlacklist });
+      if (sample.length < 10) sample.push({ id: r.id, score: suspicious ? null : score, reason, would_blacklist: wouldBlacklist, model: run?.attempt.model ?? MODEL });
 
       if (suspicious) {
         flagged++;
@@ -228,7 +272,7 @@ Deno.serve(async (req) => {
             entity_id: r.id,
             severity: "warning",
             proposal: { action: "Verifică manual clasificarea AI (rezultat suspect)", score, reason, issues, listing_url: src.source_url },
-            evidence: { model: MODEL, issues, classified_at: now },
+            evidence: { model: run?.attempt.model ?? MODEL, classifier_provider: run?.attempt.provider ?? "ember", classifier_fallback: run?.fellBack ?? false, issues, classified_at: now },
           });
         }
       }
@@ -258,7 +302,7 @@ Deno.serve(async (req) => {
               listing_url: src.source_url,
               contact_name: src.contact_name,
             },
-            evidence: { ai_score: score, ai_reason: reason, model: MODEL, classified_at: now },
+            evidence: { ai_score: score, ai_reason: reason, model: run?.attempt.model ?? MODEL, classifier_provider: run?.attempt.provider ?? "ember", classifier_fallback: run?.fellBack ?? false, classified_at: now },
           });
         }
         approvalsCreated++;
@@ -305,6 +349,7 @@ Deno.serve(async (req) => {
     flagged_suspicious: flagged,
     would_create_approvals: dryRun ? approvalsCreated : undefined,
     needs_phone_tagged: needsPhoneTagged,
+    classifier,
     batch_size: pending.length,
     first_messages: dispatch,
     sample,
