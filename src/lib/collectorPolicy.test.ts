@@ -4,6 +4,7 @@ import {
   describeFailureReason,
   directIntentKey,
   directSearchPages,
+  imobiliareSearchUrl,
   existingUrlKey,
   isKnownBlockedHost,
   keywordScore,
@@ -162,6 +163,32 @@ describe("direct-portal page rotation (diagnostic 19 dec 2026)", () => {
     expect([0, 1, 2, 3, 4].map((n) => directSearchPages("imobiliare.ro", 1, slot(n))[0]))
       .toEqual([1, 2, 1, 3, 1]);
     expect(directSearchPages("imobiliare.ro", 2, slot(0))).toEqual([2]);
+  });
+
+  it("imobiliare.ro URL sorts newest first and pages with page=, not pagina=", () => {
+    // Diagnostic 22 dec 2026: &pagina=2/3 was ignored by the portal, so
+    // every rotated run re-read page 1 (16 distinct cards in 36 h, 0 new).
+    expect(imobiliareSearchUrl("vanzare", "apartamente", 1)).toBe(
+      "https://www.imobiliare.ro/vanzare-apartamente/judetul-timis/timisoara?tip_proprietar=persoana-fizica&sort=latest",
+    );
+    expect(imobiliareSearchUrl("vanzare", "apartamente", 2)).toContain("&page=2");
+    expect(imobiliareSearchUrl("inchirieri", "apartamente", 3)).toContain("&page=3");
+    expect(imobiliareSearchUrl("vanzare", "apartamente", 2)).not.toContain("pagina=");
+  });
+
+  it("imobiliare.ro rent leads on odd slots so it is not deferred every run", () => {
+    const queries = [
+      { platform: "imobiliare.ro", query: "apartament vanzare timisoara proprietar" },
+      { platform: "OLX", query: "apartament vanzare timisoara proprietar" },
+      { platform: "imobiliare.ro", query: "apartament de inchiriat timisoara proprietar" },
+    ];
+    expect(dedupeDirectIntentQueries(queries, slot(0)).map((q) => q.query)).toEqual([
+      "apartament vanzare timisoara proprietar",
+      "apartament vanzare timisoara proprietar",
+      "apartament de inchiriat timisoara proprietar",
+    ]);
+    expect(dedupeDirectIntentQueries(queries, slot(1))[0].query)
+      .toBe("apartament de inchiriat timisoara proprietar");
   });
 
   it("merge reserves slots for cards only the rotating page brought", () => {

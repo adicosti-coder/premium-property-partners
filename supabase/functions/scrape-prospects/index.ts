@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
+import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -1359,7 +1359,7 @@ async function directImobiliareSearch(query: string, max: number, knownUrlKeys?:
   // categoriile + persoane-fizice. Gazdă blocată Cloudflare → direct pe
   // proxy, cu timeout realist pentru Firecrawl stealth.
   const page = directSearchPages('imobiliare.ro', pageFromQuery(query))[0];
-  const url = `https://www.imobiliare.ro/${transaction}-${category}/judetul-timis/timisoara?tip_proprietar=persoana-fizica${page > 1 ? `&pagina=${page}` : ''}`;
+  const url = imobiliareSearchUrl(transaction, category, page);
   const { ok, html } = await fetchHtmlUnblockable(url, 5500, 'https://www.imobiliare.ro/', {
     budget: 'search',
     proxyTimeoutMs: 30000,
