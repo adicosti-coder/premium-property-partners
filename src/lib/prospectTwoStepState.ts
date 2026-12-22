@@ -193,3 +193,15 @@ export function countStep1SentToday(queueRows: TwoStepQueueRow[], now = new Date
   }
   return ids.size;
 }
+
+/** Vocea intră doar după un răspuns interesat (Adrian, 22 dec 2026):
+ *  acord, întrebare sau stare „interested” după răspuns. Niciodată la rece,
+ *  niciodată după refuz. */
+export function canVoiceCallAfterInterestedReply(
+  state: ProspectTwoStepState | null | undefined,
+  lifecycleStatus?: string | null,
+): boolean {
+  if (!state || state.refused) return false;
+  if (state.agreed || state.buttonPressed === "Am o întrebare") return true;
+  return !!state.repliedAt && lifecycleStatus === "interested";
+}

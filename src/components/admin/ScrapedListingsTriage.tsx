@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AdminPagination } from "@/components/admin/shared/AdminPagination";
 import { SourceLink } from "@/components/admin/shared/SourceLink";
 import ProspectPhoneEditor from "@/components/admin/ProspectPhoneEditor";
+import OwnerQueueViews from "@/components/admin/OwnerQueueViews";
 import type { PageSize } from "@/hooks/admin/usePaginatedQuery";
 import { Ban, Building2, Copy, UserCheck, Layers, Loader2, MessageCircle, Phone, PhoneOff, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -386,6 +387,7 @@ export default function ScrapedListingsTriage() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-4">
+          <OwnerQueueViews active="triage" />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {([
               { key: "properties", label: "Imobile unice", value: summary.properties },

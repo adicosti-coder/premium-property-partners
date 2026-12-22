@@ -54,15 +54,15 @@ export default function ProspectPipelinePanel() {
 
   const tabs = useMemo(
     () => [
-      { value: "leads", label: "Lead-uri Scorate", icon: Inbox },
-      { value: "hot", label: "Hot Prospects (Call)", icon: Phone },
-      { value: "manual", label: "Prospectare Manuală (Fără Telefon)", icon: PhoneOff },
+      { value: "leads", label: "Anunțuri scorate", icon: Inbox },
+      { value: "hot", label: "Proprietari de contactat", icon: Phone },
+      { value: "manual", label: "Prospectare manuală (fără telefon)", icon: PhoneOff },
       { value: "calls", label: "Apeluri de făcut", icon: PhoneCall },
-      { value: "preluate", label: "Anunțuri Preluate Automat", icon: BadgeCheck },
-      { value: "templates", label: "Șabloane Outreach", icon: FileText },
-      { value: "bot", label: "Configurare Bot", icon: Bot },
-      { value: "status", label: "Status & Monitoring", icon: Radar },
-      { value: "agency", label: "Filtre Agenții", icon: ShieldCheck },
+      { value: "preluate", label: "Anunțuri preluate automat", icon: BadgeCheck },
+      { value: "templates", label: "Șabloane de contact", icon: FileText },
+      { value: "bot", label: "Configurare robot", icon: Bot },
+      { value: "status", label: "Stare și monitorizare", icon: Radar },
+      { value: "agency", label: "Filtre agenții", icon: ShieldCheck },
     ],
     [],
   );
@@ -70,9 +70,9 @@ export default function ProspectPipelinePanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-bold text-foreground">Pipeline Prospecți</h2>
+        <h2 className="text-2xl font-bold text-foreground">Flux proprietari colectați</h2>
         <p className="text-sm text-muted-foreground">
-          Flux unificat de prospectare: scoring AI, apelare, șabloane outreach, configurare bot, monitoring și filtre agenții.
+          O singură coadă de proprietari: anunțuri scorate, proprietari de contactat pe WhatsApp în doi pași, șabloane, stare și filtre agenții. Vocea intră doar după răspuns interesat.
         </p>
       </div>
 
