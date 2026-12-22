@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, RefreshCw, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
+import { Loader2, RefreshCw, CheckCircle2, AlertTriangle, ExternalLink, CalendarX } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,8 @@ import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachT
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
 import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
 import {
-  confirmProspectPrivate, isAgencyOverrideError, undoConfirmProspectPrivate,
-  updateProspectPhone,
+  confirmProspectPrivate, dismissProspect, isAgencyOverrideError,
+  restoreProspect, undoConfirmProspectPrivate, updateProspectPhone,
 } from "@/lib/prospectDecision";
 
 interface QualityAnalysis {
@@ -217,6 +217,60 @@ export default function ProspectTriageQueue() {
     }
   };
 
+  const undoExpire = async (row: TriageRow) => {
+    try {
+      await restoreProspect(row.id);
+      toast({ title: "Marcajul de expirat a fost anulat", description: "Anunțul a revenit în coada de verificare, exact cum era." });
+      queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
+      void load();
+    } catch (e: any) {
+      toast({ title: "Marcajul nu a putut fi anulat", description: e.message, variant: "destructive" });
+    }
+  };
+
+  /**
+   * „Marchează expirat” pentru anunțurile vechi/inactive din coada de
+   * verificare (cererea Adrian, 22 decembrie 2026): aceeași cale auditată
+   * ca în Triere — anunțul devine inactiv + expirat, trimiterile programate
+   * se anulează, starea anterioară se păstrează pentru undo, nimic nu se
+   * șterge definitiv.
+   */
+  const expire = (row: TriageRow) => {
+    confirm.ask({
+      title: "Marchezi anunțul ca expirat?",
+      description: "Anunțul devine inactiv, iese din coada de verificare, trimiterile programate se anulează și nu primește mesaje. Nu se șterge nimic definitiv: se poate anula din mesaj sau din Triere anunțuri.",
+      confirmLabel: "Marchează expirat",
+      onConfirm: () => { void doExpire(row); },
+    });
+  };
+
+  const doExpire = async (row: TriageRow) => {
+    setActingId(row.id);
+    try {
+      const r = await dismissProspect(row.id, "expired");
+      const cancelled = Number(r.cancelled_wa ?? 0) + Number(r.cancelled_owner_outreach ?? 0)
+        + Number(r.cancelled_calls ?? 0);
+      queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
+      toast({
+        title: "Marcat ca expirat",
+        description: cancelled
+          ? `Am anulat ${cancelled} ${cancelled === 1 ? "trimitere programată" : "trimiteri programate"}.`
+          : "Nu avea trimiteri programate.",
+        action: (
+          <ToastAction altText="Anulează marcajul de expirat" onClick={() => { void undoExpire(row); }}>
+            Anulează
+          </ToastAction>
+        ),
+        duration: 10000,
+      });
+      setRows(prev => prev.filter(r2 => r2.id !== row.id));
+    } catch (e: any) {
+      toast({ title: "Anunțul nu a fost marcat ca expirat", description: e.message, variant: "destructive" });
+    } finally {
+      setActingId(null);
+    }
+  };
+
   return (
     <section className="space-y-3">
       {confirm.dialog}
@@ -365,6 +419,16 @@ export default function ProspectTriageQueue() {
                         ) : (
                           <>📷 Analizează pozele</>
                         )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => expire(row)}
+                        disabled={actingId !== null}
+                        aria-label="Marchează anunțul ca expirat"
+                      >
+                        {actingId === row.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CalendarX className="h-3 w-3 mr-1" />}
+                        Marchează expirat
                       </Button>
                       <MarkAsAgencyButton
                         id={row.id}
