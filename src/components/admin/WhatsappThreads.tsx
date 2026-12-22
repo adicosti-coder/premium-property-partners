@@ -38,6 +38,7 @@ type Msg = {
   role: string | null;
   content: string | null;
   template_name: string | null;
+  button_title: string | null;
   error: string | null;
   wa_message_id: string | null;
   created_at: string;
@@ -127,7 +128,7 @@ export default function WhatsappThreads() {
     const [msgRes, txRes] = await Promise.all([
       supabase
         .from("wa_messages")
-        .select("id, direction, role, content, template_name, error, wa_message_id, created_at")
+        .select("id, direction, role, content, template_name, button_title, error, wa_message_id, created_at")
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true })
         .limit(500),
@@ -355,6 +356,9 @@ export default function WhatsappThreads() {
                             {outbound ? agentName(selected?.assigned_agent_id ?? null) : "Client"}
                           </span>
                           {m.template_name && <Badge variant="outline">{m.template_name}</Badge>}
+                          {m.button_title && (
+                            <Badge variant="secondary">Buton apăsat: {m.button_title}</Badge>
+                          )}
                         </div>
                         <p className="text-sm whitespace-pre-wrap break-words">
                           {waMessageDisplayText(
