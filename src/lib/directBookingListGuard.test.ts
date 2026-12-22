@@ -52,4 +52,10 @@ describe("direct-booking list (Adrian, 20 Dec 2026)", () => {
     expect(submit).toContain('from "../_shared/directBookingList.ts"');
     expect(submit).toContain("isDirectBookableSlug(propertySlug)");
   });
+
+  it("is the default order on /oaspeti too, newest apartments first", () => {
+    const page = readFileSync("src/pages/Guests.tsx", "utf8");
+    expect(page).toContain("DIRECT_BOOKING_NEWEST_SLUGS");
+    expect(page).toContain('sortBy === "default"');
+  });
 });
