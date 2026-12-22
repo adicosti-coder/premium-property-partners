@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  AI_QUOTA_ERROR,
+  aiQuotaNextRetryAt,
   ENRICHMENT_FRESH_WINDOW_DAYS,
+  ENRICHMENT_QUOTA_MAX_ATTEMPTS,
+  ENRICHMENT_QUOTA_RETRY_MINUTES,
+  isAiQuotaError,
   ENRICHMENT_MAX_ATTEMPTS,
   ENRICHMENT_STUCK_PROCESSING_MINUTES,
   ENRICHMENT_RUN_BUDGET_MS,
@@ -69,6 +74,51 @@ describe("enrichment queue policy (diagnostic 19 dec 2026 seara)", () => {
     expect(
       enrichmentDecision({ ...base, enrichment_attempts: 3 }, NOW).reason,
     ).toBe("attempts_exhausted");
+  });
+
+  it("AI quota exhaustion queues a free retry, never done, capped", () => {
+    // Decizie Adrian 22 dec 2026: coadă gratuită după resetarea cotei,
+    // fără rută plătită. Plafon separat, backoff de 6 ore.
+    expect(ENRICHMENT_QUOTA_RETRY_MINUTES).toBe(360);
+    expect(ENRICHMENT_QUOTA_MAX_ATTEMPTS).toBe(12);
+    expect(isAiQuotaError(429, "")).toBe(true);
+    expect(isAiQuotaError(402, "billing_not_configured")).toBe(true);
+    expect(isAiQuotaError(500, "boom")).toBe(false);
+    expect(aiQuotaNextRetryAt(1, NOW)).toBe(
+      new Date(NOW + 360 * 60_000).toISOString(),
+    );
+    expect(aiQuotaNextRetryAt(12, NOW)).toBeNull();
+    const base = {
+      id: "q",
+      enrichment_status: "failed",
+      enrichment_error: AI_QUOTA_ERROR,
+    };
+    // Peste plafonul normal de 3, dar sub cel de cotă: tot în coadă.
+    expect(
+      enrichmentDecision(
+        { ...base, enrichment_attempts: 5, enrichment_next_retry_at: minutesAgo(1) },
+        NOW,
+      ),
+    ).toEqual({ eligible: true, retry: true, reason: "failed_due" });
+    expect(
+      enrichmentDecision({ ...base, enrichment_attempts: 12 }, NOW).reason,
+    ).toBe("attempts_exhausted");
+    // Restanța veche „done” fără rescriere reintră în coadă.
+    expect(
+      enrichmentDecision(
+        { id: "old", enrichment_status: "done", enrichment_error: "ai_rewrite_skipped", enrichment_attempts: 1 },
+        NOW,
+      ),
+    ).toEqual({ eligible: true, retry: true, reason: "failed_due" });
+    // Firul complet: enrich nu marchează done la cotă, workerul oprește
+    // lotul, clasificarea amână cu 200 în loc să se auto-dezactiveze.
+    const enrich = read("supabase/functions/enrich-prospect-listing/index.ts");
+    expect(enrich).toContain("quota_exhausted");
+    expect(enrich).toContain("AI_QUOTA_ERROR");
+    const worker = read("supabase/functions/enrichment-backlog-worker/index.ts");
+    expect(worker).toContain("quota_exhausted");
+    const classify = read("supabase/functions/lead-auto-classify-agency/index.ts");
+    expect(classify).toContain("ai_quota_or_billing");
   });
 
   it("stuck processing is retried, fresh processing is left alone", () => {
