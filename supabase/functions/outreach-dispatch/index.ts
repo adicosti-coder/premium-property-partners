@@ -24,6 +24,7 @@ import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { toOutreachPhone, phoneVariants } from "../_shared/waPhone.ts";
 import {
   automationDayOpen, automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES,
+  firstContactDedupDecision,
   isCompleteListing, isOwnerOutreachAutomationEnabled, nextAutomationSendAt, OWNER_OUTREACH_AUTO_SOURCE,
   OWNER_OUTREACH_DAILY_CAP, OWNER_OUTREACH_SWEEP_LIMIT, sweepEvaluation, sweepSkipNote, sweepSkipNoteCurrent,
 } from "../_shared/ownerOutreachAutomation.ts";
@@ -143,6 +144,32 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   // Comutator fail-closed: fără activarea explicită a lui Adrian nimic nu pleacă
   // (numărul lui de test rămâne calea de verificare din Admin).
   if (!enabled && !isTestPhone(phone)) return { status: 200, body: { ok: false, skipped: ["automation_disabled"] } };
+
+  // Cheia de deduplicare phone_e164_once_ever, ÎNAINTE de coadă și de
+  // fereastră: o revendicare istorică sau un rând trimis/în coadă către
+  // același număr (inclusiv pe același anunț) înseamnă prim contact deja
+  // făcut. Anunțul se marchează deduplicat (whatsapp_sent), ca baleierea
+  // să nu îl reia automat la următorul cron sau deploy.
+  if (!isTestPhone(phone)) {
+    const variants = phoneVariants(phone);
+    const [{ count: claims }, { count: sentOrQueued }] = await Promise.all([
+      sb.from("owner_first_contact_claims")
+        .select("phone_normalized", { count: "exact", head: true })
+        .in("phone_normalized", variants),
+      sb.from("wa_outbound_queue")
+        .select("id", { count: "exact", head: true })
+        .in("phone_normalized", variants)
+        .in("status", ["pending", "sending", "sent", "replied"]),
+    ]);
+    if (firstContactDedupDecision({ claims, sentOrQueued })) {
+      await sb.from("prospect_listings").update({
+        outreach_status: "whatsapp_sent", outreach_status_at: new Date().toISOString(),
+        outreach_error: "deduplicat: prim contact deja trimis; o dată per proprietar, vreodată",
+        outreach_scheduled_at: null,
+      }).eq("id", id);
+      return { status: 200, body: { ok: false, skipped: ["already_contacted_owner"], deduplicated: true } };
+    }
+  }
 
   // În afara intervalului 09:00–19:00 → coadă pentru următorul 09:05.
   if (!winOpen) {

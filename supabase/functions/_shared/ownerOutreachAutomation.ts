@@ -40,6 +40,26 @@ export function isFirstContactSource(source: unknown): boolean {
   return (FIRST_CONTACT_SOURCES as readonly string[]).includes(String(source ?? ""));
 }
 
+/**
+ * Cheia de deduplicare a primului contact (Adrian, 23 dec 2026): numărul
+ * canonic E.164, fără fereastră de expirare — regula aprobată e o dată per
+ * proprietar, vreodată. Orice revendicare istorică în
+ * `owner_first_contact_claims` sau orice rând trimis/în coadă către același
+ * număr (inclusiv pe același anunț, ex. acordul de publicare din 16 dec
+ * urmat de baleierea din 23 dec) blochează un nou prim contact înainte de
+ * punerea în coadă și, din nou, în worker înainte de apelul către Meta.
+ */
+export const FIRST_CONTACT_DEDUP_KEY = "phone_e164_once_ever";
+
+export function firstContactDedupDecision(input: {
+  claims?: number | null;
+  sentOrQueued?: number | null;
+}): "already_contacted_owner" | null {
+  return (input.claims ?? 0) > 0 || (input.sentOrQueued ?? 0) > 0
+    ? "already_contacted_owner"
+    : null;
+}
+
 export type FirstContactGateReason = "outside_window" | "daily_cap" | "already_contacted";
 
 /**
