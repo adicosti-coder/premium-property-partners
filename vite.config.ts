@@ -93,7 +93,7 @@ export default defineConfig(({ mode }) => {
         polyfill: false,
         resolveDependencies: (filename, deps, { hostType }) => {
           if (hostType === "html") return deps.filter((d) => d.includes("vendor-react"));
-          return /(PentruOaspeti|Imobiliare|PentruProprietari|CalculatorROI|ContactPage)-[\w-]+\.js$/.test(filename)
+          return /(PentruOaspeti|Imobiliare|PentruProprietari|CalculatorROI|ProprietariTimisoara|ContactPage)-[\w-]+\.js$/.test(filename)
             ? deps
             : [];
         },

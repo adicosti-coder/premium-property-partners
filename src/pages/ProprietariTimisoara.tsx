@@ -49,6 +49,12 @@ const ProprietariTimisoara = () => {
   const result = estimate?.result;
   const whatsappUrl = parsed.success ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOwnerAdsWhatsappMessage(parsed.data, en))}` : undefined;
   useEffect(() => {
+    // Real arrivals with UTM, measured in our own database once per session:
+    // Meta's click→page figure only counts visitors who accepted all
+    // cookies, so the ad test is judged on these rows, not on the pixel.
+    void import("@/lib/ownerAdsLanding").then(({ trackOwnerAdsLanding }) => trackOwnerAdsLanding()).catch(() => { /* measurement must never interrupt the page */ });
+  }, []);
+  useEffect(() => {
     const element = portfolioRef.current;
     if (!element) return;
     const observer = new IntersectionObserver(entries => {

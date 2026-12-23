@@ -121,7 +121,7 @@ const ZoneInvestitiiTimisoara = lazyWithRetry(() => import("./pages/ZoneInvestit
 const GhidEvaluareApartament = lazyWithRetry(() => import("./pages/GhidEvaluareApartament"));
 const AutorAdrianCosti = lazyWithRetry(() => import("./pages/AutorAdrianCosti"));
 const CalculatorROI = lazyWithRetry(TOP_ROUTE_IMPORTERS["/calculator-randament"]);
-const ProprietariTimisoara = lazyWithRetry(() => import("./pages/ProprietariTimisoara"));
+const ProprietariTimisoara = lazyWithRetry(TOP_ROUTE_IMPORTERS["/proprietari-timisoara"]);
 const StudiuCazExemplu = lazyWithRetry(() => import("./pages/StudiuCazExemplu"));
 const AnalizaROIApartament = lazyWithRetry(() => import("./pages/AnalizaROIApartament"));
 const CityOfMaraTimisoara = lazyWithRetry(() => import("./pages/CityOfMaraTimisoara"));
