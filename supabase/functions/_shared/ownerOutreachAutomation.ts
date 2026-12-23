@@ -251,3 +251,50 @@ export function dailyOutreachReportText(s: DailyOutreachStats): string {
   ];
   return lines.join("\n");
 }
+
+
+/** Zi de trimitere aprobată: luni–sâmbătă, ora României (duminica nu pleacă prim contact). */
+export function automationDayOpen(now: Date = new Date()): boolean {
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" }).format(now);
+  return weekday !== "Sun";
+}
+
+/** Câți candidați evaluează o baleiere periodică a bazinului eligibil. */
+export const OWNER_OUTREACH_SWEEP_LIMIT = 30;
+
+export type SweepCandidate = CompleteListing & { id: string; outreach_error?: string | null };
+export type SweepSkipped = { id: string; reason: AutomationSkip };
+
+/**
+ * Baleierea periodică a bazinului (23 dec 2026): proprietarii eligibili care
+ * au ratat declanșatoarele punctuale (inserare, trecerea scorului, confirmarea
+ * manuală, completarea ulterioară) sunt reevaluați la fiecare drenare a cozii.
+ * Cei pregătiți pleacă prin `outreach-dispatch` (cap comun 10/zi, fereastră
+ * 09:00–19:00 luni–sâmbătă, o dată per proprietar vreodată); pentru ceilalți
+ * motivul respingerii se salvează per anunț, fără a schimba starea de contact,
+ * ca anunțul să poată intra singur când motivul dispare (telefon recuperat,
+ * câmp completat, scor crescut).
+ */
+export function sweepEvaluation(
+  rows: SweepCandidate[] | null | undefined,
+  now = new Date(),
+): { ready: SweepCandidate[]; skipped: SweepSkipped[] } {
+  const ready: SweepCandidate[] = [];
+  const skipped: SweepSkipped[] = [];
+  for (const row of rows ?? []) {
+    const reason = automationSkip(row, now);
+    if (reason) skipped.push({ id: row.id, reason });
+    else ready.push(row);
+  }
+  return { ready, skipped };
+}
+
+/** Motivul salvat per anunț la baleiere; prefixul stabil evită rescrierea la fiecare rulare. */
+export function sweepSkipNote(reason: string, now = new Date()): string {
+  return `baleiere:${reason}@${now.toISOString()}`;
+}
+
+/** true dacă nota salvată spune deja același motiv (nu rescriem la fiecare baleiere). */
+export function sweepSkipNoteCurrent(saved: string | null | undefined, reason: string): boolean {
+  return String(saved ?? "").startsWith(`baleiere:${reason}@`);
+}

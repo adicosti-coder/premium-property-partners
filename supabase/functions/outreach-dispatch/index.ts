@@ -13,15 +13,19 @@
 // o singură dată per proprietar (vreodată), trimitere doar 09:00–19:00
 // (ora României); în afara intervalului anunțul intră în `queued` și pleacă
 // la 09:05 prin jobul `wa.owner_outreach_queue_drain` (body { action: "drain_queue" }).
+// Drenarea baleiază periodic și bazinul eligibil (23 dec 2026): proprietarii
+// care au ratat declanșatoarele punctuale intră singuri în coadă, în limita
+// capului comun; motivul respingerii se salvează per anunț (`outreach_error`),
+// fără schimbarea stării de contact. Duminica nu pleacă prim contact.
 // Oprirea la primul răspuns o aplică worker-ul cozii (orice inbound anterior
 // anulează primul contact). Nimic nu pleacă până la activarea lui Adrian.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { toOutreachPhone, phoneVariants } from "../_shared/waPhone.ts";
 import {
-  automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES, isCompleteListing,
-  isOwnerOutreachAutomationEnabled, nextAutomationSendAt, OWNER_OUTREACH_AUTO_SOURCE,
-  OWNER_OUTREACH_DAILY_CAP,
+  automationDayOpen, automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES,
+  isCompleteListing, isOwnerOutreachAutomationEnabled, nextAutomationSendAt, OWNER_OUTREACH_AUTO_SOURCE,
+  OWNER_OUTREACH_DAILY_CAP, OWNER_OUTREACH_SWEEP_LIMIT, sweepEvaluation, sweepSkipNote, sweepSkipNoteCurrent,
 } from "../_shared/ownerOutreachAutomation.ts";
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
@@ -43,7 +47,7 @@ type Sb = any;
 
 async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueue: boolean; auto?: boolean }): Promise<Result> {
   const { data: p, error } = await sb.from("prospect_listings")
-    .select("id,title,description,location,zone,price,currency,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,is_active,published_at,created_at,expiry_check_status,size,images,andrei_message_note,andrei_continuation_message,andrei_message_model")
+    .select("id,title,description,location,zone,price,currency,rooms,source_url,short_code,tags,contact_name,owner_sentiment,prospect_type,lead_score,category,phone_normalized,contact_phone,seller_type,agency_suspicion_score,do_not_call,auto_blacklisted_at,lifecycle_status,outreach_status,outreach_scheduled_at,outreach_error,is_active,published_at,created_at,expiry_check_status,size,images,andrei_message_note,andrei_continuation_message,andrei_message_model")
     .eq("id", id).maybeSingle();
   if (error) return { status: 500, body: { error: error.message } };
   if (!p) return { status: 404, body: { error: "not_found" } };
@@ -67,7 +71,7 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   } else if (block) reasons.push(block);
   if ((p.do_not_call || p.auto_blacklisted_at) && !isTestPhone(phone)) reasons.push("excluded");
   if (["rejected", "expired", "failed", "posted"].includes(String(p.lifecycle_status))) reasons.push("closed");
-  // Trimitere declanșată de clasificarea automată: doar anunțuri proaspete (≤ 14 zile), încă pe portal.
+  // Trimitere automată (clasificare sau baleiere): doar anunțuri ≤ 30 de zile (regula aprobată), încă pe portal.
   if (opts.auto && !isTestPhone(phone)) {
     const autoSkip = autoFirstMessageSkip(p);
     if (autoSkip === "stale" || autoSkip === "inactive_on_source") reasons.push(autoSkip);
@@ -88,6 +92,12 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     if (queuedRun) {
       await sb.from("prospect_listings").update({
         outreach_status: "skipped", outreach_status_at: new Date().toISOString(), outreach_error: r.join(",").slice(0, 300), outreach_scheduled_at: null,
+      }).eq("id", id);
+    } else if (opts.auto && !opts.dryRun && !sweepSkipNoteCurrent(p.outreach_error, r.join(","))) {
+      // Motivul respingerii, salvat per anunț fără a schimba starea de contact:
+      // anunțul rămâne eligibil și intră singur când motivul dispare.
+      await sb.from("prospect_listings").update({
+        outreach_error: sweepSkipNote(r.join(",")).slice(0, 300),
       }).eq("id", id);
     }
     return { status: 200, body: { ok: false, skipped: r } };
@@ -217,20 +227,68 @@ async function drainQueue(sb: Sb, dryRun: boolean): Promise<Result> {
   if (!dryRun && !await isOwnerOutreachAutomationEnabled(sb)) {
     return { status: 200, body: { ok: true, skipped: "automation_disabled" } };
   }
+  if (!automationDayOpen(new Date())) return { status: 200, body: { ok: true, skipped: "sunday" } };
   if (!automationWindowOpen(new Date())) return { status: 200, body: { ok: true, skipped: "outside_window" } };
   const { data: rows, error } = await sb.from("prospect_listings")
     .select("id").eq("outreach_status", "queued").lte("outreach_scheduled_at", new Date().toISOString())
     .order("outreach_scheduled_at", { ascending: true }).limit(OWNER_OUTREACH_DAILY_CAP);
   if (error) return { status: 500, body: { error: error.message } };
-  if (dryRun) return { status: 200, body: { ok: true, dry_run: true, due: rows?.length ?? 0 } };
+
+  // Baleierea bazinului eligibil: proprietari verificați, compleți, niciodată
+  // contactați, anunț ≤ 30 de zile — inclusiv cei confirmați manual sau
+  // completați după clasificare, pe care niciun declanșator nu i-a prins.
+  const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const { data: pool, error: poolError } = await sb.from("prospect_listings")
+    .select("id,seller_type,lead_score,agency_suspicion_score,owner_sentiment,prospect_type,contact_name,title,tags,outreach_status,outreach_error,phone_normalized,contact_phone,is_active,lifecycle_status,expiry_check_status,do_not_call,auto_blacklisted_at,published_at,created_at,price,size,rooms")
+    .eq("seller_type", "privat").gt("lead_score", 60)
+    .is("outreach_status", null).not("phone_normalized", "is", null)
+    .not("lifecycle_status", "in", "(rejected,expired,failed,posted)")
+    .gte("created_at", since)
+    .order("created_at", { ascending: true }).limit(OWNER_OUTREACH_SWEEP_LIMIT);
+  if (poolError) return { status: 500, body: { error: poolError.message, step: "sweep" } };
+  const { ready, skipped: sweepSkipped } = sweepEvaluation(pool ?? []);
+  const sweep = {
+    evaluated: (pool ?? []).length, ready: ready.length, sent_or_queued: 0,
+    skipped: sweepSkipped.length, failed: 0,
+    skip_reasons: sweepSkipped.reduce<Record<string, number>>((acc, x) => {
+      acc[x.reason] = (acc[x.reason] ?? 0) + 1; return acc;
+    }, {}),
+  };
+  if (dryRun) return { status: 200, body: { ok: true, dry_run: true, due: rows?.length ?? 0, sweep } };
+
   const started = Date.now();
   const tally = { sent: 0, skipped: 0, failed: 0 };
   for (const r of rows ?? []) {
     if (Date.now() - started > 35_000) break; // sub timeout-ul orchestratorului
-    const res = await dispatchOne(sb, r.id, { dryRun: false, fromQueue: true });
+    const res = await dispatchOne(sb, r.id, { dryRun: false, fromQueue: true, auto: true });
     if (res.body.ok) tally.sent++; else if (res.body.skipped) tally.skipped++; else tally.failed++;
   }
-  return { status: 200, body: { ok: true, ...tally } };
+
+  // Motivul respingerii, salvat per anunț (o singură scriere când motivul se schimbă).
+  const poolById = new Map((pool ?? []).map((p: { id: string }) => [p.id, p]));
+  for (const x of sweepSkipped) {
+    if (sweepSkipNoteCurrent(poolById.get(x.id)?.outreach_error, x.reason)) continue;
+    await sb.from("prospect_listings").update({ outreach_error: sweepSkipNote(x.reason) }).eq("id", x.id);
+  }
+
+  // Doar cât mai încape azi sub capul comun de 10; restul rămâne în bazin
+  // pentru baleierea următoare, nu intră în coadă peste cap.
+  const dayStart = bucharestDayStartUtc(new Date()).toISOString();
+  const [{ count: sentToday }, { count: queuedToday }] = await Promise.all([
+    sb.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStart),
+    sb.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]).gte("created_at", dayStart),
+  ]);
+  const remaining = Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0) - (queuedToday ?? 0));
+  for (const p of ready.slice(0, remaining)) {
+    if (Date.now() - started > 35_000) break;
+    const res = await dispatchOne(sb, p.id, { dryRun: false, fromQueue: false, auto: true });
+    if (res.body.ok) sweep.sent_or_queued++;
+    else if (res.body.skipped) sweep.skipped++;
+    else sweep.failed++;
+  }
+  return { status: 200, body: { ok: true, ...tally, sweep: { ...sweep, remaining_before: remaining } } };
 }
 
 Deno.serve(async (req) => {
@@ -252,3 +310,4 @@ Deno.serve(async (req) => {
   const res = await dispatchOne(sb, id, { dryRun: !!body.dry_run, fromQueue: false, auto: body.auto === true });
   return json(res.body, res.status);
 });
+
