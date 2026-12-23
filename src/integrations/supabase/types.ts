@@ -3078,6 +3078,13 @@ export type Database = {
             foreignKeyName: "financial_records_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_records_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -3310,6 +3317,13 @@ export type Database = {
             foreignKeyName: "ical_sources_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ical_sources_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -3357,6 +3371,13 @@ export type Database = {
           updated_bookings?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "ical_sync_logs_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ical_sync_logs_property_id_fkey"
             columns: ["property_id"]
@@ -4257,6 +4278,13 @@ export type Database = {
             foreignKeyName: "listing_import_review_events_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_import_review_events_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -4546,6 +4574,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "maintenance_records_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "maintenance_records_property_id_fkey"
             columns: ["property_id"]
@@ -4877,6 +4912,13 @@ export type Database = {
           used_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "owner_codes_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "owner_codes_property_id_fkey"
             columns: ["property_id"]
@@ -5229,6 +5271,13 @@ export type Database = {
             foreignKeyName: "owner_payments_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_payments_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -5255,6 +5304,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "owner_properties_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "owner_properties_property_id_fkey"
             columns: ["property_id"]
@@ -6364,6 +6420,13 @@ export type Database = {
             foreignKeyName: "property_contact_details_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: true
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_contact_details_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -6411,6 +6474,13 @@ export type Database = {
           property_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "property_images_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "property_images_property_id_fkey"
             columns: ["property_id"]
@@ -6619,6 +6689,13 @@ export type Database = {
             foreignKeyName: "property_pricing_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_pricing_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -6803,6 +6880,13 @@ export type Database = {
             foreignKeyName: "property_reviews_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_reviews_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -6891,6 +6975,13 @@ export type Database = {
             foreignKeyName: "property_sale_offers_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_sale_offers_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -6920,6 +7011,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "property_sale_settings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "property_sale_settings_property_id_fkey"
             columns: ["property_id"]
@@ -6969,6 +7067,13 @@ export type Database = {
             foreignKeyName: "property_seo_suggestions_property_id_fkey"
             columns: ["property_id"]
             isOneToOne: true
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_seo_suggestions_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
             referencedRelation: "properties"
             referencedColumns: ["id"]
           },
@@ -7007,6 +7112,13 @@ export type Database = {
           viewed_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "property_views_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "property_views_property_id_fkey"
             columns: ["property_id"]
@@ -8328,6 +8440,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "referrals_reward_property_id_fkey"
+            columns: ["reward_property_id"]
+            isOneToOne: false
+            referencedRelation: "owner_published_properties_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "referrals_reward_property_id_fkey"
             columns: ["reward_property_id"]
@@ -13776,6 +13895,26 @@ export type Database = {
           property_id?: number | null
           status?: string | null
         }
+        Relationships: []
+      }
+      owner_published_properties_public: {
+        Row: {
+          currency: string | null
+          description: string | null
+          id: string | null
+          image_url: string | null
+          price: number | null
+          published_at: string | null
+          rooms: number | null
+          size: number | null
+          slug: string | null
+          source_platform: string | null
+          source_url: string | null
+          title: string | null
+          transaction_type: string | null
+          zone: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       property_listings_public: {
