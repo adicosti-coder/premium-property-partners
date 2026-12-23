@@ -15,11 +15,11 @@ describe("homepage lodging schema", () => {
     expect(agent).toEqual({ "@type": "RealEstateAgent", "@id": "https://realtrust.ro/#realestateagent", legalName: "SC Imo Business Centrum SRL" });
   });
 
-  it("uses the visible 9.7/10 score from 574 reviews on the 1–10 scale", () => {
+  it("uses the visible 9.7/10 score from 587 reviews on the 1–10 scale", () => {
     const hotel: Record<string, unknown> = { "@type": "LodgingBusiness", "@id": LODGING_ID };
     enrichLodgingBusinessSchema([hotel], []);
     expect(hotel.aggregateRating).toEqual({
-      "@type": "AggregateRating", ratingValue: 9.7, reviewCount: 574, bestRating: 10, worstRating: 1,
+      "@type": "AggregateRating", ratingValue: 9.7, reviewCount: 587, bestRating: 10, worstRating: 1,
     });
   });
 
@@ -28,7 +28,7 @@ describe("homepage lodging schema", () => {
     const rated = schemas.filter((s) => s.aggregateRating);
     expect(rated).toHaveLength(1);
     expect(rated[0]["@id"]).toBe(LODGING_ID);
-    expect(rated[0].aggregateRating).toMatchObject({ ratingValue: 9.7, reviewCount: 574, bestRating: 10 });
+    expect(rated[0].aggregateRating).toMatchObject({ ratingValue: 9.7, reviewCount: 587, bestRating: 10 });
     expect(JSON.stringify(schemas)).not.toMatch(/"bestRating":"?5"?/);
     expect(rated[0].review).toBeUndefined();
   });

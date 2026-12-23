@@ -191,7 +191,7 @@ export const en: Translations = {
     verifiedReviews: "Verified reviews",
     happyClients: "Happy clients",
     platformReviewsLabel: "Booking.com Reviews",
-    platformReviewsTitle: "574 verified reviews", // rendered from GUEST_REPUTATION (businessFacts)
+    platformReviewsTitle: "587 verified reviews", // rendered from GUEST_REPUTATION (businessFacts)
     platformReviewsSubtitle: "from our guests on Booking.com",
   },
   

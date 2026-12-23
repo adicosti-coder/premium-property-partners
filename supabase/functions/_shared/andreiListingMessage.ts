@@ -19,7 +19,7 @@
 // Gărzi deterministe, verificate în teste: intrarea e anonimizată (fără
 // telefon, nume de contact, URL sursă), observația nu conține cifre inventate
 // (fără digiți, procente sau sume), mesajul de continuare poate cita doar
-// cifrele aprobate (17 cazări, 9,7/10 din 574 recenzii Booking, pachete
+// cifrele aprobate (17 cazări, 9,7/10 din 587 recenzii Booking, pachete
 // 15/18/20/25% + TVA, randament până la 9,4% net), fără garanții, fără
 // fotografii „gratuite/incluse”, fără linkuri sau date de contact generate.
 // Orice încălcare aruncă textul modelului și folosește rezerva deterministă.

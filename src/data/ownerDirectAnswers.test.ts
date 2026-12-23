@@ -14,7 +14,7 @@ describe("owner direct answers hub", () => {
 
   it("keeps approved terms and the published yield range", () => {
     const ro = OWNER_DIRECT_ANSWERS.ro.map((a) => a.a).join(" ");
-    for (const term of ["Starter 15%", "Esențial 18%", "Standard 20%", "Premium 25%", "50% de proprietar și 50% de RealTrust", "250 € + TVA", "6,5–9,4%", "65–75% (70% în calculatoare)", "17 proprietăți", "574 de recenzii", "Superhost"]) {
+    for (const term of ["Starter 15%", "Esențial 18%", "Standard 20%", "Premium 25%", "50% de proprietar și 50% de RealTrust", "250 € + TVA", "6,5–9,4%", "65–75% (70% în calculatoare)", "17 proprietăți", "587 de recenzii", "Superhost"]) {
       expect(ro).toContain(term);
     }
     expect(ro).not.toContain("până la 9,4%");
