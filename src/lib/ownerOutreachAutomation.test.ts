@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  automationSkip, automationWindowOpen, bucharestDayStartUtc, countPendingLessonProposals, dailyCapReached,
-  dailyOutreachReportText, firstContactGateDecision, isCompleteListing, isFirstContactSource,
-  nextAutomationSendAt, parseAutomationSwitch,
+  automationDayOpen, automationSkip, automationWindowOpen, bucharestDayStartUtc, countPendingLessonProposals,
+  dailyCapReached, dailyOutreachReportText, firstContactGateDecision, isCompleteListing, isFirstContactSource,
+  nextAutomationSendAt, parseAutomationSwitch, sweepEvaluation, sweepSkipNote, sweepSkipNoteCurrent,
 } from "../../supabase/functions/_shared/ownerOutreachAutomation";
 
 const now = new Date("2026-12-17T10:00:00Z"); // 12:00 ora României
@@ -96,5 +96,35 @@ describe("ownerOutreachAutomation", () => {
     ])).toBe(3);
     expect(countPendingLessonProposals([])).toBe(0);
     expect(countPendingLessonProposals(null)).toBe(0);
+  });
+
+  it("baleierea periodică prinde eligibilii rămași în bazin și notează motivul respingerii", () => {
+    const readyRow = { ...complete, id: "a" };
+    const incompleteRow = { ...complete, id: "b", size: null };
+    const staleRow = { ...complete, id: "c", published_at: "2026-11-01T10:00:00Z", created_at: "2026-11-01T10:00:00Z" };
+    const agencyRow = { ...complete, id: "d", agency_suspicion_score: 85 };
+    const { ready, skipped } = sweepEvaluation([readyRow, incompleteRow, staleRow, agencyRow], now);
+    expect(ready.map((r) => r.id)).toEqual(["a"]);
+    expect(skipped).toEqual([
+      { id: "b", reason: "incomplete" },
+      { id: "c", reason: "stale" },
+      { id: "d", reason: "blocked_agency" },
+    ]);
+    // Anunț de 20 de zile: în regula aprobată de 30, nu mai e tăiat la 7/14.
+    const twentyDays = { ...complete, id: "e", published_at: "2026-11-27T10:00:00Z", created_at: "2026-11-27T10:00:00Z" };
+    expect(sweepEvaluation([twentyDays], now).ready.map((r) => r.id)).toEqual(["e"]);
+    expect(sweepEvaluation([], now)).toEqual({ ready: [], skipped: [] });
+    expect(sweepEvaluation(null, now)).toEqual({ ready: [], skipped: [] });
+    const note = sweepSkipNote("incomplete", now);
+    expect(note).toBe("baleiere:incomplete@2026-12-17T10:00:00.000Z");
+    expect(sweepSkipNoteCurrent(note, "incomplete")).toBe(true);
+    expect(sweepSkipNoteCurrent(note, "stale")).toBe(false);
+    expect(sweepSkipNoteCurrent(null, "incomplete")).toBe(false);
+  });
+
+  it("primul contact pleacă doar luni–sâmbătă", () => {
+    expect(automationDayOpen(new Date("2026-12-21T10:00:00Z"))).toBe(true); // luni
+    expect(automationDayOpen(new Date("2026-12-26T10:00:00Z"))).toBe(true); // sâmbătă
+    expect(automationDayOpen(new Date("2026-12-20T10:00:00Z"))).toBe(false); // duminică
   });
 });
