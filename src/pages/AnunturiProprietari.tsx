@@ -13,7 +13,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { ExternalLink, Loader2, MapPin, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ExternalLink, Loader2, MapPin, Search } from "lucide-react";
 
 interface PublicListing {
   id: string;
@@ -29,6 +30,7 @@ interface PublicListing {
   source_url: string | null;
   source_platform: string | null;
   published_at: string | null;
+  transaction_type: string | null;
 }
 
 const eur = (v: number | null, c?: string | null) =>
@@ -43,10 +45,11 @@ export default function AnunturiProprietari() {
   const { data, isLoading } = useQuery({
     queryKey: ["public-owner-listings"],
     queryFn: async (): Promise<PublicListing[]> => {
-      const { data, error } = await supabase
-        .from("owner_public_listings")
-        .select("id, slug, title, description, price, currency, zone, rooms, size, image_url, source_url, source_platform, published_at")
-        .eq("is_published", true)
+      // Vederea publică aliniată: doar acorduri publicate, nerevocate, cu
+      // proprietate activă și fără needs_review (cele nereconfirmate rămân ascunse).
+      const { data, error } = await (supabase as any)
+        .from("owner_published_properties_public")
+        .select("id, slug, title, description, price, currency, zone, rooms, size, image_url, source_url, source_platform, published_at, transaction_type")
         .order("published_at", { ascending: false })
         .limit(120);
       if (error) throw error;
@@ -124,7 +127,7 @@ export default function AnunturiProprietari() {
                   {r.source_platform && <Badge variant="outline">{r.source_platform}</Badge>}
                 </div>
                 <h2 className="font-semibold leading-snug line-clamp-2">{r.title}</h2>
-                <p className="text-lg font-bold text-primary">{eur(r.price, r.currency)}</p>
+                <p className="text-lg font-bold text-primary">{eur(r.price, r.currency)}{r.transaction_type === "inchiriere" ? "/lună" : ""}</p>
                 <p className="text-sm text-muted-foreground flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5" />
                   {[r.zone, r.rooms ? `${r.rooms} camere` : null, r.size ? `${r.size} mp` : null]
@@ -136,8 +139,13 @@ export default function AnunturiProprietari() {
                     {r.description}
                   </p>
                 )}
+                <Button asChild className="mt-auto min-h-[48px]">
+                  <Link to={`/proprietate/${r.slug}`}>
+                    Vezi anunțul <ArrowRight className="h-4 w-4 ml-1.5" />
+                  </Link>
+                </Button>
                 {r.source_url && (
-                  <Button asChild variant="outline" className="mt-auto min-h-[48px]">
+                  <Button asChild variant="outline" className="min-h-[48px]">
                     <a href={r.source_url} target="_blank" rel="noopener noreferrer">
                       <ExternalLink className="h-4 w-4 mr-1.5" /> Vezi anunțul original
                     </a>
