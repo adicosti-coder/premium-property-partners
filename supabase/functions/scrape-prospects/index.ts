@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, sortKeywords } from "./collectorPolicy.ts";
+import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
 const corsHeaders = {
@@ -1427,20 +1427,42 @@ async function directHomezzSearch(query: string, max: number): Promise<FreeResul
 }
 
 /** Anuntul.ro — lista pe județ/oraș; ?q=timisoara prindea mai ales Bd. Timișoara din București (diagnostic 16 dec 2026: 0 noi, aceleași carduri). */
-async function directAnuntulSearch(query: string, max: number, knownUrlKeys?: ReadonlySet<string>): Promise<FreeResult[]> {
-  const intent = searchIntent(query);
-  const transaction = intent.rent ? 'inchirieri' : 'vanzari';
-  const out: FreeResult[] = [];
-  const seen = new Set<string>();
-  for (const url of [`https://www.anuntul.ro/anunturi-imobiliare-${transaction}/toate/judetul-timis/timisoara`]) {
-    const { ok, html } = await fetchHtml(url, 5500, 'https://www.anuntul.ro/');
-    if (!ok || !html) continue;
-    // Pagina întreagă, necunoscutele întâi (diagnostic 20 dec 2026, ca la
-    // imobiliare.ro): plafonul tăia pagina la cardurile cunoscute din vârf
-    // (19 carduri, 16 cunoscute, 0 noi), jumătatea de jos nu era văzută.
-    out.push(...parseAnuntulList(html, Math.max(max * 3, 45), seen).map((r) => ({ ...r, ownerReview: true })));
-  }
-  return prioritizeUnknownCards(out, knownUrlKeys ?? new Set(), max);
+async function directAnuntulSearch(_query: string, max: number, knownUrlKeys?: ReadonlySet<string>): Promise<FreeResult[]> {
+  // Ambele tranzacții la fiecare rulare (diagnostic 23 dec 2026): o
+  // singură tranzacție per cuvânt-cheie + amânarea celei de-a doua
+  // căutări peste bugetul moale făceau vânzările și închirierile să
+  // alterneze. Bazinul orașului e mic (19 vânzări + 15 închirieri
+  // live), ambele pagini încap într-o căutare directă, fără proxy.
+  // Citirile merg în paralel, ca a doua pagină să nu consume bugetul.
+  const readPage = async (url: string): Promise<FreeResult[]> => {
+    const parse = async (): Promise<{ cards: FreeResult[]; len: number }> => {
+      const { ok, html } = await fetchHtml(url, 5500, 'https://www.anuntul.ro/');
+      if (!ok || !html) return { cards: [], len: 0 };
+      // Pagina întreagă, necunoscutele întâi (diagnostic 20 dec 2026, ca la
+      // imobiliare.ro): plafonul tăia pagina la cardurile cunoscute din vârf
+      // (19 carduri, 16 cunoscute, 0 noi), jumătatea de jos nu era văzută.
+      const cards = parseAnuntulList(html, Math.max(max * 3, 45))
+        .map((r) => ({ ...r, ownerReview: true }));
+      return { cards, len: html.length };
+    };
+    const first = await parse();
+    // Citire parțială (diagnostic 23 dec 2026): trei rulări au parsat
+    // exact 1 card dintr-o pagină de 15–19, fără eroare de fetch —
+    // pagină trunchiată/de provocare acceptată ca ok. O reîncercare
+    // directă gratuită, câștigă parsarea mai plină; dacă rămâne
+    // parțială, se loghează explicit, nu trece drept zero adevărat.
+    if (!shouldRetryAnuntulRead(first.cards.length)) return first.cards;
+    const retry = await parse();
+    const best = retry.cards.length > first.cards.length ? retry : first;
+    console.warn(JSON.stringify({
+      kind: 'anuntul_partial_read', url,
+      first_cards: first.cards.length, retry_cards: retry.cards.length,
+      first_len: first.len, retry_len: retry.len,
+    }));
+    return best.cards;
+  };
+  const [sale, rent] = await Promise.all(anuntulSearchUrls().map(readPage));
+  return mergeAnuntulCards(sale, rent, knownUrlKeys ?? new Set(), max);
 }
 
 /** Generic portal scraper: listă de URL-uri + regex pentru linkul de anunț. */
@@ -2783,23 +2805,38 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
           console.log(`Found ${searchResults.length} results from ${platform} (source=${outcome.source}, mode=${scanMode})`);
 
           let hydratedDetails = 0;
-          for (const rawResult of searchResults) {
+          for (let resultIdx = 0; resultIdx < searchResults.length; resultIdx++) {
+            const rawResult = searchResults[resultIdx];
+            const url = normalizeSourceUrl(rawResult.url);
             // Cards already fetched through the paid proxy from a blocked
             // host's owner list get a bounded grace past the soft budget:
             // discarding them unprocessed was the imobiliare.ro zero
-            // (19 dec 2026, search done at 47 s of a 42 s budget).
+            // (19 dec 2026, search done at 47 s of a 42 s budget). Known
+            // ownerReview duplicates (Anuntul.ro/Homezz) get the same
+            // bounded grace: one cheap update, no detail hydration —
+            // without it, 15 fetched rent cards reported 0 updated and
+            // 0 rejected (23 dec 2026). Anything still discarded is
+            // tallied by reason, never silently uncounted.
             if (!shouldProcessFetchedResult({
               elapsedMs: Date.now() - scanStartedAt,
               maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
               url: rawResult.url,
               ownerList: (rawResult as FreeResult).ownerList === true,
+              ownerReview: (rawResult as FreeResult).ownerReview === true,
+              knownDuplicate: !!url && existingUrls.has(url),
             })) {
+              tally(canonicalPlatform(platform, rawResult.url), 'rejected', 'buget_timp_expirat', searchResults.length - resultIdx);
               await markTimedOut(Math.min(i + BATCH_SIZE, queries.length), queries.length);
               return;
             }
-            const url = normalizeSourceUrl(rawResult.url);
-            if (!url || !sourceAllowed(canonicalPlatform(platform, url), '', disabledSources)) continue;
-            if (platformToDomain(platform, query) && extractUrlDomain(url)?.replace(/^www\./, '') !== platformToDomain(platform, query)?.replace(/^www\./, '')) continue;
+            if (!url || !sourceAllowed(canonicalPlatform(platform, url), '', disabledSources)) {
+              tally(canonicalPlatform(platform, rawResult.url), 'rejected', 'sursa_nepermisa');
+              continue;
+            }
+            if (platformToDomain(platform, query) && extractUrlDomain(url)?.replace(/^www\./, '') !== platformToDomain(platform, query)?.replace(/^www\./, '')) {
+              tally(canonicalPlatform(platform, url), 'rejected', 'domeniu_nepotrivit');
+              continue;
+            }
 
             // Reject obvious category/search URLs before spending a detail request.
             if (isGenericSearchPage(url, rawResult.title || '')) {

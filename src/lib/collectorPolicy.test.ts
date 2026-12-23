@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  anuntulSearchUrls,
   dedupeDirectIntentQueries,
   describeFailureReason,
   directIntentKey,
@@ -8,6 +9,7 @@ import {
   existingUrlKey,
   isKnownBlockedHost,
   keywordScore,
+  mergeAnuntulCards,
   mergeRotatedPageResults,
   prioritizeSlowDirectQueries,
   prioritizeUnknownCards,
@@ -17,6 +19,7 @@ import {
   COLLECTOR_BATCH_SIZE,
   queriesToStart,
   shouldProcessFetchedResult,
+  shouldRetryAnuntulRead,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
 import { parseDetailFacts, parseImobiliareList } from "../../supabase/functions/scrape-prospects/portalParsers";
@@ -377,5 +380,76 @@ describe("execution reaches every portal (diagnostic 21 dec 2026)", () => {
       elapsedMs: 50_000, maxRuntimeMs: 42_000, batch,
       startedPlatforms: new Set(["Anuntul.ro"]),
     })).toEqual([]);
+  });
+});
+
+describe("Anuntul.ro secondary anomalies (diagnostic 23 dec 2026)", () => {
+  it("both transactions are read every run, in one deduped query", () => {
+    // Live pool 23 dec 2026: 19 sale + 15 rent cards. One transaction
+    // per keyword plus second-depth deferral made them alternate.
+    expect(anuntulSearchUrls()).toEqual([
+      "https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis/timisoara",
+      "https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis/timisoara",
+    ]);
+    const queries = [
+      { platform: "Anuntul.ro", query: "apartament vanzare timisoara proprietar" },
+      { platform: "Anuntul.ro", query: "apartament inchiriere timisoara proprietar" },
+      { platform: "Homezz.ro", query: "apartament vanzare timisoara proprietar" },
+    ];
+    // One Anuntul.ro query survives (it reads both pages); the freed
+    // slot goes to other portals. Anunturi-Imobiliare stays separate.
+    expect(dedupeDirectIntentQueries(queries).map((q) => q.platform))
+      .toEqual(["Anuntul.ro", "Homezz.ro"]);
+    expect(directIntentKey("Anuntul.ro", "casa inchiriere timisoara")).toBe("anuntul|both");
+    expect(directIntentKey("Anunturi-Imobiliare.ro", "apartament vanzare timisoara")).toBeNull();
+  });
+
+  it("a 1-card parse of a 15-19 card page is a partial read, retried once", () => {
+    // 20 dec 22:00, 22 dec 12:00 and 22:00 parsed exactly 1 card
+    // with no fetch error.
+    expect(shouldRetryAnuntulRead(0)).toBe(true);
+    expect(shouldRetryAnuntulRead(1)).toBe(true);
+    expect(shouldRetryAnuntulRead(4)).toBe(true);
+    expect(shouldRetryAnuntulRead(5)).toBe(false);
+    expect(shouldRetryAnuntulRead(15)).toBe(false);
+    expect(shouldRetryAnuntulRead(19)).toBe(false);
+  });
+
+  it("merge interleaves sale/rent, unknowns first, knowns still refresh", () => {
+    const sale = Array.from({ length: 19 }, (_, i) => ({ url: `https://www.anuntul.ro/anunt-vanzare-apartament-${i}` }));
+    const rent = Array.from({ length: 15 }, (_, i) => ({ url: `https://www.anuntul.ro/anunt-inchiriere-apartament-${i}` }));
+    // All known: cap 15 must not be sale-only, rent knowns refresh too.
+    const allKnown = new Set([...sale, ...rent].map((c) => existingUrlKey(c.url)));
+    const mergedKnown = mergeAnuntulCards(sale, rent, allKnown, 15);
+    expect(mergedKnown).toHaveLength(15);
+    expect(mergedKnown.filter((c) => c.url.includes("inchiriere"))).toHaveLength(7);
+    expect(mergedKnown.filter((c) => c.url.includes("vanzare"))).toHaveLength(8);
+    // One new rent card at the bottom enters first, ahead of knowns.
+    const knownButOne = new Set(allKnown);
+    knownButOne.delete(existingUrlKey(rent[14].url));
+    const merged = mergeAnuntulCards(sale, rent, knownButOne, 15);
+    expect(merged[0].url).toBe(rent[14].url);
+    // Overlap between pages is deduped; cap and empty cases hold.
+    expect(mergeAnuntulCards(sale, sale.slice(0, 5), new Set(), 15)).toHaveLength(15);
+    expect(new Set(mergeAnuntulCards(sale, sale, new Set(), 30).map((c) => c.url)).size).toBe(19);
+    expect(mergeAnuntulCards(sale, rent, new Set(), 0)).toEqual([]);
+  });
+
+  it("known ownerReview duplicates process past the soft budget, bounded", () => {
+    // 23 dec 2026 06:00: 15 rent cards fetched, 0 updated, 0 rejected.
+    const base = {
+      maxRuntimeMs: 42_000,
+      url: "https://www.anuntul.ro/anunt-inchiriere-apartament-2-camere-timisoara-x",
+      ownerReview: true,
+      knownDuplicate: true,
+    };
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
+    // A NEW ownerReview card keeps the hard guard (detail work).
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, knownDuplicate: false })).toBe(false);
+    // Search-engine duplicates without ownerReview keep it too.
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerReview: false })).toBe(false);
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, knownDuplicate: false })).toBe(true);
   });
 });
