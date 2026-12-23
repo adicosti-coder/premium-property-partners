@@ -5,7 +5,7 @@
 // inbox, aprobarea propunerii de optimizare și inserarea propunerii pe
 // server (optimize-agent-prompt).
 //
-// Cifrele aprobate: 17 cazări, 9,7/10 din 574 recenzii Booking, randament
+// Cifrele aprobate: 17 cazări, 9,7/10 din 587 recenzii Booking, randament
 // până la 9,4% net, pachete 15/18/20/25% + TVA, fotografii 50/50
 // niciodată incluse, fără garanții, fără clienți existenți inventați.
 // DIRECT5 e real din 19 Dec 2026 (5% în totalul rezervării directe, plata cu cardul).
@@ -97,10 +97,10 @@ export function promptSaveViolations(prompt: unknown): string[] {
       : null,
   );
 
-  // Număr de recenzii diferit de 574.
+  // Număr de recenzii diferit de 587.
   scan(/\b(\d{2,5})\s+(?:de\s+)?recenzii\b/gi, (m) =>
-    num(m[1]) !== 574
-      ? `${m[1]} recenzii — cifra aprobată e 574 recenzii Booking.com.`
+    num(m[1]) !== 587
+      ? `${m[1]} recenzii — cifra aprobată e 587 recenzii Booking.com.`
       : null,
   );
 

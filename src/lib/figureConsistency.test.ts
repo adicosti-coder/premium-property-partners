@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Approved figures (Adrian, 15–16 dec 2026; portfolio restated to 17 on
  * 20 dec 2026 after NordOne and GREEN FOREST/Denya exited): listing on 10+
- * channels (Standard/Premium), exactly 574 verified Booking.com reviews
+ * channels (Standard/Premium), exactly 587 verified Booking.com reviews
  * across 17 managed properties, guest score
  * written 9,7/10 in Romanian copy and 9.7/10 in English copy, self-management
  * effort 20–40 hours/month, methodology figures verified December 2026.
@@ -61,7 +61,7 @@ describe("approved channel, review-count and score figures", () => {
 
   it.each(REVIEW_SOURCES)("%s shows the exact review count, never peste/over/+", (file) => {
     const text = read(file);
-    expect(text).not.toMatch(/(Peste|Over|peste|over)\s(\$\{|500|566|574)/);
+    expect(text).not.toMatch(/(Peste|Over|peste|over)\s(\$\{|500|566|587)/);
     expect(text).not.toMatch(/\b566\b/);
     expect(text).not.toMatch(/reviewCount\}\+/);
   });
@@ -75,12 +75,12 @@ describe("approved channel, review-count and score figures", () => {
     },
   );
 
-  it("central sources state 574 Booking reviews and 17 managed properties", () => {
+  it("central sources state 587 Booking reviews and 17 managed properties", () => {
     const businessFacts = read("src/lib/businessFacts.ts");
-    expect(businessFacts).toContain("reviewCount: 574");
-    expect(businessFacts).toContain("bookingReviews: 574");
+    expect(businessFacts).toContain("reviewCount: 587");
+    expect(businessFacts).toContain("bookingReviews: 587");
     expect(businessFacts).toContain("managedProperties: 17");
-    expect(read("supabase/functions/_shared/guestReputation.ts")).toContain("reviewCount: 574");
+    expect(read("supabase/functions/_shared/guestReputation.ts")).toContain("reviewCount: 587");
     expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 17");
     expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 17");
   });
@@ -131,7 +131,7 @@ describe("approved hours, review scope, verified date and Romanian decimals", ()
   );
 
   it.each(["src/i18n/translations.ro.ts", "src/i18n/translations.en.ts", "src/components/Testimonials.tsx"])(
-    "%s scopes the 574 reviews to Booking.com, never all platforms",
+    "%s scopes the 587 reviews to Booking.com, never all platforms",
     (file) => {
       const text = read(file);
       expect(text).not.toMatch(/platformReviews(Label|Subtitle)[^\n]*(toate platformele|all platforms|Platforme|Platform Reviews)/);

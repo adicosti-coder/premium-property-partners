@@ -97,7 +97,7 @@ describe("prerendered homepage head", () => {
     expect(agent).toEqual(JSON.parse(JSON.stringify(REAL_ESTATE_AGENT_SCHEMA)));
     expect(generateLocalBusinessSchema()).toEqual(hotelIdentity);
     // Static HTML and the runtime homepage carry the same 9.7/10 brand rating.
-    expect(aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 9.7, reviewCount: 574, bestRating: 10, worstRating: 1 });
+    expect(aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 9.7, reviewCount: 587, bestRating: 10, worstRating: 1 });
     const runtimeHotel = generateHomepageSchemas().find((schema) => schema["@id"] === "https://realtrust.ro/#lodgingbusiness");
     expect(runtimeHotel?.aggregateRating).toEqual(aggregateRating);
   });
