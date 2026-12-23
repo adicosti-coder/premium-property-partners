@@ -20,6 +20,8 @@ import { buildAggregateRating, brandAggregateRating } from '../src/lib/reviewStr
 import { AUTHOR_REF, ORGANIZATION_REF, ORGANIZATION_SCHEMA, REAL_ESTATE_AGENT_SCHEMA, LODGING_BUSINESS_SCHEMA } from '../src/lib/orgIdentity';
 import { CONTACT_HOURS, HOST_TRUST, REAL_ESTATE_SINCE } from '../src/lib/businessFacts';
 import { CALCULATOR_PAGE_INTRO } from '../src/lib/calculatorPageIntro';
+import ownerAdsPhoto from '../src/assets/sunset-booking/sunset-studio-01.webp.asset.json';
+import ownerAdsPhotoMobile from '../src/assets/sunset-booking/sunset-studio-01-640.webp.asset.json';
 import { HOMEPAGE_SEO } from '../src/constants/homepageSeo';
 import { ANALYSIS_PRERENDER_BODY, HOMEPAGE_PRERENDER_BODY } from '../src/lib/prioritySeoContent';
 import {
@@ -1740,6 +1742,14 @@ export function generateRedirectHtml(targetPath: string): string {
 `;
 }
 
+/** Preload the owner-ads page chunk in its own HTML so it loads in parallel
+ *  with the app bundle instead of after it (ad clicks land here cold). */
+export function injectOwnerAdsChunkPreload(html: string, chunkFile: string | null): string {
+  if (!chunkFile || !/^ProprietariTimisoara-[\w-]+\.js$/.test(chunkFile)) return html;
+  const tag = `<link rel="modulepreload" crossorigin href="/assets/${chunkFile}" />`;
+  return html.includes(tag) ? html : html.replace('</head>', () => `  ${tag}\n</head>`);
+}
+
 export function generateHtml(template: string, route: PrerenderRoute, protectedHeadNodes: string[]): string {
 
   let html = template.replace(
@@ -1850,7 +1860,37 @@ export function generateHtml(template: string, route: PrerenderRoute, protectedH
   // title before any JS so real-user FCP/LCP don't wait for the app bundle.
   // Removed by src/main.tsx once React renders its own H1 (max 3s).
   const ROUTE_SHELL_PATHS = new Set(['/imobiliare', '/cazare', '/contact']);
-  const routeShell = route.path === '/calculator-randament'
+  // The homepage hero preload is wasted bandwidth on every other route —
+  // it steals the first bytes from the page actually being opened (the
+  // owner-ads landing page paid for it on slow mobile). Strip it off-home
+  // and preload the owner-ads page's own photo instead.
+  if (!isHomepage) {
+    html = html.replace(/<link\b[^>]*\brel="preload"[^>]*hero-responsive[^>]*>\s*/gi, '');
+  }
+  if (route.path === '/proprietari-timisoara') {
+    const photoPreload = `<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="${ownerAdsPhotoMobile.url}" imagesrcset="${ownerAdsPhotoMobile.url} 640w, ${ownerAdsPhoto.url} 1024w" imagesizes="100vw" />`;
+    html = html.replace('</head>', () => `  ${photoPreload}\n</head>`);
+  }
+  const routeShell = route.path === '/proprietari-timisoara'
+    ? `
+    <style>
+      #route-shell.owner-ads-shell{position:absolute;top:0;left:0;right:0;z-index:20;pointer-events:none;min-height:100vh;background:#0b1f3a;padding:6rem 1.25rem 3rem;text-align:left;color:#fff;font-family:'Inter Fallback',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+      .owner-ads-shell-inner{max-width:64rem;margin:0 auto}
+      .owner-ads-shell-eyebrow{font-size:.875rem;margin:0 0 .5rem;color:#d9b45b}
+      .owner-ads-shell-title{font-family:'Playfair Display','Playfair Fallback',Georgia,serif;font-weight:600;font-size:1.875rem;line-height:1.25;margin:0;max-width:48rem}
+      .owner-ads-shell-yield{font-size:1.25rem;font-weight:600;margin:.75rem 0 0;color:#d9b45b}
+      .owner-ads-shell-description{font-size:1rem;line-height:1.6;margin:1rem 0 0;max-width:42rem;opacity:.85}
+      @media(min-width:768px){.owner-ads-shell-title{font-size:2.25rem}}
+    </style>
+    <div id="route-shell" class="owner-ads-shell" aria-hidden="true">
+      <div class="owner-ads-shell-inner">
+        <p class="owner-ads-shell-eyebrow">Pentru proprietarii din Timișoara</p>
+        <p class="owner-ads-shell-title">${escapeHtml(route.h1)}</p>
+        <p class="owner-ads-shell-yield">6,5–9,4% net/an · randament estimat</p>
+        <p class="owner-ads-shell-description">${escapeHtml(route.description)}</p>
+      </div>
+    </div>`
+    : route.path === '/calculator-randament'
     ? `
     <style>
       #route-shell.calculator-shell{position:absolute;top:0;left:0;right:0;z-index:20;pointer-events:none;min-height:100vh;background:hsl(var(--background));padding:6rem 1rem 3rem;text-align:center;color:hsl(var(--foreground))}
@@ -2083,7 +2123,14 @@ export default function vitePrerenderSeo(): Plugin {
           const dirPath = isRoot ? outDir : path.join(outDir, route.path);
           if (!isRoot) fs.mkdirSync(dirPath, { recursive: true });
 
-          const htmlContent = generateHtml(template, route, protectedHeadNodes);
+          let htmlContent = generateHtml(template, route, protectedHeadNodes);
+          if (route.path === '/proprietari-timisoara') {
+            const assetsDir = path.join(outDir, 'assets');
+            const chunkFile = fs.existsSync(assetsDir)
+              ? fs.readdirSync(assetsDir).find((name) => /^ProprietariTimisoara-[\w-]+\.js$/.test(name)) ?? null
+              : null;
+            htmlContent = injectOwnerAdsChunkPreload(htmlContent, chunkFile);
+          }
           const filePath = path.join(dirPath, 'index.html');
           fs.writeFileSync(filePath, htmlContent, 'utf-8');
 

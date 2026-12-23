@@ -111,3 +111,47 @@ describe("prerendered homepage head", () => {
     expect(management?.priceSpecification).not.toHaveProperty("price");
   });
 });
+
+describe("owner-ads landing speed shell", () => {
+  const shellTemplate = `<!doctype html><html lang="ro"><head><title>Template</title><meta name="description" content="Template"><meta name="robots" content="index, follow"><link rel="preload" as="image" fetchpriority="high" href="/images/hero-responsive-480w.avif" imagesrcset="/images/hero-responsive-480w.avif 480w"></head><body><div id="root"></div></body></html>`;
+  const ownerRoute = {
+    path: "/proprietari-timisoara",
+    title: "Administrare apartamente Timișoara | Venit net RealTrust",
+    description: "Calculează venitul net în 1 minut pentru apartamentul tău din Timișoara.",
+    h1: "Calculează venitul net în 1 minut",
+    jsonLd: [],
+    canonical: "https://realtrust.ro/proprietari-timisoara",
+    noindex: true,
+  };
+
+  it("paints title and yield instantly, preloads its own photo, drops the homepage hero preload", async () => {
+    const { generateHtml: gen } = await import("../../plugins/vite-prerender-seo");
+    const html = gen(shellTemplate, ownerRoute, []);
+    expect(html).toContain('id="route-shell"');
+    expect(html).toContain("Calculează venitul net în 1 minut");
+    expect(html).toContain("6,5–9,4% net/an · randament estimat");
+    expect(html).not.toContain("hero-responsive");
+    expect(html).toContain("sunset-studio-01-640.webp");
+    expect(html).toContain('fetchpriority="high"');
+    expect(html).toContain('<meta name="robots" content="noindex, follow" />');
+  });
+
+  it("keeps the homepage hero preload on the homepage only", async () => {
+    const { generateHtml: gen, buildStaticRoutes: routes } = await import("../../plugins/vite-prerender-seo");
+    const home = routes().find((item) => item.path === "/");
+    if (!home) throw new Error("Homepage route missing");
+    expect(gen(shellTemplate, home, [])).toContain("hero-responsive");
+    const other = gen(shellTemplate, { ...ownerRoute, path: "/contact", canonical: "https://realtrust.ro/contact" }, []);
+    expect(other).not.toContain("hero-responsive");
+    expect(other).not.toContain("sunset-studio-01");
+  });
+
+  it("modulepreloads only the owner-ads chunk, once", async () => {
+    const { injectOwnerAdsChunkPreload } = await import("../../plugins/vite-prerender-seo");
+    const once = injectOwnerAdsChunkPreload(shellTemplate, "ProprietariTimisoara-AbC123.js");
+    expect(once).toContain('<link rel="modulepreload" crossorigin href="/assets/ProprietariTimisoara-AbC123.js" />');
+    expect(injectOwnerAdsChunkPreload(once, "ProprietariTimisoara-AbC123.js")).toBe(once);
+    expect(injectOwnerAdsChunkPreload(shellTemplate, "CalculatorROI-AbC123.js")).toBe(shellTemplate);
+    expect(injectOwnerAdsChunkPreload(shellTemplate, null)).toBe(shellTemplate);
+  });
+});

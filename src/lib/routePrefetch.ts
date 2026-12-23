@@ -7,6 +7,7 @@ export const TOP_ROUTE_IMPORTERS = {
   "/imobiliare": () => import("@/pages/Imobiliare"),
   "/pentru-proprietari": () => import("@/pages/PentruProprietari"),
   "/calculator-randament": () => import("@/pages/CalculatorROI"),
+  "/proprietari-timisoara": () => import("@/pages/ProprietariTimisoara"),
   "/contact": () => import("@/pages/ContactPage"),
 } as const;
 
