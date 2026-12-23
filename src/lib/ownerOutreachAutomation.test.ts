@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   automationDayOpen, automationSkip, automationWindowOpen, bucharestDayStartUtc, countPendingLessonProposals,
-  dailyCapReached, dailyOutreachReportText, firstContactGateDecision, isCompleteListing, isFirstContactSource,
+  dailyCapReached, dailyOutreachReportText, firstContactDedupDecision, firstContactGateDecision, isCompleteListing, isFirstContactSource,
   nextAutomationSendAt, parseAutomationSwitch, sweepEvaluation, sweepSkipNote, sweepSkipNoteCurrent,
 } from "../../supabase/functions/_shared/ownerOutreachAutomation";
 
@@ -126,5 +126,12 @@ describe("ownerOutreachAutomation", () => {
     expect(automationDayOpen(new Date("2026-12-21T10:00:00Z"))).toBe(true); // luni
     expect(automationDayOpen(new Date("2026-12-26T10:00:00Z"))).toBe(true); // sâmbătă
     expect(automationDayOpen(new Date("2026-12-20T10:00:00Z"))).toBe(false); // duminică
+  });
+
+  it("cheia de deduplicare e numărul, o dată vreodată, fără expirare", () => {
+    expect(firstContactDedupDecision({ claims: 1, sentOrQueued: 0 })).toBe("already_contacted_owner");
+    expect(firstContactDedupDecision({ claims: 0, sentOrQueued: 1 })).toBe("already_contacted_owner");
+    expect(firstContactDedupDecision({ claims: 0, sentOrQueued: 0 })).toBeNull();
+    expect(firstContactDedupDecision({})).toBeNull();
   });
 });

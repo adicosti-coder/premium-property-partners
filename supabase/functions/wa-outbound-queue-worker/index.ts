@@ -570,12 +570,18 @@ Deno.serve(async (req) => {
     // Follow-up-urile sunt intenționat un al doilea mesaj, deci sunt exceptate.
     let alreadySent = false;
     if (!isFollowup && !isEstimateFollowup) {
+      // Cheia de deduplicare phone_e164_once_ever: pentru prim contact nu
+      // există fereastră de expirare (o dată per proprietar, vreodată);
+      // cele 72h/24h rămân doar pentru celelalte trimiteri ne-reamintire.
+      const firstContactDedup = isFirstContactSource(item.source);
       const dedupSince = new Date(Date.now() - 72 * 3_600_000).toISOString();
       const since24h = new Date(Date.now() - 24 * 3_600_000).toISOString();
+      let sentQuery = supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
+        .in("phone_normalized", variants).neq("id", item.id)
+        .in("status", ["sent", "replied"]);
+      if (!firstContactDedup) sentQuery = sentQuery.gte("sent_at", dedupSince);
       const [{ count: recentCount }, { count: inFlight }, { data: convs }] = await Promise.all([
-        supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
-          .in("phone_normalized", variants).neq("id", item.id)
-          .in("status", ["sent", "replied"]).gte("sent_at", dedupSince),
+        sentQuery,
         supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
           .in("phone_normalized", variants).neq("id", item.id)
           .eq("status", "sending"),
@@ -586,12 +592,13 @@ Deno.serve(async (req) => {
       alreadySent = (recentCount ?? 0) > 0 || (inFlight ?? 0) > 0;
       if (!alreadySent && convs?.length) {
         // Verificare și pe mesajele efectiv livrate către Meta în ultimele 24h.
-        const { count: msgCount } = await supabase
+        let msgQuery = supabase
           .from("wa_messages").select("id", { count: "exact", head: true })
           .in("conversation_id", convs.map((c: any) => c.id))
           .eq("direction", "outbound").is("error", null)
-          .not("wa_message_id", "is", null)
-          .gte("created_at", since24h);
+          .not("wa_message_id", "is", null);
+        if (!firstContactDedup) msgQuery = msgQuery.gte("created_at", since24h);
+        const { count: msgCount } = await msgQuery;
         alreadySent = (msgCount ?? 0) > 0;
         T("WhatsApp: livrat în ultimele 24h", !alreadySent, `${msgCount ?? 0} mesaje confirmate de Meta`);
       }
