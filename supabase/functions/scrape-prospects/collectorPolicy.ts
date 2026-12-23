@@ -220,8 +220,14 @@ export function mergeRotatedPageResults<T extends { url: string }>(
  */
 export function directIntentKey(platform: string, query: string): string | null {
   const p = platform.toLowerCase();
-  if (!p.includes('storia') && !p.includes('imobiliare')) return null;
   if (p.includes('anunturi-imobiliare')) return null;
+  // Diagnostic 23 dec 2026: the Anuntul.ro direct search now reads BOTH
+  // transactions (vanzari + inchirieri) in one query, ignoring keyword
+  // transaction/category, so every Anuntul.ro keyword is the same search.
+  // Keeping both keywords would re-read both pages and burn a second
+  // slot; alternating sale/rent across runs was the old defect.
+  if (p.includes('anuntul')) return 'anuntul|both';
+  if (!p.includes('storia') && !p.includes('imobiliare')) return null;
   const q = query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const transaction = /\b(inchiriere|inchiriat|chirie)\b/.test(q) ? 'rent' : 'sale';
   const category = /\b(casa|vila|case|vile)\b/.test(q)
@@ -293,11 +299,19 @@ export function shouldProcessFetchedResult(opts: {
   maxRuntimeMs: number;
   url: string;
   ownerList?: boolean;
+  ownerReview?: boolean;
+  knownDuplicate?: boolean;
 }): boolean {
   if (opts.elapsedMs <= opts.maxRuntimeMs) return true;
-  return opts.ownerList === true
-    && isKnownBlockedHost(opts.url)
-    && opts.elapsedMs <= opts.maxRuntimeMs + 20_000;
+  if (opts.elapsedMs > opts.maxRuntimeMs + 20_000) return false;
+  if (opts.ownerList === true && isKnownBlockedHost(opts.url)) return true;
+  // Diagnostic 23 dec 2026: Anuntul.ro inchirieri read 15 cards with
+  // 0 updated and 0 rejected — fetched cards past the soft budget were
+  // discarded uncounted (ownerReview had no grace at all). A known
+  // duplicate is one cheap last_seen/completion update, no detail
+  // hydration, so it processes inside the same bounded grace; a new
+  // ownerReview card keeps the hard guard (its detail work is not cheap).
+  return opts.ownerReview === true && opts.knownDuplicate === true;
 }
 
 /**
@@ -426,4 +440,72 @@ export function queriesToStart<T extends { platform: string }>(opts: {
   if (opts.elapsedMs <= opts.maxRuntimeMs) return opts.batch;
   if (opts.elapsedMs > opts.maxRuntimeMs + 30_000) return [];
   return opts.batch.filter((q) => !opts.startedPlatforms.has(q.platform));
+}
+
+/**
+ * Anuntul.ro list URLs: both transactions, every run. Diagnostic
+ * 23 dec 2026: one transaction per run (keyword intent) plus
+ * second-depth deferral past the soft budget meant sale and rent
+ * alternated and a fresh rent listing could wait several runs.
+ * The city pool is tiny (19 sale + 15 rent cards live), so both
+ * pages fit one direct query with no proxy credits.
+ */
+export function anuntulSearchUrls(): string[] {
+  return [
+    'https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis/timisoara',
+    'https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis/timisoara',
+  ];
+}
+
+/**
+ * Partial-read retry for Anuntul.ro. Three runs (20 dec 22:00,
+ * 22 dec 12:00 and 22:00) parsed exactly 1 card from a page that
+ * normally holds 15-19, with no fetch error — a truncated/challenge
+ * page accepted as ok. Below 5 cards is not a plausible city pool,
+ * so the direct fetch is retried once and the fuller parse wins.
+ */
+export function shouldRetryAnuntulRead(cards: number): boolean {
+  return cards < 5;
+}
+
+/**
+ * Merge the sale and rent pages into one capped batch: unknown
+ * cards first (interleaved sale/rent, so neither transaction's new
+ * listings starve), then known cards interleaved the same way, so
+ * rent knowns still get their last_seen refresh when slots remain
+ * instead of sale knowns filling the whole cap.
+ */
+export function mergeAnuntulCards<T extends { url: string }>(
+  sale: T[],
+  rent: T[],
+  knownKeys: ReadonlySet<string>,
+  max: number,
+): T[] {
+  if (max <= 0) return [];
+  const seen = new Set<string>();
+  const interleave = (a: T[], b: T[]): T[] => {
+    const out: T[] = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (a[i]) out.push(a[i]);
+      if (b[i]) out.push(b[i]);
+    }
+    return out;
+  };
+  const unknown = interleave(
+    sale.filter((c) => !knownKeys.has(existingUrlKey(c.url))),
+    rent.filter((c) => !knownKeys.has(existingUrlKey(c.url))),
+  );
+  const known = interleave(
+    sale.filter((c) => knownKeys.has(existingUrlKey(c.url))),
+    rent.filter((c) => knownKeys.has(existingUrlKey(c.url))),
+  );
+  const out: T[] = [];
+  for (const card of [...unknown, ...known]) {
+    if (out.length >= max) break;
+    const key = existingUrlKey(card.url);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(card);
+  }
+  return out;
 }
