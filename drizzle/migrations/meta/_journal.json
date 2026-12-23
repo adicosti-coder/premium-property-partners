@@ -1702,6 +1702,13 @@
       "when": 1798043988519,
       "tag": "0242_apply_20261223173000_owner_outreach_age_30",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1798045858379,
+      "tag": "0243_apply_20261223190000_owner_published_properties_granted",
+      "breakpoints": true
     }
   ]
 }
