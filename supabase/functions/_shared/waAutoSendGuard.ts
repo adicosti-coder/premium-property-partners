@@ -20,6 +20,12 @@ import {
 } from "./ownerTwoStepGuard.ts";
 import { WA_OWNER_TWO_STEP_TEMPLATE } from "./waOwnerOutreachTemplate.ts";
 import {
+  deriveOwnerState,
+  extractOwnerZoneCorrection,
+  ownerZoneConflict,
+  type OwnerFlowState,
+} from "./ownerStateMachine.ts";
+import {
   APPROVED_REFUSAL_CLOSINGS,
   isApprovedRefusalClosing,
   isRefusalClosingKind,
@@ -57,9 +63,9 @@ export async function loadTwoStepFlowState(
   sb: Sb,
   phone: string,
   convIds: readonly string[] = [],
-): Promise<TwoStepFlowState> {
+): Promise<TwoStepFlowState & { ownerState: OwnerFlowState }> {
   const variants = phoneVariants(phone);
-  if (!variants.length) return { inTwoStepFlow: false, step2Sent: false };
+  if (!variants.length) return { inTwoStepFlow: false, step2Sent: false, ownerState: "necontactat" };
   const [consent, queue, step1Msg, step2Msg] = await Promise.all([
     sb.from("wa_publish_consents").select("id")
       .in("phone_normalized", variants)
@@ -84,9 +90,13 @@ export async function loadTwoStepFlowState(
         .limit(1)
       : Promise.resolve({ data: [] }),
   ]);
+  const inTwoStepFlow = !!(consent?.data?.length || queue?.data?.length || step1Msg?.data?.length);
+  const step2Sent = !!step2Msg?.data?.length;
+  // Starea unică per proprietar, derivată într-un singur loc
+  // (ownerStateMachine.deriveOwnerState), nu reinterpretată per funcție.
   return {
-    inTwoStepFlow: !!(consent?.data?.length || queue?.data?.length || step1Msg?.data?.length),
-    step2Sent: !!step2Msg?.data?.length,
+    inTwoStepFlow, step2Sent,
+    ownerState: deriveOwnerState({ step1Sent: inTwoStepFlow, step2Sent }),
   };
 }
 
@@ -155,6 +165,27 @@ export async function checkAutoSend(
     const txt = String(inbound.content);
     if (isClearRefusal(txt) || detectPublishIntent(txt, { pendingConsent: true }) === "revoke") {
       return { allowed: false, reason: "owner_refused" };
+    }
+  }
+
+  // 3a. Zona corectată de proprietar bate zona din anunț (Artmix Studio,
+  // 24 dec 2026): un mesaj automat care repetă altă zonă cunoscută fără să
+  // numească zona corectată e blocat. Corecția-continuare care numește zona
+  // corectată trece. Sursa: rândul unic owner_flow_state, altfel ultimul
+  // răspuns al proprietarului.
+  {
+    let correctedZone: string | null = null;
+    try {
+      const { data: flowRow } = await sb.from("owner_flow_state")
+        .select("owner_corrected_zone").in("phone_normalized", variants).maybeSingle();
+      correctedZone = flowRow?.owner_corrected_zone || null;
+    } catch { /* tabelul apare la migrare; fără el rămâne răspunsul */ }
+    if (!correctedZone && inbound?.content) {
+      correctedZone = extractOwnerZoneCorrection(String(inbound.content));
+    }
+    const conflict = ownerZoneConflict(opts.text, correctedZone);
+    if (conflict.conflict) {
+      return { allowed: false, reason: `zone_correction_ignored:${conflict.mentionedZone}` };
     }
   }
 

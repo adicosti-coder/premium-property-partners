@@ -35,6 +35,9 @@ import {
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
 import {
+  extractOwnerZoneCorrection, resolveOwnerZone,
+} from "../_shared/ownerStateMachine.ts";
+import {
   isFirstContactSource,
   shouldReleaseFirstContactClaimOnDeliveryStatus,
 } from "../_shared/ownerOutreachAutomation.ts";
@@ -571,9 +574,11 @@ Deno.serve(async (req) => {
               .limit(1)
               .maybeSingle();
             const params = (lastQ?.template_params ?? []) as unknown[];
-            const zone = String(
-              (Array.isArray(params) ? params[0] : "") || ownerCtx?.zone || "Timișoara",
-            ).trim();
+            // Zona corectată de proprietar în răspuns bate șablonul/anunțul.
+            const zone = resolveOwnerZone({
+              ownerCorrectedZone: extractOwnerZoneCorrection(text),
+              listingZone: String((Array.isArray(params) ? params[0] : "") || ownerCtx?.zone || ""),
+            }).zone;
             const { data: rules } = await supabase
               .from("wa_zone_auto_replies")
               .select("zone, message")
@@ -624,6 +629,20 @@ Deno.serve(async (req) => {
             inTwoStepFlow: consentRow?.request_template === WA_OWNER_TWO_STEP_TEMPLATE,
             step2Sent: false,
           }));
+        // Zona corectată de proprietar (Artmix: „zona spitalului
+        // județean”, nu Centru din anunț) se salvează în rândul unic de
+        // stare și bate zona anunțului în orice mesaj viitor.
+        const ownerCorrectedZone = extractOwnerZoneCorrection(text);
+        const persistOwnerFlowState = async (state: string, lastEvent: string) => {
+          try {
+            await supabase.from("owner_flow_state").upsert({
+              phone_normalized: from, state, last_event: lastEvent,
+              ...(ownerCorrectedZone ? { owner_corrected_zone: ownerCorrectedZone } : {}),
+              listing_zone: ownerCtx?.zone ?? null,
+              updated_at: new Date().toISOString(),
+            }, { onConflict: "phone_normalized" });
+          } catch (e) { console.error("[wa-webhook] owner_flow_state upsert failed:", e); }
+        };
         if (twoStepState.inTwoStepFlow) {
           if (!twoStepState.step2Sent) {
             twoStepPreStep2 = true;
@@ -632,6 +651,7 @@ Deno.serve(async (req) => {
             if (first === "refusal" || isClearRefusal(text)) {
               twoStepRefusal = true;
               quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
+              await persistOwnerFlowState("refuz", "refuz");
             } else {
               // Confirmare, salut sau întrebare: singurul răspuns automat
               // posibil este pasul 2 aprobat, cu butoane. Întrebarea concretă
@@ -639,10 +659,15 @@ Deno.serve(async (req) => {
               quick = {
                 kind: "owner_two_step2",
                 text: twoStepSecondMessage(ownerOutreachPreviewUrl({
-                  ...(ownerCtx ?? {}), short_code: latestListing?.short_code ?? null,
+                  ...(ownerCtx ?? {}),
+                  zone: resolveOwnerZone({
+                    ownerCorrectedZone, listingZone: ownerCtx?.zone,
+                  }).zone,
+                  short_code: latestListing?.short_code ?? null,
                 })),
                 buttons: TWO_STEP_BUTTONS,
               };
+              await persistOwnerFlowState("pas2_trimis", "pas2_trimis");
             }
           } else if (classifyTwoStepSecondReply(text) === "refusal") {
             twoStepSuppressPublish = true;
