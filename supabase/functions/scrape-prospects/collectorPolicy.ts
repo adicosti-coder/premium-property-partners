@@ -288,11 +288,20 @@ export function prioritizeSlowDirectQueries<T extends { platform: string }>(quer
 
 /**
  * Fetched-card grace past the soft runtime budget. Cards already read
- * through the paid proxy from a blocked host's owner list are processed
- * up to 20 s past the budget (same ceiling as detail hydration) instead
- * of being discarded uncounted; known duplicates are one cheap update,
- * new cards stay bounded by the per-query detail cap. Anything else
- * keeps the hard guard.
+ * from a direct portal list (ownerList: imobiliare.ro/OLX/Storia/
+ * Publi24, ownerReview: Homezz/Anuntul.ro) are processed up to 20 s
+ * past the budget (same ceiling as detail hydration) instead of being
+ * discarded whole-page. Diagnostic 24 dec 2026: Homezz and Publi24
+ * brought 0 new for a day — 43 + 45 cards rejected
+ * buget_timp_expirat, 0 processed — because grace covered only
+ * blocked-host owner lists and known ownerReview duplicates, while
+ * the repaired imobiliare.ro, the OLX Apify attempts and Anuntul.ro
+ * known-card refreshes consumed the budget before their new cards
+ * were reached. Processing a fetched card past the budget stays
+ * bounded: detail hydration keeps its own gate (shouldHydrateDetail
+ * allows it past the guard only for blocked hosts), so a new
+ * Homezz/Publi24 card is saved from its card facts, not hydrated.
+ * Search-engine results (neither flag) keep the hard guard.
  */
 export function shouldProcessFetchedResult(opts: {
   elapsedMs: number;
@@ -304,14 +313,7 @@ export function shouldProcessFetchedResult(opts: {
 }): boolean {
   if (opts.elapsedMs <= opts.maxRuntimeMs) return true;
   if (opts.elapsedMs > opts.maxRuntimeMs + 20_000) return false;
-  if (opts.ownerList === true && isKnownBlockedHost(opts.url)) return true;
-  // Diagnostic 23 dec 2026: Anuntul.ro inchirieri read 15 cards with
-  // 0 updated and 0 rejected — fetched cards past the soft budget were
-  // discarded uncounted (ownerReview had no grace at all). A known
-  // duplicate is one cheap last_seen/completion update, no detail
-  // hydration, so it processes inside the same bounded grace; a new
-  // ownerReview card keeps the hard guard (its detail work is not cheap).
-  return opts.ownerReview === true && opts.knownDuplicate === true;
+  return opts.ownerList === true || opts.ownerReview === true;
 }
 
 /**
@@ -419,17 +421,28 @@ export function selectRunQueries<T extends { platform: string }>(
  * selectRunQueries yet never executed, a third morning of Anuntul.ro
  * zero that selection alone could not fix. Four-wide puts fast direct
  * portals in the first batch beside the slow ones.
+ *
+ * Diagnostic 24 dec 2026: four-wide still left two of the six active
+ * portals (Homezz, Anuntul.ro) to the second batch, and when the
+ * first batch ran 69 s the 30 s start grace had already expired, so
+ * they never started at all that run. Six-wide puts the first query
+ * of every active portal (imobiliare.ro, OLX, Storia, Publi24,
+ * Homezz, Anuntul.ro — selectRunQueries orders first queries before
+ * second-depth ones) in the first batch, starting in parallel on
+ * separate hosts at t=0.
  */
-export const COLLECTOR_BATCH_SIZE = 4;
+export const COLLECTOR_BATCH_SIZE = 6;
 
 /**
  * Which queries of a batch may still start. Within the soft budget,
  * all of them. Past it, only the first query of a platform that has
- * not started yet this run, and only inside a 30 s grace — the
- * per-platform slot selectRunQueries guarantees must be an execution
- * guarantee, not just a selection one. Second-depth queries of an
- * already-started platform defer to the next run instead of extending
- * this one; past the grace nothing new starts.
+ * not started yet this run — the per-platform slot selectRunQueries
+ * guarantees must be an execution guarantee, not just a selection
+ * one, so it has no expiry: it is bounded by one query per platform,
+ * while second-depth queries of an already-started platform defer
+ * to the next run instead of extending this one. (The old 30 s
+ * ceiling is what dropped Homezz/Anuntul.ro from the 24 dec 2026
+ * 06:00 run entirely.)
  */
 export function queriesToStart<T extends { platform: string }>(opts: {
   elapsedMs: number;
@@ -438,7 +451,6 @@ export function queriesToStart<T extends { platform: string }>(opts: {
   startedPlatforms: ReadonlySet<string>;
 }): T[] {
   if (opts.elapsedMs <= opts.maxRuntimeMs) return opts.batch;
-  if (opts.elapsedMs > opts.maxRuntimeMs + 30_000) return [];
   return opts.batch.filter((q) => !opts.startedPlatforms.has(q.platform));
 }
 
