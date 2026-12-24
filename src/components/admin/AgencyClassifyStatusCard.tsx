@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { fetchOwnerNeedsPhone, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 
 type ClassifyStatus = {
   pending_with_phone: number;
@@ -25,7 +26,7 @@ const fmt = (iso?: string | null) =>
 const STATUS_LABEL: Record<string, string> = { success: "reușită", failed: "eșuată", running: "în curs", timeout: "expirată", skipped: "sărită" };
 
 /** Starea clasificării automate (la 20 de minute) și câți proprietari pot primi primul mesaj. */
-export default function AgencyClassifyStatusCard({ onOpenStep }: { onOpenStep: (step: "verify" | "contact") => void }) {
+export default function AgencyClassifyStatusCard({ onOpenStep }: { onOpenStep: (step: "verify" | "contact", filter?: "needs-phone") => void }) {
   const qc = useQueryClient();
   const [running, setRunning] = useState(false);
   const q = useQuery({
@@ -37,6 +38,15 @@ export default function AgencyClassifyStatusCard({ onOpenStep }: { onOpenStep: (
       if (error) throw error;
       return data as unknown as ClassifyStatus;
     },
+  });
+
+  // Numărul „Necesită telefon” vine din aceeași listă pe care o deschide
+  // butonul, nu din numărătoarea largă a RPC-ului (70 de rânduri deschise
+  // fără telefon normalizat, inclusiv inactive/agenții/vechi).
+  const needsPhone = useQuery({
+    queryKey: [...OWNER_FLOW_QUERY_KEY, "needs-phone"],
+    staleTime: 30_000,
+    queryFn: fetchOwnerNeedsPhone,
   });
 
   const runNow = async () => {
@@ -104,11 +114,11 @@ export default function AgencyClassifyStatusCard({ onOpenStep }: { onOpenStep: (
               <span className="block text-lg font-semibold tabular-nums text-foreground">{s.pending_with_phone}</span>
               <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
             </button>
-            <button type="button" onClick={() => onOpenStep("verify")}
-              aria-label="Necesită telefon — deschide pasul Verifică, unde telefonul se adaugă manual"
+            <button type="button" onClick={() => onOpenStep("verify", "needs-phone")}
+              aria-label="Necesită telefon — deschide lista anunțurilor fără telefon, unde numărul se adaugă manual"
               className="min-h-[88px] rounded-md border border-foreground/20 bg-muted/50 p-2 text-left transition-colors hover:bg-accent active:scale-[0.98]">
-              <span className="block text-xs text-muted-foreground">Necesită telefon pentru contactare</span>
-              <span className="block text-lg font-semibold tabular-nums text-foreground">{s.needs_phone}</span>
+              <span className="block text-xs text-muted-foreground">Necesită telefon pentru contactare (≤ 30 de zile)</span>
+              <span className="block text-lg font-semibold tabular-nums text-foreground">{needsPhone.isPending ? "…" : needsPhone.error ? "—" : needsPhone.data?.length}</span>
               <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
             </button>
           </div>

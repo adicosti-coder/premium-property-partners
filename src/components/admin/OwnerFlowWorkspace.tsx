@@ -23,15 +23,15 @@ interface Step {
   short: string;
   hint: string;
   icon: typeof Search;
-  Component: ComponentType<unknown>;
+  Component: ComponentType<{ filter?: "needs-phone" }>;
 }
 
 const STEPS: Step[] = [
-  { key: "search", label: "1. Caută", short: "Caută", hint: "Anunțuri de la proprietari", icon: Search, Component: OwnerListingSearch as ComponentType<unknown> },
-  { key: "verify", label: "2. Verifică", short: "Verifică", hint: "Proprietari de verificat", icon: CheckCircle2, Component: ProspectTriageQueue as ComponentType<unknown> },
-  { key: "contact", label: "3. Contactează", short: "Contact", hint: "Proprietari confirmați, fără contact anterior", icon: MessageSquare, Component: OwnerContactPanel as ComponentType<unknown> },
-  { key: "follow", label: "4. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<unknown> },
-  { key: "calculator", label: "Calculator", short: "Calculator", hint: "Proprietari veniți din calculatorul de randament (30 de zile) — fără mesaje automate", icon: Calculator, Component: CalculatorLeadsPanel as ComponentType<unknown> },
+  { key: "search", label: "1. Caută", short: "Caută", hint: "Anunțuri de la proprietari", icon: Search, Component: OwnerListingSearch as ComponentType<{ filter?: "needs-phone" }> },
+  { key: "verify", label: "2. Verifică", short: "Verifică", hint: "Proprietari de verificat", icon: CheckCircle2, Component: ProspectTriageQueue as ComponentType<{ filter?: "needs-phone" }> },
+  { key: "contact", label: "3. Contactează", short: "Contact", hint: "Proprietari confirmați, fără contact anterior", icon: MessageSquare, Component: OwnerContactPanel as ComponentType<{ filter?: "needs-phone" }> },
+  { key: "follow", label: "4. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<{ filter?: "needs-phone" }> },
+  { key: "calculator", label: "Calculator", short: "Calculator", hint: "Proprietari veniți din calculatorul de randament (30 de zile) — fără mesaje automate", icon: Calculator, Component: CalculatorLeadsPanel as ComponentType<{ filter?: "needs-phone" }> },
 ];
 
 /**
@@ -45,8 +45,14 @@ export default function OwnerFlowWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const stepParam = searchParams.get("step");
   const active: StepKey = STEP_KEYS.find((step) => step === stepParam) ?? "search";
-  const setActive = (step: StepKey) => {
-    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set("step", step); return next; });
+  const filter = searchParams.get("filter") === "needs-phone" && active === "verify" ? "needs-phone" as const : undefined;
+  const setActive = (step: StepKey, nextFilter?: "needs-phone") => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("step", step);
+      if (nextFilter) next.set("filter", nextFilter); else next.delete("filter");
+      return next;
+    });
   };
   const review = useQuery({ queryKey: [...OWNER_FLOW_QUERY_KEY, "review"], queryFn: fetchOwnerReview, staleTime: 30_000 });
   const contact = useQuery({ queryKey: [...OWNER_FLOW_QUERY_KEY, "contact"], queryFn: fetchOwnerContactReady, staleTime: 30_000 });
@@ -71,7 +77,7 @@ export default function OwnerFlowWorkspace() {
       <header className="space-y-4 border-b border-border pb-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Flux proprietari</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{activeStep.hint}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{filter === "needs-phone" ? "Anunțuri fără telefon valid (≤ 30 de zile) — adaugă numărul manual" : activeStep.hint}</p>
         </div>
         <nav aria-label="Pașii fluxului proprietari" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {STEPS.map((step) => {
@@ -100,7 +106,7 @@ export default function OwnerFlowWorkspace() {
           }
         >
           {active === "contact" && <div id="andrei-whatsapp" className="mb-4 scroll-mt-24"><AndreiBulkCallTable /></div>}
-          <activeStep.Component />
+          <activeStep.Component {...(active === "verify" ? { filter } : {})} />
         </Suspense>
       </AdminErrorBoundary>
     </div>
