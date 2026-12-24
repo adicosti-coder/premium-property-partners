@@ -1709,6 +1709,13 @@
       "when": 1798045858379,
       "tag": "0243_apply_20261223190000_owner_published_properties_granted",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1798128672264,
+      "tag": "0244_apply_20261224180000_social_story_scheduled_job",
+      "breakpoints": true
     }
   ]
 }
