@@ -5,6 +5,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { leadingFailures, shouldAlert, postAlertWebhook } from "../_shared/consecutiveFailures.ts";
+import { logWaDecision } from "../_shared/waDecisionLog.ts";
+import { isClearRefusal } from "../_shared/waAutoReply.ts";
+import { phoneVariants } from "../_shared/waPhone.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -95,6 +98,73 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     console.error("[anomaly-notifier] cron_run_log detector error:", e);
+  }
+
+  // ============= STEP 0c: jurnalul de decizii WhatsApp — alerte cu termen =============
+  // Fereastra de 24 de ore expiră în sub 4 ore cât proprietarul așteaptă
+  // răspuns, și refuz fără do-not-contact scris. Alertele merg prin
+  // jurnalul de decizii (deduplicate 24h per conversație), ca tăcerile să
+  // devină vizibile în Admin, nu din captura lui Adrian (24 dec 2026).
+  try {
+    const in4h = new Date(Date.now() + 4 * 3600_000).toISOString();
+    const { data: expiring } = await supabase.from("wa_conversations")
+      .select("id, phone_normalized, status, last_inbound_at, last_outbound_at, window_expires_at")
+      .gt("window_expires_at", new Date().toISOString())
+      .lte("window_expires_at", in4h)
+      .gte("last_inbound_at", since)
+      .limit(100);
+    for (const c of expiring ?? []) {
+      if (["closed", "opted_out", "rejected", "refused", "withdrawn", "retras", "dnc"].includes(String(c.status))) continue;
+      const awaiting = !c.last_outbound_at || String(c.last_outbound_at) < String(c.last_inbound_at);
+      if (!awaiting) continue;
+      const metric = `wa.decision.window_under_4h:${c.id}`;
+      const { data: existing } = await supabase.from("automation_anomalies")
+        .select("id").eq("metric", metric).is("acknowledged_at", null)
+        .gte("created_at", since).limit(1);
+      if (existing?.length) continue;
+      await logWaDecision(supabase, {
+        conversationId: c.id, phone: c.phone_normalized,
+        route: "automation-anomaly-notifier", decision: "alert",
+        reasonCode: "window_under_4h", windowExpiresAt: c.window_expires_at,
+        awaitingReply: true,
+      });
+    }
+  } catch (e) {
+    console.error("[anomaly-notifier] wa window detector error:", e);
+  }
+  try {
+    const { data: inbound } = await supabase.from("wa_messages")
+      .select("conversation_id, content, created_at")
+      .eq("direction", "inbound").gte("created_at", since)
+      .order("created_at", { ascending: false }).limit(300);
+    const latestByConv = new Map<string, { content: string | null }>();
+    for (const m of inbound ?? []) {
+      if (!latestByConv.has(m.conversation_id)) latestByConv.set(m.conversation_id, m);
+    }
+    for (const [conversationId, m] of latestByConv) {
+      if (!m.content || !isClearRefusal(String(m.content))) continue;
+      const { data: conv } = await supabase.from("wa_conversations")
+        .select("id, phone_normalized, status, window_expires_at")
+        .eq("id", conversationId).maybeSingle();
+      if (!conv?.phone_normalized) continue;
+      if (["opted_out", "refused", "withdrawn", "retras", "dnc"].includes(String(conv.status))) continue;
+      const { data: dnc } = await supabase.from("wa_dnc_list")
+        .select("id").in("phone_normalized", phoneVariants(conv.phone_normalized)).limit(1);
+      if (dnc?.length) continue;
+      const metric = `wa.decision.refusal_without_dnc:${conversationId}`;
+      const { data: existing } = await supabase.from("automation_anomalies")
+        .select("id").eq("metric", metric).is("acknowledged_at", null)
+        .gte("created_at", since).limit(1);
+      if (existing?.length) continue;
+      await logWaDecision(supabase, {
+        conversationId, phone: conv.phone_normalized,
+        route: "automation-anomaly-notifier", decision: "alert",
+        reasonCode: "refusal_without_dnc", hasDnc: false,
+        windowExpiresAt: conv.window_expires_at, awaitingReply: false,
+      });
+    }
+  } catch (e) {
+    console.error("[anomaly-notifier] wa refusal detector error:", e);
   }
 
   const { data: anomalies, error } = await supabase
