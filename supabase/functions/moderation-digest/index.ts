@@ -13,6 +13,7 @@ import {
   isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE, OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
 import { gatherOwnerOutreachRate, outreachRateReportText } from "../_shared/ownerOutreachRate.ts";
+import { gatherOwnerFunnel, ownerFunnelReportText } from "../_shared/ownerFunnelReport.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -49,17 +50,23 @@ Deno.serve(async (req) => {
   if (error || queue.error) return json({ error: "queue read failed" }, 500);
 
   const queueRows = (queue.data ?? []) as ModerationQueueRow[];
-  let dailyReportText = dailyDue && queueRows.length
-    ? dailyQueueReportText(dailyQueueReport(queueRows, now))
+  // Raportul zilnic pleacă și cu coada goală (pâlnia + motivele salvate);
+  // secțiunea cozii spune explicit zero, nu lipsește.
+  let dailyReportText = dailyDue
+    ? (queueRows.length
+      ? dailyQueueReportText(dailyQueueReport(queueRows, now))
+      : "Coadă de moderare: 0 anunțuri")
     : null;
   if (dailyReportText) {
     // Semnalul de scădere de preț din istoricul existent, în același raport.
     const since30 = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
     const { data: history } = await supabase.from("prospect_price_history")
       .select("listing_id, price, recorded_at").gte("recorded_at", since30).limit(10000);
-    const drops = priceDropsForRows(
-      queueRows as Array<{ id: string; price?: number | null }>, history ?? [], now);
-    dailyReportText = `${dailyReportText}\n${dailyPriceDropReport(drops)}`;
+    if (queueRows.length) {
+      const drops = priceDropsForRows(
+        queueRows as Array<{ id: string; price?: number | null }>, history ?? [], now);
+      dailyReportText = `${dailyReportText}\n${dailyPriceDropReport(drops)}`;
+    }
     // Raportul zilnic al mesajelor automate către proprietari (ieri):
     // trimise, răspunsuri, eșuate, în coadă și starea comutatorului.
     const dayStart = bucharestDayStartUtc(now);
@@ -107,6 +114,15 @@ Deno.serve(async (req) => {
       dailyReportText = `${dailyReportText}\n${outreachRateReportText(rate, OWNER_OUTREACH_DAILY_CAP)}`;
     } catch (e) {
       console.error("outreach_rate", e);
+    }
+    // Pâlnia proprietarilor + motivele salvate de respingere/eșec de ieri
+    // (24 dec 2026): anulările și eșecurile definitive devin vizibile aici,
+    // fără verificare manuală. Eșecul citirii nu blochează raportul zilnic.
+    try {
+      const funnel = await gatherOwnerFunnel(supabase, yesterdayStart, dayStartIso);
+      dailyReportText = `${dailyReportText}\n${ownerFunnelReportText(funnel)}`;
+    } catch (e) {
+      console.error("owner_funnel", e);
     }
   }
 

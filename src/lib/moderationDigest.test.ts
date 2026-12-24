@@ -26,12 +26,14 @@ describe("digestul de moderare", () => {
     expect(isListingComplete({ ...full, phone_normalized: null, contact_phone: "0700 000 000" })).toBe(true);
   });
 
-  it("raportul zilnic pleacă la 08:00 chiar fără anunțuri noi, cât timp coada nu e goală", () => {
+  it("raportul zilnic pleacă la 08:00 chiar fără anunțuri noi și cu coada goală (pâlnia proprietarilor)", () => {
     const mail = moderationDigestEmail({ ...window, rows: [], queueTotal: 238, dailyReportText: "Coadă de moderare: 238 anunțuri\nDe contactat acum: 3" })!;
     expect(mail.subject).toContain("Raport zilnic");
     expect(mail.html).toContain("De contactat acum: 3");
     expect(mail.total).toBe(0);
-    expect(moderationDigestEmail({ ...window, rows: [], queueTotal: 0, dailyReportText: "x" })).toBeNull();
+    const emptyQueue = moderationDigestEmail({ ...window, rows: [], queueTotal: 0, dailyReportText: "Pâlnia proprietari:" })!;
+    expect(emptyQueue.subject).toContain("Raport zilnic proprietari");
+    expect(emptyQueue.html).toContain("Pâlnia proprietari:");
     const withNew = moderationDigestEmail({ ...window, rows: [full], queueTotal: 238, dailyReportText: "Raport <b>zilnic</b>" })!;
     expect(withNew.html).toContain("Raport &lt;b&gt;zilnic&lt;/b&gt;");
   });
