@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 // eligibil, motivul respingerii se salvează per anunț, pragul de vechime e
 // 30 de zile peste tot (nu 7 în trigger, nu 14 în dispatch).
 const dispatch = readFileSync("supabase/functions/outreach-dispatch/index.ts", "utf8");
+const automation = readFileSync(
+  "supabase/functions/_shared/ownerOutreachAutomation.ts", "utf8",
+);
 const worker = readFileSync("supabase/functions/wa-outbound-queue-worker/index.ts", "utf8");
 const migration = readFileSync(
   "supabase/migrations/20261223173000_owner_outreach_age_30.sql", "utf8",
@@ -16,6 +19,16 @@ describe("ownerOutreachSweepGuard", () => {
     expect(dispatch).toContain("sweepSkipNote(x.reason)");
     expect(dispatch).toContain("automationDayOpen");
     expect(dispatch).not.toContain("≤ 14 zile");
+  });
+
+  it("anunțurile netrimisibile nu blochează baleierea proprietarilor mai noi", () => {
+    // Netrimisibilele rămân cu outreach_status null și revin cele mai vechi
+    // primele: limita de evaluare acoperă tot bazinul plauzibil, nu 30.
+    expect(automation).toContain("OWNER_OUTREACH_SWEEP_LIMIT = 200");
+    expect(dispatch).toContain(".limit(OWNER_OUTREACH_SWEEP_LIMIT)");
+    // Respingerile din dispatch nu consumă capul zilnic de 10.
+    expect(dispatch).toContain("if (sweep.sent_or_queued >= remaining) break;");
+    expect(dispatch).not.toContain("ready.slice(0, remaining)");
   });
 
   it("deduplicarea pe număr oprește prim contactul repetat înainte de coadă și de Meta", () => {

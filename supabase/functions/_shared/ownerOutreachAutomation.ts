@@ -279,8 +279,17 @@ export function automationDayOpen(now: Date = new Date()): boolean {
   return weekday !== "Sun";
 }
 
-/** Câți candidați evaluează o baleiere periodică a bazinului eligibil. */
-export const OWNER_OUTREACH_SWEEP_LIMIT = 30;
+/**
+ * Câți candidați evaluează o baleiere periodică a bazinului eligibil.
+ * Anunțurile netrimisibile (incomplete, fără mobil valid, excluse) rămân cu
+ * `outreach_status` null și revin la fiecare baleiere, ordonate cele mai
+ * vechi primele: cu o limită mică, 30 de astfel de anunțuri ar bloca
+ * definitiv evaluarea proprietarilor eligibili mai noi. Evaluarea e pură și
+ * ieftină, iar trimiterea rămâne mărginită de capul comun de 10/zi, deci
+ * baleierea acoperă tot bazinul plauzibil din fereastra de 30 de zile
+ * (observat: bazin 7, intrare maximă 13/săptămână la 24 dec 2026).
+ */
+export const OWNER_OUTREACH_SWEEP_LIMIT = 200;
 
 export type SweepCandidate = CompleteListing & { id: string; outreach_error?: string | null };
 export type SweepSkipped = { id: string; reason: AutomationSkip };
