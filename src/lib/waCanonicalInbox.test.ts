@@ -21,7 +21,7 @@ const listing: InboxListing = {
   id: "p1", title: "Apartament 2 camere", zone: "Centru", price: 400,
   currency: "€", short_code: "abc", category: "inchiriere",
 };
-const row = (patch: Parameters<typeof buildInboxRow>[0]) =>
+const row = (patch: Partial<Parameters<typeof buildInboxRow>[0]> & { conversation: InboxConversation }) =>
   buildInboxRow({ listing, flow: null, lastDecision: null, lastMessage: null, now: NOW, ...patch });
 
 describe("inbox canonic — proprietari vs clienți", () => {
