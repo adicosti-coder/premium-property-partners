@@ -50,6 +50,8 @@ export interface AdHocListing {
   source_platform?: string | null;
   platform?: string | null;
   prospect_type?: string | null;
+  seller_type?: string | null;
+  private_confirmed_at?: string | null;
   category?: string | null;
   owner_verified?: boolean | null;
   ai_score_breakdown?: { explicit_owner_signal?: boolean } | null;
@@ -584,7 +586,7 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
     const fetchFor = async (w?: string) => {
       let q = supabase
         .from("prospect_listings")
-        .select("title,description,source_url,price,contact_phone,zone,rooms,source_platform,category,prospect_type,ai_score_breakdown,is_active,lifecycle_status,created_at,updated_at,last_seen_at")
+        .select("title,description,source_url,price,contact_phone,zone,rooms,source_platform,category,prospect_type,seller_type,private_confirmed_at,ai_score_breakdown,is_active,lifecycle_status,created_at,updated_at,last_seen_at")
         .not("source_url", "is", null)
         .eq("is_active", true)
         // „De verificat” poate avea date incomplete, dar este un rezultat real.
@@ -638,6 +640,8 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
         rooms: r.rooms,
         source_platform: r.source_platform,
         prospect_type: r.prospect_type,
+        seller_type: r.seller_type,
+        private_confirmed_at: r.private_confirmed_at,
         category: r.category,
         owner_verified: r.ai_score_breakdown?.explicit_owner_signal === true,
         is_active: r.is_active,
@@ -1008,6 +1012,8 @@ export default function OwnerListingSearch({ embedded = false }: Props) {
             rooms: r.rooms,
             source_platform: r.source_platform,
             prospect_type: r.prospect_type,
+            seller_type: r.seller_type,
+            private_confirmed_at: r.private_confirmed_at,
         category: r.category,
             owner_verified: r.ai_score_breakdown?.explicit_owner_signal === true,
             is_active: r.is_active,
