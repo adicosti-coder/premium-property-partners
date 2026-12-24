@@ -14,6 +14,10 @@ import {
 } from "../_shared/ownerOutreachAutomation.ts";
 import { gatherOwnerOutreachRate, outreachRateReportText } from "../_shared/ownerOutreachRate.ts";
 import { gatherOwnerFunnel, ownerFunnelReportText } from "../_shared/ownerFunnelReport.ts";
+import {
+  gatherOwnerReplyCorrectness, ownerReplyCorrectnessText,
+  ownerReplyCorrectnessUnavailableText,
+} from "../_shared/ownerReplyCorrectness.ts";
 import { notifyOwnerTeam } from "../_shared/ownerTeamNotifications.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -123,6 +127,18 @@ Deno.serve(async (req) => {
       dailyReportText = `${dailyReportText}\n${ownerFunnelReportText(funnel)}`;
     } catch (e) {
       console.error("owner_funnel", e);
+    }
+    // Corectitudinea răspunsurilor proprietarilor de ieri (25 dec 2026):
+    // corect vs greșit din jurnalul de decizii / starea fluxului / mesaje,
+    // blocările gărdei pe motiv și ferestrele expirate fără pasul 2.
+    // Eșecul citirii nu blochează raportul; secțiunea o spune explicit.
+    try {
+      const correctness = await gatherOwnerReplyCorrectness(
+        supabase, yesterdayStart, dayStartIso, now);
+      dailyReportText = `${dailyReportText}\n${ownerReplyCorrectnessText(correctness)}`;
+    } catch (e) {
+      console.error("owner_reply_correctness", e);
+      dailyReportText = `${dailyReportText}\n${ownerReplyCorrectnessUnavailableText()}`;
     }
   }
 
