@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { isArrivalToday } from "@/lib/adminTodayWork";
 import { adminDelete } from "@/lib/adminDelete";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
@@ -84,10 +86,13 @@ const initialFormData: BookingFormData = {
 };
 
 export default function BookingManager() {
+  const [searchParams] = useSearchParams();
+  const onlyArrivalsToday = searchParams.get("filter") === "arrivals-today";
   const { t, language } = useLanguage();
   const dateLocale = language === "ro" ? ro : enUS;
   
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const visibleBookings = onlyArrivalsToday ? bookings.filter((b) => isArrivalToday(b)) : bookings;
   const [isLoading, setIsLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -419,13 +424,17 @@ export default function BookingManager() {
         </div>
       </div>
 
+      {onlyArrivalsToday && (
+        <p className="text-sm font-medium">Filtru activ: doar sosirile de azi ({visibleBookings.length}).</p>
+      )}
+
       {/* Table */}
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
-        ) : bookings.length === 0 ? (
+        ) : visibleBookings.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <CalendarDays className="w-16 h-16 text-muted-foreground/30 mb-4" />
             <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -453,7 +462,7 @@ export default function BookingManager() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {bookings.map((booking) => (
+              {visibleBookings.map((booking) => (
                 <TableRow key={booking.id}>
                   <TableCell className="font-medium max-w-[200px] truncate">
                     {getPropertyName(booking.property_id)}

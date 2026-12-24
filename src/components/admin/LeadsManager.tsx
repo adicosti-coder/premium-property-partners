@@ -1,5 +1,6 @@
 import { leadCampaignLabel } from "@/lib/campaignAttribution";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,6 +110,8 @@ const playNotificationSound = () => {
 };
 
 const LeadsManager = () => {
+  const [searchParams] = useSearchParams();
+  const staleOnly = searchParams.get("filter") === "stale-24h";
   const { language } = useLanguage();
 
   // Filters (server-side)
@@ -161,6 +164,7 @@ const LeadsManager = () => {
     campaign: campaignFilter,
     dateFrom,
     dateTo,
+    stale24h: staleOnly,
   });
 
 
@@ -525,6 +529,9 @@ const LeadsManager = () => {
 
   return (
     <div className="space-y-6">
+      {staleOnly && (
+        <p className="text-sm font-medium">Filtru activ: doar lead-urile noi, necontactate de peste 24 de ore ({total}).</p>
+      )}
       <Card className="border-accent/30">
         <CardContent className="p-4 flex flex-wrap items-center gap-6">
           <div><p className="text-xs uppercase tracking-wide text-muted-foreground">Conversii (90 zile)</p><p className="text-2xl font-bold text-foreground">{stats.sold + stats.rented}</p></div>

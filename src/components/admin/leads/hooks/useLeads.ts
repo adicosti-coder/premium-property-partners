@@ -109,6 +109,8 @@ export interface UseLeadsOptions {
   /** ISO date (yyyy-MM-dd) — used when date === "custom" */
   dateFrom?: string;
   dateTo?: string;
+  /** Doar lead-uri noi, necontactate, mai vechi de 24 de ore (contorul „Astăzi”). */
+  stale24h?: boolean;
 }
 
 function dateFilterSince(date: LeadDateFilter): Date | null {
@@ -131,6 +133,7 @@ export function useLeads(opts: UseLeadsOptions) {
     campaign = "",
     dateFrom = "",
     dateTo = "",
+    stale24h = false,
   } = opts;
   const trimmedSearch = search.trim();
   const trimmedCampaign = campaign.trim();
@@ -167,13 +170,22 @@ export function useLeads(opts: UseLeadsOptions) {
         );
       }
 
+      if (stale24h) {
+        // Aceeași definiție ca isStaleLead din adminTodayWork.
+        q = q.is("archived_at", null)
+          .or("engagement_status.is.null,engagement_status.eq.new")
+          .or("touch_count.is.null,touch_count.eq.0")
+          .or("crm_status.is.null,crm_status.not.in.(vandut,inchiriat,pierdut,closed)")
+          .lt("created_at", new Date(Date.now() - 24 * 3600_000).toISOString());
+      }
+
       if (trimmedSearch) {
         const like = `%${trimmedSearch.replace(/[%_]/g, "\\$&")}%`;
         q = q.or(`name.ilike.${like},whatsapp_number.ilike.${like},email.ilike.${like}`);
       }
       return q;
     },
-    [source, read, date, grade, status, trimmedCampaign, trimmedSearch, dateFrom, dateTo],
+    [source, read, date, grade, status, trimmedCampaign, trimmedSearch, dateFrom, dateTo, stale24h],
   );
 
   const paged = usePaginatedQuery<LeadRow>({
@@ -188,6 +200,7 @@ export function useLeads(opts: UseLeadsOptions) {
       dateFrom,
       dateTo,
       trimmedSearch,
+      stale24h,
     ],
     table: "leads",
     columns: LEAD_COLUMNS,

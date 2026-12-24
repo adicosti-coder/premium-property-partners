@@ -6,6 +6,14 @@ export const TODAY_ROUTES = {
   ownerFlow: "/admin/flux-proprietari",
   verify: "/admin/flux-proprietari?step=verify",
   contact: "/admin/flux-proprietari?step=contact",
+  /** Răspunsurile proprietarilor cu fereastra WhatsApp de 24h încă deschisă. */
+  replies: "/admin/flux-proprietari?step=replies",
+  /** Cererile de rezervare care așteaptă confirmarea lui Adrian, lista exactă. */
+  bookingRequestsUnconfirmed: "/admin/hub-bookings?view=booking-requests&filter=unconfirmed",
+  /** Lead-urile noi necontactate de peste 24 de ore, lista exactă. */
+  staleLeads: "/admin/hub-leads?view=leads&filter=stale-24h",
+  /** Sosirile de azi, lista exactă. */
+  arrivalsToday: "/admin/hub-bookings?view=bookings&filter=arrivals-today",
   /** „Apeluri de făcut” din pipeline-ul unificat — include numerele fără WhatsApp. */
   noWhatsApp: "/admin/unified-pipeline?section=prospects&subtab=calls",
   /** Centrul WhatsApp, pe coadă (eșuate, blocate, programate). */
