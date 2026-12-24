@@ -75,4 +75,22 @@ describe("butoanele din Flux proprietari sunt vizibile și acționabile", () => 
     expect(rubricList).not.toContain("logAndOpen");
     expect(rubricList).not.toContain("sendEmail");
   });
+
+  // 24 decembrie 2026, seara: Bran și Artmix au răspuns, ferestrele de
+  // 24 de ore expirau a doua zi dimineață, dar în Flux proprietari nu se
+  // vedea nicăieri. Pasul „Răspunsuri” arată conversațiile cu fereastra
+  // deschisă, ordonate după expirare, cu ultimul mesaj și timp rămas.
+  it("pasul Răspunsuri arată ferestrele de 24 de ore ordonate după expirare", () => {
+    const flow = read("./OwnerFlowWorkspace.tsx");
+    expect(flow).toContain('"replies"');
+    expect(flow).toContain("4. Răspunsuri");
+    expect(flow).toContain("OWNER_REPLIES_QUERY_KEY");
+    const panel = read("./OwnerRepliesPanel.tsx");
+    expect(panel).toContain("openOwnerReplies");
+    expect(panel).toContain("remainingLabel");
+    expect(panel).toContain("hub-wa-conversations?view=whatsapp-threads");
+    // Doar citire: panoul nu trimite mesaje.
+    expect(panel).not.toContain("wa-admin-send");
+    expect(panel).not.toContain(".insert(");
+  });
 });
