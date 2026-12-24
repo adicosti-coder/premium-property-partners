@@ -1,6 +1,6 @@
 import { SourceLink } from "@/components/admin/shared/SourceLink";
 import { GoogleMapButton } from "@/components/maps/GoogleMapEmbed";
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Loader2, RefreshCw, CheckCircle2, AlertTriangle, ExternalLink, Calendar
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
@@ -63,9 +63,17 @@ interface TriageRow {
 
 export default function ProspectTriageQueue() {
   const queryClient = useQueryClient();
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [rows, setRows] = useState<TriageRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const reviewQuery = useQuery({
+    queryKey: [...OWNER_FLOW_QUERY_KEY, "review"],
+    queryFn: async () => (await fetchOwnerReview()) as unknown as TriageRow[],
+    staleTime: 30_000,
+  });
+  const rows = reviewQuery.data ?? [];
+  const loading = reviewQuery.isFetching;
+  const loadError = reviewQuery.error ? (reviewQuery.error instanceof Error ? reviewQuery.error.message : String(reviewQuery.error)) : null;
+  const setRows = (update: (prev: TriageRow[]) => TriageRow[]) =>
+    queryClient.setQueryData<TriageRow[]>([...OWNER_FLOW_QUERY_KEY, "review"], (prev) => update(prev ?? []));
+  const load = () => { void reviewQuery.refetch(); };
   const [actingId, setActingId] = useState<string | null>(null);
   const [visionId, setVisionId] = useState<string | null>(null);
   const [manualPhone, setManualPhone] = useState<Record<string, string>>({});
@@ -107,20 +115,6 @@ export default function ProspectTriageQueue() {
     }
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await fetchOwnerReview();
-      setRows(data as unknown as TriageRow[]);
-      setLoadError(null);
-    } catch (e: any) {
-      setLoadError(e.message ?? String(e));
-      toast({ title: "Eroare", description: e.message ?? String(e), variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const runVision = async (row: TriageRow) => {
     setVisionId(row.id);
     try {
@@ -154,8 +148,6 @@ export default function ProspectTriageQueue() {
       setVisionId(null);
     }
   };
-
-  useEffect(() => { load(); }, [load]);
 
   /**
    * Confirmarea proprietarului trece DOAR prin RPC-ul auditat din Triere
@@ -280,19 +272,19 @@ export default function ProspectTriageQueue() {
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-primary" />
             Proprietari de verificat
-            <Badge variant="outline" className="ml-1">{rows.length}</Badge>
+            <Badge variant="outline" className="ml-1">{reviewQuery.isPending ? "…" : rows.length}</Badge>
           </CardTitle>
           <CardDescription>
             Confirmare proprietar privat
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12" aria-label="Reîncarcă proprietarii de verificat">
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label="Reîncarcă proprietarii de verificat">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
       <div className="px-6 pb-2"><OwnerQueueViews active="verify" /></div>
       <CardContent>
-        {loading && rows.length === 0 ? (
+        {reviewQuery.isPending ? (
           <div className="text-sm text-muted-foreground py-8 text-center">Se încarcă…</div>
         ) : loadError ? (<div role="alert" className="text-sm text-destructive py-6">Lista nu a putut fi încărcată: {loadError}</div>) : rows.length === 0 ? (
           <div className="text-sm text-muted-foreground py-8 text-center">

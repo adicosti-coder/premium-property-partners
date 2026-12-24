@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowRight, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 type ClassifyStatus = {
@@ -25,7 +25,7 @@ const fmt = (iso?: string | null) =>
 const STATUS_LABEL: Record<string, string> = { success: "reușită", failed: "eșuată", running: "în curs", timeout: "expirată", skipped: "sărită" };
 
 /** Starea clasificării automate (la 20 de minute) și câți proprietari pot primi primul mesaj. */
-export default function AgencyClassifyStatusCard() {
+export default function AgencyClassifyStatusCard({ onOpenStep }: { onOpenStep: (step: "verify" | "contact") => void }) {
   const qc = useQueryClient();
   const [running, setRunning] = useState(false);
   const q = useQuery({
@@ -65,7 +65,7 @@ export default function AgencyClassifyStatusCard() {
           Clasificare automată agenții
           <span className="text-xs font-normal text-muted-foreground">la fiecare 20 de minute</span>
         </div>
-        <Button size="sm" variant="outline" onClick={runNow} disabled={running} className="min-h-[48px] sm:min-h-9">
+        <Button size="sm" variant="outline" onClick={runNow} disabled={running} className="min-h-[48px] border-foreground/30 bg-secondary sm:min-h-9">
           {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           Rulează acum
         </Button>
@@ -80,26 +80,38 @@ export default function AgencyClassifyStatusCard() {
             Ultima rulare: {last ? `${fmt(last.started_at)} — ${STATUS_LABEL[last.status] ?? last.status}` : "încă nu a rulat"}
             {failed && last?.error ? ` (${last.error.slice(0, 140)})` : ""}
           </p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-md bg-muted/50 p-2">
-              <dt className="text-xs text-muted-foreground">Eligibili (privat, scor &gt; 60, telefon valid)</dt>
-              <dd className="text-lg font-semibold tabular-nums text-foreground">{s.eligible}</dd>
-              <dd className="text-xs text-muted-foreground">{s.eligible_sale} vânzare · {s.eligible_rent} închiriere</dd>
-            </div>
-            <div className="rounded-md bg-muted/50 p-2">
-              <dt className="text-xs text-muted-foreground">Gata de primul mesaj (≤ 14 zile, necontactați)</dt>
-              <dd className="text-lg font-semibold tabular-nums text-foreground">{s.eligible_auto}</dd>
-              <dd className="text-xs text-muted-foreground">{s.eligible_missing_link ? `${s.eligible_missing_link} fără link scurt` : "toți au link /e/"}</dd>
-            </div>
-            <div className="rounded-md bg-muted/50 p-2">
-              <dt className="text-xs text-muted-foreground">De clasificat (noi, cu telefon)</dt>
-              <dd className="text-lg font-semibold tabular-nums text-foreground">{s.pending_with_phone}</dd>
-            </div>
-            <div className="rounded-md bg-muted/50 p-2">
-              <dt className="text-xs text-muted-foreground">Necesită telefon pentru contactare</dt>
-              <dd className="text-lg font-semibold tabular-nums text-foreground">{s.needs_phone}</dd>
-            </div>
-          </dl>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button type="button" onClick={() => onOpenStep("contact")}
+              aria-label="Eligibili — deschide pasul Contactează"
+              className="min-h-[88px] rounded-md border border-foreground/20 bg-muted/50 p-2 text-left transition-colors hover:bg-accent active:scale-[0.98]">
+              <span className="block text-xs text-muted-foreground">Eligibili (privat, scor &gt; 60, telefon valid)</span>
+              <span className="block text-lg font-semibold tabular-nums text-foreground">{s.eligible}</span>
+              <span className="block text-xs text-muted-foreground">{s.eligible_sale} vânzare · {s.eligible_rent} închiriere</span>
+              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+            </button>
+            <button type="button" onClick={() => onOpenStep("contact")}
+              aria-label="Gata de primul mesaj — deschide pasul Contactează"
+              className="min-h-[88px] rounded-md border border-foreground/20 bg-muted/50 p-2 text-left transition-colors hover:bg-accent active:scale-[0.98]">
+              <span className="block text-xs text-muted-foreground">Gata de primul mesaj (≤ 14 zile, necontactați)</span>
+              <span className="block text-lg font-semibold tabular-nums text-foreground">{s.eligible_auto}</span>
+              <span className="block text-xs text-muted-foreground">{s.eligible_missing_link ? `${s.eligible_missing_link} fără link scurt` : "toți au link /e/"}</span>
+              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+            </button>
+            <button type="button" onClick={() => onOpenStep("verify")}
+              aria-label="De clasificat — deschide pasul Verifică"
+              className="min-h-[88px] rounded-md border border-foreground/20 bg-muted/50 p-2 text-left transition-colors hover:bg-accent active:scale-[0.98]">
+              <span className="block text-xs text-muted-foreground">De clasificat (noi, cu telefon)</span>
+              <span className="block text-lg font-semibold tabular-nums text-foreground">{s.pending_with_phone}</span>
+              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+            </button>
+            <button type="button" onClick={() => onOpenStep("verify")}
+              aria-label="Necesită telefon — deschide pasul Verifică, unde telefonul se adaugă manual"
+              className="min-h-[88px] rounded-md border border-foreground/20 bg-muted/50 p-2 text-left transition-colors hover:bg-accent active:scale-[0.98]">
+              <span className="block text-xs text-muted-foreground">Necesită telefon pentru contactare</span>
+              <span className="block text-lg font-semibold tabular-nums text-foreground">{s.needs_phone}</span>
+              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">Deschide <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+            </button>
+          </div>
         </>
       )}
     </section>

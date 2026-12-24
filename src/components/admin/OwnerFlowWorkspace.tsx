@@ -81,14 +81,14 @@ export default function OwnerFlowWorkspace() {
               <Button key={step.key} variant="outline" onClick={() => setActive(step.key)}
                 aria-current={isActive ? "step" : undefined}
                 aria-label={`${step.label} — ${count ?? "se încarcă"} ${captions[step.key]}`}
-                className={`h-auto min-h-[88px] w-full flex-col items-start gap-2 p-3 whitespace-normal text-left transition-colors active:scale-[0.98] ${isActive ? "border-primary bg-primary/10 text-foreground" : "hover:bg-accent"}`}>
+                className={`h-auto min-h-[88px] w-full flex-col items-start gap-2 p-3 whitespace-normal text-left transition-colors active:scale-[0.98] ${isActive ? "border-primary bg-primary/15 text-foreground shadow-sm" : "border-foreground/30 bg-card shadow-sm hover:bg-accent"}`}>
                 <span className="flex items-center gap-2 text-sm font-medium"><step.icon className="h-4 w-4 shrink-0" />{step.label}</span>
                 <span className="flex flex-wrap items-baseline gap-1.5"><span className="text-lg font-semibold tabular-nums">{errors[step.key] ? "—" : count ?? "…"}</span><span className="text-xs text-muted-foreground">{captions[step.key]}</span></span>
               </Button>
             );
           })}
         </nav>
-        <AgencyClassifyStatusCard />
+        <AgencyClassifyStatusCard onOpenStep={setActive} />
       </header>
 
       <AdminErrorBoundary resetKey={active}>
