@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { fetchOwnerContactReady, fetchOwnerReview, fetchOwnerReminders, OWNER_FLOW_QUERY_KEY, type OwnerFlowFilter } from "@/lib/ownerFlowData";
-import { Loader2, Search, CheckCircle2, MessageSquare, TrendingDown, Calculator } from "lucide-react";
+import { Loader2, Search, CheckCircle2, MessageSquare, MessagesSquare, TrendingDown, Calculator } from "lucide-react";
+import { fetchOwnerReplies, OWNER_REPLIES_QUERY_KEY } from "@/components/admin/OwnerRepliesPanel";
 import CalculatorLeadsPanel, { CALCULATOR_LEADS_QUERY_KEY, fetchCalculatorLeads } from "@/components/admin/CalculatorLeadsPanel";
 import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
 import AgencyClassifyStatusCard from "@/components/admin/AgencyClassifyStatusCard";
@@ -13,9 +14,10 @@ const OwnerListingSearch = lazy(() => import("@/components/admin/OwnerListingSea
 const ProspectTriageQueue = lazy(() => import("@/components/admin/ProspectTriageQueue"));
 const OwnerContactPanel = lazy(() => import("@/components/admin/OwnerContactPanel"));
 const OwnerFollowUpPanel = lazy(() => import("@/components/admin/OwnerFollowUpPanel"));
+const OwnerRepliesPanel = lazy(() => import("@/components/admin/OwnerRepliesPanel"));
 const AndreiBulkCallTable = lazy(() => import("@/components/admin/AndreiBulkCallTable"));
 
-type StepKey = "search" | "verify" | "contact" | "follow" | "calculator";
+type StepKey = "search" | "verify" | "contact" | "replies" | "follow" | "calculator";
 
 interface Step {
   key: StepKey;
@@ -30,7 +32,8 @@ const STEPS: Step[] = [
   { key: "search", label: "1. Caută", short: "Caută", hint: "Anunțuri de la proprietari", icon: Search, Component: OwnerListingSearch as ComponentType<{ filter?: OwnerFlowFilter }> },
   { key: "verify", label: "2. Verifică", short: "Verifică", hint: "Proprietari de verificat", icon: CheckCircle2, Component: ProspectTriageQueue as ComponentType<{ filter?: OwnerFlowFilter }> },
   { key: "contact", label: "3. Contactează", short: "Contact", hint: "Proprietari confirmați, fără contact anterior", icon: MessageSquare, Component: OwnerContactPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
-  { key: "follow", label: "4. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "replies", label: "4. Răspunsuri", short: "Răspunsuri", hint: "Conversații cu fereastra de 24 de ore deschisă, ordonate după expirare", icon: MessagesSquare, Component: OwnerRepliesPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "follow", label: "5. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
   { key: "calculator", label: "Calculator", short: "Calculator", hint: "Proprietari veniți din calculatorul de randament (30 de zile) — fără mesaje automate", icon: Calculator, Component: CalculatorLeadsPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
 ];
 
@@ -39,7 +42,7 @@ const STEPS: Step[] = [
  * căutare → verificare → contactare → urmărire.
  * Fiecare pas randează panoul existent (lazy), deci nu există logică duplicată.
  */
-const STEP_KEYS: StepKey[] = ["search", "verify", "contact", "follow", "calculator"];
+const STEP_KEYS: StepKey[] = ["search", "verify", "contact", "replies", "follow", "calculator"];
 
 export default function OwnerFlowWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -71,10 +74,11 @@ export default function OwnerFlowWorkspace() {
       return count ?? 0;
     },
   });
+  const replies = useQuery({ queryKey: OWNER_REPLIES_QUERY_KEY, queryFn: fetchOwnerReplies, staleTime: 30_000, refetchInterval: 60_000 });
   const calculator = useQuery({ queryKey: CALCULATOR_LEADS_QUERY_KEY, queryFn: fetchCalculatorLeads, staleTime: 30_000 });
-  const counts = { search: fresh.data, verify: review.data?.length, contact: contact.data?.length, follow: follow.data?.due.length, calculator: calculator.data?.length };
-  const errors = { search: fresh.error, verify: review.error, contact: contact.error, follow: follow.error, calculator: calculator.error };
-  const captions = { search: "noi în ultimele 24h", verify: "de verificat", contact: "gata de contactat", follow: "mementouri scadente", calculator: "cereri în 30 de zile" };
+  const counts = { search: fresh.data, verify: review.data?.length, contact: contact.data?.length, replies: replies.data?.length, follow: follow.data?.due.length, calculator: calculator.data?.length };
+  const errors = { search: fresh.error, verify: review.error, contact: contact.error, replies: replies.error, follow: follow.error, calculator: calculator.error };
+  const captions = { search: "noi în ultimele 24h", verify: "de verificat", contact: "gata de contactat", replies: "ferestre deschise", follow: "mementouri scadente", calculator: "cereri în 30 de zile" };
 
   const activeStep = STEPS.find((s) => s.key === active) ?? STEPS[0];
 
@@ -90,7 +94,7 @@ export default function OwnerFlowWorkspace() {
             : filter === "ready-first-message" ? "Gata de primul mesaj automat (≤ 30 de zile, necontactați, anunț complet)"
             : activeStep.hint}</p>
         </div>
-        <nav aria-label="Pașii fluxului proprietari" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <nav aria-label="Pașii fluxului proprietari" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {STEPS.map((step) => {
             const isActive = step.key === active;
             const count = counts[step.key];
