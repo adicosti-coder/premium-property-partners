@@ -503,7 +503,10 @@ export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
     || /\bs-?a (vandut|inchiriat)\b/.test(t)
     // Vândut/închiriat deja, număr greșit, nu e proprietarul: oprire, nu pasul 2.
     || /\b(am|deja am|l-am|l-am dat|a fost) (vandut|inchiriat)\b/.test(t)
-    || /\b(numar gresit|nu sunt proprietar|nu e numarul meu|greseala)\b/.test(t)) return "refusal";
+    || /\b(numar gresit|nu sunt proprietar|nu e numarul meu|greseala)\b/.test(t)
+    // Refuz ostil fără „nu doresc” (caz auditat 24 dec 2026: „Opriti-va cu
+    // vrajala asta” a rămas fără răspuns și fără DNC): oprire definitivă.
+    || /\b(opriti|opriti-va|incetati|lasati-ma in pace|nu ma mai (contactati|sunati|deranjati|scrieti))\b/.test(t)) return "refusal";
   // Confirmarea poate veni după salut și detalii (cazul Artmix Studio,
   // 24 dec 2026: „Bună ziua. Apartamentul este în zona spitalului județean.
   // Da, mai este valabil.”) — nu doar la începutul mesajului.
