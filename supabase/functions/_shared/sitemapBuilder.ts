@@ -158,6 +158,8 @@ export async function buildDynamicSitemap(supabase: any): Promise<string> {
       .from("properties")
       .select("slug, name, updated_at, created_at, image_path")
       .eq("is_active", true)
+      // Hidden (needs_review) properties answer 404 publicly — never list.
+      .or("needs_review.is.null,needs_review.eq.false")
       .order("display_order", { ascending: true }),
     supabase
       .from("residential_complexes")
