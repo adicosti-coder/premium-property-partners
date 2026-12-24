@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   autopilotConfig, bucharestTime, upcomingSlots, isAutopilotEligible, planSchedule, withTitleLine, type DraftRow,
   manualFixUpdate, MANUAL_FIX_PREFIX, rotationNeeds, isManualFixFlag, manualFixText,
@@ -104,6 +106,15 @@ describe("social autopilot manual-fix flag", () => {
   it("flags Story drafts as an unsupported autopilot format", () => {
     expect(manualFixUpdate(draft({ media_type: "STORY" }))).toMatch(/^Necesită verificare manuală: format Story/);
   });
+  it("flags drafts without a caption so they do not sit silently unpublishable", () => {
+    expect(manualFixUpdate(draft({ caption: "" }))).toBe(
+      `${MANUAL_FIX_PREFIX}lipsește descrierea — generează descrierea AI sau scrie textul, apoi publică`,
+    );
+    expect(manualFixUpdate(draft({
+      caption: "x".repeat(200),
+      last_error: `${MANUAL_FIX_PREFIX}lipsește descrierea — generează descrierea AI sau scrie textul, apoi publică`,
+    }))).toBeNull();
+  });
   it("flags carousels with fewer than 2 images", () => {
     expect(manualFixUpdate(draft({ media_type: "CAROUSEL", image_urls: [] }))).toBe(`${MANUAL_FIX_PREFIX}caruselul are nevoie de cel puțin 2 imagini`);
   });
@@ -163,5 +174,24 @@ describe("platform captions", () => {
     expect(ig).not.toContain("https://");
     expect(ig).toContain("Link în Bio");
     expect(formatSocialCaption(raw, { platform: "instagram", type: "blog" })).toContain("Link în Bio");
+  });
+});
+
+describe("social story cron and Make independence", () => {
+  const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
+  it("scheduled Stories have their own orchestrator job in story mode", () => {
+    const orch = read("supabase/functions/automation-orchestrator/index.ts");
+    expect(orch).toContain('"social.story_scheduled_posts": "process-scheduled-posts"');
+    expect(orch).toContain('"social.story_scheduled_posts": { media_type: "STORY", min_interval_minutes: 60 }');
+    const mig = read("supabase/migrations/20261224180000_social_story_scheduled_job.sql");
+    expect(mig).toContain("'social.story_scheduled_posts'");
+    expect(mig).toContain("'23 9-21 * * *'");
+  });
+  it("feed publishing does not require the Make webhook", () => {
+    const fn = read("supabase/functions/process-scheduled-posts/index.ts");
+    // Webhook validation lives in requireWebhook, called only on Story/Reel paths.
+    expect(fn).toContain("const requireWebhook = async");
+    expect(fn.match(/await requireWebhook\(\)/g)).toHaveLength(2);
+    expect(fn.indexOf("publishFeedDirect(sb, post, todo")).toBeLessThan(fn.indexOf("await requireWebhook()"));
   });
 });

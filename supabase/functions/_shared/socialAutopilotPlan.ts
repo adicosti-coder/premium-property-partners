@@ -91,6 +91,9 @@ export function manualFixReason(d: DraftRow): string | null {
     return "format Story/Reel nesuportat de autopilot — se programează manual după verificare";
   }
   if (!d.title?.trim()) return "lipsește titlul";
+  if ((d.caption ?? "").trim().length < DEFAULT_AUTOPILOT.min_caption) {
+    return "lipsește descrierea — generează descrierea AI sau scrie textul, apoi publică";
+  }
   const media = draftMediaUrls(d);
   if (!media.length) return "lipsesc imaginile obligatorii";
   if (d.media_type === "CAROUSEL" && media.length < 2) return "caruselul are nevoie de cel puțin 2 imagini";

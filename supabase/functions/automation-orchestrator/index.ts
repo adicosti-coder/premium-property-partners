@@ -63,6 +63,7 @@ const JOB_FN: Record<string, string> = {
   "blog.article_draft_autopilot": "blog-article-autopilot",
   "content.tourist_guide_refresh": "guide-auto-refresh",
   "social.make_scheduled_posts": "process-scheduled-posts",
+  "social.story_scheduled_posts": "process-scheduled-posts",
   "content.self_improve_weekly": "content-self-improve",
   // AI / prospect intelligence
   "ai.bulk_cache_refresh": "bulk-generate-ai-cache",
@@ -101,6 +102,9 @@ const JOB_BODY: Record<string, Record<string, unknown>> = {
   // WhatsApp: loturi mici, cu delay uman între mesaje (rămâne sub timeout-ul funcției)
   "wa.outbound_drain": { batch_size: 5 },
   "wa.owner_outreach_queue_drain": { action: "drain_queue" },
+  // Stories pleacă eșalonat, separat de feed: fără acest job, postările Story
+  // programate nu erau preluate de niciun cron (feed-ul le exclude explicit).
+  "social.story_scheduled_posts": { media_type: "STORY", min_interval_minutes: 60 },
 };
 
 // Event-driven jobs declanșate automat de triggere DB / cod aplicație.
