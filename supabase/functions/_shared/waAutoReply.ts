@@ -847,8 +847,17 @@ export function ownerReplyText(raw: string, ctx: ProspectContext = null): { kind
     };
   }
 
+  // 6b) Confirmarea disponibilității („Da, mai este valabil”, oriunde în
+  // mesaj) NU e acord de colaborare: în fluxul în doi pași o preia pasul 2
+  // aprobat, în afara lui nu trimitem răspunsul de acord. Cazul Artmix
+  // Studio, 24 dec 2026: „da, mai…” era prins de „da, ma…” de mai jos.
+  if (/\bmai este valabil\b|\b(este|e|inca este|inca e) valabil\b|\b(este|e|inca este|inca e|mai este) disponibil\b/.test(t)
+      && !/colabor|intereseaza|interesat|publicati|publica/.test(t)) {
+    return null;
+  }
+
   // 7) Acord de colaborare — confirmare + următorul pas concret (niciodată pe un refuz).
-  if (!isClearRefusal(t) && /^(da|sigur|ok|bine|de acord|accept)\b.*(colabor|intereseaza|interesat|sunt de acord|hai|putem)|sunt interesat|ma intereseaza|vreau sa colaboram|hai sa colaboram|da,? (ma|sunt)/.test(t)) {
+  if (!isClearRefusal(t) && /^(da|sigur|ok|bine|de acord|accept)\b.*(colabor|intereseaza|interesat|sunt de acord|hai|putem)|sunt interesat|ma intereseaza|vreau sa colaboram|hai sa colaboram|da,? (ma intereseaza|sunt interesat|sunt de acord)/.test(t)) {
     return {
       kind: "owner_collab_yes",
       text:

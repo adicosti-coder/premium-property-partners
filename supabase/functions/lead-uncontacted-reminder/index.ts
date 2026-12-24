@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { logLeadEvent } from "../_shared/leadEvents.ts";
-import { isLeadHandledByAutomation } from "../_shared/leadNotificationPolicy.ts";
+import { hasOutboundAfterLeadCreated, isLeadHandledByAutomation } from "../_shared/leadNotificationPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +50,35 @@ Deno.serve(async (req) => {
           message: "Reminder omis — conversația în doi pași e preluată automat (pasul 2 / refuz)",
           actor: "lead-uncontacted-reminder" }, admin);
         continue;
+      }
+      // Un outbound după răspunsul proprietarului înseamnă lead contactat,
+      // chiar dacă starea în doi pași nu s-a stampilat (răspuns automat de
+      // alt tip): reminderul „necontactat” ar fi fals (Artmix, 24 dec 2026).
+      try {
+        const digitsOnly = String(l.whatsapp_number || "").replace(/\D/g, "");
+        const variants = [digitsOnly, `+${digitsOnly}`].filter((v) => v.length >= 9);
+        const { data: convs } = variants.length
+          ? await admin.from("wa_conversations").select("id").in("phone_normalized", variants)
+          : { data: [] };
+        const convIds = (convs ?? []).map((c: { id: string }) => c.id);
+        if (convIds.length) {
+          const { data: outbound } = await admin.from("wa_messages")
+            .select("created_at").in("conversation_id", convIds)
+            .eq("direction", "outbound").gte("created_at", l.created_at)
+            .order("created_at", { ascending: true }).limit(5);
+          if (hasOutboundAfterLeadCreated((outbound ?? []).map((m: { created_at: string }) => m.created_at), l.created_at)) {
+            await admin.from("leads").update({ crm_status: "contactat" })
+              .eq("id", l.id).eq("crm_status", "nou_necontactat");
+            await logLeadEvent({ leadId: l.id, type: "uncontacted_reminder", status: "info",
+              message: "Reminder omis — mesaj outbound trimis după răspunsul proprietarului, lead contactat",
+              actor: "lead-uncontacted-reminder" }, admin);
+            continue;
+          }
+        }
+      } catch (e) {
+        // Verificarea eșuată nu blochează reminderul: mai bine o alertă în
+        // plus decât un lead uitat.
+        console.error("[lead-uncontacted-reminder] outbound check failed:", e);
       }
       const mins = Math.round((now - new Date(l.created_at).getTime()) / 60_000);
       const digits = String(l.whatsapp_number || "").replace(/\D/g, "");

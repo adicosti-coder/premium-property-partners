@@ -78,3 +78,21 @@ export function isLeadHandledByAutomation(
 ): boolean {
   return leadNotificationState(simulationData).handled;
 }
+
+/**
+ * Reminderul de necontactat e fals dacă un mesaj outbound a plecat după
+ * răspunsul proprietarului (lead-ul se creează la primirea răspunsului, iar
+ * răspunsul automat pleacă secunde mai târziu — cazul Artmix Studio,
+ * 24 dec 2026). Outbound-ul de dinainte (șablonul de prim contact) nu contează.
+ */
+export function hasOutboundAfterLeadCreated(
+  outboundTimes: readonly (string | null | undefined)[],
+  leadCreatedAt: string | null | undefined,
+): boolean {
+  const created = Date.parse(String(leadCreatedAt ?? ""));
+  if (!Number.isFinite(created)) return false;
+  return outboundTimes.some((at) => {
+    const sent = Date.parse(String(at ?? ""));
+    return Number.isFinite(sent) && sent >= created;
+  });
+}

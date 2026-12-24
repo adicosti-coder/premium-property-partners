@@ -484,10 +484,21 @@ export type TwoStepReplyKind = "confirm" | "consent" | "refusal" | "question";
 export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
   const t = norm(raw);
   if (!t) return "question";
+  // Refuzul are prioritate oriunde în mesaj: „Da, mai este valabil, dar nu
+  // doresc” oprește definitiv, nu declanșează pasul 2.
   if (/^(nu doresc|nu|nu mai e valabil|nu mai este valabil|nu mai e disponibil|s-a vandut|s-a inchiriat|retrag|stop)\b/.test(t)
     || /\b(nu mai e|nu mai este|nu e|nu este) (valabil|disponibil)\b/.test(t)
+    || /\bnu (doresc|vreau|ma intereseaza)\b/.test(t)
     || /\bs-?a (vandut|inchiriat)\b/.test(t)) return "refusal";
-  if (/^(da|da,? (este|e) valabil|este valabil|e valabil|valabil|da,? mai este|mai este valabil|disponibil|este disponibil|e disponibil|da,? este|da,? e)\b/.test(t)) return "confirm";
+  // Confirmarea poate veni după salut și detalii (cazul Artmix Studio,
+  // 24 dec 2026: „Bună ziua. Apartamentul este în zona spitalului județean.
+  // Da, mai este valabil.”) — nu doar la începutul mesajului.
+  if (/^(da|da,? (este|e) valabil|este valabil|e valabil|valabil|da,? mai este|mai este valabil|disponibil|este disponibil|e disponibil|da,? este|da,? e)\b/.test(t)
+    || /\bda,? mai este valabil\b/.test(t)
+    || /\bmai este valabil\b/.test(t)
+    || /\b(este|e|inca este|inca e) valabil\b/.test(t)
+    || /\b(este|e|inca este|inca e|mai este) disponibil\b/.test(t)
+    || /(^|[.!]\s*)da\b/.test(t)) return "confirm";
   return "question";
 }
 
