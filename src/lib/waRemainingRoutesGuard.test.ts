@@ -152,7 +152,8 @@ describe("rutele închise, în surse", () => {
     expect(guardAt).toBeGreaterThan(-1);
     expect(sendAt).toBeGreaterThan(guardAt);
     expect(publishWorker).not.toContain('sendWaText("40723154520"');
-    expect(publishWorker).toContain("sendAdminText(`✅ Publicat automat");
+    expect(publishWorker).toContain("sendAdminText(`");
+    expect(publishWorker).toContain("Publicat automat după");
   });
 
   it("confirmarea calculatorului, ambele variante, e gardată înainte de Meta", () => {
