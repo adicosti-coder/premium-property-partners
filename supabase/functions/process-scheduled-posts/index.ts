@@ -161,10 +161,18 @@ Deno.serve(async (req) => {
     try { return json({ success: true, payload: await payload(sb, post, "instagram", "admin_preview") }); }
     catch (e) { return json({ error: e instanceof Error ? e.message : "Imagine indisponibilă" }, 422); }
   }
-  const { data: setting } = await sb.from("app_settings").select("value").eq("key", "webhook_url").maybeSingle();
-  const webhook = setting?.value?.trim() ?? "";
-  if (!webhook) return json({ success: false, error: "Webhook Make.com neconfigurat" }, body?.post_id ? 400 : 200);
-  if (!isMakeWebhook(webhook)) return json({ success: false, error: "URL-ul webhook trebuie să fie un webhook Make.com (https://…make.com)" }, 400);
+  // Feed photo posts publish directly to Meta and must not depend on Make:
+  // the webhook is read and validated only on the Story/Reel path that uses it.
+  let webhookCache: string | null = null;
+  const requireWebhook = async (): Promise<string> => {
+    if (webhookCache) return webhookCache;
+    const { data: setting } = await sb.from("app_settings").select("value").eq("key", "webhook_url").maybeSingle();
+    const webhook = setting?.value?.trim() ?? "";
+    if (!webhook) throw new Error("Webhook Make.com neconfigurat");
+    if (!isMakeWebhook(webhook)) throw new Error("URL-ul webhook trebuie să fie un webhook Make.com (https://…make.com)");
+    webhookCache = webhook;
+    return webhook;
+  };
 
   // Manual (admin)
   if (typeof body?.post_id === "string" && UUID.test(body.post_id)) {
@@ -197,6 +205,7 @@ Deno.serve(async (req) => {
     }
     const results: PublicationResult[] = [];
     try {
+      const webhook = await requireWebhook();
       for (const p of todo) {
         try { results.push(await send(sb, webhook, post, p, "admin_manual")); }
         catch (e) { results.push({ platform: p, ok: false, error: e instanceof Error ? e.message : String(e) }); }
@@ -260,6 +269,7 @@ Deno.serve(async (req) => {
         if (state.last_error) failed++; else processed++;
         continue;
       }
+      const webhook = await requireWebhook();
       for (const p of todo) {
         try { results.push(await send(sb, webhook, post, p, trigger)); }
         catch (e) { results.push({ platform: p, ok: false, error: e instanceof Error ? e.message : String(e) }); }

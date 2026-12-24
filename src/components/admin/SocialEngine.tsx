@@ -1439,6 +1439,11 @@ function SocialCard({
           )}
 
           {/* Publish Buttons */}
+          {!post.caption && post.status !== "posted" && (
+            <p className="text-xs text-muted-foreground">
+              Publicarea e dezactivată fără descriere — apasă „Descriere AI” sau „Generează 3 variante” mai sus.
+            </p>
+          )}
           <div className="flex flex-col gap-2">
           {/* Publish both */}
           {!alreadyOnBoth && (
