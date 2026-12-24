@@ -33,6 +33,26 @@ describe("Owner Flow eligibility", () => {
     expect(await fetchOwnerReview()).toHaveLength(0);
     expect(await fetchOwnerContactReady()).toHaveLength(1);
   });
+  it("recognizes the audited RPC confirmation, which sets private_confirmed_at, not explicit_owner_signal", async () => {
+    // „Confirmă proprietarul” (24 decembrie 2026): RPC-ul setează
+    // private_confirmed_at + seller_type privat și lasă lifecycle to_review;
+    // anunțul confirmat nu trebuie să reapară în „De verificat”.
+    tables.values.prospect_listings = [{
+      ...listing, lifecycle_status: "to_review", seller_type: "privat",
+      private_confirmed_at: "2026-12-24T14:48:00.000Z",
+    }];
+    expect(ownerVerification(candidateOf({
+      ...listing, seller_type: "privat", private_confirmed_at: "2026-12-24T14:48:00.000Z",
+    }))).toBe("confirmed");
+    expect(await fetchOwnerReview()).toHaveLength(0);
+    expect(await fetchOwnerContactReady()).toHaveLength(1);
+  });
+  it("does not queue an automatically classified private owner for verification", async () => {
+    // seller_type privat e deja eligibil pentru mesaje automate și Trierea
+    // nu îi mai arată butonul de confirmare; Fluxul nu îl cere din nou.
+    tables.values.prospect_listings = [{ ...listing, lifecycle_status: "to_review", seller_type: "privat" }];
+    expect(await fetchOwnerReview()).toHaveLength(0);
+  });
   it("blocks prior conversations even when phone formatting differs", async () => {
     tables.values.prospect_listings = [{ ...listing, ai_score_breakdown: { explicit_owner_signal: true } }];
     tables.values.wa_conversations = [{ phone_normalized: "0722123456", last_inbound_at: "2026-10-01", last_outbound_at: null }];

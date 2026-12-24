@@ -10,6 +10,8 @@ export interface OwnerListingCandidate {
   url?: string | null;
   phone?: string | null;
   prospect_type?: string | null;
+  seller_type?: string | null;
+  private_confirmed_at?: string | null;
   owner_verified?: boolean | null;
   is_active?: boolean | null;
   lifecycle_status?: string | null;
@@ -106,6 +108,13 @@ export function hasOwnerEvidence(candidate: OwnerListingCandidate): boolean {
   // Historic rows were often labelled `proprietar` only because the outgoing
   // search query contained that word. That label alone is not evidence.
   if (candidate.owner_verified === true) return true;
+  // Confirmarea manuală a administratorului (RPC auditat) și clasificarea
+  // `privat` sunt dovada folosită în tot sistemul: trimiterea automată pleacă
+  // doar către `seller_type = privat`, iar Trierea nu mai arată butonul de
+  // confirmare pentru ei. Fără aceste două semnale, anunțul confirmat
+  // reintra în „De verificat” la fiecare reîncărcare (24 decembrie 2026).
+  if (candidate.private_confirmed_at) return true;
+  if (norm(candidate.seller_type) === "privat") return true;
   const text = ` ${norm(`${candidate.title || ""} ${candidate.description || ""}`)} `;
   return OWNER_SIGNALS.some((signal) => text.includes(` ${norm(signal)} `));
 }

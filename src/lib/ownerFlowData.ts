@@ -4,9 +4,9 @@ import { isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplate
 import { isAgencyProspect, OUTREACH_MIN_SCORE } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 
 export const OWNER_FLOW_QUERY_KEY = ["owner-flow"] as const;
-const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code";
+const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code,private_confirmed_at";
 
-export function candidateOf(r: { title: string | null; description: string | null; source_url: string | null; prospect_type: string | null; is_active: boolean | null; lifecycle_status: string | null; ai_score_breakdown: unknown }) {
+export function candidateOf(r: { title: string | null; description: string | null; source_url: string | null; prospect_type: string | null; seller_type?: string | null; private_confirmed_at?: string | null; is_active: boolean | null; lifecycle_status: string | null; ai_score_breakdown: unknown }) {
   const b = r.ai_score_breakdown;
   return { ...r, url: r.source_url, owner_verified: b !== null && typeof b === "object" && "explicit_owner_signal" in b && b.explicit_owner_signal === true };
 }
@@ -28,7 +28,10 @@ async function activeCandidates() {
 }
 
 export async function fetchOwnerReview() {
-  return (await activeCandidates()).filter((r) => r.lifecycle_status === "to_review" || ownerVerification(candidateOf(r)) === "review");
+  // Doar ce chiar cere verificare: un anunț confirmat manual sau clasificat
+  // `privat` nu reintră în coadă doar pentru că lifecycle-ul a rămas
+  // `to_review` (RPC-ul de confirmare nu îl schimbă).
+  return (await activeCandidates()).filter((r) => ownerVerification(candidateOf(r)) === "review");
 }
 
 async function conversationsFor(phones: string[]) {
@@ -43,7 +46,10 @@ async function conversationsFor(phones: string[]) {
 }
 
 export async function fetchOwnerContactReady() {
-  const candidates = (await activeCandidates()).filter((r) => ["new", "callback"].includes(r.lifecycle_status ?? "")
+  const candidates = (await activeCandidates()).filter((r) => (["new", "callback"].includes(r.lifecycle_status ?? "")
+    // Confirmat manual din coada de verificare: lifecycle-ul rămâne
+    // `to_review`, dar proprietarul e verificat și poate fi contactat.
+    || (r.lifecycle_status === "to_review" && !!r.private_confirmed_at))
     && ownerVerification(candidateOf(r)) === "confirmed" && isWhatsappCapable(normalizeRoPhone(r.phone_normalized || r.contact_phone))
     // Selecția implicită: agențiile niciodată, doar scor peste 60.
     && r.outreach_status !== "blocked_agency" && !isAgencyProspect(r) && (r.lead_score ?? 0) > OUTREACH_MIN_SCORE);
