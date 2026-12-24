@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -96,7 +97,9 @@ describe("ownerReplyCorrectness", () => {
     expect(s.wrong).toBe(2);
     expect(s.wrongBlockedWithoutStep2).toBe(1);
     expect(s.wrongWindowExpired).toBe(1);
-    expect(s.expiredYesterday).toBe(2);
+    // Ferestrele lor expiră azi 00:30 București, nu ieri: nu intră în
+    // lista „expirate ieri” (aceea e pentru răspunsurile de alaltăieri).
+    expect(s.expiredYesterday).toBe(0);
   });
 
   it("refuz corect = închidere exactă + do-not-contact; fără DNC e greșit", () => {
