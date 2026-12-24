@@ -11,7 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchOwnerNeedsPhone, fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
+import { fetchOwnerNeedsPhone, fetchOwnerReview, fetchOwnerToClassify, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import { detectListingTransaction, isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
 import OwnerQueueViews from "@/components/admin/OwnerQueueViews";
@@ -61,19 +61,21 @@ interface TriageRow {
   ai_score_breakdown: unknown;
 }
 
-export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone" } = {}) {
+export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone" | "to-classify" } = {}) {
   const needsPhone = filter === "needs-phone";
+  const toClassify = filter === "to-classify";
+  const queueKey = needsPhone ? "needs-phone" : toClassify ? "to-classify" : "review";
   const queryClient = useQueryClient();
   const reviewQuery = useQuery({
-    queryKey: [...OWNER_FLOW_QUERY_KEY, needsPhone ? "needs-phone" : "review"],
-    queryFn: async () => (await (needsPhone ? fetchOwnerNeedsPhone() : fetchOwnerReview())) as unknown as TriageRow[],
+    queryKey: [...OWNER_FLOW_QUERY_KEY, queueKey],
+    queryFn: async () => (await (needsPhone ? fetchOwnerNeedsPhone() : toClassify ? fetchOwnerToClassify() : fetchOwnerReview())) as unknown as TriageRow[],
     staleTime: 30_000,
   });
   const rows = reviewQuery.data ?? [];
   const loading = reviewQuery.isFetching;
   const loadError = reviewQuery.error ? (reviewQuery.error instanceof Error ? reviewQuery.error.message : String(reviewQuery.error)) : null;
   const setRows = (update: (prev: TriageRow[]) => TriageRow[]) =>
-    queryClient.setQueryData<TriageRow[]>([...OWNER_FLOW_QUERY_KEY, needsPhone ? "needs-phone" : "review"], (prev) => update(prev ?? []));
+    queryClient.setQueryData<TriageRow[]>([...OWNER_FLOW_QUERY_KEY, queueKey], (prev) => update(prev ?? []));
   const load = () => { void reviewQuery.refetch(); };
   const [actingId, setActingId] = useState<string | null>(null);
   const [visionId, setVisionId] = useState<string | null>(null);
@@ -274,16 +276,18 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
         <div>
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-primary" />
-            {needsPhone ? "Necesită telefon" : "Proprietari de verificat"}
+            {needsPhone ? "Necesită telefon" : toClassify ? "De clasificat" : "Proprietari de verificat"}
             <Badge variant="outline" className="ml-1">{reviewQuery.isPending ? "…" : rows.length}</Badge>
           </CardTitle>
           <CardDescription>
             {needsPhone
               ? "Fără telefon valid, ≤ 30 de zile, ordonate după scor — adaugă numărul manual"
-              : "Confirmare proprietar privat"}
+              : toClassify
+                ? "Noi, cu telefon, încă neclasificate — clasificarea automată rulează la 20 de minute"
+                : "Confirmare proprietar privat"}
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label={needsPhone ? "Reîncarcă lista fără telefon" : "Reîncarcă proprietarii de verificat"}>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label={needsPhone ? "Reîncarcă lista fără telefon" : toClassify ? "Reîncarcă lista de clasificat" : "Reîncarcă proprietarii de verificat"}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
@@ -293,7 +297,7 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
           <div className="text-sm text-muted-foreground py-8 text-center">Se încarcă…</div>
         ) : loadError ? (<div role="alert" className="text-sm text-destructive py-6">Lista nu a putut fi încărcată: {loadError}</div>) : rows.length === 0 ? (
           <div className="text-sm text-muted-foreground py-8 text-center">
-            {needsPhone ? "Niciun anunț fără telefon în ultimele 30 de zile." : "Niciun proprietar în așteptarea verificării."}
+            {needsPhone ? "Niciun anunț fără telefon în ultimele 30 de zile." : toClassify ? "Niciun anunț nou, cu telefon, în așteptarea clasificării." : "Niciun proprietar în așteptarea verificării."}
           </div>
         ) : (
           <div>

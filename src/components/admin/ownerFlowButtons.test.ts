@@ -17,14 +17,16 @@ describe("butoanele din Flux proprietari sunt vizibile și acționabile", () => 
 
   it("rubricile de clasificare sunt butoane către pasul potrivit", () => {
     const card = read("./AgencyClassifyStatusCard.tsx");
-    expect(card.match(/onOpenStep\("contact"\)/g)).toHaveLength(2);
-    expect(card.match(/onOpenStep\("verify"\)/g)).toHaveLength(1);
+    expect(card).toContain('onOpenStep("contact", "eligible")');
+    expect(card).toContain('onOpenStep("contact", "ready-first-message")');
+    expect(card).toContain('onOpenStep("verify", "to-classify")');
+    expect(card).toContain('onOpenStep("verify", "needs-phone")');
     expect(card).toContain("border-foreground/30 bg-secondary");
   });
 
   it("lista de verificat împarte interogarea cu antetul (14 vs 0 imposibil)", () => {
     const queue = read("./ProspectTriageQueue.tsx");
-    expect(queue).toContain('needsPhone ? "needs-phone" : "review"');
+    expect(queue).toContain('needsPhone ? "needs-phone" : toClassify ? "to-classify" : "review"');
     expect(queue).not.toContain("useState<TriageRow[]>([])");
   });
 
@@ -43,5 +45,34 @@ describe("butoanele din Flux proprietari sunt vizibile și acționabile", () => 
     const queue = read("./ProspectTriageQueue.tsx");
     expect(queue).toContain("fetchOwnerNeedsPhone()");
     expect(queue).toContain("isWhatsappCapable(normalizeRoPhone(row.phone_normalized || row.contact_phone))");
+  });
+
+  // 24 decembrie 2026, seara: aceeași boală la celelalte trei rubrici —
+  // „Eligibili 42” și „Gata de primul mesaj 4” deschideau lista manuală
+  // Contactează (altă definiție), „De clasificat 0” deschidea Verifică
+  // nefiltrat. Acum fiecare buton deschide lista exactă pe care o numără,
+  // cu numărul din aceeași interogare, ca „Necesită telefon” din PR #176.
+  it("Eligibili, Gata de primul mesaj și De clasificat deschid listele exacte numărate", () => {
+    const card = read("./AgencyClassifyStatusCard.tsx");
+    expect(card).toContain('queryKey: [...OWNER_FLOW_QUERY_KEY, "eligible"]');
+    expect(card).toContain('queryKey: [...OWNER_FLOW_QUERY_KEY, "ready-first-message"]');
+    expect(card).toContain('queryKey: [...OWNER_FLOW_QUERY_KEY, "to-classify"]');
+    // Numărătorile largi ale RPC-ului nu mai ajung în card.
+    expect(card).not.toContain("s.eligible");
+    expect(card).not.toContain("s.pending_with_phone");
+    expect(card).not.toContain("≤ 14 zile");
+    const flow = read("./OwnerFlowWorkspace.tsx");
+    expect(flow).toContain('filterParam === "eligible" || filterParam === "ready-first-message"');
+    expect(flow).toContain('filterParam === "needs-phone" || filterParam === "to-classify"');
+    const queue = read("./ProspectTriageQueue.tsx");
+    expect(queue).toContain("fetchOwnerToClassify()");
+    const panel = read("./OwnerContactPanel.tsx");
+    expect(panel).toContain("fetchOwnerEligible");
+    expect(panel).toContain("fetchOwnerReadyFirstMessage");
+    // Lista rubricilor e de consultare: fără trimitere manuală către
+    // proprietari deja contactați din „Eligibili”.
+    const rubricList = panel.slice(panel.indexOf("function ClassifyRubricList"), panel.indexOf("function ManualContactPanel"));
+    expect(rubricList).not.toContain("logAndOpen");
+    expect(rubricList).not.toContain("sendEmail");
   });
 });
