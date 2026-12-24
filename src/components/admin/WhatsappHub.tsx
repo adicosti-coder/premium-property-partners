@@ -27,6 +27,8 @@ import {
   type HubAttentionRow, type HubQueueRow,
 } from "@/hooks/useWhatsappHub";
 import { getAdminTabComponent, prefetchAdminTab } from "./adminTabLoaders";
+import CanonicalWaInbox, { CANONICAL_INBOX_QUERY_KEY, fetchCanonicalInbox } from "./CanonicalWaInbox";
+import { useQuery } from "@tanstack/react-query";
 import { findTab, WA_HUB_TOOL_GROUPS, WA_HUB_VIEWS } from "./adminNavConfig";
 import {
   ATTENTION_LABELS, BUCKET_LABELS, TEST_TEMPLATES, classifyAttention, classifyQueueItem, computeQueueMetrics,
@@ -34,8 +36,9 @@ import {
   maskPhone, metaErrorCode, type AttentionCategory, type QueueBucket, type QueueContext, type QueueFilter,
 } from "../../../supabase/functions/_shared/waHubRules";
 
-type Section = "coada" | "atentie" | "rapoarte" | "instrumente";
+type Section = "inbox" | "coada" | "atentie" | "rapoarte" | "instrumente";
 const SECTIONS: { id: Section; label: string; short: string; icon: typeof Inbox }[] = [
+  { id: "inbox", label: "Inbox", short: "Inbox", icon: MessageSquare },
   { id: "coada", label: "Coadă & livrare", short: "Coadă", icon: Inbox },
   { id: "atentie", label: "Atenție manuală", short: "Atenție", icon: UserRound },
   { id: "rapoarte", label: "Rapoarte", short: "Rapoarte", icon: BarChart3 },
@@ -93,11 +96,18 @@ export default function WhatsappHub() {
   const qc = useQueryClient();
   const raw = params.get("section") as Section | null;
   const view = params.get("view");
-  const section: Section = view && HUB_TOOL_VIEWS.includes(view) ? "instrumente" : raw && SECTIONS.some((s) => s.id === raw) ? raw : "coada";
+  const section: Section = view && HUB_TOOL_VIEWS.includes(view) ? "instrumente" : raw && SECTIONS.some((s) => s.id === raw) ? raw : "inbox";
 
   const queue = useHubQueue();
   const settings = useHubSettings();
   const attention = useHubAttention();
+  const inbox = useQuery({
+    queryKey: CANONICAL_INBOX_QUERY_KEY,
+    queryFn: fetchCanonicalInbox,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  const inboxAwaiting = (inbox.data ?? []).filter((r) => r.windowOpen && r.awaitingReply).length;
 
   useRealtimeChannel("admin-wa-hub", [
     { event: "*", table: "wa_outbound_queue", handler: () => { void qc.invalidateQueries({ queryKey: HUB_KEYS.queue }); } },
@@ -144,7 +154,7 @@ export default function WhatsappHub() {
             <MessageSquare className="h-6 w-6 text-primary shrink-0" /> Centru WhatsApp
           </h2>
           <p className="text-sm text-muted-foreground">
-            Coada de mesaje, cazurile care cer intervenția ta și rapoartele, într-un singur loc.
+            Inboxul unic proprietari + clienți, coada de mesaje, cazurile care cer intervenția ta și rapoartele, într-un singur loc.
           </p>
         </div>
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:shrink-0 sm:flex-nowrap">
@@ -177,10 +187,10 @@ export default function WhatsappHub() {
         </div>
       )}
 
-      <nav aria-label="Secțiuni Centru WhatsApp" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+      <nav aria-label="Secțiuni Centru WhatsApp" className="grid grid-cols-5 gap-1 rounded-lg bg-muted p-1">
         {SECTIONS.map((s) => {
           const Icon = s.icon;
-          const badge = s.id === "coada" ? actionCount : s.id === "atentie" ? attentionCount : 0;
+          const badge = s.id === "inbox" ? inboxAwaiting : s.id === "coada" ? actionCount : s.id === "atentie" ? attentionCount : 0;
           const active = section === s.id;
           return (
             <button
@@ -205,6 +215,7 @@ export default function WhatsappHub() {
         })}
       </nav>
 
+      {section === "inbox" && <CanonicalWaInbox />}
       {section === "coada" && (
         <QueueSection rows={queue.data ?? []} loading={queue.isLoading} error={queue.error as Error | null} ctx={ctx} counts={counts} onChanged={refreshAll} onOpenFull={() => openTool("whatsapp-queue")} />
       )}
