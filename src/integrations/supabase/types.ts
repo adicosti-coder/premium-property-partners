@@ -5158,6 +5158,37 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_flow_state: {
+        Row: {
+          last_event: string | null
+          listing_zone: string | null
+          owner_corrected_zone: string | null
+          phone_normalized: string
+          prospect_listing_id: string | null
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_event?: string | null
+          listing_zone?: string | null
+          owner_corrected_zone?: string | null
+          phone_normalized: string
+          prospect_listing_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          last_event?: string | null
+          listing_zone?: string | null
+          owner_corrected_zone?: string | null
+          phone_normalized?: string
+          prospect_listing_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       owner_outreach_messages: {
         Row: {
           channel: string
