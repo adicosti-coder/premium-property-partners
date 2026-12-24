@@ -308,7 +308,12 @@ async function drainQueue(sb: Sb, dryRun: boolean): Promise<Result> {
       .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]).gte("created_at", dayStart),
   ]);
   const remaining = Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0) - (queuedToday ?? 0));
-  for (const p of ready.slice(0, remaining)) {
+  // Respingerile din dispatch (ISHO, în afara zonei, cuvinte de agenție) nu
+  // consumă capul zilnic: parcurgem eligibilii în ordine până când numărul
+  // de mesaje efectiv puse în coadă atinge capul, altfel aceleași anunțuri
+  // netrimisibile din frunte ar bloca proprietarii eligibili din spate.
+  for (const p of ready) {
+    if (sweep.sent_or_queued >= remaining) break;
     if (Date.now() - started > 35_000) break;
     const res = await dispatchOne(sb, p.id, { dryRun: false, fromQueue: false, auto: true });
     if (res.body.ok) sweep.sent_or_queued++;
