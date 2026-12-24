@@ -210,11 +210,17 @@ const fetchPublicArticleSlugs = async (): Promise<Set<string> | null> => {
  * not indexed while the sitemap kept submitting them. Allowlist of slugs a
  * visitor can actually open, mirroring the public-article check above; this
  * also protects the published sitemap before the edge function is redeployed.
+ *
+ * No needs_review filter in the query: that column is not granted to the anon
+ * role, so filtering on it answered 401 and the allowlist silently came back
+ * null (24 Dec 2026). The anon RLS policy already hides needs_review rows, so
+ * the anonymous read itself is the public allowlist — verified live: the 4
+ * hidden owner listings are absent, the 2 published ones are present.
  */
 const fetchPublicPropertySlugs = async (): Promise<Set<string> | null> => {
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/properties?is_active=eq.true&or=(needs_review.is.null,needs_review.eq.false)&select=slug`,
+      `${SUPABASE_URL}/rest/v1/properties?is_active=eq.true&select=slug&limit=1000`,
       { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
     );
     if (!res.ok) {
@@ -324,8 +330,10 @@ const isListable = (
 
   const propertySlug = path.match(/^\/proprietate\/([^/]+)$/)?.[1];
   // Only properties a visitor can actually open may be listed (hidden
-  // needs_review properties answer 404 publicly).
-  if (propertySlug && publicPropertySlugs && !publicPropertySlugs.has(propertySlug)) return false;
+  // needs_review properties answer 404 publicly). Fail closed: when the
+  // public allowlist could not be read, no property URL is listed at all —
+  // an unverified sitemap must never resubmit hidden 404 pages.
+  if (propertySlug && (!publicPropertySlugs || !publicPropertySlugs.has(propertySlug))) return false;
 
   return true;
 };
@@ -421,7 +429,16 @@ const main = async () => {
   const staticBlocks = clustered.filter((b) => !isDynamic(b));
 
   writeIfNotEmpty("sitemap-static.xml", staticBlocks, "static");
-  writeIfNotEmpty("sitemap-dynamic.xml", dynamicBlocks, "dynamic");
+  if (publicPropertySlugs) {
+    writeIfNotEmpty("sitemap-dynamic.xml", dynamicBlocks, "dynamic");
+  } else {
+    // Fail closed: without the public-property allowlist the dynamic file
+    // would either resubmit hidden 404 properties or lose every property
+    // URL, so the previously committed (clean) file stays untouched.
+    console.warn(
+      "[sitemap] public property lookup unavailable — keeping existing sitemap-dynamic.xml",
+    );
+  }
 
   writeFileSync(resolve("public/sitemap.xml"), SITEMAP_INDEX);
   console.log("[sitemap] sitemap.xml index written");
