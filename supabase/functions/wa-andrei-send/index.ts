@@ -8,6 +8,7 @@ import { fetchWithRetry } from "../_shared/fetchRetry.ts";
 import { toWaDigits, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.ts";
 import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { isVerifiedAdminManual } from "../_shared/waExitGuard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,11 +32,16 @@ Deno.serve(async (req) => {
   const internalSecret = Deno.env.get("WA_ANDREI_INTERNAL_SECRET") || "";
   const provided = req.headers.get("x-internal-secret") || "";
   const isInternal = !!internalSecret && timingSafeEq(internalSecret, provided);
+  // Manual adevărat doar cu om autentificat ca Admin, verificat aici,
+  // server-side. Apelul intern (automatizare) nu devine manual prin flagul
+  // `manual: true` din cerere (24 dec 2026).
+  let adminUserId: string | null = null;
   if (!isInternal) {
     const auth = await requireAdmin(req, corsHeaders);
     if (!auth.ok) {
       return auth.response ?? new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    adminUserId = auth.userId ?? null;
   }
 
   const accessToken = Deno.env.get("META_PERMANENT_TOKEN") || Deno.env.get("WHATSAPP_ACCESS_TOKEN");
@@ -52,7 +58,7 @@ Deno.serve(async (req) => {
     template_language?: string;
     /** Marcaj opțional: mesajul a plecat automat (răspuns automat), nu de la agent. */
     auto_kind?: string;
-    /** Trimitere manuală de agent (exceptată de la limitele anti-spam). */
+    /** Cerere de trimitere manuală; contează doar cu Admin autentificat. */
     manual?: boolean;
     /** Butoane rapide interactive (fereastra de 24h; max 3, titlu max 20 de caractere). */
     buttons?: { id: string; title: string }[];
@@ -81,8 +87,11 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Conversation not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 
-  // Anti-spam: orice mesaj automat (auto_kind sau șablon) trece prin poarta comună.
-  const isAutomated = body.manual !== true;
+  // Anti-spam: orice mesaj care nu e al unui Admin uman autentificat trece
+  // prin poarta comună (DNC, refuz, garda doi pași, ritm), chiar dacă
+  // cererea poartă `manual: true`.
+  const isManualHuman = isVerifiedAdminManual({ manualFlag: body.manual, adminUserId });
+  const isAutomated = !isManualHuman;
   if (isAutomated) {
     const guard = await checkAutoSend(supabase, {
       phone: conv.phone_normalized,
@@ -167,7 +176,7 @@ Deno.serve(async (req) => {
 
   const { data: lastInbound } = await supabase.from("wa_messages").select("id")
     .eq("conversation_id", conversationId).eq("direction", "inbound").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const reservationKind = body.manual === true ? `manual:${conversationId}:${body.text ?? body.template_name}`
+  const reservationKind = isManualHuman ? `manual:${conversationId}:${body.text ?? body.template_name}`
     : `auto:${conversationId}:${lastInbound?.id ?? new Date().toISOString().slice(0, 10)}`;
   if (!await reservePhoneSend(supabase, conv.phone_normalized, reservationKind, 24 * 3600_000)) {
     return new Response(JSON.stringify({ error: "send_already_reserved" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
