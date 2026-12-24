@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { AdminPageShell } from "@/components/admin/shared/AdminPageShell";
 import { Badge } from "@/components/ui/badge";
@@ -94,7 +95,9 @@ export default function WhatsappThreads() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [queueRows, setQueueRows] = useState<WaQueueTemplateRow[]>([]);
   const [txEvents, setTxEvents] = useState<Tx[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const preselectedId = searchParams.get("conversation");
+  const [selectedId, setSelectedId] = useState<string | null>(preselectedId);
   const [loading, setLoading] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [search, setSearch] = useState("");
@@ -117,7 +120,8 @@ export default function WhatsappThreads() {
       setError(null);
       const rows = (convRes.data ?? []) as Conv[];
       setConvs(rows);
-      setSelectedId((prev) => prev ?? rows[0]?.id ?? null);
+      setSelectedId((prev) =>
+        prev && rows.some((r) => r.id === prev) ? prev : rows[0]?.id ?? null);
     }
     setAgents((agentRes.data ?? []) as Agent[]);
     setLoading(false);

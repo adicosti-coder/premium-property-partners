@@ -136,7 +136,7 @@ export default function OwnerRepliesPanel() {
             </p>
           )}
           <Button asChild variant="outline" size="sm" className="mt-3 min-h-[44px]">
-            <Link to="/admin/hub-wa-conversations?view=whatsapp-threads" aria-label={`Deschide firul conversației cu ${r.wa_profile_name || "proprietarul"}`}>
+            <Link to={`/admin/hub-whatsapp?section=instrumente&view=whatsapp-threads&conversation=${r.id}`} aria-label={`Deschide firul conversației cu ${r.wa_profile_name || "proprietarul"}`}>
               <MessageSquare className="mr-2 h-4 w-4" /> Deschide firul
             </Link>
           </Button>
