@@ -33,6 +33,7 @@ import {
   ownerGreetingReply,
 } from "../_shared/waAutoReply.ts";
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
 import {
   isFirstContactSource,
   shouldReleaseFirstContactClaimOnDeliveryStatus,
@@ -609,15 +610,32 @@ Deno.serve(async (req) => {
         // Refuzul oprește definitiv follow-up-ul (DNC + închiderea exactă).
         let twoStepSuppressPublish = false;
         let twoStepRefusal = false;
-        if (consentRow?.request_template === WA_OWNER_TWO_STEP_TEMPLATE) {
-          const { count: step2Sent } = await supabase
-            .from("wa_messages").select("id", { count: "exact", head: true })
-            .eq("conversation_id", convId).eq("direction", "outbound")
-            .contains("tool_call", { auto_reply: "owner_two_step2" });
-          if (!step2Sent) {
+        // Proprietar în fluxul în doi pași, înainte de pasul 2: niciun alt
+        // răspuns automat nu mai poate suprascrie pasul 2 mai jos (salut cu
+        // estimare, obiecții, cerere de acord, analiză de anunț, LLM).
+        let twoStepPreStep2 = false;
+        // Detectarea NU mai depinde doar de ultimul rând de consimțământ:
+        // rândul poate lipsi sau alt rând (alt șablon) poate fi „ultimul” —
+        // exact cum a plecat varianta cu estimare la Bran Adrian, 24 dec
+        // 2026. Dovezile: consimțământ, coadă trimisă sau mesaj cu șablonul
+        // pasului 1 (loadTwoStepFlowState, aceeași sursă ca garda de trimitere).
+        const twoStepState = await loadTwoStepFlowState(supabase, from, [convId])
+          .catch(() => ({
+            inTwoStepFlow: consentRow?.request_template === WA_OWNER_TWO_STEP_TEMPLATE,
+            step2Sent: false,
+          }));
+        if (twoStepState.inTwoStepFlow) {
+          if (!twoStepState.step2Sent) {
+            twoStepPreStep2 = true;
+            twoStepSuppressPublish = true;
             const first = classifyTwoStepFirstReply(text);
-            if (first === "confirm") {
-              twoStepSuppressPublish = true;
+            if (first === "refusal" || isClearRefusal(text)) {
+              twoStepRefusal = true;
+              quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
+            } else {
+              // Confirmare, salut sau întrebare: singurul răspuns automat
+              // posibil este pasul 2 aprobat, cu butoane. Întrebarea concretă
+              // ajunge oricum la echipă prin alerta de întrebare de mai jos.
               quick = {
                 kind: "owner_two_step2",
                 text: twoStepSecondMessage(ownerOutreachPreviewUrl({
@@ -625,10 +643,6 @@ Deno.serve(async (req) => {
                 })),
                 buttons: TWO_STEP_BUTTONS,
               };
-            } else if (first === "refusal") {
-              twoStepSuppressPublish = true;
-              twoStepRefusal = true;
-              quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
             }
           } else if (classifyTwoStepSecondReply(text) === "refusal") {
             twoStepSuppressPublish = true;
@@ -636,10 +650,10 @@ Deno.serve(async (req) => {
             quick = { kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING };
           }
         }
-        const outreachConsent = ownerOutreachConsentCheck(text, consentRow?.request_template);
+        const outreachConsent = ownerOutreachConsentCheck(text, consentRow?.request_template, { step2Sent: twoStepState.step2Sent });
         let publishIntent = twoStepSuppressPublish ? null : detectPublishIntent(text, { pendingConsent });
         if (!twoStepSuppressPublish && outreachConsent.status === "valid") publishIntent = "consent";
-        if (outreachConsent.status === "missing_template") {
+        if (outreachConsent.status === "missing_template" && !twoStepPreStep2) {
           publishIntent = null;
           quick = { kind: "owner_consent_unverified", text: OWNER_CONSENT_UNVERIFIED_ACK };
           try {
@@ -691,7 +705,7 @@ Deno.serve(async (req) => {
           } catch (e) {
             console.error("[wa-webhook] publish consent handling failed:", e);
           }
-        } else if (isConditionalConsent(text, { pendingConsent })) {
+        } else if (!twoStepPreStep2 && isConditionalConsent(text, { pendingConsent })) {
           // „Dacă nu am costuri e ok” → reconfirmare scurtă; următorul „DA” publică.
           quick = { kind: "publish_consent_reconfirm", text: PUBLISH_CONSENT_RECONFIRM_TEXT };
         }
@@ -720,7 +734,7 @@ Deno.serve(async (req) => {
           } catch (e) {
             console.error("[wa-webhook] outreach opt-out failed:", e);
           }
-        } else if (inOutreachFlow && outreachSignals && !publishIntent && quick?.kind !== "publish_consent_reconfirm") {
+        } else if (!twoStepPreStep2 && inOutreachFlow && outreachSignals && !publishIntent && quick?.kind !== "publish_consent_reconfirm") {
           const objectionReply = ownerOutreachObjectionReply(outreachSignals);
           if (objectionReply && quick?.kind !== "owner_hotel_calc") {
             quick = { kind: outreachSignals.question ? "owner_outreach_question" : outreachSignals.fee ? "owner_outreach_fee" : "owner_outreach_objection", text: objectionReply };
@@ -804,7 +818,7 @@ Deno.serve(async (req) => {
 
         // Salut simplu („Bună ziua”, „Salut”) → răspuns scurt și prietenos, fără blocul DA/NU/RETRAG.
         // Doar pentru proprietarii cu anunț în baza noastră (clienții rămân pe fluxul lor).
-        const greetingOnly = !!outboundCount && !!latestListing && !publishIntent && isSimpleGreeting(text);
+        const greetingOnly = !twoStepPreStep2 && !!outboundCount && !!latestListing && !publishIntent && isSimpleGreeting(text);
         if (greetingOnly && !isSafetyReply) {
           quick = { kind: "friendly_greeting", text: ownerGreetingReply(latestListing) };
         }
@@ -886,7 +900,7 @@ Deno.serve(async (req) => {
         // Bot „Analizează anunțul meu”: un link Storia/OLX/Publi24/Imobiliare.ro
         // în mesaj → confirmare imediată + estimarea trimisă separat (~1 min).
         const listingLink = text.match(/https:\/\/(?:www\.)?[^\s/]*(?:storia|olx|publi24|imobiliare)\.ro\/\S+/i)?.[0];
-        if (listingLink && !publishIntent && !isClearRefusal(text) && quick?.kind !== "quick_stop" && quick?.kind !== "quick_no") {
+        if (!twoStepPreStep2 && listingLink && !publishIntent && !isClearRefusal(text) && quick?.kind !== "quick_stop" && quick?.kind !== "quick_no") {
           quick = { kind: `listing_analysis_ack_${Date.now()}`, text: "Mulțumim! Analizăm anunțul acum — în aproximativ un minut vă trimitem aici scorul, spațiul de negociere și prețul țintă." };
           fetch(`${supabaseUrl}/functions/v1/wa-listing-analysis`, {
             method: "POST",
@@ -901,7 +915,8 @@ Deno.serve(async (req) => {
         // răspuns a plecat în ultimele 6 ore, lăsăm discuția pe mâna agentului.
         if (
           quick && quick.kind !== "quick_no" && quick.kind !== "quick_stop" && quick.kind !== "owner_listing_closed" &&
-          quick.kind !== "publish_consent" && quick.kind !== "publish_revoke"
+          quick.kind !== "publish_consent" && quick.kind !== "publish_revoke" &&
+          quick.kind !== "owner_two_step2" && quick.kind !== "owner_two_step_optout"
         ) {
           try {
             const sixHoursAgo = new Date(Date.now() - 6 * 3600 * 1000).toISOString();

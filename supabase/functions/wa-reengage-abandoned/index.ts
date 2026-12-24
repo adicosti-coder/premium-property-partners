@@ -13,6 +13,7 @@ import { relayToMake } from "../_shared/makeRelay.ts";
 import { buildReengageMessage, loadProspectContext } from "../_shared/waAutoReply.ts";
 import { phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -159,6 +160,17 @@ Deno.serve(async (req) => {
       Date.now() - new Date(c.last_inbound_at).getTime() < 23.5 * 3600 * 1000;
     if (!windowOpen) {
       results.push({ conversation_id: c.id, skipped: "window_closed_no_duplicate_intro" });
+      skipped++;
+      continue;
+    }
+
+    // Poarta unică automată (inclusiv garda fluxului în doi pași): ruta
+    // directă spre Meta nu mai ocolește regulile de trimitere.
+    const sendGuard = await checkAutoSend(supabase, {
+      phone: c.phone_normalized, conversationId: c.id, kind: "reengage",
+    });
+    if (!sendGuard.allowed) {
+      results.push({ conversation_id: c.id, skipped: sendGuard.reason });
       skipped++;
       continue;
     }

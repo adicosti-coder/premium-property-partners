@@ -130,9 +130,13 @@ describe("abordarea în 2 pași", () => {
       expect(classifyTwoStepSecondReply(t)).toBe("question");
     }
     // Butonul de acord e recunoscut ca acord valid cu șablonul confirmat.
-    expect(ownerOutreachConsentCheck("DA, publicați", WA_OWNER_TWO_STEP_TEMPLATE))
+    // Acordul din fluxul în doi pași contează doar după pasul 2 cu butoane:
+    // „DA” după pasul 1 e confirmare de disponibilitate, nu acord.
+    expect(ownerOutreachConsentCheck("DA, publicați", WA_OWNER_TWO_STEP_TEMPLATE).status)
+      .toBe("not_applicable");
+    expect(ownerOutreachConsentCheck("DA, publicați", WA_OWNER_TWO_STEP_TEMPLATE, { step2Sent: true }))
       .toEqual({ status: "valid", trigger: "outreach_button" });
-    expect(ownerOutreachConsentCheck("ok", WA_OWNER_TWO_STEP_TEMPLATE).status).toBe("valid");
+    expect(ownerOutreachConsentCheck("ok", WA_OWNER_TWO_STEP_TEMPLATE, { step2Sent: true }).status).toBe("valid");
   });
 
   it("apăsarea pe buton se înregistrează deosebit de textul liber", () => {

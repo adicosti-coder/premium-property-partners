@@ -9,6 +9,7 @@ import { phoneVariants } from "../_shared/waPhone.ts";
 import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import { WA_OWNER_TWO_STEP_TEMPLATE } from "../_shared/waOwnerOutreachTemplate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
   }
 
   let q = sb.from("wa_publish_consents")
-    .select("id, phone_normalized, prospect_listing_id, requested_at, created_at")
+    .select("id, phone_normalized, prospect_listing_id, requested_at, created_at, request_template")
     .eq("status", "requested").is("revoked_at", null).is("reminder_sent_at", null)
     .lte("requested_at", new Date(now - MIN_H * 3600_000).toISOString())
     .gte("requested_at", new Date(now - MAX_DAYS * 864e5).toISOString())
@@ -71,6 +72,13 @@ Deno.serve(async (req) => {
   const results: { id: string; status: string }[] = [];
 
   for (const r of rows ?? []) {
+    // Fluxul în doi pași: mementoul de acord (estimare + „DA” în text) nu
+    // pleacă niciodată către proprietarul care a primit pasul 1 — continuarea
+    // aprobată e doar pasul 2 cu butoane, după răspunsul lui.
+    if (r.request_template === WA_OWNER_TWO_STEP_TEMPLATE) {
+      skipped.push({ id: r.id, reason: "flux în doi pași — fără memento de acord" });
+      continue;
+    }
     const variants = phoneVariants(r.phone_normalized);
     const { data: p } = r.prospect_listing_id
       ? await sb.from("prospect_listings").select("id, title, zone, rooms, source_url, short_code, do_not_call, do_not_call_reason, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, tags, outreach_status")

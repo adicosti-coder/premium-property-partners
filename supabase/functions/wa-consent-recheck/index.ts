@@ -8,7 +8,8 @@ import {
   detectPublishIntent, isConditionalConsent, isClearRefusal,
   PUBLISH_CONSENT_ACK, PUBLISH_CONSENT_RECONFIRM_TEXT,
 } from "../_shared/waAutoReply.ts";
-import { ownerOutreachConsentCheck } from "../_shared/waOwnerOutreachTemplate.ts";
+import { ownerOutreachConsentCheck, WA_OWNER_TWO_STEP_TEMPLATE } from "../_shared/waOwnerOutreachTemplate.ts";
+import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
 import { recordOwnerConsent } from "../_shared/ownerConsentApproval.ts";
 import { OWNER_WAITING_ADMIN_TEXT } from "../_shared/listingInspection.ts";
 
@@ -46,6 +47,17 @@ Deno.serve(async (req) => {
     const { data: conv } = await sb.from("wa_conversations").select("id, window_expires_at")
       .in("phone_normalized", variants).order("last_inbound_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
     if (!conv) continue;
+    // Fluxul în doi pași: „Da” după pasul 1 e confirmare de disponibilitate,
+    // nu acord. Recheck-ul nu înregistrează acordul și nu trimite confirmarea
+    // de publicare înainte ca pasul 2 aprobat cu butoane să fi plecat.
+    if (r.request_template === WA_OWNER_TWO_STEP_TEMPLATE) {
+      const state = await loadTwoStepFlowState(sb, r.phone_normalized, [conv.id])
+        .catch(() => ({ inTwoStepFlow: true, step2Sent: false }));
+      if (!state.step2Sent) {
+        results.push({ phone: r.phone_normalized, action: "skip_two_step_step2_pending" });
+        continue;
+      }
+    }
     const { data: msgs } = await sb.from("wa_messages").select("content, created_at")
       .eq("conversation_id", conv.id).eq("direction", "inbound")
       .gte("created_at", r.requested_at ?? r.created_at).order("created_at", { ascending: true }).limit(50);
@@ -56,7 +68,7 @@ Deno.serve(async (req) => {
     }
     // Butonul „DA, activează gratuit” contează doar cu șablonul confirmat de Make.
     const isConsent = (t: string) => {
-      const c = ownerOutreachConsentCheck(t, r.request_template);
+      const c = ownerOutreachConsentCheck(t, r.request_template, { step2Sent: true });
       if (c.status === "valid") return true;
       if (c.status === "missing_template") return false;
       return detectPublishIntent(t, { pendingConsent: true }) === "consent";
@@ -72,7 +84,7 @@ Deno.serve(async (req) => {
     if (!dry) {
       if (consentText) {
         // Acordul așteaptă aprobarea adminului (1/2), exact ca în webhook.
-        const outreach = ownerOutreachConsentCheck(consentText, r.request_template);
+        const outreach = ownerOutreachConsentCheck(consentText, r.request_template, { step2Sent: true });
         const res = await recordOwnerConsent(sb, {
           phone: r.phone_normalized, prospectId: r.prospect_listing_id, consentId: r.id,
           message: consentText, trigger: outreach.status === "valid" ? outreach.trigger : "text",
