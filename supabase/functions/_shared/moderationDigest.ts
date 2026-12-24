@@ -47,8 +47,8 @@ const stamp = (iso: string) => new Intl.DateTimeFormat("ro-RO", { timeZone: "Eur
 
 /**
  * Returns null when nothing new entered the queue — except the 08:00 daily
- * queue report, which goes out even on a quiet night while the queue is
- * non-empty. The report text comes from `_shared/moderationTriage.ts`.
+ * report (queue, owner funnel, saved rejection/failure reasons), which goes
+ * out every day even when the queue is empty, so a quiet day is visible too.
  */
 export function moderationDigestEmail(x: {
   since: string; until: string; rows: DigestRow[]; queueTotal: number;
@@ -56,8 +56,10 @@ export function moderationDigestEmail(x: {
 }) {
   const report = x.dailyReportText?.trim() ? x.dailyReportText : null;
   if (!x.rows.length) {
-    if (!report || x.queueTotal <= 0) return null;
-    const subject = `📋 Raport zilnic coadă de moderare: ${x.queueTotal} ${x.queueTotal === 1 ? "anunț" : "anunțuri"}`;
+    if (!report) return null;
+    const subject = x.queueTotal > 0
+      ? `📋 Raport zilnic coadă de moderare: ${x.queueTotal} ${x.queueTotal === 1 ? "anunț" : "anunțuri"}`
+      : "📋 Raport zilnic proprietari și coadă de moderare";
     const html = `<h2>${esc(subject)}</h2><pre>${esc(report)}</pre>`
       + `<p><a href="${ADMIN_URL}">Deschide coada în Admin</a></p>`;
     return { to: OWNER_TEAM_EMAIL, subject, html, source: "moderation_digest", idempotencyKey: `moderation-digest-${x.since}`, total: 0, complete: 0, incomplete: 0, sources: {} as Record<string, number> };
