@@ -9,6 +9,10 @@ const automation = readFileSync(
   "supabase/functions/_shared/ownerOutreachAutomation.ts", "utf8",
 );
 const worker = readFileSync("supabase/functions/wa-outbound-queue-worker/index.ts", "utf8");
+const eligibility = readFileSync(
+  "supabase/functions/_shared/ownerOutreachEligibility.ts",
+  "utf8",
+);
 const migration = readFileSync(
   "supabase/migrations/20261223173000_owner_outreach_age_30.sql", "utf8",
 );
@@ -37,6 +41,18 @@ describe("ownerOutreachSweepGuard", () => {
     expect(dispatch).toContain("deduplicat: prim contact deja trimis");
     expect(worker).toContain("phone_e164_once_ever");
     expect(worker).toContain("if (!firstContactDedup) sentQuery = sentQuery.gte");
+  });
+
+  it("workerul de trimitere folosește aceeași limită de 30 de zile, nu 10", () => {
+    // 24 dec 2026: baleierea a pus corect în coadă două anunțuri de 13–14
+    // zile, dar curățarea din worker le-a anulat la deschiderea ferestrei
+    // cu pragul vechi de 10 zile, contrar limitei aprobate de 30 de zile.
+    // Workerul citește constanta partajată, ca pragurile să nu mai diverge.
+    expect(eligibility).toContain("AUTO_OUTREACH_MAX_AGE_DAYS = 30");
+    expect(worker).toContain("AUTO_OUTREACH_MAX_AGE_DAYS * 86_400_000");
+    expect(worker).toContain("stale_over_${AUTO_OUTREACH_MAX_AGE_DAYS}_days");
+    expect(worker).not.toContain("stale_over_10_days");
+    expect(worker).not.toContain("10 * 86_400_000");
   });
 
   it("triggerul folosește regula aprobată de 30 de zile", () => {

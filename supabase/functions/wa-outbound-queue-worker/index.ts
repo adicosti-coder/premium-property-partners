@@ -14,7 +14,7 @@ import { drainMakeRelayDlq, relayToMake } from "../_shared/makeRelay.ts";
 import { preferredIntroTemplate, preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
 import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
-import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
+import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, AUTO_OUTREACH_MAX_AGE_DAYS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import {
   automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES,
   isFirstContactSource, isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
@@ -309,12 +309,16 @@ Deno.serve(async (req) => {
     }
   }
 
-  // ── Curățare: mesajele necontactate pentru anunțuri mai vechi de 10 zile se anulează ──
+  // ── Curățare: mesajele necontactate pentru anunțuri mai vechi decât limita
+  // aprobată de vechime (30 de zile, AUTO_OUTREACH_MAX_AGE_DAYS — aceeași ca
+  // la baleiere/eligibilitate) se anulează. Un prag mai mic aici anula la
+  // trimitere anunțuri puse corect în coadă de baleiere (24 dec 2026: două
+  // anunțuri de 13–14 zile anulate la deschiderea ferestrei).
   const testSingle = body.test_single === true;
   const trace: { step: string; ok: boolean; detail: string }[] = [];
   const T = (step: string, ok: boolean, detail: string) => { if (testSingle) trace.push({ step, ok, detail }); };
   if (!body.queue_id) {
-    const cutoff = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    const cutoff = new Date(Date.now() - AUTO_OUTREACH_MAX_AGE_DAYS * 86_400_000).toISOString();
     const { data: stale } = await supabase
       .from("wa_outbound_queue")
       .select("id, created_at, prospect_listing_id, prospect_listings(created_at)")
@@ -327,7 +331,7 @@ Deno.serve(async (req) => {
     if (staleIds.length) {
       await supabase
         .from("wa_outbound_queue")
-        .update({ status: "cancelled", last_error: "stale_over_10_days", updated_at: new Date().toISOString() })
+        .update({ status: "cancelled", last_error: `stale_over_${AUTO_OUTREACH_MAX_AGE_DAYS}_days`, updated_at: new Date().toISOString() })
         .in("id", staleIds);
     }
   }
