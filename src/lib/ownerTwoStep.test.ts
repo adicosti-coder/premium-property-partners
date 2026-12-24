@@ -101,6 +101,24 @@ describe("abordarea în 2 pași", () => {
     expect(classifyTwoStepFirstReply("Cine sunteți?")).toBe("question");
   });
 
+  it("răspunsul la pasul 1: confirmarea după salut/detalii declanșează pasul 2, nu e acord", () => {
+    // Cazul real Artmix Studio, 24 dec 2026: fraza exactă.
+    expect(classifyTwoStepFirstReply(
+      "Bună ziua. Apartamentul este în zona spitalului județean. Da, mai este valabil.",
+    )).toBe("confirm");
+    for (const t of [
+      "Da, mai este valabil",
+      "Bună ziua, da, mai este valabil",
+      "Apartamentul este disponibil",
+      "Salut! Încă este valabil anunțul",
+    ]) {
+      expect(classifyTwoStepFirstReply(t)).toBe("confirm");
+    }
+    // Refuzul are prioritate chiar și după o confirmare de disponibilitate.
+    expect(classifyTwoStepFirstReply("Da, mai este valabil, dar nu doresc")).toBe("refusal");
+    expect(classifyTwoStepFirstReply("Nu mai este valabil")).toBe("refusal");
+  });
+
   it("răspunsul la pasul 2: butoane și text liber, regulile lui Adrian", () => {
     for (const t of ["DA, publicați", "da", "ok", "se poate", "publicați"]) {
       expect(classifyTwoStepSecondReply(t)).toBe("consent");

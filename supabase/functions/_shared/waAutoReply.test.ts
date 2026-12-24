@@ -197,3 +197,13 @@ test("proprietar care vinde și vrea să închirieze nu primește întrebări de
 test("clientul care caută chirie primește în continuare întrebarea despre zonă", () => {
   expect(clientPreparedReply("Caut ceva de închiriat", [inbound("Caut ceva de închiriat")])?.kind).toBe("client_rent_ask_zone");
 });
+
+test("„Da, mai este valabil” nu e acord de colaborare (Artmix, 24 dec 2026)", async () => {
+  const { ownerReplyText } = await import("./waAutoReply.ts");
+  const exact = "Bună ziua. Apartamentul este în zona spitalului județean. Da, mai este valabil.";
+  expect(ownerReplyText(exact, { category: "inchiriere" })?.kind).not.toBe("owner_collab_yes");
+  expect(ownerReplyText("Da, mai este valabil", { category: "inchiriere" })).toBeNull();
+  // Acordul real rămâne acord.
+  expect(ownerReplyText("Da, mă interesează", { category: "inchiriere" })?.kind).toBe("owner_collab_yes");
+  expect(ownerReplyText("Sunt interesat", { category: "inchiriere" })?.kind).toBe("owner_collab_yes");
+});
