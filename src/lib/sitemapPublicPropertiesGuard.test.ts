@@ -20,6 +20,17 @@ describe("sitemapPublicPropertiesGuard", () => {
     expect(script).toContain("isListable(b, publicSlugs, publicPropertySlugs)");
   });
 
+  it("lookup-ul anonim nu filtrează pe needs_review și e fail-closed", () => {
+    // Coloana needs_review nu e acordată rolului anon: filtrarea pe ea dădea
+    // 401, lista revenea null și sitemap-ul publicat rămânea murdar.
+    expect(script).not.toContain("or=(needs_review.is.null,needs_review.eq.false)&select=slug");
+    expect(script).toContain("properties?is_active=eq.true&select=slug");
+    // Fără lista publică verificată nu se listează nicio proprietate și
+    // fișierul dinamic comis (curat) rămâne neatins.
+    expect(script).toContain("!publicPropertySlugs || !publicPropertySlugs.has(propertySlug)");
+    expect(script).toContain("keeping existing sitemap-dynamic.xml");
+  });
+
   it("nu atinge blocarea intenționată din robots.txt și nici noindex-ul proprietari", () => {
     const robots = readFileSync("public/robots.txt", "utf8");
     expect(robots).toContain("Disallow: /autentificare-proprietar");
