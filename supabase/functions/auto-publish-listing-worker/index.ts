@@ -16,7 +16,8 @@ import { FIRECRAWL_SCRAPE_URL, firecrawlScrapeBody, parseFirecrawlLinks } from "
 import { isValidPropertyImageUrl } from "../_shared/propertyImageFilter.ts";
 import { filterPropertyImages, synthesizeDescription, applyVisualTags, TAG_LABELS } from "../_shared/imageContentFilter.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { ownerPublishedText, sendWaText } from "../_shared/listingInspection.ts";
+import { ownerPublishedText, sendAdminText, sendWaText } from "../_shared/listingInspection.ts";
+import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 import { loadImportConfig, sanitizeListingText, type ImportConfigRow } from "../_shared/listingSanitizer.ts";
 import { resolveListingBedrooms } from "../_shared/listingRooms.ts";
 import { prepareListingCover } from "../_shared/listingCover.ts";
@@ -575,19 +576,33 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         }, { onConflict: "property_id" });
         if (!keepStatus && !republish) {
-          const { sendAdminText } = await import("../_shared/listingInspection.ts");
           await sendAdminText(`🗓️ Postare Facebook/Instagram PROGRAMATĂ\n${inserted.name}\nSe publică automat la următorul interval liber (09–21).\nhttps://realtrust.ro/admin/social-drafts`).catch((e) => console.warn("[auto-publish] social queued WA failed:", e?.message));
         }
       } catch (e) { console.warn("[auto-publish] social queue failed:", (e as Error)?.message); }
     }
 
-    // Proprietarul primește automat link-ul direct către pagina publicată.
+    // Proprietarul primește link-ul direct către pagina publicată, dar
+    // numai prin poarta unică (Adrian, 24 dec 2026): DNC/refuzul/garda
+    // doi pași blochează trimiterea. Ritmul 1/24h se sare — linkul e
+    // mesajul cerut de proprietar prin „DA, publicați”, nu un mesaj nou
+    // de prezentare. Alertele interne rămân separate, pe sendAdminText.
     if (consentRow && prospect.phone_normalized && inserted.slug && !republish) {
-      const sent = await sendWaText(String(prospect.phone_normalized), ownerPublishedText(inserted.slug))
-        .catch((e) => ({ ok: false, error: String(e) }));
-      if (!sent.ok) console.warn("[auto-publish] owner link WA failed:", sent.error);
-      else {
-        await supabase.from("wa_publish_consents").update({ notes: "owner_link_sent" }).eq("id", consentRow.id);
+      const ownerText = ownerPublishedText(inserted.slug);
+      const guard = await checkAutoSend(supabase, {
+        phone: String(prospect.phone_normalized),
+        kind: "owner_published_link",
+        text: ownerText,
+        pairedFollowup: true,
+      });
+      if (!guard.allowed) {
+        console.warn("[auto-publish] owner link blocked by guard:", guard.reason);
+      } else {
+        const sent = await sendWaText(String(prospect.phone_normalized), ownerText)
+          .catch((e) => ({ ok: false, error: String(e) }));
+        if (!sent.ok) console.warn("[auto-publish] owner link WA failed:", sent.error);
+        else {
+          await supabase.from("wa_publish_consents").update({ notes: "owner_link_sent" }).eq("id", consentRow.id);
+        }
       }
     }
 
@@ -595,7 +610,7 @@ Deno.serve(async (req) => {
     // ca publicarea să poată fi verificată în primele minute.
     if (consentRow && inserted.slug && !republish) {
       const label = String(prospect.title || "Anunț").slice(0, 120);
-      const alert = await sendWaText("40723154520", `✅ Publicat automat după „DA": ${label}\nhttps://realtrust.ro/proprietate/${inserted.slug}\nPentru retragere de pe site, răspundeți „2” la acest mesaj.`)
+      const alert = await sendAdminText( `✅ Publicat automat după „DA": ${label}\nhttps://realtrust.ro/proprietate/${inserted.slug}\nPentru retragere de pe site, răspundeți „2” la acest mesaj.`)
         .catch((e) => { console.warn("[auto-publish] admin notify WA failed:", String(e)); return null; });
       // Răspunsul „2” la această alertă retrage anunțul (handleInspectionDecision).
       if (alert?.ok && alert.id) {

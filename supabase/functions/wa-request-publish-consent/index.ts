@@ -1,18 +1,20 @@
 // wa-request-publish-consent — trimite proprietarului, pe WhatsApp, cererea de
-// acord pentru preluarea anunțului pe realtrust.ro. Dacă fereastra de 24h este
-// deschisă, mesajul pleacă direct; altfel prospectul intră în coada de mesaj
-// inițial (șablon aprobat), iar cererea rămâne marcată ca „solicitată”.
+// acord pentru preluarea anunțului pe realtrust.ro. La rece e ÎNCHISĂ
+// (Adrian, 24 dec 2026): fără pasul 2 trimis, cererea e prim contact și se
+// blochează (`blocked_two_step_first_contact`) înainte de orice scriere.
+// După pasul 2 rămâne legitimă: direct în fereastra deschisă (gardat în
+// wa-andrei-send) sau din coadă, doar pe șablonul dedicat aprobat, fără
+// contorul de 10/zi și fără blocajul „o dată per proprietar”.
 // Admin-only.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isExpressOptOut } from "../_shared/dncPolicy.ts";
 import { publishConsentRequestText } from "../_shared/waAutoReply.ts";
 import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
+import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
+import { publishConsentRequestDecision } from "../_shared/waQueueGuardPolicy.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
-import {
-  bucharestDayStartUtc, FIRST_CONTACT_SOURCES, OWNER_OUTREACH_DAILY_CAP,
-} from "../_shared/ownerOutreachAutomation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -70,20 +72,9 @@ Deno.serve(async (req) => {
   const results: { id: string; status: string }[] = [];
   const nowIso = new Date().toISOString();
 
-  // Contorul comun de prim contact pentru cererile puse în coadă (fereastra
-  // de 24h deschisă = proprietarul a răspuns deja, nu e prim contact).
-  const dayStart = bucharestDayStartUtc(new Date()).toISOString();
-  const [{ count: sentToday }, { count: pendingFirst }] = await Promise.all([
-    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
-      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["sent", "replied"]).gte("sent_at", dayStart),
-    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
-      .in("source", [...FIRST_CONTACT_SOURCES]).in("status", ["pending", "sending"]),
-  ]);
-  let remainingToday = Math.max(0, OWNER_OUTREACH_DAILY_CAP - (sentToday ?? 0) - (pendingFirst ?? 0));
-  const firstContact = {
-    cap: OWNER_OUTREACH_DAILY_CAP, sent_today: sentToday ?? 0,
-    pending_first_contact: pendingFirst ?? 0, remaining_today: remainingToday,
-  };
+  // Cererea de acord după pasul 2 e continuare, nu prim contact: nu
+  // consumă contorul de 10/zi și nu e blocată de „o dată per proprietar”.
+  const firstContact = { counted: false };
 
   for (const p of prospects ?? []) {
     // Agențiile nu primesc niciun mesaj automat.
@@ -112,19 +103,37 @@ Deno.serve(async (req) => {
       .maybeSingle();
     const windowOpenEarly = !!convEarly?.window_expires_at &&
       new Date(convEarly.window_expires_at).getTime() > Date.now();
+    // La rece e închisă: fără pasul 2 trimis, blocăm ÎNAINTE de orice
+    // scriere (consimțământ, lock de idempotență, coadă).
+    const twoStep = await loadTwoStepFlowState(
+      supabase, phone, convEarly?.id ? [convEarly.id] : [],
+    );
+    const consentDecision = publishConsentRequestDecision(twoStep);
+    if (!consentDecision.allowed) {
+      results.push({ id: p.id, status: consentDecision.status });
+      continue;
+    }
+    // După pasul 2 e continuare: eligibilitatea de prim contact la rece
+    // nu se mai aplică, rămân agenția și proprietarul neconfirmat.
     const block = autoOutreachBlockReason(p);
-    if (windowOpenEarly ? (block === "blocked_agency" || block === "not_private") : !!block) {
-      results.push({ id: p.id, status: block === "blocked_agency" ? "blocked_agency" : block! });
+    if (block === "blocked_agency" || block === "not_private") {
+      results.push({ id: p.id, status: block === "blocked_agency" ? "blocked_agency" : block });
       continue;
     }
     if (p.auto_blacklisted_at) { results.push({ id: p.id, status: "excluded" }); continue; }
-    if (!windowOpenEarly && remainingToday <= 0) {
-      results.push({ id: p.id, status: "daily_cap" });
-      continue;
+    // Fereastră închisă → doar șablonul dedicat aprobat; fără el,
+    // `template_not_approved`, niciodată fallback pe intro. Verificat
+    // tot înainte de orice scriere.
+    let queueTemplate: string | null = null;
+    if (!windowOpenEarly) {
+      queueTemplate = await preferredPublishConsentTemplate();
+      if (!isPublishConsentTemplate(queueTemplate)) {
+        results.push({ id: p.id, status: "template_not_approved" });
+        continue;
+      }
     }
     if (body.dry_run) {
       results.push({ id: p.id, status: windowOpenEarly ? "would_send" : "would_queue" });
-      if (!windowOpenEarly) remainingToday -= 1;
       continue;
     }
 
@@ -205,19 +214,22 @@ Deno.serve(async (req) => {
       results.push({ id: p.id, status: "already_queued" });
       continue;
     }
-    const templateName = await preferredPublishConsentTemplate();
+    const templateName = queueTemplate ?? await preferredPublishConsentTemplate();
+    if (!isPublishConsentTemplate(templateName)) {
+      results.push({ id: p.id, status: "template_not_approved" });
+      continue;
+    }
     const { error: qErr } = await supabase.from("wa_outbound_queue").insert({
       phone_normalized: phone,
       prospect_listing_id: p.id,
       template_name: templateName,
       template_language: "ro",
-      template_params: isPublishConsentTemplate(templateName) ? [consentAnalysisUrl(p)] : [],
+      template_params: [consentAnalysisUrl(p)],
       status: "pending",
       priority: 5,
       source: "publish_consent_request",
     });
     if (qErr) console.error("[wa-request-publish-consent] queue insert failed:", qErr);
-    else remainingToday -= 1;
     results.push({ id: p.id, status: qErr ? "queue_failed" : "queued" });
   }
 
