@@ -248,10 +248,28 @@ describe("imobiliare.ro fetched cards are not discarded (diagnostic 19 dec 2026)
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
-    // Search-engine results and fast hosts keep the hard guard.
+    // Search-engine results (no direct-portal flag) keep the hard guard.
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerList: false })).toBe(false);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, url: "https://www.publi24.ro/anunturi/x" })).toBe(false);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, ownerList: false })).toBe(true);
+  });
+
+  it("new Homezz/Publi24 cards already fetched process past the soft budget, bounded", () => {
+    // 23-24 dec 2026: Homezz 43 + Publi24 45 cards rejected
+    // buget_timp_expirat, 0 processed, 0 new for a day — grace covered
+    // only blocked-host owner lists and known ownerReview duplicates.
+    const publi = { maxRuntimeMs: 42_000, url: "https://www.publi24.ro/anunturi/x", ownerList: true };
+    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 47_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 62_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 62_001 })).toBe(false);
+    const homezz = {
+      maxRuntimeMs: 42_000,
+      url: "https://homezz.ro/vanzare-apartamente/timisoara-tm/x-12345.html",
+      ownerReview: true,
+      knownDuplicate: false,
+    };
+    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 47_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 62_000 })).toBe(true);
+    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 62_001 })).toBe(false);
   });
 
   it("known-listing identity ignores www/bare host and tracking params", () => {
@@ -344,10 +362,13 @@ describe("execution reaches every portal (diagnostic 21 dec 2026)", () => {
       { platform: "Anuntul.ro", query: "anuntul1" },
       { platform: "OLX", query: "olx1" },
     ];
-    expect(COLLECTOR_BATCH_SIZE).toBe(4);
+    // Six-wide: the first query of every active portal starts in the
+    // first batch, in parallel (24 dec 2026: four-wide left Homezz
+    // and Anuntul.ro to a second batch that never started).
+    expect(COLLECTOR_BATCH_SIZE).toBe(6);
     const started = new Set<string>();
     const executed: string[] = [];
-    // Batch 1 starts inside the budget and takes 44 s (the slow pair).
+    // Batch 1 starts inside the budget and takes 69 s (24 dec 06:00).
     let elapsedMs = 0;
     for (let i = 0; i < queries.length; i += COLLECTOR_BATCH_SIZE) {
       const batch = queriesToStart({
@@ -357,25 +378,24 @@ describe("execution reaches every portal (diagnostic 21 dec 2026)", () => {
       });
       if (batch.length === 0) break;
       for (const q of batch) { started.add(q.platform); executed.push(q.query); }
-      elapsedMs = 44_000;
+      elapsedMs = 69_000;
     }
-    // Anuntul.ro runs in the first batch, beside the slow portals.
-    expect(executed.slice(0, 4)).toContain("anuntul0");
-    // Every platform's first query executes, grace included.
-    for (const first of ["imob0", "olx0", "anuntul0", "publi0", "homezz0", "storia0"]) {
-      expect(executed).toContain(first);
-    }
+    // Every platform's first query executes in the first batch.
+    expect(executed.slice(0, 6).sort())
+      .toEqual(["anuntul0", "homezz0", "imob0", "olx0", "publi0", "storia0"]);
     // Second-depth queries past the budget defer to the next run.
     expect(executed).not.toContain("anuntul1");
     expect(executed).not.toContain("olx1");
   });
 
-  it("grace ceiling and within-budget batches", () => {
+  it("first query of an unstarted platform always starts, second-depth defers", () => {
     const batch = [{ platform: "Anuntul.ro", query: "a0" }];
     const none = new Set<string>();
     expect(queriesToStart({ elapsedMs: 10_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual(batch);
     expect(queriesToStart({ elapsedMs: 71_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual(batch);
-    expect(queriesToStart({ elapsedMs: 73_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual([]);
+    // No expiry on the per-platform guarantee (bounded by one query
+    // per platform); the old 30 s ceiling dropped portals entirely.
+    expect(queriesToStart({ elapsedMs: 73_000, maxRuntimeMs: 42_000, batch, startedPlatforms: none })).toEqual(batch);
     expect(queriesToStart({
       elapsedMs: 50_000, maxRuntimeMs: 42_000, batch,
       startedPlatforms: new Set(["Anuntul.ro"]),
@@ -446,9 +466,10 @@ describe("Anuntul.ro secondary anomalies (diagnostic 23 dec 2026)", () => {
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
-    // A NEW ownerReview card keeps the hard guard (detail work).
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, knownDuplicate: false })).toBe(false);
-    // Search-engine duplicates without ownerReview keep it too.
+    // A NEW ownerReview card processes too (24 dec 2026 Homezz zero);
+    // detail hydration past the budget stays gated separately.
+    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, knownDuplicate: false })).toBe(true);
+    // Search-engine duplicates without ownerReview keep the hard guard.
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerReview: false })).toBe(false);
     expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, knownDuplicate: false })).toBe(true);
   });
