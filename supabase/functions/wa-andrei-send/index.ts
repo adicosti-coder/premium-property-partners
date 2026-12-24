@@ -88,6 +88,10 @@ Deno.serve(async (req) => {
       phone: conv.phone_normalized,
       kind: body.auto_kind || null,
       template: body.template_name || null,
+      // Textul și butoanele contează pentru garda fluxului în doi pași:
+      // pasul 2 fără butoanele aprobate sau cu alt text e blocat aici.
+      text: body.text || null,
+      buttons: body.buttons || null,
     });
     if (!guard.allowed) {
       console.log(`[wa-andrei-send] auto blocked conv=${conversationId} kind=${body.auto_kind || body.template_name} reason=${guard.reason}`);

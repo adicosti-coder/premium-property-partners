@@ -171,9 +171,20 @@ export type OwnerOutreachConsentCheck =
  * DA / Puteți publica / E în regulă.
  * Butonul fără confirmarea șablonului nu este acord; textul fără șablon rămâne pe regulile vechi.
  */
-export function ownerOutreachConsentCheck(raw: string, requestTemplate?: string | null): OwnerOutreachConsentCheck {
+export function ownerOutreachConsentCheck(
+  raw: string,
+  requestTemplate?: string | null,
+  opts?: { step2Sent?: boolean },
+): OwnerOutreachConsentCheck {
   const reply = ownerOutreachConsentReply(raw);
   if (!reply) return { status: "not_applicable" };
+  // Fluxul în doi pași: un „DA” după pasul 1 e confirmare de disponibilitate,
+  // NU acord de publicare — acordul contează doar după pasul 2 cu butoane
+  // (opts.step2Sent). Fără această poartă, wa-consent-recheck putea
+  // înregistra acordul sărind pasul 2 aprobat.
+  if (requestTemplate === "outreach_disponibilitate_v1" && !opts?.step2Sent) {
+    return { status: "not_applicable" };
+  }
   if (isOwnerOutreachTemplate(requestTemplate)) {
     return { status: "valid", trigger: reply === "button" ? "outreach_button" : "outreach_text" };
   }
@@ -489,7 +500,10 @@ export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
   if (/^(nu doresc|nu|nu mai e valabil|nu mai este valabil|nu mai e disponibil|s-a vandut|s-a inchiriat|retrag|stop)\b/.test(t)
     || /\b(nu mai e|nu mai este|nu e|nu este) (valabil|disponibil)\b/.test(t)
     || /\bnu (doresc|vreau|ma intereseaza)\b/.test(t)
-    || /\bs-?a (vandut|inchiriat)\b/.test(t)) return "refusal";
+    || /\bs-?a (vandut|inchiriat)\b/.test(t)
+    // Vândut/închiriat deja, număr greșit, nu e proprietarul: oprire, nu pasul 2.
+    || /\b(am|deja am|l-am|l-am dat|a fost) (vandut|inchiriat)\b/.test(t)
+    || /\b(numar gresit|nu sunt proprietar|nu e numarul meu|greseala)\b/.test(t)) return "refusal";
   // Confirmarea poate veni după salut și detalii (cazul Artmix Studio,
   // 24 dec 2026: „Bună ziua. Apartamentul este în zona spitalului județean.
   // Da, mai este valabil.”) — nu doar la începutul mesajului.

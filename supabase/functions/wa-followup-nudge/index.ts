@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     let query = supabase
       .from("wa_outbound_queue")
       .select(
-        "id, phone_normalized, prospect_listing_id, lead_id, conversation_id, template_language, template_params, sent_at",
+        "id, phone_normalized, prospect_listing_id, lead_id, conversation_id, template_name, template_language, template_params, sent_at",
       )
       .eq("status", "sent")
       .is("replied_at", null)
@@ -128,6 +128,12 @@ Deno.serve(async (req) => {
 
     for (const item of candidates) {
       if (queued >= maxPerRun) break;
+      // Fluxul în doi pași: după pasul 1 fără răspuns nu pleacă follow-up cu
+      // evaluare/estimare — continuarea aprobată e doar pasul 2, după răspuns.
+      if (item.template_name === "outreach_disponibilitate_v1") {
+        results.push({ phone: item.phone_normalized, stage: stage.source, skipped: "two_step_no_followup" });
+        continue;
+      }
       const phone = canonicalWaPhone(item.phone_normalized as string | null);
       if (!phone) continue;
       const variants = phoneVariants(phone);

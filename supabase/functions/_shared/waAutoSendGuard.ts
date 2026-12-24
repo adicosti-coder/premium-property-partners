@@ -1,11 +1,19 @@
 // Poartă unică pentru mesajele WhatsApp AUTOMATE (anti-spam).
 // Reguli:
 //  1. DNC / refuz / conversație retrasă → nimic automat (doar confirmarea refuzului).
-//  2. Mesaje proactive (fără inbound nou): maximum 1 la 24h per număr (toate variantele).
-//  3. Mesaje reactive (răspuns la inbound): maximum 1 automat per mesaj primit.
-//  4. Un singur „intro” per număr, odată ce unul a plecat cu succes.
+//  2. Fluxul în doi pași, înainte de pasul 2 → doar pasul 1, pasul 2 aprobat
+//     cu butoane și închiderea de refuz (ownerTwoStepGuard.ts; Adrian,
+//     24 dec 2026 — evaluarea/estimarea/vizionarea/LLM-ul nu mai pot pleca).
+//  3. Mesaje proactive (fără inbound nou): maximum 1 la 24h per număr (toate variantele).
+//  4. Mesaje reactive (răspuns la inbound): maximum 1 automat per mesaj primit.
+//  5. Un singur „intro” per număr, odată ce unul a plecat cu succes.
 import { phoneVariants } from "./waPhone.ts";
 import { detectPublishIntent, isClearRefusal } from "./waAutoReply.ts";
+import {
+  twoStepOutboundDecision,
+  type TwoStepFlowState,
+} from "./ownerTwoStepGuard.ts";
+import { WA_OWNER_TWO_STEP_TEMPLATE } from "./waOwnerOutreachTemplate.ts";
 
 // deno-lint-ignore no-explicit-any
 type Sb = any;
@@ -26,9 +34,63 @@ export function isIntroKind(kind?: string | null, template?: string | null): boo
   return INTRO_RE.test(`${kind || ""} ${template || ""}`);
 }
 
+/**
+ * Starea în fluxul în doi pași, din TOATE dovezile disponibile — nu doar din
+ * ultimul rând de consimțământ (cauza cazului Bran: rândul lipsea sau alt
+ * rând, cu alt șablon, era „ultimul”, deci pasul 2 nu se declanșa și pleca
+ * varianta cu estimare). Dovezi: orice rând `wa_publish_consents` cu
+ * `request_template = outreach_disponibilitate_v1`, orice rând trimis din
+ * coadă cu șablonul pasului 1, orice mesaj outbound cu șablonul pasului 1.
+ * Pasul 2 trimis = mesaj outbound `owner_two_step2` pe orice conversație a
+ * numărului.
+ */
+export async function loadTwoStepFlowState(
+  sb: Sb,
+  phone: string,
+  convIds: readonly string[] = [],
+): Promise<TwoStepFlowState> {
+  const variants = phoneVariants(phone);
+  if (!variants.length) return { inTwoStepFlow: false, step2Sent: false };
+  const [consent, queue, step1Msg, step2Msg] = await Promise.all([
+    sb.from("wa_publish_consents").select("id")
+      .in("phone_normalized", variants)
+      .eq("request_template", WA_OWNER_TWO_STEP_TEMPLATE)
+      .limit(1),
+    sb.from("wa_outbound_queue").select("id")
+      .in("phone_normalized", variants)
+      .eq("template_name", WA_OWNER_TWO_STEP_TEMPLATE)
+      .eq("status", "sent")
+      .limit(1),
+    convIds.length
+      ? sb.from("wa_messages").select("id")
+        .in("conversation_id", convIds).eq("direction", "outbound")
+        .eq("template_name", WA_OWNER_TWO_STEP_TEMPLATE).is("error", null)
+        .limit(1)
+      : Promise.resolve({ data: [] }),
+    convIds.length
+      ? sb.from("wa_messages").select("id")
+        .in("conversation_id", convIds).eq("direction", "outbound")
+        .contains("tool_call", { auto_reply: "owner_two_step2" })
+        .is("error", null)
+        .limit(1)
+      : Promise.resolve({ data: [] }),
+  ]);
+  return {
+    inTwoStepFlow: !!(consent?.data?.length || queue?.data?.length || step1Msg?.data?.length),
+    step2Sent: !!step2Msg?.data?.length,
+  };
+}
+
 export async function checkAutoSend(
   sb: Sb,
-  opts: { phone?: string | null; conversationId?: string | null; kind?: string | null; template?: string | null },
+  opts: {
+    phone?: string | null;
+    conversationId?: string | null;
+    kind?: string | null;
+    template?: string | null;
+    text?: string | null;
+    buttons?: readonly { id?: string; title?: string }[] | null;
+  },
 ): Promise<GuardResult> {
   let phone = opts.phone || null;
   if (!phone && opts.conversationId) {
@@ -63,6 +125,20 @@ export async function checkAutoSend(
       return { allowed: false, reason: "owner_refused" };
     }
   }
+
+  // 3b. Fluxul în doi pași: înainte de pasul 2, singurul mesaj automat de
+  // continuare este pasul 2 aprobat cu butoane (plus pasul 1 și închiderea
+  // de refuz). Evaluarea, estimarea, vizionarea, obiecțiile, salutul cu
+  // estimare, cererea de acord, reminderul, follow-up-ul și textul LLM sunt
+  // blocate aici, indiferent de ruta care le-a produs.
+  const twoStep = twoStepOutboundDecision(
+    await loadTwoStepFlowState(sb, phone, convIds),
+    { kind: opts.kind, template: opts.template, text: opts.text, buttons: opts.buttons },
+  );
+  if (!twoStep.allowed) return twoStep;
+  // Pasul 2 aprobat nu e blocat de limita de ritm: e răspunsul datorat
+  // proprietarului care a confirmat, în fereastra de 24h.
+  if (opts.kind === "owner_two_step2") return { allowed: true };
 
   // Mesaje automate trimise cu succes (template sau marcate auto) în ultimele 24h.
   const since = new Date(Date.now() - DAY_MS).toISOString();
