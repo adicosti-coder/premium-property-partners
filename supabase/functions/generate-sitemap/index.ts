@@ -134,6 +134,9 @@ serve(async (req: Request) => {
       .from("properties")
       .select("id, slug, name, updated_at, created_at, image_path")
       .eq("is_active", true)
+      // Hidden (needs_review) properties answer 404 publicly, so listing
+      // them only feeds Search Console "Not found" / not-indexed reports.
+      .or("needs_review.is.null,needs_review.eq.false")
       // A property without a slug has no public URL (it used to emit
       // /proprietate/null), so exclude it at the source.
       .not("slug", "is", null)

@@ -204,6 +204,31 @@ const fetchPublicArticleSlugs = async (): Promise<Set<string> | null> => {
   }
 };
 
+/**
+ * Hidden properties (needs_review) answer 404 to anonymous visitors, so they
+ * must never be listed — Search Console reported them as not found /
+ * not indexed while the sitemap kept submitting them. Allowlist of slugs a
+ * visitor can actually open, mirroring the public-article check above; this
+ * also protects the published sitemap before the edge function is redeployed.
+ */
+const fetchPublicPropertySlugs = async (): Promise<Set<string> | null> => {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/properties?is_active=eq.true&or=(needs_review.is.null,needs_review.eq.false)&select=slug`,
+      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } },
+    );
+    if (!res.ok) {
+      console.warn(`[sitemap] public property lookup responded ${res.status}`);
+      return null;
+    }
+    const rows = (await res.json()) as Array<{ slug: string | null }>;
+    return new Set(rows.map((r) => r.slug).filter((s): s is string => Boolean(s)));
+  } catch (err) {
+    console.warn("[sitemap] public property lookup failed:", (err as Error).message);
+    return null;
+  }
+};
+
 /** Path segments that mean "this record has no usable slug/id". */
 const INVALID_SEGMENTS = new Set(["null", "undefined", "nan", "false", "0"]);
 
@@ -269,7 +294,11 @@ const extraStaticBlocks = (): string[] =>
  * Rejects any URL that is not a valid, public, canonical page: missing or
  * placeholder slugs, legacy redirect-only routes and gated premium articles.
  */
-const isListable = (block: string, publicSlugs: Set<string> | null): boolean => {
+const isListable = (
+  block: string,
+  publicSlugs: Set<string> | null,
+  publicPropertySlugs: Set<string> | null,
+): boolean => {
   const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "";
   const path = loc.slice(BASE_URL.length).split("?")[0] || "/";
 
@@ -292,6 +321,11 @@ const isListable = (block: string, publicSlugs: Set<string> | null): boolean => 
   // (member-only) list is not readable at build time by design, so the check is
   // an allowlist of public slugs rather than a blocklist of premium ones.
   if (articleSlug && publicSlugs && !publicSlugs.has(articleSlug)) return false;
+
+  const propertySlug = path.match(/^\/proprietate\/([^/]+)$/)?.[1];
+  // Only properties a visitor can actually open may be listed (hidden
+  // needs_review properties answer 404 publicly).
+  if (propertySlug && publicPropertySlugs && !publicPropertySlugs.has(propertySlug)) return false;
 
   return true;
 };
@@ -354,6 +388,7 @@ const main = async () => {
   }
 
   const publicSlugs = await fetchPublicArticleSlugs();
+  const publicPropertySlugs = await fetchPublicPropertySlugs();
 
   const canonical = raw
     .map(canonicalizeBlock)
@@ -361,7 +396,7 @@ const main = async () => {
   const unique = dedupeByLoc(canonical);
 
   // Only valid, public, canonical URLs may reach Search Console.
-  const listable = unique.filter((b) => isListable(b, publicSlugs));
+  const listable = unique.filter((b) => isListable(b, publicSlugs, publicPropertySlugs));
 
   // Drop /complex/<slug> when the same complex also has a /complexe/<slug>
   // landing page: those two URLs share one canonical (/complexe/<slug>). The
