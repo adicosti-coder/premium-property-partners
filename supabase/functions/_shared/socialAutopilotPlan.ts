@@ -79,10 +79,29 @@ const canonicalFlag = (err: string) => {
   return legacy ? MANUAL_FIX_PREFIX + err.slice(legacy.length) : err;
 };
 const PRIOR_FAILURE = "eroare anterioară";
+// Eșecuri vechi doar de media (imagine lipsă/404): dacă acum există imagini,
+// marcajul se șterge și verificarea media dinaintea programării decide din nou.
+// Eșecurile cu risc de dublură (publicare întreruptă) NU se șterg automat.
+const SAFE_PRIOR_MEDIA = /nu are nicio imagine publicabilă|nu există o imagine relevantă|imaginea postării nu mai există|upstream 404/i;
 
 /** Image URLs a feed draft needs (cover first, then carousel), deduplicated. */
 export function draftMediaUrls(d: Pick<DraftRow, "image_url" | "image_urls">): string[] {
-  return [...new Set([d.image_url, ...(d.image_urls ?? [])].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u.trim())).map((u) => u.trim()))];
+  // Doar fotografii: iconițele .svg culese din paginile portalurilor (ex. OLX)
+  // nu sunt imagini publicabile și nu trebuie să blocheze ciorna.
+  return [...new Set([d.image_url, ...(d.image_urls ?? [])]
+    .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u.trim()) && !/\.svg([?#]|$)/i.test(u.trim()))
+    .map((u) => u.trim()))];
+}
+
+/**
+ * Verdictul verificării media: coperta stricată blochează ciorna; imaginile
+ * suplimentare stricate se scot din listă (publicarea le-ar trimite pe toate),
+ * restul fotografiilor bune rămân.
+ */
+export function mediaVerdict(urls: string[], problems: (string | null)[]): { problem: string | null; keep: string[] } {
+  if (!urls.length) return { problem: "lipsesc imaginile obligatorii", keep: [] };
+  if (problems[0]) return { problem: problems[0], keep: urls };
+  return { problem: null, keep: urls.filter((_, i) => !problems[i]) };
 }
 
 /** Content problems that only a person can fix; null = media and format are fine. */
@@ -116,7 +135,10 @@ export function manualFixUpdate(d: DraftRow, mediaProblem?: string | null): stri
   if (!stored) return reason ? `${MANUAL_FIX_PREFIX}${reason}` : undefined;
   if (isManualFixFlag(stored)) {
     const err = canonicalFlag(stored);
-    const next = err.includes(PRIOR_FAILURE) ? err : reason ? `${MANUAL_FIX_PREFIX}${reason}` : null;
+    const next = err.includes(PRIOR_FAILURE)
+      ? (reason ? `${MANUAL_FIX_PREFIX}${reason} (${PRIOR_FAILURE}: ${manualFixText(err).replace(/^.*?eroare anterioară: /, "").replace(/\)$/, "")})`.slice(0, 400)
+        : SAFE_PRIOR_MEDIA.test(err) ? null : err)
+      : reason ? `${MANUAL_FIX_PREFIX}${reason}` : null;
     return next === stored ? undefined : next;
   }
   const err = stored;

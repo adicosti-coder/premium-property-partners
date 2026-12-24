@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   autopilotConfig, bucharestTime, upcomingSlots, isAutopilotEligible, planSchedule, withTitleLine, type DraftRow,
-  manualFixUpdate, MANUAL_FIX_PREFIX, rotationNeeds, isManualFixFlag, manualFixText,
+  manualFixUpdate, MANUAL_FIX_PREFIX, rotationNeeds, isManualFixFlag, manualFixText, draftMediaUrls, mediaVerdict,
 } from "../../supabase/functions/_shared/socialAutopilotPlan";
 import { normalizeYieldClaims, guardSocialPostYield, postYieldValue } from "../../supabase/functions/_shared/socialYieldGuard";
 import { formatSocialCaption } from "../../supabase/functions/_shared/socialCaption";
@@ -124,7 +124,26 @@ describe("social autopilot manual-fix flag", () => {
   it("keeps drafts with an earlier error flagged until a person fixes them", () => {
     const flag = manualFixUpdate(draft({ last_error: "Upstream 404", image_url: null }))!;
     expect(flag).toContain("Upstream 404");
-    expect(manualFixUpdate(draft({ last_error: flag }))).toBeUndefined();
+    // Fără imagini, motivul curent rămâne și marcajul nu se șterge.
+    expect(manualFixUpdate(draft({ last_error: flag, image_url: null, image_urls: [] }))).toBeUndefined();
+  });
+  it("clears a stale media-only prior failure once images exist (media re-check decides)", () => {
+    const stale = `${MANUAL_FIX_PREFIX}eroare anterioară: Publicare: Postarea nu are nicio imagine publicabilă`;
+    expect(manualFixUpdate(draft({ last_error: stale }))).toBeNull();
+    const stale404 = `${MANUAL_FIX_PREFIX}eroare anterioară: facebook: Imaginea postării nu mai există la sursă (404).`;
+    expect(manualFixUpdate(draft({ last_error: stale404 }))).toBeNull();
+  });
+  it("never auto-clears an interrupted publication (duplicate risk)", () => {
+    const interrupted = `${MANUAL_FIX_PREFIX}eroare anterioară: Publicare: Publicarea a fost întreruptă; verifică rețelele înainte de reprogramare pentru a evita o dublură.`;
+    expect(manualFixUpdate(draft({ last_error: interrupted }))).toBeUndefined();
+  });
+  it("ignores .svg portal icons and prunes broken extra images, keeping good photos", () => {
+    const d = draft({ image_url: "https://cdn.example/a.jpg", image_urls: ["https://cdn.example/a.jpg", "https://www.olx.ro/fb.svg", "https://cdn.example/gone.jpg", "https://cdn.example/b.jpg"] });
+    expect(draftMediaUrls(d)).toEqual(["https://cdn.example/a.jpg", "https://cdn.example/gone.jpg", "https://cdn.example/b.jpg"]);
+    expect(mediaVerdict(draftMediaUrls(d), [null, "imaginea nu se poate încărca (HTTP 404)", null]))
+      .toEqual({ problem: null, keep: ["https://cdn.example/a.jpg", "https://cdn.example/b.jpg"] });
+    expect(mediaVerdict(["https://cdn.example/a.jpg"], ["imaginea nu se poate încărca (HTTP 404)"]).problem)
+      .toContain("HTTP 404");
   });
 });
 

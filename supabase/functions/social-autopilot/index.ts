@@ -14,7 +14,7 @@ import { ADMIN_WA_ALERT_NUMBERS } from "../_shared/waAgentNotify.ts";
 import { guardSocialPostYield, postYieldValue, type YieldProperty } from "../_shared/socialYieldGuard.ts";
 import {
   autopilotConfig, upcomingSlots, isAutopilotEligible, planSchedule, freeSlots, withTitleLine, orderDrafts, rotationNeeds,
-  manualFixUpdate, manualFixReason, manualFixText, draftMediaUrls, isManualFixFlag, MANUAL_FIX_PREFIX, TZ, type DraftRow,
+  manualFixUpdate, manualFixReason, manualFixText, draftMediaUrls, mediaVerdict, isManualFixFlag, MANUAL_FIX_PREFIX, TZ, type DraftRow,
 } from "../_shared/socialAutopilotPlan.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -23,8 +23,8 @@ const DRAFT_COLS = "id,type,title,caption,content_variants,media_type,video_url,
 const fmt = (d: Date) => new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
 type Row = DraftRow & { content_variants?: unknown; status?: string; scheduled_at?: string | null };
 
-/** Pre-scheduling media check: every image must load as an image. Returns the problem or null. */
-async function mediaProblem(urls: string[]): Promise<string | null> {
+/** Pre-scheduling media check: cover must load; broken extras are pruned, good photos stay. */
+async function mediaCheck(urls: string[]): Promise<{ problem: string | null; keep: string[] }> {
   const probe = async (url: string): Promise<string | null> => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
@@ -40,8 +40,11 @@ async function mediaProblem(urls: string[]): Promise<string | null> {
       return "imaginea nu răspunde (timp depășit)";
     } finally { clearTimeout(t); }
   };
-  for (const r of await Promise.all(urls.slice(0, 10).map(probe))) if (r) return r;
-  return null;
+  const checked = urls.slice(0, 10);
+  const problems = await Promise.all(checked.map(probe));
+  const verdict = mediaVerdict(checked, problems);
+  // Imaginile peste limita de verificare rămân neatinse.
+  return { problem: verdict.problem, keep: [...verdict.keep, ...urls.slice(10)] };
 }
 
 Deno.serve(async (req) => {
@@ -177,11 +180,20 @@ Deno.serve(async (req) => {
     const spare: Row[] = [];
     let checks = 0;
     const count = (t: string) => verified.filter((v) => (v.type === "property") === (t === "property")).length;
+    let mediaPruned = 0;
     const check = async (d: Row) => {
       checks++;
-      const problem = await mediaProblem(draftMediaUrls(d));
-      if (problem) await setFlag(d, manualFixUpdate(d, problem) ?? `${MANUAL_FIX_PREFIX}${problem}`);
-      else verified.push(d);
+      const urls = draftMediaUrls(d);
+      const { problem, keep } = await mediaCheck(urls);
+      if (problem) { await setFlag(d, manualFixUpdate(d, problem) ?? `${MANUAL_FIX_PREFIX}${problem}`); return; }
+      if (keep.length < urls.length) {
+        // Scoatem imaginile suplimentare stricate/iconițele din ciornă, ca
+        // publicarea să trimită doar fotografii care se încarcă.
+        mediaPruned += urls.length - keep.length;
+        d.image_url = keep[0]; d.image_urls = keep;
+        if (!dryRun) await sb.from("social_posts").update({ image_url: keep[0], image_urls: keep }).eq("id", d.id).eq("status", "draft");
+      }
+      verified.push(d);
     };
     for (const d of orderDrafts(eligible, after) as Row[]) {
       if ((count("property") >= needs.property && count("blog") >= needs.blog) || checks >= 40) break;
@@ -227,7 +239,7 @@ Deno.serve(async (req) => {
 
     return json({
       success: true, dry_run: dryRun, slots_per_day: cfg.slots, days_ahead: cfg.days_ahead,
-      scheduled: dryRun ? plan.length : done.length, extracted, yield_fixed: yieldFixed,
+      scheduled: dryRun ? plan.length : done.length, extracted, yield_fixed: yieldFixed, media_pruned: mediaPruned,
       manual_fix: flagged, empty_slots: empty.length, empty_48h: soonEmpty.length, alert,
       next: (dryRun ? plan.map((p) => ({ id: p.id, at: p.at.toISOString() })) : done).slice(0, 20),
     });
