@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Loader2, RefreshCw, Search, CheckCircle2, MessageSquare, TrendingDown,
   Clock, AlertTriangle, ArrowRight, Flame, PhoneOff, PhoneCall, ListOrdered,
+  Reply, CalendarClock, Hourglass, PlaneLanding,
 } from "lucide-react";
 
 interface ActionCard {
@@ -64,6 +65,11 @@ export default function DailyCommandCenter() {
   const d = data;
 
   const cards: ActionCard[] = d ? [
+    // Întâi ce are termen: fereastra de răspuns, confirmarea, lead-ul vechi, sosirea.
+    { key: "replies", label: "Răspunsuri care expiră", hint: "fereastra WhatsApp de 24h, cele mai urgente primele", count: d.repliesExpiring, tab: "flux-proprietari", route: TODAY_ROUTES.replies, icon: Reply, tone: d.repliesExpiring > 0 ? "rose" : "slate" },
+    { key: "booking-requests", label: "Cereri rezervare neconfirmate", hint: "așteaptă confirmarea ta înainte de plată", count: d.bookingRequestsUnconfirmed, tab: "hub-bookings", route: TODAY_ROUTES.bookingRequestsUnconfirmed, icon: CalendarClock, tone: d.bookingRequestsUnconfirmed > 0 ? "rose" : "slate" },
+    { key: "stale-leads", label: "Lead-uri peste 24h", hint: "noi, necontactate de peste o zi", count: d.staleLeads, tab: "hub-leads", route: TODAY_ROUTES.staleLeads, icon: Hourglass, tone: d.staleLeads > 0 ? "amber" : "slate" },
+    { key: "arrivals", label: "Sosiri azi", hint: "check-in astăzi, de pregătit", count: d.arrivalsToday, tab: "hub-bookings", route: TODAY_ROUTES.arrivalsToday, icon: PlaneLanding, tone: d.arrivalsToday > 0 ? "amber" : "slate" },
     { key: "new", label: "Anunțuri noi (24h)", hint: "găsite automat pe portaluri", count: d.newToday, tab: "flux-proprietari", icon: Search, tone: "blue" },
     { key: "verify", label: "De verificat", hint: "anunțuri active care așteaptă aprobarea", count: d.toVerify, tab: "astazi", route: "#aprobari-recente", icon: CheckCircle2, tone: "amber" },
     { key: "hot", label: "Proprietari fierbinți", hint: "scor peste 80, gata de contact", count: d.hot, tab: "flux-proprietari", route: TODAY_ROUTES.contact, icon: Flame, tone: "rose" },
@@ -100,7 +106,7 @@ export default function DailyCommandCenter() {
           {isLoading ? (
             // Same grid and card height as the loaded state, so counters arriving never push the panels below.
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3" aria-busy="true" aria-label="Se încarcă">
-              {Array.from({ length: 10 }, (_, i) => (
+              {Array.from({ length: 14 }, (_, i) => (
                 <div key={i} className="min-h-[96px] rounded-lg border bg-muted/30 animate-pulse" />
               ))}
             </div>

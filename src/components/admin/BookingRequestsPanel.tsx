@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import {
   sortBookingRequests,
 } from "@/lib/bookingRequestAdmin";
 import { isPaymentLinkExpired } from "@/lib/bookingPaymentConfirmation";
+import { isUnconfirmedBookingRequest } from "@/lib/adminTodayWork";
 
 /** Link către motorul real de rezervări, cu sejurul pre-completat. */
 const engineLink = (slug: string | null, checkIn: string, checkOut: string, guests: number | null, reference: string) => {
@@ -79,6 +81,8 @@ const fmtDate = (value: string) =>
   new Date(value).toLocaleDateString("ro-RO", { day: "2-digit", month: "short", year: "numeric" });
 
 export default function BookingRequestsPanel() {
+  const [searchParams] = useSearchParams();
+  const onlyUnconfirmed = searchParams.get("filter") === "unconfirmed";
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -207,8 +211,15 @@ export default function BookingRequestsPanel() {
           <p className="py-10 text-center text-sm text-muted-foreground">
             Nicio cerere de rezervare încă. Cererile trimise din paginile de cazare apar aici imediat.
           </p>
+        ) : onlyUnconfirmed && !data.some((r) => isUnconfirmedBookingRequest(r)) ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            Nicio cerere neconfirmată. Toate cererile viitoare sunt confirmate, plătite sau închise.
+          </p>
         ) : (
           <>
+          {onlyUnconfirmed && (
+            <p className="mb-3 text-sm font-medium">Filtru activ: doar cererile neconfirmate care așteaptă confirmarea ta.</p>
+          )}
           {(() => {
             const summary = bookingPaymentSummary(data);
             return (
@@ -225,7 +236,7 @@ export default function BookingRequestsPanel() {
             );
           })()}
           <ul className="space-y-3">
-            {sortBookingRequests(data).map((r) => (
+            {sortBookingRequests(onlyUnconfirmed ? data.filter((r) => isUnconfirmedBookingRequest(r)) : data).map((r) => (
               <li key={r.id} className="rounded-lg border p-4">
                 <div className="flex flex-wrap items-center gap-2 justify-between">
                   <div className="font-semibold">

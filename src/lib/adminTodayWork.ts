@@ -2,6 +2,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { fetchOwnerContactReady } from "./ownerFlowData";
 import { isWhatsappCapable, normalizeRoPhone } from "./ownerOutreachTemplates";
 import { classifyQueueItem, type QueueItemLike } from "../../supabase/functions/_shared/waHubRules";
+import { openOwnerReplies, type OwnerReplyConversation } from "./ownerReplies";
+import { awaitsOwnerConfirmation, type BookingPaymentRow } from "./bookingRequestAdmin";
 
 export const TODAY_QUERY_KEY = ["admin-daily-command-center"] as const;
 export const OPEN_PROSPECT_COLUMNS = "id,is_active,dismissed_at,lifecycle_status,seller_type,prospect_type,outreach_status,do_not_call,lead_score,contact_phone,phone_normalized";
@@ -47,6 +49,37 @@ export function summarizeTodayWork(input: {
   };
 }
 
+/** Ziua curentă la Timișoara (yyyy-mm-dd), indiferent de fusul browserului. */
+export function bucharestToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest" }).format(now);
+}
+
+export interface TodayBookingRequest extends BookingPaymentRow { check_in: string }
+/** Cerere care așteaptă confirmarea lui Adrian și nu e deja trecută. */
+export function isUnconfirmedBookingRequest(r: TodayBookingRequest, today = bucharestToday()): boolean {
+  return awaitsOwnerConfirmation(r) && r.check_in.slice(0, 10) >= today;
+}
+
+export interface TodayLead {
+  created_at: string; engagement_status: string | null;
+  archived_at?: string | null; crm_status?: string | null; touch_count?: number | null;
+}
+/** Lead nou, necontactat, mai vechi de 24 de ore (definiția cozii de urmărire). */
+export function isStaleLead(l: TodayLead, now = Date.now()): boolean {
+  if (l.archived_at) return false;
+  if (l.engagement_status && l.engagement_status !== "new") return false;
+  if ((l.touch_count ?? 0) > 0) return false;
+  if (["vandut", "inchiriat", "pierdut", "closed"].includes(l.crm_status ?? "")) return false;
+  const created = Date.parse(l.created_at);
+  return Number.isFinite(created) && created < now - 24 * 3600_000;
+}
+
+export interface TodayArrival { check_in: string; status: string | null }
+/** Sosire azi, neanulată. */
+export function isArrivalToday(b: TodayArrival, today = bucharestToday()): boolean {
+  return b.check_in.slice(0, 10) === today && b.status !== "cancelled";
+}
+
 async function allRows<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += 500) {
@@ -58,7 +91,8 @@ async function allRows<T>(build: (from: number, to: number) => PromiseLike<{ dat
 }
 export async function fetchTodayWork() {
   const since = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
-  const [approvals, ready, prepared, queue, prospects, drops, anomalies] = await Promise.all([
+  const today = bucharestToday();
+  const [approvals, ready, prepared, queue, prospects, drops, anomalies, conversations, bookingRequests, leads, arrivals] = await Promise.all([
     allRows<LinkedWork>((a,b) => supabase.from("listing_inspections")
       .select(`id,prospect_listing_id,prospect:prospect_listings(${OPEN_PROSPECT_COLUMNS})`)
       .eq("status", "pending").order("id").range(a,b)),
@@ -75,11 +109,29 @@ export async function fetchTodayWork() {
       .select(`id,prospect:prospect_listings(${OPEN_PROSPECT_COLUMNS})`)
       .gte("alerted_at", since(24)).order("id").range(a,b)),
     supabase.from("automation_anomalies").select("id", { count: "exact", head: true }).is("acknowledged_at", null),
+    allRows<OwnerReplyConversation>((a,b) => supabase.from("wa_conversations")
+      .select("id,phone_normalized,wa_profile_name,status,last_inbound_at,last_outbound_at,window_expires_at")
+      .gte("last_inbound_at", since(24)).order("last_inbound_at", { ascending: true }).range(a,b)),
+    allRows<TodayBookingRequest & { id: string }>((a,b) => supabase.from("booking_requests")
+      .select("id,check_in,status,owner_confirmed_at,payment_status,paid_at,refunded_at,payment_amount_cents,payment_currency,refund_amount_cents")
+      .gte("check_in", today).order("check_in", { ascending: true }).range(a,b)),
+    allRows<TodayLead & { id: string }>((a,b) => supabase.from("leads")
+      .select("id,created_at,engagement_status,archived_at,crm_status,touch_count")
+      .is("archived_at", null).lt("created_at", since(24)).order("created_at", { ascending: true }).range(a,b)),
+    allRows<TodayArrival & { id: string }>((a,b) => supabase.from("bookings")
+      .select("id,check_in,status").eq("check_in", today).order("id").range(a,b)),
   ]);
   if (anomalies.error) throw anomalies.error;
   const open = prospects.filter(isOpenProspect);
+  const summary = summarizeTodayWork({ approvals, hot: ready.filter(r => isOpenProspect(r) && (r.lead_score ?? 0) > 80), prepared, queue, anomalies: anomalies.count ?? 0 });
+  const repliesExpiring = openOwnerReplies(conversations).length;
+  const bookingRequestsUnconfirmed = bookingRequests.filter(r => isUnconfirmedBookingRequest(r, today)).length;
+  const staleLeads = leads.filter(l => isStaleLead(l)).length;
+  const arrivalsToday = arrivals.filter(b => isArrivalToday(b, today)).length;
   return {
-    ...summarizeTodayWork({ approvals, hot: ready.filter(r => isOpenProspect(r) && (r.lead_score ?? 0) > 80), prepared, queue, anomalies: anomalies.count ?? 0 }),
+    ...summary,
+    repliesExpiring, bookingRequestsUnconfirmed, staleLeads, arrivalsToday,
+    urgentTotal: summary.urgentTotal + repliesExpiring + bookingRequestsUnconfirmed + staleLeads + arrivalsToday,
     newToday: open.filter(r => r.created_at >= since(24)).length,
     expiringSoon: open.filter(r => r.last_seen_at && r.last_seen_at < since(21 * 24)).length,
     priceDrops: drops.filter(r => isOpenProspect(r.prospect)).length,

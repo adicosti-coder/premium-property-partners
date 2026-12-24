@@ -46,3 +46,37 @@ describe("Astăzi — cazuri care mai cer acțiune", () => {
     expect(summarizeTodayWork({ ...empty, queue }).noWhatsApp).toBe(0);
   });
 });
+import { isArrivalToday, isStaleLead, isUnconfirmedBookingRequest } from "./adminTodayWork";
+import { TODAY_ROUTES } from "./adminTodayRoutes";
+
+describe("Astăzi — contoarele cu termen", () => {
+  const now = Date.parse("2026-12-24T19:00:00Z");
+  it("lead vechi: nou, necontactat, peste 24h; nu contactat/închis/arhivat", () => {
+    const base = { created_at: "2026-12-23T18:00:00Z", engagement_status: null };
+    expect(isStaleLead(base, now)).toBe(true);
+    expect(isStaleLead({ ...base, created_at: "2026-12-24T18:00:00Z" }, now)).toBe(false);
+    expect(isStaleLead({ ...base, engagement_status: "contacted" }, now)).toBe(false);
+    expect(isStaleLead({ ...base, touch_count: 1 }, now)).toBe(false);
+    expect(isStaleLead({ ...base, crm_status: "vandut" }, now)).toBe(false);
+    expect(isStaleLead({ ...base, archived_at: "2026-12-24" }, now)).toBe(false);
+  });
+  it("cerere neconfirmată: viitoare, neplătită, fără confirmare; nu trecută/plătită/anulată", () => {
+    const base = { check_in: "2026-12-26", status: "pending", owner_confirmed_at: null, payment_status: null, paid_at: null, refunded_at: null, payment_amount_cents: null, payment_currency: null, refund_amount_cents: null };
+    expect(isUnconfirmedBookingRequest(base, "2026-12-24")).toBe(true);
+    expect(isUnconfirmedBookingRequest({ ...base, check_in: "2026-12-20" }, "2026-12-24")).toBe(false);
+    expect(isUnconfirmedBookingRequest({ ...base, status: "cancelled" }, "2026-12-24")).toBe(false);
+    expect(isUnconfirmedBookingRequest({ ...base, payment_status: "paid", paid_at: "2026-12-24" }, "2026-12-24")).toBe(false);
+    expect(isUnconfirmedBookingRequest({ ...base, owner_confirmed_at: new Date().toISOString() }, "2026-12-24")).toBe(false);
+  });
+  it("sosire azi: check-in azi, neanulată", () => {
+    expect(isArrivalToday({ check_in: "2026-12-24", status: "confirmed" }, "2026-12-24")).toBe(true);
+    expect(isArrivalToday({ check_in: "2026-12-24", status: "cancelled" }, "2026-12-24")).toBe(false);
+    expect(isArrivalToday({ check_in: "2026-12-25", status: "confirmed" }, "2026-12-24")).toBe(false);
+  });
+  it("fiecare contor deschide lista exactă filtrată", () => {
+    expect(TODAY_ROUTES.replies).toContain("step=replies");
+    expect(TODAY_ROUTES.bookingRequestsUnconfirmed).toContain("filter=unconfirmed");
+    expect(TODAY_ROUTES.staleLeads).toContain("filter=stale-24h");
+    expect(TODAY_ROUTES.arrivalsToday).toContain("filter=arrivals-today");
+  });
+});
