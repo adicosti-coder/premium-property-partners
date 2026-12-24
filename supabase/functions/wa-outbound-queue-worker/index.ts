@@ -11,13 +11,15 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
 import { fetchWithRetry } from "../_shared/fetchRetry.ts";
 import { drainMakeRelayDlq, relayToMake } from "../_shared/makeRelay.ts";
-import { preferredIntroTemplate, preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
+import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
+import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
+import { queueGuardDecision, queueSourceCategory } from "../_shared/waQueueGuardPolicy.ts";
 import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, AUTO_OUTREACH_MAX_AGE_DAYS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import {
   automationWindowOpen, bucharestDayStartUtc, dailyCapReached, FIRST_CONTACT_SOURCES,
-  isFirstContactSource, isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
+  isOwnerOutreachAutomationEnabled, OWNER_OUTREACH_AUTO_SOURCE,
   OWNER_OUTREACH_DAILY_CAP,
 } from "../_shared/ownerOutreachAutomation.ts";
 import {
@@ -457,7 +459,7 @@ Deno.serve(async (req) => {
     // pe șablonul pasului 1 APPROVED la Meta; până la aprobare rândurile
     // rămân în coadă, amânate — nu se trimit pe alt text și nu consumă capul.
     // ISHO e blocat automat din flux.
-    if (isFirstContactSource(item.source) && item.source !== "publish_consent_request") {
+    if (queueSourceCategory(item.source) === "first_contact") {
       const plGate = (item as any).prospect_listings ?? null;
       if (plGate && isIshoListing(plGate)) {
         await supabase.from("wa_outbound_queue")
@@ -533,16 +535,46 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    // Orice interacțiune inbound anterioară oprește definitiv primul contact
-    // automat. Include răspunsurile la alte conversații ale aceluiași număr.
-    const isFollowup = item.source === "followup" || item.source === "followup2";
-    if (!isFollowup) {
-      const { data: priorConversations } = await supabase
-        .from("wa_conversations")
-        .select("last_inbound_at, status")
-        .in("phone_normalized", variants);
-      const hadPriorInteraction = priorConversations?.some((conversation) => conversation.last_inbound_at);
-      const stopped = priorConversations?.some((conversation) =>
+    // ── Politica cozii (Adrian, 24 dec 2026), ÎNAINTE de contor și de
+    // rezervarea numărului: prim contact doar pe pasul 1, continuări doar
+    // pe șablonul propriu (niciodată intro), sursă necunoscută anulată,
+    // în fluxul în doi pași înainte de pasul 2 follow-up/reminder anulate.
+    const { data: convRows } = await supabase
+      .from("wa_conversations")
+      .select("id, last_inbound_at, status")
+      .in("phone_normalized", variants);
+    const twoStepState = await loadTwoStepFlowState(
+      supabase, canon, (convRows ?? []).map((c: any) => c.id),
+    );
+    const queueCategory = queueSourceCategory(item.source);
+    const selectedTemplate = queueCategory === "first_contact"
+      ? WA_OWNER_TWO_STEP_TEMPLATE
+      : item.source === "publish_consent_request" || item.source === "publish_consent_reminder"
+        ? await preferredPublishConsentTemplate()
+        : item.template_name;
+    const queueDecision = queueGuardDecision({
+      source: item.source, templateName: selectedTemplate, twoStep: twoStepState,
+    });
+    T("Politica cozii", queueDecision.action === "allow",
+      queueDecision.action === "allow" ? `Permis (${queueDecision.category})` : queueDecision.reasonRo);
+    if (queueDecision.action === "cancel") {
+      await supabase
+        .from("wa_outbound_queue")
+        .update({ status: "cancelled", last_error: queueDecision.reasonRo })
+        .eq("id", item.id)
+        .in("status", ["pending", "failed"]);
+      results.push({ id: item.id, status: queueDecision.status });
+      continue;
+    }
+
+    // Orice interacțiune inbound anterioară oprește definitiv primul
+    // contact automat. Follow-up-ul NU mai e exceptat (24 dec 2026):
+    // dacă proprietarul răspunde după punerea în coadă, reminderul se
+    // anulează. Singura excepție e cererea de acord după pasul 2, unde
+    // răspunsul proprietarului e chiar condiția trimiterii.
+    if (!queueDecision.replyCheckExempt) {
+      const hadPriorInteraction = convRows?.some((conversation: any) => conversation.last_inbound_at);
+      const stopped = convRows?.some((conversation: any) =>
         ["closed", "handoff", "opted_out"].includes(String(conversation.status || ""))
       );
       T("Interacțiune anterioară / STOP", !(hadPriorInteraction || stopped), stopped ? "Conversație închisă/dezabonată" : hadPriorInteraction ? "Numărul a scris deja" : "Fără interacțiune anterioară");
@@ -571,13 +603,14 @@ Deno.serve(async (req) => {
     sessionPhones.add(phoneDigits);
 
     // ── Deduplicare: prim contact deja trimis către același număr ────────────
-    // Follow-up-urile sunt intenționat un al doilea mesaj, deci sunt exceptate.
+    // Continuările sunt intenționat mesaje ulterioare, deci exceptate de
+    // dedup-ul de prim contact (rezervarea per număr rămâne mai jos).
     let alreadySent = false;
-    if (!isFollowup && !isEstimateFollowup) {
+    if (!queueDecision.dedupExempt) {
       // Cheia de deduplicare phone_e164_once_ever: pentru prim contact nu
       // există fereastră de expirare (o dată per proprietar, vreodată);
       // cele 72h/24h rămân doar pentru celelalte trimiteri ne-reamintire.
-      const firstContactDedup = isFirstContactSource(item.source);
+      const firstContactDedup = queueDecision.isFirstContact;
       const dedupSince = new Date(Date.now() - 72 * 3_600_000).toISOString();
       const since24h = new Date(Date.now() - 24 * 3_600_000).toISOString();
       let sentQuery = supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true })
@@ -608,7 +641,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (isFollowup || isEstimateFollowup) T("Deduplicare prim contact", true, "Reamintire — exceptată intenționat");
+    if (queueDecision.dedupExempt) T("Deduplicare prim contact", true, "Continuare — exceptată intenționat");
     if (alreadySent) {
       T("Rezultat deduplicare", false, "Duplicat → marcat „Trimis”, nu se retrimite");
       await supabase
@@ -640,7 +673,7 @@ Deno.serve(async (req) => {
     // 09:00–19:00, o singură dată per proprietar. `force` NU ocolește poarta,
     // nici pauza outbound pentru prim contact.
     let firstContactClaimed = false;
-    if (isFirstContactSource(item.source)) {
+    if (queueDecision.isFirstContact) {
       if (settings?.outbound_paused === true) {
         results.push({ id: item.id, status: "deferred", reason: "outbound_paused" });
         continue;
@@ -692,7 +725,7 @@ Deno.serve(async (req) => {
     // Orice altă rulare (paralelă sau ulterioară) vede imediat că numărul e
     // „în curs de trimitere / trimis” și nu mai trimite, chiar dacă
     // confirmarea Meta întârzie. Reamintirile au propria cheie.
-    const reserveKind = isFollowup || isEstimateFollowup || item.source === OWNER_RECONTACT_SOURCE ? `queue-${item.source}` : "queue-first-contact";
+    const reserveKind = queueDecision.isFirstContact ? "queue-first-contact" : `queue-${item.source}`;
     const reserved = await reservePhoneSend(supabase, phoneDigits, reserveKind, 23 * 3_600_000, { queue_id: item.id });
     T("Rezervare număr înainte de trimitere", reserved, reserved ? "Număr marcat „în curs de trimitere”" : "Număr deja rezervat de altă trimitere în ultimele 23h");
     if (!reserved) {
@@ -727,17 +760,10 @@ Deno.serve(async (req) => {
         conversationId = conv.id;
       }
 
-      // Primul contact pleacă întotdeauna pe pasul 1 din abordarea în 2 pași
-      // (Adrian, 19 dec 2026), indiferent de calea care l-a pus în coadă;
-      // cererea de acord își păstrează șablonul dedicat de acord.
+      // Șablonul a fost ales și verificat de politica cozii înainte de
+      // contor/rezervare: pasul 1 la prim contact, șablonul propriu la
+      // continuări, șablonul dedicat la acord. Niciodată intro.
       const plForTemplate = (item as any).prospect_listings ?? null;
-      const selectedTemplate = item.source === "followup" || item.source === "followup2" || item.source === "andrei_followup" || item.source === OWNER_RECONTACT_SOURCE || isEstimateFollowup
-        ? item.template_name
-        : item.source === "publish_consent_request"
-          ? await preferredPublishConsentTemplate()
-          : isFirstContactSource(item.source)
-            ? WA_OWNER_TWO_STEP_TEMPLATE
-            : await preferredIntroTemplate();
       let templateParams = Array.isArray(item.template_params) ? item.template_params : [];
       if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
         // Parametrii se recalculează la plecare: tipul anunțului,
@@ -751,8 +777,7 @@ Deno.serve(async (req) => {
               ? [templateParams[1], templateParams[2]]
               : [...twoStepTemplateParams(null)];
       }
-      if (isPublishConsentTemplate(selectedTemplate) ||
-        (selectedTemplate === "prospect_intro_premium_v6" && (templateParams.length === 0 || item.source === "publish_consent_request"))) {
+      if (isPublishConsentTemplate(selectedTemplate)) {
         const { data: prospect } = item.prospect_listing_id
           ? await supabase
             .from("prospect_listings")
@@ -760,9 +785,7 @@ Deno.serve(async (req) => {
             .eq("id", item.prospect_listing_id)
             .maybeSingle()
           : { data: null };
-        templateParams = isPublishConsentTemplate(selectedTemplate)
-          ? [consentAnalysisUrl(prospect)]
-          : [String(prospect?.zone || "Timișoara").trim() || "Timișoara"];
+        templateParams = [consentAnalysisUrl(prospect)];
       }
 
       apiCalled = true;
@@ -783,6 +806,8 @@ Deno.serve(async (req) => {
             template_name: selectedTemplate,
             template_language: item.template_language || "ro",
             template_params: templateParams,
+            // Eticheta pentru poarta comună și jurnalul de decizii.
+            auto_kind: queueDecision.autoKind,
           }),
         },
         // O singură încercare: o reîncercare după timeout poate trimite de două ori.
@@ -837,7 +862,7 @@ Deno.serve(async (req) => {
         }, supabase);
 
         consecutiveFailures = 0;
-        if (isFirstContactSource(item.source)) {
+        if (queueDecision.isFirstContact) {
           automationSentToday = (automationSentToday ?? 0) + 1;
           // Dovada trimiterii șablonului cu butoane, ca înainte prin callback-ul
           // Make (`outreach-status`): anunțul devine `whatsapp_sent`, iar cererea

@@ -63,14 +63,19 @@ Deno.serve(async (req) => {
   const stage1Hours = Math.max(6, Number(settings?.outbound_followup_after_hours ?? 24));
   const stage2Hours = 72;
   const configuredTemplate = String(settings?.outbound_followup_template || "andrei_followup_ro");
-  // Dacă șablonul configurat nu e aprobat în română, folosim unul aprobat —
-  // altfel Meta respinge fiecare mesaj cu eroarea 132001 și coada se blochează.
+  // Șablonul de follow-up neaprobat NU mai cade pe șablonul intro
+  // (Adrian, 24 dec 2026): rularea se oprește, nimic nu intră în coadă.
+  // Proprietarul nu primește a doua oară mesajul de prezentare.
   const resolved = await resolveApprovedTemplate(configuredTemplate, "ro");
   const template = resolved.name;
-  if (resolved.fallback) {
+  if (resolved.fallback || /intro/i.test(template)) {
     console.warn(
-      `[wa-followup-nudge] template "${configuredTemplate}" nu e aprobat în ro — folosesc "${template}"`,
+      `[wa-followup-nudge] template "${configuredTemplate}" nu e aprobat în ro — opresc rularea, fără fallback intro`,
     );
+    return json({
+      ok: true, queued: 0, stopped: "followup_template_not_approved",
+      template_configured: configuredTemplate, template_resolved: template,
+    });
   }
   const maxPerRun = Math.min(
     50,

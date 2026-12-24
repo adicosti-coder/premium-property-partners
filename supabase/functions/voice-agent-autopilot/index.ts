@@ -7,13 +7,11 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 //      zona Timișoara, status=new → coadă batch.
 //   2. RETENTION (opțional): properties active cu owner_phone → coadă paralelă.
 //   3. BATCH DIAL: cheamă voice-agent-bulk-campaign pentru fiecare coadă.
-//   4. AUTO-APPROVE FOLLOW-UP: scanează voice_call_sessions completed în
-//      ultima oră cu followup_status='draft' și sentiment OK → marchează 'sent'
-//      și trimite WhatsApp/Email (via webhook MAKE existent).
-//   5. SAFETY NET: drafturile cu sentiment negativ rămân 'pending_review'.
-//
-// Modul "safety_net" (default): auto-approve doar dacă sentiment >= neutral
-// ȘI fără cuvinte-cheie de risc (reclamație, supărat, GDPR, avocat).
+//   4. FOLLOW-UP DRAFTS: scanează voice_call_sessions completed în ultima
+//      oră cu followup_status='draft' → toate trec 'pending_review', la om.
+//      Aprobarea automată a textului liber prin Make e dezactivată complet
+//      (Adrian, 24 dec 2026): niciun draft nu pleacă fără aprobare umană,
+//      indiferent de setări, mod sau sentiment. Apelurile rămân neschimbate.
 // ──────────────────────────────────────────────────────────────
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -26,12 +24,6 @@ const corsHeaders = {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const RISK_KEYWORDS = [
-  "avocat", "instanță", "instanta", "reclam", "supărat", "suparat",
-  "GDPR", "gdpr", "anpc", "scoate", "elimin", "harassment",
-  "nu mai sun", "nu sunați", "nu sunati", "nu insist",
-];
 
 const NOISE_URL_PATTERNS = ["/imobiliare/q-", "/imobiliare/timisoara/q-", "/ro/rezultate/", "/ro/companii/", "/oferte/q-"];
 const DETAIL_URL_PATTERNS = ["/d/oferta/", "/anunt/", "/oferta/", "/proprietate/", "/property/"];
@@ -64,21 +56,6 @@ function isWithinHours(s: AutonomySettings) {
   });
   const hour = parseInt(h, 10);
   return hour >= s.allowed_hours_start && hour < s.allowed_hours_end;
-}
-
-function sentimentOK(sentiment: string | null, min: string) {
-  const order: Record<string, number> = {
-    very_negative: 0, negative: 1, neutral: 2, positive: 3, very_positive: 4,
-  };
-  const cur = order[sentiment ?? "neutral"] ?? 2;
-  const minVal = order[min] ?? 2;
-  return cur >= minVal;
-}
-
-function hasRisk(text: string | null): boolean {
-  if (!text) return false;
-  const lc = text.toLowerCase();
-  return RISK_KEYWORDS.some((k) => lc.includes(k.toLowerCase()));
 }
 
 function isCallablePhone(phone: string | null | undefined): phone is string {
@@ -330,47 +307,24 @@ serve(async (req) => {
       }
     }
 
-    // 5. AUTO-APPROVE FOLLOW-UP DRAFTS
-    if (s.autopilot_followup_auto_approve && (s.autopilot_mode === "safety_net" || s.autopilot_mode === "full")) {
+    // 5. FOLLOW-UP DRAFTS → REVIZUIRE UMANĂ, ÎNTOTDEAUNA
+    // Aprobarea automată a follow-up-ului cu text liber prin Make e
+    // dezactivată complet (Adrian, 24 dec 2026): toate drafturile trec
+    // 'pending_review', indiferent de `autopilot_followup_auto_approve`,
+    // de mod sau de sentiment. Nimic nu pleacă spre proprietar de aici.
+    {
       const { data: drafts } = await supabase
         .from("voice_call_sessions")
-        .select("id, ai_sentiment, transcript, ai_summary, followup_draft, to_number, scraper_lead_id")
+        .select("id")
         .eq("followup_status", "draft")
         .gte("ended_at", new Date(Date.now() - 3600 * 1000).toISOString())
         .limit(50);
 
       for (const d of drafts || []) {
-        const safe = sentimentOK(d.ai_sentiment, s.autopilot_followup_min_sentiment) &&
-                     !hasRisk(d.transcript) && !hasRisk(d.ai_summary);
-        if (safe) {
-          await supabase.from("voice_call_sessions")
-            .update({ followup_status: "auto_approved" })
-            .eq("id", d.id);
-
-          // Trimite WhatsApp via Make webhook (best-effort)
-          const MAKE = Deno.env.get("MAKE_WEBHOOK_URL");
-          if (MAKE && d.followup_draft) {
-            try {
-              await fetch(MAKE, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  event: "autopilot_followup_send",
-                  session_id: d.id,
-                  to: d.to_number,
-                  draft: d.followup_draft,
-                  sentiment: d.ai_sentiment,
-                }),
-              });
-            } catch (_) { /* non-fatal */ }
-          }
-          summary.followups_auto_approved++;
-        } else {
-          await supabase.from("voice_call_sessions")
-            .update({ followup_status: "pending_review" })
-            .eq("id", d.id);
-          summary.followups_pending_review++;
-        }
+        await supabase.from("voice_call_sessions")
+          .update({ followup_status: "pending_review" })
+          .eq("id", d.id);
+        summary.followups_pending_review++;
       }
     }
 

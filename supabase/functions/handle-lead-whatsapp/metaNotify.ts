@@ -1,7 +1,10 @@
 // Trimitere directă prin Meta pentru cererile calculatorului: alertă către
 // Andrei (număr de administrare) și confirmare prin șablon către vizitator.
-// Rezervă fiecare trimitere în `request_idempotency` înainte de Meta; nu reîncearcă.
+// Confirmarea către vizitator (ambele variante) trece prin poarta unică
+// `checkAutoSend` înainte de Meta (Adrian, 24 dec 2026); alerta internă
+// rămâne separată. Rezervă fiecare trimitere înainte de Meta; nu reîncearcă.
 import { notificationOutcome } from "../_shared/calculatorNotificationPolicy.ts";
+import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 import { WA_API_VERSION, WA_BUSINESS_ACCOUNT_ID, WA_PHONE_NUMBER_ID, waToken } from "../_shared/waConfig.ts";
 import {
   CALC_ALERT_TEMPLATE, CALC_ALERT_TEMPLATE_GENERIC, CALC_ALERT_TEMPLATE_V2, CALC_LANG,
@@ -103,12 +106,19 @@ export async function notifyCalculatorLead(supabase: Client, input: CalcLeadSumm
   if (visitorV2 || approved.has(CALC_VISITOR_TEMPLATE.name)) {
     visitor = { status: "skipped", detail: "already_sent" };
     if (visitorAttempt) {
-      const params = visitorV2 ? calcVisitorParamsV2(input) : [cleanParam(input.name.split(/\s+/)[0], 40), cleanParam(input.location, 100),
-        cleanParam(input.property, 100), cleanParam(input.incomeRange, 60)];
-      visitor = { ...(await sendMeta(token, { to: input.phone, type: "template", template: {
-        name: visitorTpl.name, language: { code: CALC_LANG },
-        components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }],
-      } })), mode: "template", detail: visitorTpl.name };
+      const guard = await checkAutoSend(supabase, {
+        phone: input.phone, kind: "calculator_confirmation", template: visitorTpl.name,
+      });
+      if (!guard.allowed) {
+        visitor = { status: "skipped", detail: `guard_blocked:${guard.reason}` };
+      } else {
+        const params = visitorV2 ? calcVisitorParamsV2(input) : [cleanParam(input.name.split(/\s+/)[0], 40), cleanParam(input.location, 100),
+          cleanParam(input.property, 100), cleanParam(input.incomeRange, 60)];
+        visitor = { ...(await sendMeta(token, { to: input.phone, type: "template", template: {
+          name: visitorTpl.name, language: { code: CALC_LANG },
+          components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }],
+        } })), mode: "template", detail: visitorTpl.name };
+      }
     }
   }
   await persist(supabase, input.leadId, "wa_admin", adminAttempt, admin);
@@ -142,10 +152,16 @@ export async function notifyAdditionalCalculatorLead(supabase: Client, input: Ge
 
   let visitor: DeliveryResult = { status: "skipped", detail: visitorAttempt ? "template_not_approved" : "already_sent" };
   if (approved.has(CALC_VISITOR_TEMPLATE_GENERIC.name) && visitorAttempt) {
-    visitor = { ...(await sendMeta(token, { to: input.phone, type: "template", template: {
-      name: CALC_VISITOR_TEMPLATE_GENERIC.name, language: { code: CALC_LANG },
-      components: [{ type: "body", parameters: calcVisitorParamsGeneric(input).map((text) => ({ type: "text", text })) }],
-    } })), mode: "template", detail: CALC_VISITOR_TEMPLATE_GENERIC.name };
+    const guard = await checkAutoSend(supabase, {
+      phone: input.phone, kind: "calculator_confirmation",
+      template: CALC_VISITOR_TEMPLATE_GENERIC.name,
+    });
+    visitor = guard.allowed
+      ? { ...(await sendMeta(token, { to: input.phone, type: "template", template: {
+          name: CALC_VISITOR_TEMPLATE_GENERIC.name, language: { code: CALC_LANG },
+          components: [{ type: "body", parameters: calcVisitorParamsGeneric(input).map((text) => ({ type: "text", text })) }],
+        } })), mode: "template", detail: CALC_VISITOR_TEMPLATE_GENERIC.name }
+      : { status: "skipped", detail: `guard_blocked:${guard.reason}` };
   }
   await persist(supabase, input.leadId, "wa_admin", adminAttempt, admin);
   await persist(supabase, input.leadId, "wa_client", visitorAttempt, visitor);
