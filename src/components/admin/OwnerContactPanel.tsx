@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, MessageCircle, Copy, RefreshCw, ExternalLink, ChevronDown, ChevronUp, CheckCircle2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
-import { fetchOwnerContactReady, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
+import { fetchOwnerContactReady, fetchOwnerEligible, fetchOwnerReadyFirstMessage, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
 import {
   getTemplate,
   isWhatsappCapable,
@@ -52,6 +52,8 @@ interface Prospect {
   created_at: string | null;
   category: string | null;
   short_code?: string | null;
+  outreach_status?: string | null;
+  published_at?: string | null;
 }
 
 interface Draft {
@@ -83,7 +85,103 @@ const contextOf = (p: Prospect, draft?: Draft): OutreachContext => ({
   sourceUrl: p.source_url,
 });
 
-export default function OwnerContactPanel() {
+/**
+ * Lista exactă din spatele rubricilor „Eligibili” și „Gata de primul
+ * mesaj”: aceleași interogări ca numerele din card, deci număr și listă nu
+ * pot diverge. Doar consultare, fără trimitere manuală — „Eligibili”
+ * include proprietari deja contactați sau mai vechi de limita primului
+ * mesaj, iar cei gata pleacă automat, sub capul comun de 10/zi.
+ */
+function ClassifyRubricList({ filter }: { filter: "eligible" | "ready-first-message" }) {
+  const eligible = filter === "eligible";
+  const { data, error, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: [...OWNER_FLOW_QUERY_KEY, filter],
+    staleTime: 30_000, refetchInterval: 120_000,
+    queryFn: eligible ? fetchOwnerEligible : fetchOwnerReadyFirstMessage,
+  });
+  const prospects = (data ?? []) as unknown as Prospect[];
+  const ageDays = (p: Prospect) => {
+    const ref = Date.parse(String(p.published_at || p.created_at || ""));
+    return Number.isFinite(ref) ? Math.max(0, Math.floor((Date.now() - ref) / 86400000)) : null;
+  };
+  return (
+    <section>
+      <CardHeader className="px-0 pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-base">
+              {eligible ? "Eligibili" : "Gata de primul mesaj"}
+              <Badge variant="outline" className="ml-2">{isLoading ? "…" : prospects.length}</Badge>
+            </CardTitle>
+            <CardDescription>
+              {eligible
+                ? "Privat, scor > 60, telefon valid — include deja contactați și anunțuri mai vechi de 30 de zile; listă de consultare, fără trimitere manuală"
+                : "≤ 30 de zile, necontactați, anunț complet — pleacă automat luni–sâmbătă, 09:00–19:00, maximum 10/zi, o dată per proprietar"}
+            </CardDescription>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isRefetching} aria-label="Reîncarcă lista">
+            <RefreshCw className={`h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="px-0 space-y-2">
+        {isLoading ? (
+          <div className="flex items-center gap-2 py-10 justify-center text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Se încarcă lista…
+          </div>
+        ) : error ? (
+          <p role="alert" className="text-sm text-destructive">Lista nu a putut fi încărcată. Reîncearcă.</p>
+        ) : prospects.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {eligible ? "Niciun proprietar eligibil acum." : "Niciun proprietar gata de primul mesaj acum."}
+          </p>
+        ) : (
+          <>
+            {prospects.slice(0, 50).map((p) => {
+              const age = ageDays(p);
+              return (
+                <div key={p.id} className="rounded-lg border p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium line-clamp-2">{p.title || "Anunț fără titlu"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[({ vanzare: "Vânzare", inchiriere: "Închiriere", necunoscut: null } as const)[detectListingTransaction(p)], p.zone, p.rooms ? `${p.rooms} camere` : null, `${eur(p.price, p.currency)}${detectListingTransaction(p) === "inchiriere" ? " / lună" : ""}`, age != null ? `${age} zile` : null].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {p.source_platform && <Badge variant="outline" className="text-[10px]">{p.source_platform}</Badge>}
+                      {p.lead_score != null && <Badge variant="secondary" className="text-[10px]">scor {p.lead_score}</Badge>}
+                      <Badge variant="outline" className="text-[10px]">{p.outreach_status ? "contactat" : "necontactat"}</Badge>
+                      {!p.short_code && <Badge variant="outline" className="text-[10px]">fără link scurt</Badge>}
+                    </div>
+                  </div>
+                  {p.source_url && (
+                    <Button variant="ghost" asChild className="mt-1 min-h-[48px] px-2">
+                      <a href={p.source_url} target="_blank" rel="noopener noreferrer" aria-label="Deschide anunțul original">
+                        <ExternalLink className="mr-2 h-4 w-4" /> Vezi anunțul original
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+            {prospects.length > 50 && (
+              <p className="text-xs text-muted-foreground">
+                Primele 50 din {prospects.length}, ordonate după scor.
+              </p>
+            )}
+          </>
+        )}
+      </CardContent>
+    </section>
+  );
+}
+
+export default function OwnerContactPanel({ filter }: { filter?: "eligible" | "ready-first-message" } = {}) {
+  return filter ? <ClassifyRubricList filter={filter} /> : <ManualContactPanel />;
+}
+
+function ManualContactPanel() {
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [sending, setSending] = useState<string | null>(null);

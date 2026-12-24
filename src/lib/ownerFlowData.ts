@@ -3,9 +3,13 @@ import { hasImplausiblePrice, isActiveOwnerListing, isIndividualOwnerListing, is
 import { isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { isAgencyProspect, OUTREACH_MIN_SCORE } from "../../supabase/functions/_shared/ownerOutreachEligibility";
 import { needsPhoneForContact } from "@/lib/needsPhone";
+import { isEligibleOwner, isPendingClassification, isReadyFirstMessage } from "@/lib/classifyRubrics";
+
+/** Filtrele rubricilor din cardul de clasificare: fiecare deschide lista exactă pe care o numără. */
+export type OwnerFlowFilter = "needs-phone" | "eligible" | "ready-first-message" | "to-classify";
 
 export const OWNER_FLOW_QUERY_KEY = ["owner-flow"] as const;
-const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code,private_confirmed_at,published_at,expiry_check_status,auto_blacklisted_at";
+const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code,private_confirmed_at,published_at,expiry_check_status,auto_blacklisted_at,size,agency_classified_at";
 
 export function candidateOf(r: { title: string | null; description: string | null; source_url: string | null; prospect_type: string | null; seller_type?: string | null; private_confirmed_at?: string | null; is_active: boolean | null; lifecycle_status: string | null; ai_score_breakdown: unknown }) {
   const b = r.ai_score_breakdown;
@@ -48,6 +52,25 @@ export async function fetchOwnerReview() {
   return (await activeCandidates()).filter((r) => ownerVerification(candidateOf(r)) === "review");
 }
 
+/**
+ * Listele din spatele rubricilor „Eligibili”, „Gata de primul mesaj” și
+ * „De clasificat”: aceleași candidate active ca restul fluxului, definițiile
+ * unice din classifyRubrics. Numerele din card vin din aceleași interogări,
+ * deci număr și listă nu pot diverge.
+ */
+export async function fetchOwnerEligible() {
+  return (await activeCandidates())
+    .filter((r) => isEligibleOwner(r))
+    .sort((a, b) => (b.lead_score ?? 0) - (a.lead_score ?? 0)
+      || String(b.created_at).localeCompare(String(a.created_at)));
+}
+
+export async function fetchOwnerToClassify() {
+  return (await activeCandidates())
+    .filter((r) => isPendingClassification(r))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+}
+
 async function conversationsFor(phones: string[]) {
   const conversations = [];
   const variants = [...new Set(phones.flatMap((p) => [p, p.slice(1), `0${p.slice(3)}`, `00${p.slice(1)}`]))];
@@ -59,14 +82,13 @@ async function conversationsFor(phones: string[]) {
   return conversations;
 }
 
-export async function fetchOwnerContactReady() {
-  const candidates = (await activeCandidates()).filter((r) => (["new", "callback"].includes(r.lifecycle_status ?? "")
-    // Confirmat manual din coada de verificare: lifecycle-ul rămâne
-    // `to_review`, dar proprietarul e verificat și poate fi contactat.
-    || (r.lifecycle_status === "to_review" && !!r.private_confirmed_at))
-    && ownerVerification(candidateOf(r)) === "confirmed" && isWhatsappCapable(normalizeRoPhone(r.phone_normalized || r.contact_phone))
-    // Selecția implicită: agențiile niciodată, doar scor peste 60.
-    && r.outreach_status !== "blocked_agency" && !isAgencyProspect(r) && (r.lead_score ?? 0) > OUTREACH_MIN_SCORE);
+/**
+ * Scoate proprietarii deja contactați vreodată (mesaj de prospectare pe
+ * anunț sau pe număr, conversație WhatsApp existentă) și deduplică pe
+ * număr — regula „o dată per proprietar, vreodată”, aceeași pentru lista
+ * manuală Contactează și pentru rubrica „Gata de primul mesaj”.
+ */
+async function excludeContacted<T extends { id: string; phone_normalized: string | null; contact_phone: string | null; lead_score: number | null }>(candidates: T[]) {
   const contacted = new Set<string>();
   const blockedPhones = new Set<string>();
   for (let start = 0; start < candidates.length; start += 100) {
@@ -99,6 +121,27 @@ export async function fetchOwnerContactReady() {
     seen.add(phone);
     return true;
   });
+}
+
+export async function fetchOwnerContactReady() {
+  const candidates = (await activeCandidates()).filter((r) => (["new", "callback"].includes(r.lifecycle_status ?? "")
+    // Confirmat manual din coada de verificare: lifecycle-ul rămâne
+    // `to_review`, dar proprietarul e verificat și poate fi contactat.
+    || (r.lifecycle_status === "to_review" && !!r.private_confirmed_at))
+    && ownerVerification(candidateOf(r)) === "confirmed" && isWhatsappCapable(normalizeRoPhone(r.phone_normalized || r.contact_phone))
+    // Selecția implicită: agențiile niciodată, doar scor peste 60.
+    && r.outreach_status !== "blocked_agency" && !isAgencyProspect(r) && (r.lead_score ?? 0) > OUTREACH_MIN_SCORE);
+  return excludeContacted(candidates);
+}
+
+/**
+ * „Gata de primul mesaj”: poarta automată din classifyRubrics plus
+ * istoricul de contact pe număr, ca lista să nu promită un prim mesaj
+ * către un proprietar deja contactat pe alt anunț.
+ */
+export async function fetchOwnerReadyFirstMessage() {
+  const candidates = (await activeCandidates()).filter((r) => isReadyFirstMessage(r));
+  return excludeContacted(candidates);
 }
 
 export async function fetchOwnerReminders() {

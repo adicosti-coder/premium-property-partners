@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
-import { fetchOwnerContactReady, fetchOwnerReview, fetchOwnerReminders, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
+import { fetchOwnerContactReady, fetchOwnerReview, fetchOwnerReminders, OWNER_FLOW_QUERY_KEY, type OwnerFlowFilter } from "@/lib/ownerFlowData";
 import { Loader2, Search, CheckCircle2, MessageSquare, TrendingDown, Calculator } from "lucide-react";
 import CalculatorLeadsPanel, { CALCULATOR_LEADS_QUERY_KEY, fetchCalculatorLeads } from "@/components/admin/CalculatorLeadsPanel";
 import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
@@ -23,15 +23,15 @@ interface Step {
   short: string;
   hint: string;
   icon: typeof Search;
-  Component: ComponentType<{ filter?: "needs-phone" }>;
+  Component: ComponentType<{ filter?: OwnerFlowFilter }>;
 }
 
 const STEPS: Step[] = [
-  { key: "search", label: "1. Caută", short: "Caută", hint: "Anunțuri de la proprietari", icon: Search, Component: OwnerListingSearch as ComponentType<{ filter?: "needs-phone" }> },
-  { key: "verify", label: "2. Verifică", short: "Verifică", hint: "Proprietari de verificat", icon: CheckCircle2, Component: ProspectTriageQueue as ComponentType<{ filter?: "needs-phone" }> },
-  { key: "contact", label: "3. Contactează", short: "Contact", hint: "Proprietari confirmați, fără contact anterior", icon: MessageSquare, Component: OwnerContactPanel as ComponentType<{ filter?: "needs-phone" }> },
-  { key: "follow", label: "4. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<{ filter?: "needs-phone" }> },
-  { key: "calculator", label: "Calculator", short: "Calculator", hint: "Proprietari veniți din calculatorul de randament (30 de zile) — fără mesaje automate", icon: Calculator, Component: CalculatorLeadsPanel as ComponentType<{ filter?: "needs-phone" }> },
+  { key: "search", label: "1. Caută", short: "Caută", hint: "Anunțuri de la proprietari", icon: Search, Component: OwnerListingSearch as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "verify", label: "2. Verifică", short: "Verifică", hint: "Proprietari de verificat", icon: CheckCircle2, Component: ProspectTriageQueue as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "contact", label: "3. Contactează", short: "Contact", hint: "Proprietari confirmați, fără contact anterior", icon: MessageSquare, Component: OwnerContactPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "follow", label: "4. Urmărește", short: "Urmărește", hint: "Mementouri scadente și scăderi de preț", icon: TrendingDown, Component: OwnerFollowUpPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
+  { key: "calculator", label: "Calculator", short: "Calculator", hint: "Proprietari veniți din calculatorul de randament (30 de zile) — fără mesaje automate", icon: Calculator, Component: CalculatorLeadsPanel as ComponentType<{ filter?: OwnerFlowFilter }> },
 ];
 
 /**
@@ -45,8 +45,14 @@ export default function OwnerFlowWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const stepParam = searchParams.get("step");
   const active: StepKey = STEP_KEYS.find((step) => step === stepParam) ?? "search";
-  const filter = searchParams.get("filter") === "needs-phone" && active === "verify" ? "needs-phone" as const : undefined;
-  const setActive = (step: StepKey, nextFilter?: "needs-phone") => {
+  // Fiecare rubrică din cardul de clasificare deschide lista exactă pe care
+  // o numără: filtrul e valid doar pe pasul lui.
+  const filterParam = searchParams.get("filter");
+  const filter: OwnerFlowFilter | undefined =
+    active === "verify" && (filterParam === "needs-phone" || filterParam === "to-classify") ? filterParam
+    : active === "contact" && (filterParam === "eligible" || filterParam === "ready-first-message") ? filterParam
+    : undefined;
+  const setActive = (step: StepKey, nextFilter?: OwnerFlowFilter) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set("step", step);
@@ -77,7 +83,12 @@ export default function OwnerFlowWorkspace() {
       <header className="space-y-4 border-b border-border pb-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Flux proprietari</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{filter === "needs-phone" ? "Anunțuri fără telefon valid (≤ 30 de zile) — adaugă numărul manual" : activeStep.hint}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{
+            filter === "needs-phone" ? "Anunțuri fără telefon valid (≤ 30 de zile) — adaugă numărul manual"
+            : filter === "to-classify" ? "Anunțuri noi, cu telefon, încă neclasificate ca agenție sau proprietar"
+            : filter === "eligible" ? "Proprietari privați, scor > 60, telefon valid — listă de consultare"
+            : filter === "ready-first-message" ? "Gata de primul mesaj automat (≤ 30 de zile, necontactați, anunț complet)"
+            : activeStep.hint}</p>
         </div>
         <nav aria-label="Pașii fluxului proprietari" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {STEPS.map((step) => {
@@ -106,7 +117,7 @@ export default function OwnerFlowWorkspace() {
           }
         >
           {active === "contact" && <div id="andrei-whatsapp" className="mb-4 scroll-mt-24"><AndreiBulkCallTable /></div>}
-          <activeStep.Component {...(active === "verify" ? { filter } : {})} />
+          <activeStep.Component {...((active === "verify" || active === "contact") ? { filter } : {})} />
         </Suspense>
       </AdminErrorBoundary>
     </div>
