@@ -13308,6 +13308,75 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_decision_log: {
+        Row: {
+          auto_kind: string | null
+          buttons_sent: NonNullable<Json>
+          classification: string | null
+          conversation_id: string | null
+          created_at: string
+          decision: string
+          details: NonNullable<Json>
+          id: string
+          message_text: string | null
+          phone_normalized: string | null
+          preview_url: string | null
+          reason_code: string | null
+          reason_ro: string
+          route: string
+          template_name: string | null
+          wa_message_id: string | null
+          window_expires_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auto_kind?: string | null
+          buttons_sent?: NonNullable<Json>
+          classification?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          decision: string
+          details?: NonNullable<Json>
+          id?: string
+          message_text?: string | null
+          phone_normalized?: string | null
+          preview_url?: string | null
+          reason_code?: string | null
+          reason_ro: string
+          route: string
+          template_name?: string | null
+          wa_message_id?: string | null
+          window_expires_at?: string | null
+        }
+        Update: {
+          auto_kind?: string | null
+          buttons_sent?: NonNullable<Json>
+          classification?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          decision?: string
+          details?: NonNullable<Json>
+          id?: string
+          message_text?: string | null
+          phone_normalized?: string | null
+          preview_url?: string | null
+          reason_code?: string | null
+          reason_ro?: string
+          route?: string
+          template_name?: string | null
+          wa_message_id?: string | null
+          window_expires_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_decision_log_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "wa_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_dnc_list: {
         Row: {
           added_by: string | null
