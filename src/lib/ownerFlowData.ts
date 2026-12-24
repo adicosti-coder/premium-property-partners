@@ -2,9 +2,10 @@ import { supabase } from "@/lib/supabaseClient";
 import { hasImplausiblePrice, isActiveOwnerListing, isIndividualOwnerListing, isResidentialRealEstate, ownerVerification } from "@/lib/ownerListingRules";
 import { isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { isAgencyProspect, OUTREACH_MIN_SCORE } from "../../supabase/functions/_shared/ownerOutreachEligibility";
+import { needsPhoneForContact } from "@/lib/needsPhone";
 
 export const OWNER_FLOW_QUERY_KEY = ["owner-flow"] as const;
-const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code,private_confirmed_at";
+const COLUMNS = "id,title,description,zone,location,rooms,price,currency,contact_name,contact_phone,phone_normalized,contact_email,prospect_type,source_platform,lead_score,lifecycle_status,source_url,category,created_at,is_active,dismissed_at,do_not_call,ai_score_breakdown,rejection_reason,score,images,quality_score,quality_analysis,quality_analyzed_at,scraped_at,seller_type,agency_suspicion_score,owner_sentiment,tags,outreach_status,short_code,private_confirmed_at,published_at,expiry_check_status,auto_blacklisted_at";
 
 export function candidateOf(r: { title: string | null; description: string | null; source_url: string | null; prospect_type: string | null; seller_type?: string | null; private_confirmed_at?: string | null; is_active: boolean | null; lifecycle_status: string | null; ai_score_breakdown: unknown }) {
   const b = r.ai_score_breakdown;
@@ -25,6 +26,19 @@ async function activeCandidates() {
     const c = candidateOf(r);
     return !r.dismissed_at && !isAgencyProspect(r) && isActiveOwnerListing(c) && isResidentialRealEstate(c) && isIndividualOwnerListing(c) && ownerVerification(c) !== "agency" && !hasImplausiblePrice(c);
   });
+}
+
+/**
+ * Lista din spatele butonului „Necesită telefon pentru contactare”: aceleași
+ * candidate active ca restul fluxului (neagenție, rezidențial, individual),
+ * fără mobil valid și în limita de 30 de zile. Numărul din card vine din
+ * aceeași interogare, deci număr și listă nu pot diverge.
+ */
+export async function fetchOwnerNeedsPhone() {
+  return (await activeCandidates())
+    .filter((r) => needsPhoneForContact(r))
+    .sort((a, b) => (b.lead_score ?? 0) - (a.lead_score ?? 0)
+      || String(b.created_at).localeCompare(String(a.created_at)));
 }
 
 export async function fetchOwnerReview() {

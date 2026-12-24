@@ -11,8 +11,8 @@ import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
-import { detectListingTransaction, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
+import { fetchOwnerNeedsPhone, fetchOwnerReview, OWNER_FLOW_QUERY_KEY } from "@/lib/ownerFlowData";
+import { detectListingTransaction, isWhatsappCapable, normalizeRoPhone } from "@/lib/ownerOutreachTemplates";
 import { MarkAsAgencyButton } from "@/components/admin/MarkAsAgencyButton";
 import OwnerQueueViews from "@/components/admin/OwnerQueueViews";
 import { useConfirmAction } from "@/components/admin/shared/useConfirmAction";
@@ -61,18 +61,19 @@ interface TriageRow {
   ai_score_breakdown: unknown;
 }
 
-export default function ProspectTriageQueue() {
+export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone" } = {}) {
+  const needsPhone = filter === "needs-phone";
   const queryClient = useQueryClient();
   const reviewQuery = useQuery({
-    queryKey: [...OWNER_FLOW_QUERY_KEY, "review"],
-    queryFn: async () => (await fetchOwnerReview()) as unknown as TriageRow[],
+    queryKey: [...OWNER_FLOW_QUERY_KEY, needsPhone ? "needs-phone" : "review"],
+    queryFn: async () => (await (needsPhone ? fetchOwnerNeedsPhone() : fetchOwnerReview())) as unknown as TriageRow[],
     staleTime: 30_000,
   });
   const rows = reviewQuery.data ?? [];
   const loading = reviewQuery.isFetching;
   const loadError = reviewQuery.error ? (reviewQuery.error instanceof Error ? reviewQuery.error.message : String(reviewQuery.error)) : null;
   const setRows = (update: (prev: TriageRow[]) => TriageRow[]) =>
-    queryClient.setQueryData<TriageRow[]>([...OWNER_FLOW_QUERY_KEY, "review"], (prev) => update(prev ?? []));
+    queryClient.setQueryData<TriageRow[]>([...OWNER_FLOW_QUERY_KEY, needsPhone ? "needs-phone" : "review"], (prev) => update(prev ?? []));
   const load = () => { void reviewQuery.refetch(); };
   const [actingId, setActingId] = useState<string | null>(null);
   const [visionId, setVisionId] = useState<string | null>(null);
@@ -84,10 +85,10 @@ export default function ProspectTriageQueue() {
   const saveManualPhone = async (row: TriageRow) => {
     const raw = (manualPhone[row.id] || "").trim();
     const normalized = normalizeRoPhone(raw);
-    if (!normalized) {
+    if (!normalized || !isWhatsappCapable(normalized)) {
       toast({
         title: "Număr invalid",
-        description: "Scrie un număr de telefon românesc, ex: 0722 123 456.",
+        description: "Scrie un număr de mobil românesc, ex: 0722 123 456. Fixul nu poate primi mesajul WhatsApp.",
         variant: "destructive",
       });
       return;
@@ -99,9 +100,11 @@ export default function ProspectTriageQueue() {
       const r = await updateProspectPhone(row.id, normalized);
       const cancelled = Number(r.cancelled_wa ?? 0) + Number(r.cancelled_owner_outreach ?? 0)
         + Number(r.cancelled_calls ?? 0);
-      setRows(prev => prev.map(r => (r.id === row.id
-        ? { ...r, contact_phone: normalized, phone_normalized: normalized }
-        : r)));
+      setRows(prev => needsPhone
+        ? prev.filter(r => r.id !== row.id)
+        : prev.map(r => (r.id === row.id
+          ? { ...r, contact_phone: normalized, phone_normalized: normalized }
+          : r)));
       setManualPhone(prev => ({ ...prev, [row.id]: "" }));
       queryClient.invalidateQueries({ queryKey: OWNER_FLOW_QUERY_KEY });
       toast({
@@ -271,14 +274,16 @@ export default function ProspectTriageQueue() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-primary" />
-            Proprietari de verificat
+            {needsPhone ? "Necesită telefon" : "Proprietari de verificat"}
             <Badge variant="outline" className="ml-1">{reviewQuery.isPending ? "…" : rows.length}</Badge>
           </CardTitle>
           <CardDescription>
-            Confirmare proprietar privat
+            {needsPhone
+              ? "Fără telefon valid, ≤ 30 de zile, ordonate după scor — adaugă numărul manual"
+              : "Confirmare proprietar privat"}
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label="Reîncarcă proprietarii de verificat">
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label={needsPhone ? "Reîncarcă lista fără telefon" : "Reîncarcă proprietarii de verificat"}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
@@ -288,12 +293,12 @@ export default function ProspectTriageQueue() {
           <div className="text-sm text-muted-foreground py-8 text-center">Se încarcă…</div>
         ) : loadError ? (<div role="alert" className="text-sm text-destructive py-6">Lista nu a putut fi încărcată: {loadError}</div>) : rows.length === 0 ? (
           <div className="text-sm text-muted-foreground py-8 text-center">
-            Niciun proprietar în așteptarea verificării.
+            {needsPhone ? "Niciun anunț fără telefon în ultimele 30 de zile." : "Niciun proprietar în așteptarea verificării."}
           </div>
         ) : (
           <div>
             <div className="space-y-2">
-              {rows.map(row => (
+              {rows.slice(0, 50).map(row => (
                 <div key={row.id} className="border rounded-lg p-3 bg-card hover:bg-accent/30 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="flex-1 min-w-0">
@@ -302,6 +307,12 @@ export default function ProspectTriageQueue() {
                         {row.prospect_type && (
                           <Badge variant="outline" className="text-[10px]">{row.prospect_type}</Badge>
                         )}
+                        {row.lead_score != null && (
+                          <Badge variant="outline" className="text-[10px]">scor {row.lead_score}</Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                          {Math.max(0, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 86400000))} zile
+                        </span>
                         {row.rejection_reason && (
                           <Badge variant="destructive" className="text-[10px]">{row.rejection_reason}</Badge>
                         )}
@@ -357,13 +368,13 @@ export default function ProspectTriageQueue() {
                         {row.contact_phone && <span>📞 {row.contact_phone}</span>}
                         {row.source_url && <SourceLink url={row.source_url} platform={row.source_platform} compact />}
                       </div>
-                      {!row.contact_phone && !row.phone_normalized && (
+                      {!isWhatsappCapable(normalizeRoPhone(row.phone_normalized || row.contact_phone)) && (
                         <div className="mt-2 rounded-md border border-dashed p-2">
                           <label
                             htmlFor={`manual-phone-${row.id}`}
                             className="text-xs text-muted-foreground"
                           >
-                            Anunțul nu are telefon — adaugă-l manual ca să poți trimite mesajul
+                            {row.contact_phone ? `Telefonul salvat (${row.contact_phone}) nu e mobil valid — înlocuiește-l manual` : "Anunțul nu are telefon — adaugă-l manual ca să poți trimite mesajul"}
                           </label>
                           <div className="flex gap-2 mt-1">
                             <Input
@@ -438,6 +449,11 @@ export default function ProspectTriageQueue() {
                 </div>
               ))}
             </div>
+            {rows.length > 50 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Primele 50 din {rows.length}, ordonate după scor — restul apar pe măsură ce rezolvi din listă.
+              </p>
+            )}
           </div>
         )}
       </CardContent>
