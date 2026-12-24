@@ -1,5 +1,5 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   blockReasonLabel,
@@ -224,10 +224,7 @@ describe("ownerReplyCorrectness", () => {
     expect(ownerReplyCorrectnessUnavailableText())
       .toContain("raportul zilnic continuă fără ea");
     const digest = readFileSync(
-      new URL(
-        "../../supabase/functions/moderation-digest/index.ts",
-        import.meta.url,
-      ),
+      resolve(process.cwd(), "supabase/functions/moderation-digest/index.ts"),
       "utf8",
     );
     expect(digest).toContain("gatherOwnerReplyCorrectness");
