@@ -5,6 +5,7 @@ import {
 } from "../../supabase/functions/_shared/ownerTwoStepGuard";
 import {
   TWO_STEP_BUTTONS,
+  TWO_STEP_OPT_OUT_CLOSING,
   classifyTwoStepFirstReply,
   ownerOutreachConsentCheck,
   twoStepSecondMessage,
@@ -41,12 +42,18 @@ describe("garda fluxului în doi pași", () => {
   it("pasul 2 aprobat complet (text + butoane) este singurul mesaj de continuare", () => {
     expect(isApprovedStep2Message(step2)).toBe(true);
     expect(twoStepOutboundDecision(inFlow, step2)).toEqual({ allowed: true });
-    // Pasul 1 însuși și închiderea de refuz pot pleca.
+    // Pasul 1 însuși și închiderea de refuz cu textul exact pot pleca;
+    // eticheta singură, fără textul aprobat, nu mai trece (24 dec 2026).
     expect(twoStepOutboundDecision(inFlow, { template: "outreach_disponibilitate_v1" }))
       .toEqual({ allowed: true });
-    expect(twoStepOutboundDecision(inFlow, { kind: "owner_two_step_optout" }))
-      .toEqual({ allowed: true });
-    expect(twoStepOutboundDecision(inFlow, { kind: "quick_no" })).toEqual({ allowed: true });
+    expect(twoStepOutboundDecision(inFlow, {
+      kind: "owner_two_step_optout", text: TWO_STEP_OPT_OUT_CLOSING,
+    })).toEqual({ allowed: true });
+    expect(twoStepOutboundDecision(inFlow, { kind: "owner_two_step_optout" }).allowed)
+      .toBe(false);
+    expect(twoStepOutboundDecision(inFlow, {
+      kind: "quick_no", text: "Am înțeles. Nu vă mai contactăm. O zi frumoasă!",
+    })).toEqual({ allowed: true });
   });
 
   it("„pasul 2” fără butoane sau cu alt text e blocat (greșeala Bran/Artmix)", () => {

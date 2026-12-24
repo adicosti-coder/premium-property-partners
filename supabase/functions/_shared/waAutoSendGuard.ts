@@ -1,6 +1,11 @@
 // Poartă unică pentru mesajele WhatsApp AUTOMATE (anti-spam).
 // Reguli:
-//  1. DNC / refuz / conversație retrasă → nimic automat (doar confirmarea refuzului).
+//  1. DNC / refuz / conversație retrasă → nimic automat, cu o singură
+//     excepție: închiderea de refuz cu textul exact aprobat
+//     (`waExitGuard.APPROVED_REFUSAL_CLOSINGS`), o singură dată, chiar dacă
+//     DNC a fost deja scris înainte de trimitere (24 dec 2026: eticheta
+//     `owner_two_step_optout` nu era recunoscută, deci închiderea doi pași
+//     probabil nu pleca niciodată). Eticheta singură, cu alt text, nu trece.
 //  2. Fluxul în doi pași, înainte de pasul 2 → doar pasul 1, pasul 2 aprobat
 //     cu butoane și închiderea de refuz (ownerTwoStepGuard.ts; Adrian,
 //     24 dec 2026 — evaluarea/estimarea/vizionarea/LLM-ul nu mai pot pleca).
@@ -14,20 +19,24 @@ import {
   type TwoStepFlowState,
 } from "./ownerTwoStepGuard.ts";
 import { WA_OWNER_TWO_STEP_TEMPLATE } from "./waOwnerOutreachTemplate.ts";
+import {
+  APPROVED_REFUSAL_CLOSINGS,
+  isApprovedRefusalClosing,
+  isRefusalClosingKind,
+} from "./waExitGuard.ts";
 
 // deno-lint-ignore no-explicit-any
 type Sb = any;
 
 const BLOCKED_STATUSES = new Set(["closed", "opted_out", "rejected", "refused", "withdrawn", "retras", "dnc"]);
-/** Confirmările de refuz/retragere trebuie să plece chiar și după STOP/NU. */
-const REFUSAL_ACK_RE = /^(quick_(no|stop)|publish_revoke|revoke|opt_?out|refusal_ack)/;
 const INTRO_RE = /intro/i;
 const DAY_MS = 24 * 3_600_000;
 
 export type GuardResult = { allowed: true } | { allowed: false; reason: string };
 
+/** Etichetă de închidere de refuz (textul exact se verifică separat). */
 export function isRefusalAckKind(kind?: string | null): boolean {
-  return !!kind && REFUSAL_ACK_RE.test(kind);
+  return isRefusalClosingKind(kind);
 }
 
 export function isIntroKind(kind?: string | null, template?: string | null): boolean {
@@ -90,6 +99,9 @@ export async function checkAutoSend(
     template?: string | null;
     text?: string | null;
     buttons?: readonly { id?: string; title?: string }[] | null;
+    /** Mesaj-pereche imediat după unul deja verificat (pașii următori după
+     * ofertă): sare doar ritmul 1/24h, nu DNC/refuzul/garda doi pași. */
+    pairedFollowup?: boolean;
   },
 ): Promise<GuardResult> {
   let phone = opts.phone || null;
@@ -98,21 +110,41 @@ export async function checkAutoSend(
     phone = data?.phone_normalized || null;
   }
   if (!phone) return { allowed: false, reason: "no_phone" };
-  if (isRefusalAckKind(opts.kind)) return { allowed: true };
   const variants = phoneVariants(phone);
   if (!variants.length) return { allowed: false, reason: "no_phone" };
+
+  const { data: convs } = await sb.from("wa_conversations")
+    .select("id, status, last_inbound_at").in("phone_normalized", variants);
+  const convIds: string[] = (convs ?? []).map((c: { id: string }) => c.id);
+
+  // 0. Excepția de refuz: închiderea cu textul exact aprobat pleacă o
+  // singură dată, chiar dacă DNC/conversația retrasă au fost deja scrise.
+  // Dacă a plecat deja (aceeași etichetă sau același text, fără eroare),
+  // nu se repetă. Eticheta cu alt text nu primește excepția.
+  if (isApprovedRefusalClosing(opts.kind, opts.text)) {
+    if (convIds.length) {
+      const approvedText = APPROVED_REFUSAL_CLOSINGS[opts.kind as string];
+      const [byKind, byText] = await Promise.all([
+        sb.from("wa_messages").select("id")
+          .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
+          .contains("tool_call", { auto_reply: opts.kind }).limit(1),
+        sb.from("wa_messages").select("id")
+          .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
+          .eq("content", approvedText).limit(1),
+      ]);
+      const already = !!(byKind?.data?.length || byText?.data?.length);
+      if (already) return { allowed: false, reason: "refusal_closing_already_sent" };
+    }
+    return { allowed: true };
+  }
 
   // 1. DNC
   const { data: dnc } = await sb.from("wa_dnc_list").select("id").in("phone_normalized", variants).limit(1);
   if (dnc?.length) return { allowed: false, reason: "dnc" };
 
   // 2. Conversații retrase / refuzate
-  const { data: convs } = await sb.from("wa_conversations")
-    .select("id, status, last_inbound_at").in("phone_normalized", variants);
-  const convIds: string[] = (convs ?? []).map((c: { id: string }) => c.id);
   const blocked = (convs ?? []).find((c: { status?: string }) => c.status && BLOCKED_STATUSES.has(String(c.status)));
   if (blocked) return { allowed: false, reason: `conversation_${blocked.status}` };
-  if (!convIds.length) return { allowed: true };
 
   // 3. Ultimul mesaj al proprietarului este un refuz?
   const { data: lastIn } = await sb.from("wa_messages")
@@ -139,6 +171,10 @@ export async function checkAutoSend(
   // Pasul 2 aprobat nu e blocat de limita de ritm: e răspunsul datorat
   // proprietarului care a confirmat, în fereastra de 24h.
   if (opts.kind === "owner_two_step2") return { allowed: true };
+  // Fără conversație, ritmul/intro-ul nu se pot dovedi din mesaje, dar DNC,
+  // refuzul și garda doi pași (din consimțăminte/coadă) au fost verificate.
+  if (!convIds.length) return { allowed: true };
+  if (opts.pairedFollowup) return { allowed: true };
 
   // Mesaje automate trimise cu succes (template sau marcate auto) în ultimele 24h.
   const since = new Date(Date.now() - DAY_MS).toISOString();

@@ -5,15 +5,20 @@
 //    WhatsApp către prospect (conversație completă, în același thread).
 //  - action: "relay_lead"   → butonul din Admin: trimite lead-ul către agent prin
 //    Make și, ca backup, poate trimite direct mesajul WhatsApp către prospect.
+//  - action: "client_inbound" → DEZACTIVAT (24 dec 2026): webhook-ul Meta e
+//    sursa unică a mesajelor primite; duplicatul prin Make răspundea fără
+//    clasificarea doi pași.
+// Ieșirile către prospect (agent_reply, property_offer, relay_lead) trec prin
+// poarta comună `checkAutoSend` înainte de trimitere/relay.
 //
 // Acces: apel intern (x-cron-secret / service role), Admin JWT, sau Make cu
 // header x-make-secret === MAKE_INBOUND_SECRET.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
+import { makeBridgeDisposition } from "../_shared/waExitGuard.ts";
 import { WA_PHONE_NUMBER_ID, WA_API_VERSION, waToken } from "../_shared/waConfig.ts";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { relayToMake } from "../_shared/makeRelay.ts";
-import { ACK_MESSAGE, buildIntakeMessage, loadProspectContext } from "../_shared/waAutoReply.ts";
 import { preferredIntroTemplate } from "../_shared/waPreferredTemplate.ts";
 import { isInternalWaNumber } from "../_shared/waInternalNumbers.ts";
 import { phoneVariants, conversationOfferRecipient } from "../_shared/waPhone.ts";
@@ -45,9 +50,8 @@ const stripDiacritics = (t: string) =>
   t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
 
-import { notifyAgentInbound, notifyAgentOffer } from "../_shared/waAgentNotify.ts";
-import { autoReplyText, propertyFinanceBlock } from "../_shared/waAutoReply.ts";
-import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
+import { notifyAgentOffer } from "../_shared/waAgentNotify.ts";
+import { propertyFinanceBlock } from "../_shared/waAutoReply.ts";
 import { notifyClientOfferEmail } from "../_shared/waClientOfferEmail.ts";
 
 
@@ -140,6 +144,19 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
 
   let action = (body.action || "agent_reply").trim();
+
+  // client_inbound dezactivat: nu salvăm, nu răspundem automat, nu scriem
+  // DNC din duplicatul Make — mesajul primit intră o singură dată, prin
+  // webhook-ul Meta, cu clasificarea doi pași.
+  if (makeBridgeDisposition(action) === "disabled") {
+    return json({
+      ok: false,
+      skipped: true,
+      error: "client_inbound_disabled",
+      note: "webhook-ul Meta este sursa unică a mesajelor primite",
+    }, 410);
+  }
+
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -274,6 +291,15 @@ Deno.serve(async (req) => {
     agentId: string | null,
   ) => {
     if (!offerProp) return null;
+    // Mesaj-pereche după ofertă: DNC/refuzul/garda doi pași se reverifică
+    // (doar ritmul 1/24h e sărit, oferta tocmai a plecat verificată).
+    const followupGuard = await checkAutoSend(supabase, {
+      phone, conversationId, kind: "offer_followup", pairedFollowup: true,
+    });
+    if (!followupGuard.allowed) {
+      console.log(`[make-bridge] offer_followup blocked reason=${followupGuard.reason}`);
+      return null;
+    }
     const text = [
       `Pașii următori pentru ${offerProp.name}:`,
       "1) Ofertă — vă trimitem prețul final, Property Management-ul și costurile de achiziție.",
@@ -800,6 +826,24 @@ Deno.serve(async (req) => {
       conversationId = created.id;
     }
 
+    // Poarta comună înainte de orice ieșire: DNC, refuz, conversație
+    // retrasă, garda doi pași și ritmul 1/24h — nu doar DNC, ca înainte.
+    // `property_offer` ajunge aici transformat în `agent_reply`, cu
+    // eticheta lui, ca raportul să arate ruta reală.
+    const replyGuard = await checkAutoSend(supabase, {
+      phone,
+      conversationId,
+      kind: offerProp ? "property_offer" : "agent_reply",
+      text,
+    });
+    if (!replyGuard.allowed) {
+      return json({
+        ok: false, skipped: true, delivered: false,
+        error: "auto_send_blocked", reason: replyGuard.reason,
+        conversation_id: conversationId,
+      }, 409);
+    }
+
     const windowOpen = !!conv?.window_expires_at &&
       new Date(conv.window_expires_at).getTime() > Date.now();
 
@@ -814,6 +858,18 @@ Deno.serve(async (req) => {
       const tplParams = tplName === "prospect_intro_premium_v6"
         ? [{ type: "text", text: String(body.zone || "Timișoara").trim() || "Timișoara" }]
         : [];
+      // Șablonul arbitrar cerut de Make trece prin aceeași poartă, cu
+      // numele lui real (intro deja trimis, garda doi pași, DNC).
+      const tplGuard = await checkAutoSend(supabase, {
+        phone, conversationId, kind: "agent_reply_template", template: tplName,
+      });
+      if (!tplGuard.allowed) {
+        return json({
+          ok: false, skipped: true, delivered: false, template_sent: false,
+          error: "auto_send_blocked", reason: tplGuard.reason,
+          conversation_id: conversationId,
+        }, 409);
+      }
       const sentTpl = await sendToMeta({
         messaging_product: "whatsapp",
         to: phone.replace(/^\+/, ""),
@@ -1000,244 +1056,6 @@ Deno.serve(async (req) => {
     );
   }
 
-  // -------------------------------------------------------------- client_inbound
-  // Make trimite mesajul primit de la client; noi îl salvăm în Admin și
-  // răspundem automat (calificare la prima interacțiune, confirmare la 3 ore),
-  // fără să fie nevoie ca agentul să răspundă manual.
-  if (action === "client_inbound") {
-    const phone = normalizeRoMobile(body.phone || "");
-    const text = (body.message || "").trim();
-    if (!phone) return json({ error: "phone_invalid" }, 400);
-    if (!text) return json({ error: "message_required" }, 400);
-
-    const nowIso = new Date().toISOString();
-    const windowExp = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-
-    // Anti-buclă: Make retrimite uneori același mesaj de zeci de ori. Același
-    // text de la același număr în ultimele 6 ore (sau același wa_message_id)
-    // se ignoră complet — fără salvare, fără răspuns automat, fără e-mail.
-    {
-      const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
-      const { data: convs } = await supabase
-        .from("wa_conversations").select("id").eq("phone_normalized", phone);
-      const ids = (convs ?? []).map((c: any) => c.id);
-      if (ids.length) {
-        let q = supabase.from("wa_messages").select("id", { count: "exact", head: true })
-          .in("conversation_id", ids).eq("direction", "inbound");
-        q = body.wa_message_id
-          ? q.eq("wa_message_id", body.wa_message_id)
-          : q.eq("content", text).gte("created_at", since);
-        const { count: dup } = await q;
-        if (dup) return json({ ok: true, deduped: true, note: "duplicate_inbound_ignored" });
-      }
-    }
-
-    const { data: existingConv } = await supabase
-      .from("wa_conversations")
-      .select("id")
-      .eq("phone_normalized", phone)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    let convId = existingConv?.id as string | undefined;
-    if (convId) {
-      await supabase.from("wa_conversations").update({
-        last_inbound_at: nowIso,
-        window_expires_at: windowExp,
-        ...(body.profile_name ? { wa_profile_name: body.profile_name } : {}),
-      }).eq("id", convId);
-    } else {
-      const { data: createdConv, error: convErr } = await supabase
-        .from("wa_conversations")
-        .insert({
-          phone_normalized: phone,
-          status: "active",
-          wa_profile_name: body.profile_name ?? null,
-          last_inbound_at: nowIso,
-          window_expires_at: windowExp,
-        })
-        .select("id")
-        .single();
-      if (convErr) return json({ error: "conversation_create_failed", details: convErr.message }, 500);
-      convId = createdConv.id;
-    }
-
-    await supabase.from("wa_messages").insert({
-      conversation_id: convId,
-      wa_message_id: body.wa_message_id ?? null,
-      direction: "inbound",
-      role: "user",
-      content: text,
-    });
-
-    await supabase.from("make_lead_events").insert({
-      direction: "inbound",
-      event: "wa_inbound_message",
-      conversation_id: convId,
-      phone_normalized: phone,
-      message: text,
-      status: "received",
-      payload: { source: fromMake ? "make" : "internal", profile_name: body.profile_name ?? null },
-    });
-
-    // Ce răspuns automat se cuvine?
-    const { count: outboundCount } = await supabase
-      .from("wa_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("conversation_id", convId)
-      .eq("direction", "outbound");
-
-    let replyKind: "intake" | "ack" | "skipped_recent_ack" | "quick_reply" = "intake";
-    let replyText = "";
-    // Răspuns la butoanele rapide din primul mesaj — are prioritate și nu e
-    // blocat de regula de 3 ore, ca discuția să nu rămână neterminată.
-    let quick = autoReplyText(text);
-    // Nu repetăm exact același răspuns automat de mai multe ori în aceeași zi.
-    if (quick && outboundCount && quick.kind !== "quick_no" && quick.kind !== "quick_stop") {
-      const sixHoursAgo = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
-      const { count: repeated } = await supabase
-        .from("wa_messages")
-        .select("id", { count: "exact", head: true })
-        .eq("conversation_id", convId)
-        .eq("direction", "outbound")
-        .gte("created_at", sixHoursAgo)
-        .contains("tool_call", { auto_reply: quick.kind });
-      if (repeated) quick = null;
-    }
-    if (quick && outboundCount) {
-      replyKind = "quick_reply";
-      replyText = quick.text;
-    } else if (outboundCount) {
-      const threeHoursAgo = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
-      const { count: recentAck } = await supabase
-        .from("wa_messages")
-        .select("id", { count: "exact", head: true })
-        .eq("conversation_id", convId)
-        .eq("direction", "outbound")
-        .gte("created_at", threeHoursAgo);
-      if (recentAck) replyKind = "skipped_recent_ack";
-      else { replyKind = "ack"; replyText = ACK_MESSAGE; }
-    }
-
-    const ctx = await loadProspectContext(supabase, phone);
-    if (replyKind === "intake") replyText = buildIntakeMessage(ctx);
-
-    // Linkul chatului pe e-mail, o singură dată per discuție (dacă știm adresa).
-    try {
-      await notifyClientChatLink(supabase, { phone, conversation_id: convId });
-    } catch (e) {
-      console.error("[bridge] client chat link email failed:", (e as Error)?.message);
-    }
-
-    // Refuz expres la butonul „Nu, mulțumesc” → oprim orice contactare ulterioară.
-    if (quick?.kind === "quick_no" || quick?.kind === "quick_stop") {
-      await supabase.from("wa_dnc_list").upsert({
-        phone_normalized: phone,
-        label: "refuz expres",
-        reason: quick.kind === "quick_stop"
-          ? "clientul a scris STOP pe WhatsApp"
-          : "clientul a apăsat „Nu, mulțumesc” în primul mesaj WhatsApp",
-      }, { onConflict: "phone_normalized" });
-    }
-
-    // Backup pe e-mail către agentul alocat, în momentul primirii mesajului.
-    const notified = await notifyAgentInbound(supabase, {
-      phone,
-      profile_name: body.profile_name ?? null,
-      message: text,
-      conversation_id: convId,
-      prospect: ctx,
-      first: !outboundCount,
-      auto_reply: replyKind === "intake"
-        ? "mesaj de calificare"
-        : replyKind === "quick_reply"
-        ? `răspuns la butonul rapid (${quick?.kind})`
-        : (replyKind === "ack" ? "confirmare (regula de 3 ore)" : "fără răspuns automat (mesaj recent)"),
-      meta_response: body.wa_message_id ? `mesaj Meta ${body.wa_message_id}` : null,
-    });
-
-    if (replyKind === "skipped_recent_ack") {
-      return json({
-        ok: true,
-        conversation_id: convId,
-        auto_reply: "skipped_recent_ack",
-        agent: notified.agent,
-        note: "clientul a primit deja un mesaj în ultimele 3 ore",
-      });
-    }
-
-    // Cine a cerut să nu mai fie contactat nu primește mesaje automate —
-    // doar confirmarea propriului refuz. Preia agentul, dacă e nevoie.
-    if (quick?.kind !== "quick_no" && quick?.kind !== "quick_stop") {
-      const { data: dncRow } = await supabase
-        .from("wa_dnc_list")
-        .select("id")
-        .eq("phone_normalized", phone)
-        .maybeSingle();
-      if (dncRow) {
-        return json({
-          ok: true,
-          conversation_id: convId,
-          auto_reply: "skipped_dnc",
-          agent: notified.agent,
-          note: "numărul este în lista de excludere — răspunde doar un coleg",
-        });
-      }
-    }
-
-
-    const autoSent = await sendToMeta({
-      messaging_product: "whatsapp",
-      to: phone.replace(/^\+/, ""),
-      type: "text",
-      text: { preview_url: false, body: replyText },
-    });
-    const autoMsgId = autoSent.body?.messages?.[0]?.id ?? null;
-
-    await supabase.from("wa_messages").insert({
-      conversation_id: convId,
-      wa_message_id: autoMsgId,
-      direction: "outbound",
-      role: "assistant",
-      content: replyText,
-      // Marcaj pentru raportul din Admin: mesajul a plecat automat, nu de la agent.
-      tool_call: { auto_reply: replyKind === "quick_reply" ? (quick?.kind ?? "quick_reply") : replyKind },
-      error: autoSent.ok ? null : String(autoSent.error).slice(0, 500),
-    });
-
-    if (autoSent.ok) {
-      await supabase.from("wa_conversations")
-        .update({ last_outbound_at: new Date().toISOString() })
-        .eq("id", convId);
-    }
-
-    await supabase.from("make_lead_events").insert({
-      direction: "outbound",
-      event: replyKind === "intake"
-        ? "wa_auto_intake"
-        : replyKind === "quick_reply"
-        ? "wa_auto_quick_reply"
-        : "wa_auto_ack",
-      conversation_id: convId,
-      phone_normalized: phone,
-      message: replyText,
-      status: autoSent.ok ? "sent" : "failed",
-      wa_message_id: autoMsgId,
-      error: autoSent.ok ? null : String(autoSent.error).slice(0, 500),
-      payload: { source: fromMake ? "make" : "internal", auto_reply: replyKind },
-    });
-
-    return json({
-      ok: autoSent.ok,
-      conversation_id: convId,
-      auto_reply: replyKind,
-      delivered: autoSent.ok,
-      wa_message_id: autoMsgId,
-      meta_error: autoSent.ok ? undefined : autoSent.error,
-    }, autoSent.ok ? 200 : 502);
-  }
-
   // ---------------------------------------------------------------- relay_lead
   if (action === "relay_lead") {
     const leadId = (body.lead_id || "").trim();
@@ -1251,6 +1069,33 @@ Deno.serve(async (req) => {
     if (leadErr || !lead) return json({ error: "lead_not_found" }, 404);
 
     const phone = normalizeRoMobile(lead.whatsapp_number || "");
+
+    // Poarta comună înainte de relay și de șablonul intro direct: Make nu
+    // mai primește lead-ul spre contactare, iar backup-ul WhatsApp nu mai
+    // pleacă, dacă numărul e DNC/refuzat/în fluxul doi pași/intro deja trimis.
+    const introTemplate = phone ? await preferredIntroTemplate() : null;
+    if (phone) {
+      const relayGuard = await checkAutoSend(supabase, {
+        phone, kind: "relay_lead", template: introTemplate,
+      });
+      if (!relayGuard.allowed) {
+        await supabase.from("make_lead_events").insert({
+          direction: "outbound",
+          event: "relay_lead",
+          lead_id: lead.id,
+          phone_normalized: phone,
+          message: lead.message,
+          status: "blocked",
+          error: relayGuard.reason,
+          payload: { guard: relayGuard.reason, template_name: introTemplate },
+        });
+        return json({
+          ok: false, skipped: true,
+          error: "auto_send_blocked", reason: relayGuard.reason,
+          relay: null, whatsapp: null,
+        }, 409);
+      }
+    }
 
     const relay = await relayToMake("agent_lead_manual", {
       lead_id: lead.id,
@@ -1266,8 +1111,7 @@ Deno.serve(async (req) => {
     // Backup: dacă Make nu e disponibil (sau se cere explicit), trimitem mesajul
     // pe WhatsApp direct din sistem, ca prospectul să nu rămână fără răspuns.
     let waResult: Record<string, unknown> | null = null;
-    if (phone && (body.also_whatsapp || !relay.ok)) {
-      const introTemplate = await preferredIntroTemplate();
+    if (phone && introTemplate && (body.also_whatsapp || !relay.ok)) {
       const sent = await sendToMeta({
         messaging_product: "whatsapp",
         to: phone.replace(/^\+/, ""),
