@@ -10,6 +10,7 @@ import { Clock, Loader2, MessageSquare } from "lucide-react";
 export const OWNER_REPLIES_QUERY_KEY = ["owner-flow", "replies"] as const;
 
 interface LastMessage { conversation_id: string; direction: string; content: string | null; created_at: string }
+interface LastDecision { conversation_id: string; decision: string; reason_ro: string; auto_kind: string | null; buttons_sent: { title?: string }[] | null; created_at: string }
 interface Listing { title: string | null; zone: string | null; price: number | null; currency: string | null; phone_normalized: string | null; contact_phone: string | null }
 
 /**
@@ -29,7 +30,7 @@ export async function fetchOwnerReplies() {
   const rows = openOwnerReplies((convs ?? []) as OwnerReplyConversation[]);
   if (!rows.length) return [];
 
-  const [{ data: msgs, error: msgError }, listings] = await Promise.all([
+  const [{ data: msgs, error: msgError }, listings, decisions] = await Promise.all([
     supabase.from("wa_messages")
       .select("conversation_id,direction,content,created_at")
       .in("conversation_id", rows.map((r) => r.id))
@@ -47,6 +48,17 @@ export async function fetchOwnerReplies() {
       if (listingError) throw listingError;
       return (data ?? []) as Listing[];
     })(),
+    // Jurnalul de decizii: ultima decizie a gărdei per conversație. Tolerat
+    // absent (înainte de migrare) — panoul rămâne funcțional fără el.
+    (async () => {
+      const { data, error: decisionError } = await supabase.from("wa_decision_log" as never)
+        .select("conversation_id,decision,reason_ro,auto_kind,buttons_sent,created_at")
+        .in("conversation_id", rows.map((r) => r.id))
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (decisionError) return [] as LastDecision[];
+      return (data ?? []) as unknown as LastDecision[];
+    })(),
   ]);
   if (msgError) throw msgError;
 
@@ -59,8 +71,13 @@ export async function fetchOwnerReplies() {
     const phone = normalizeRoPhone(l.phone_normalized || l.contact_phone);
     if (phone && !listingByPhone.has(phone)) listingByPhone.set(phone, l);
   }
+  const decisionByConv = new Map<string, LastDecision>();
+  for (const d of decisions) {
+    if (!decisionByConv.has(d.conversation_id)) decisionByConv.set(d.conversation_id, d);
+  }
   return rows.map((r) => ({
     ...r,
+    lastDecision: decisionByConv.get(r.id) ?? null,
     lastMessage: lastByConv.get(r.id) ?? null,
     listing: listingByPhone.get(normalizeRoPhone(r.phone_normalized) ?? "") ?? null,
   }));
@@ -106,6 +123,16 @@ export default function OwnerRepliesPanel() {
             <p className="mt-2 line-clamp-3 text-sm">
               <span className="text-muted-foreground">{r.lastMessage.direction === "inbound" ? "Proprietarul: " : "Noi: "}</span>
               {r.lastMessage.content}
+            </p>
+          )}
+          {r.lastDecision && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Ultima decizie: {r.lastDecision.decision === "blocked" ? "blocat" : r.lastDecision.decision === "sent" ? "trimis" : r.lastDecision.decision}
+              {r.lastDecision.auto_kind ? ` · ${r.lastDecision.auto_kind}` : ""}
+              {r.lastDecision.buttons_sent?.length
+                ? ` · butoane: ${r.lastDecision.buttons_sent.map((b) => b.title).filter(Boolean).join(" / ")}`
+                : ""}
+              {r.lastDecision.decision === "blocked" ? ` — ${r.lastDecision.reason_ro}` : ""}
             </p>
           )}
           <Button asChild variant="outline" size="sm" className="mt-3 min-h-[44px]">

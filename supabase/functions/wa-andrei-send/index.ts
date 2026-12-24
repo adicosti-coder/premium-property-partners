@@ -9,6 +9,7 @@ import { toWaDigits, reservePhoneSend, markPhoneSent } from "../_shared/waPhone.
 import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isVerifiedAdminManual } from "../_shared/waExitGuard.ts";
+import { logWaDecision, normalizeSentButtons } from "../_shared/waDecisionLog.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +105,15 @@ Deno.serve(async (req) => {
     });
     if (!guard.allowed) {
       console.log(`[wa-andrei-send] auto blocked conv=${conversationId} kind=${body.auto_kind || body.template_name} reason=${guard.reason}`);
+      // Jurnalul de decizii: blocarea se vede în Admin, cu motivul în română,
+      // și ridică alertă dacă pasul 2 aprobat nu a plecat (24 dec 2026).
+      await logWaDecision(supabase, {
+        conversationId, phone: conv.phone_normalized, route: "wa-andrei-send",
+        decision: "blocked", reasonCode: guard.reason,
+        autoKind: body.auto_kind || null, templateName: body.template_name || null,
+        messageText: body.text || null, buttons: body.buttons || null,
+        windowExpiresAt: conv.window_expires_at, awaitingReply: true,
+      });
       return new Response(JSON.stringify({ error: "auto_send_blocked", reason: guard.reason, skipped: true }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
   }
@@ -122,6 +132,13 @@ Deno.serve(async (req) => {
       role: "system",
       content: "[skipped: outside 24h window, no template]",
       error: "outside_24h_window_no_template",
+    });
+    await logWaDecision(supabase, {
+      conversationId, phone: conv.phone_normalized, route: "wa-andrei-send",
+      decision: "blocked", reasonCode: "outside_24h_window_no_template",
+      autoKind: body.auto_kind || null, templateName: body.template_name || null,
+      messageText: body.text || null, buttons: body.buttons || null,
+      windowExpiresAt: conv.window_expires_at, awaitingReply: true,
     });
     return new Response(JSON.stringify({ error: "outside_24h_window_no_template" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -210,6 +227,14 @@ Deno.serve(async (req) => {
       template_name: body.template_name || null,
       error: `meta_${waResp.status} (${waResp.attempts} attempts): ${errMsg}`,
     });
+    await logWaDecision(supabase, {
+      conversationId, phone: conv.phone_normalized, route: "wa-andrei-send",
+      decision: "failed", reasonCode: `meta_${waResp.status}`,
+      autoKind: body.auto_kind || null, templateName: body.template_name || null,
+      messageText: body.text || null, buttons: body.buttons || null,
+      windowExpiresAt: conv.window_expires_at, awaitingReply: true,
+      details: { attempts: waResp.attempts },
+    });
     return new Response(
       JSON.stringify({ error: "meta_api_error", status: waResp.status, attempts: waResp.attempts, details: waJson }),
       { status: waResp.status || 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -220,6 +245,7 @@ Deno.serve(async (req) => {
   await markPhoneSent(supabase, conv.phone_normalized, reservationKind, { wa_message_id: waMsgId });
 
 
+  const sentButtons = normalizeSentButtons(body.buttons);
   await supabase.from("wa_messages").insert({
     conversation_id: conversationId,
     wa_message_id: waMsgId,
@@ -227,7 +253,23 @@ Deno.serve(async (req) => {
     role: "assistant",
     content: body.text || `[template:${body.template_name}]`,
     template_name: body.template_name || null,
-    tool_call: isAutomated ? { auto_reply: body.auto_kind || "ai_reply" } : null,
+    // Butoanele TRIMISE se înregistrează ca atare (24 dec 2026): până acum se
+    // înregistrau doar apăsările, deci pasul 2 nu putea fi dovedit la audit.
+    message_type: sentButtons.length ? "interactive" : (useTemplate ? "template" : "text"),
+    tool_call: isAutomated || sentButtons.length
+      ? {
+          ...(isAutomated ? { auto_reply: body.auto_kind || "ai_reply" } : {}),
+          ...(sentButtons.length ? { buttons_sent: sentButtons } : {}),
+        }
+      : null,
+  });
+  await logWaDecision(supabase, {
+    conversationId, phone: conv.phone_normalized,
+    route: isManualHuman ? "wa-andrei-send:manual" : "wa-andrei-send",
+    decision: "sent", reasonCode: null,
+    autoKind: body.auto_kind || null, templateName: body.template_name || null,
+    messageText: body.text || null, buttons: sentButtons,
+    waMessageId: waMsgId, windowExpiresAt: conv.window_expires_at,
   });
 
   await supabase.from("wa_conversations")
