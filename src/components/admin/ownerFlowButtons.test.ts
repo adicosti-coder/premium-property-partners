@@ -88,7 +88,7 @@ describe("butoanele din Flux proprietari sunt vizibile și acționabile", () => 
     const panel = read("./OwnerRepliesPanel.tsx");
     expect(panel).toContain("openOwnerReplies");
     expect(panel).toContain("remainingLabel");
-    expect(panel).toContain("hub-wa-conversations?view=whatsapp-threads");
+    expect(panel).toContain("hub-whatsapp?section=instrumente&view=whatsapp-threads&conversation=${r.id}");
     // Doar citire: panoul nu trimite mesaje.
     expect(panel).not.toContain("wa-admin-send");
     expect(panel).not.toContain(".insert(");
