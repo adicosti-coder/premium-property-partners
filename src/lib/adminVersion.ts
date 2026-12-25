@@ -34,9 +34,33 @@ export function formatAdminVersion(
     : `Versiune build ${build} UTC`;
 }
 
+/**
+ * Forma scurtă pentru mobil, ex. „Versiune 9e4bf9e": commitul e dovada care
+ * contează în captură, iar textul întreg nu încape lângă contoare pe telefon
+ * (25.12.2026: marcajul întreg, la capătul rândului derulabil, lipsea din
+ * captura de pe telefon). Fără commit cunoscut rămâne minutul buildului.
+ */
+export function formatAdminVersionShort(
+  commit: string | null | undefined,
+  release: string | null | undefined,
+): string {
+  const short = shortCommit(commit);
+  if (short) return `Versiune ${short}`;
+  const build = (release ?? "").trim();
+  if (build === "dev" || build === "") return "Versiune dev";
+  return `Versiune build ${build} UTC`;
+}
+
 /** Marcajul bundle-ului curent, din constantele de build. */
 export function currentAdminVersion(): string {
   const commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "";
   const release = typeof __APP_RELEASE__ === "string" ? __APP_RELEASE__ : "";
   return formatAdminVersion(commit, release);
+}
+
+/** Marcajul scurt al bundle-ului curent, pentru mobil. */
+export function currentAdminVersionShort(): string {
+  const commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "";
+  const release = typeof __APP_RELEASE__ === "string" ? __APP_RELEASE__ : "";
+  return formatAdminVersionShort(commit, release);
 }
