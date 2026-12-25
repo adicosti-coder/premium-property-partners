@@ -1,7 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTodayWork, TODAY_QUERY_KEY } from "@/lib/adminTodayWork";
+import { supabase } from "@/lib/supabaseClient";
 import OutreachMonitorPanel from "./OutreachMonitorPanel";
 import AndreiCallsCounter from "./AndreiCallsCounter";
 import SocialPostDraftsPanel from "./SocialPostDraftsPanel";
@@ -12,8 +13,10 @@ import {
   bucharestDateKey,
   checklistProgress,
   dailyChecklistStorageKey,
+  mergeCheckedSteps,
   nextChecklistStep,
   parseCheckedSteps,
+  sanitizeCheckedSteps,
   toggleCheckedStep,
 } from "@/lib/adminDailyChecklist";
 import ScheduledCallsPanel from "./ScheduledCallsPanel";
@@ -49,10 +52,13 @@ const TONE: Record<ActionCard["tone"], string> = {
 /**
  * Checklistul zilnic: ordinea după termen și bani, cu bifare pe zi.
  * Bifările se păstrează local, pe dispozitiv, sub cheia zilei curente
- * (Europe/Bucharest); mâine checklistul pornește nebifat.
+ * (Europe/Bucharest) și se sincronizează între dispozitive prin tabela
+ * admin_daily_checklist; mâine checklistul pornește nebifat. Înainte de
+ * migrare sau fără rețea, bifarea locală rămâne funcțională.
  */
 function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
-  const storageKey = dailyChecklistStorageKey(bucharestDateKey());
+  const day = bucharestDateKey();
+  const storageKey = dailyChecklistStorageKey(day);
   const [checked, setChecked] = useState<string[]>(() => {
     try {
       return parseCheckedSteps(window.localStorage.getItem(storageKey));
@@ -60,17 +66,56 @@ function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
       return [];
     }
   });
+  const checkedRef = useRef(checked);
+  const dirtyRef = useRef(false);
   const progress = checklistProgress(checked);
   const next = nextChecklistStep(checked);
 
-  const toggle = (id: string) => {
-    const updated = toggleCheckedStep(checked, id);
-    setChecked(updated);
+  const persistLocal = useCallback((steps: string[]) => {
+    checkedRef.current = steps;
+    setChecked(steps);
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(updated));
+      window.localStorage.setItem(storageKey, JSON.stringify(steps));
     } catch {
       // Bifarea rămâne vizibilă în sesiune chiar dacă stocarea e blocată.
     }
+  }, [storageKey]);
+
+  const pushRemote = useCallback(async (steps: string[]) => {
+    const { error } = await supabase.from("admin_daily_checklist" as never).upsert(
+      { day, checked_steps: steps, updated_at: new Date().toISOString() } as never,
+      { onConflict: "day" },
+    );
+    dirtyRef.current = Boolean(error);
+  }, [day]);
+
+  const pullRemote = useCallback(async (initial: boolean) => {
+    const { data, error } = await supabase.from("admin_daily_checklist" as never)
+      .select("checked_steps")
+      .eq("day", day)
+      .maybeSingle();
+    if (error || !data) return;
+    const remote = sanitizeCheckedSteps((data as { checked_steps?: unknown }).checked_steps);
+    if (initial) {
+      const merged = mergeCheckedSteps(checkedRef.current, remote);
+      persistLocal(merged);
+      if (merged.length !== remote.length) void pushRemote(merged);
+    } else if (!dirtyRef.current) {
+      persistLocal(remote);
+    }
+  }, [day, persistLocal, pushRemote]);
+
+  useEffect(() => {
+    void pullRemote(true);
+    const onFocus = () => { void pullRemote(false); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [pullRemote]);
+
+  const toggle = (id: string) => {
+    const updated = toggleCheckedStep(checked, id);
+    persistLocal(updated);
+    void pushRemote(updated);
   };
 
   return (
