@@ -59,6 +59,8 @@ interface TriageRow {
   category: string | null;
   currency: string | null;
   ai_score_breakdown: unknown;
+  review_block_code?: string | null;
+  review_block_label?: string | null;
 }
 
 export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone" | "to-classify" } = {}) {
@@ -284,7 +286,7 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
               ? "Fără telefon valid, ≤ 30 de zile, ordonate după scor — adaugă numărul manual"
               : toClassify
                 ? "Noi, cu telefon, încă neclasificate — clasificarea automată rulează la 20 de minute"
-                : "Confirmare proprietar privat"}
+                : `${rows.filter(r => !r.review_block_code).length} decizii reale · ${rows.filter(r => r.review_block_code).length} blocate (motivul afișat pe anunț)`}
           </CardDescription>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading} className="min-h-12 min-w-12 border-foreground/30 bg-secondary" aria-label={needsPhone ? "Reîncarcă lista fără telefon" : toClassify ? "Reîncarcă lista de clasificat" : "Reîncarcă proprietarii de verificat"}>
@@ -319,6 +321,9 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
                         </span>
                         {row.rejection_reason && (
                           <Badge variant="destructive" className="text-[10px]">{row.rejection_reason}</Badge>
+                        )}
+                        {row.review_block_label && (
+                          <Badge variant="destructive" className="text-[10px]">{row.review_block_label}</Badge>
                         )}
                         {row.zone && <span className="text-xs text-muted-foreground">📍 {row.zone}</span>}
                         <GoogleMapButton query={row.location || row.zone} title={row.title || "Locație prospect"} />
@@ -372,7 +377,7 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
                         {row.contact_phone && <span>📞 {row.contact_phone}</span>}
                         {row.source_url && <SourceLink url={row.source_url} platform={row.source_platform} compact />}
                       </div>
-                      {!isWhatsappCapable(normalizeRoPhone(row.phone_normalized || row.contact_phone)) && (
+                      {!row.review_block_code && !isWhatsappCapable(normalizeRoPhone(row.phone_normalized || row.contact_phone)) && (
                         <div className="mt-2 rounded-md border border-dashed p-2">
                           <label
                             htmlFor={`manual-phone-${row.id}`}
@@ -411,10 +416,10 @@ export default function ProspectTriageQueue({ filter }: { filter?: "needs-phone"
                         size="sm"
                         className="min-h-12"
                         onClick={() => approve(row)}
-                        disabled={actingId !== null}
+                        disabled={actingId !== null || !!row.review_block_code}
                       >
                         {actingId === row.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3 mr-1" />}
-                        Confirmă proprietarul
+                        {row.review_block_code ? "Blocat — nu se confirmă" : "Confirmă proprietarul"}
                       </Button>
                       <Button
                         size="sm"
