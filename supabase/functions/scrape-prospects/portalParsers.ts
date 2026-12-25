@@ -1,5 +1,10 @@
 // Pure list parsers for the continuous collector (unit-tested from src/lib/portalParsers.test.ts).
-export interface ParsedResult { url: string; title?: string; markdown?: string }
+export type SellerVerdict = 'private' | 'agency' | 'unknown';
+export interface PortalListStats { agencyRejected: number; privateKept: number; unknownKept: number }
+export interface ParsedResult {
+  url: string; title?: string; markdown?: string; description?: string;
+  ownerList?: boolean; ownerReview?: boolean; sellerVerdict?: SellerVerdict;
+}
 const TITLE_MAX = 500;
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const slugTitle = (href: string) => {
@@ -233,14 +238,182 @@ export function listingDescriptionSnippet(text: string, max = 300): string | nul
   return `${head}\n${facts}`;
 }
 
+
+/**
+ * Verdictul vânzătorului din datele serializate ale portalului
+ * (diagnostic 25 dec 2026: Storia/Homezz au adus 142 de anunțuri noi în
+ * 7 zile, toate agenții — filtrul Storia `ownerTypeSingleSelect=PRIVATE`
+ * e moale și întoarce agenții promovate, iar colectarea marca tot ce
+ * venea drept listă de proprietari fără să verifice cardul; Homezz nu
+ * are filtru în URL, dar anunțul poartă tipul vânzătorului).
+ * Citim doar chei explicite de tip vânzător, niciodată titlul/descrierea:
+ * un proprietar care scrie „fără agenții” nu devine agenție, iar o
+ * agenție care scrie „direct proprietar” nu devine proprietar.
+ * Necunoscut ≠ privat: rămâne `ownerReview` (de verificat), nu listă
+ * de proprietari confirmată.
+ */
+const normSellerText = (v: unknown) => String(v ?? '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const SELLER_TYPE_KEYS = /^(advert_?type|owner_?type|seller_?type|user_?type|account_?type|advertiser_?type|business_?type|tip_?vanzator|tip_?anuntator|tip_?utilizator)$/i;
+function verdictFromSellerValue(value: unknown): SellerVerdict {
+  if (typeof value === 'boolean') return 'unknown';
+  const v = normSellerText(value).replace(/[^a-z]+/g, ' ').trim();
+  if (!v) return 'unknown';
+  if (/\b(private|privat|particular|persoana fizica|proprietar|owner|individual)\b/.test(v)) return 'private';
+  if (/\b(agency|agentie|developer|dezvoltator|company|firma|business|professional|profesional|juridica)\b/.test(v)) return 'agency';
+  return 'unknown';
+}
+export function sellerVerdictFromObject(node: unknown, depth = 0): SellerVerdict {
+  if (!node || typeof node !== 'object' || depth > 4) return 'unknown';
+  if (Array.isArray(node)) {
+    let found: SellerVerdict = 'unknown';
+    for (const item of node) {
+      const v = sellerVerdictFromObject(item, depth + 1);
+      if (v === 'agency') return 'agency';
+      if (v === 'private') found = 'private';
+    }
+    return found;
+  }
+  const obj = node as Record<string, unknown>;
+  let found: SellerVerdict = 'unknown';
+  const merge = (v: SellerVerdict) => { if (v === 'agency') found = 'agency'; else if (v === 'private' && found !== 'agency') found = 'private'; };
+  for (const [key, value] of Object.entries(obj)) {
+    const k = key.replace(/[^a-z]/gi, '');
+    if (SELLER_TYPE_KEYS.test(key) || SELLER_TYPE_KEYS.test(k)) merge(verdictFromSellerValue(value));
+    else if (/^(isprivate|isowner|privateowner)$/i.test(k) && typeof value === 'boolean') merge(value ? 'private' : 'agency');
+    else if (/^(isagency|isdeveloper|isbusiness|iscompany)$/i.test(k) && value === true) merge('agency');
+    else if (/^(agency|developer|company)$/i.test(k) && value && typeof value === 'object'
+      && Object.values(value as Record<string, unknown>).some((x) => x != null && x !== '')) merge('agency');
+    else if (/^(seller|owner|advertiser|user|account)$/i.test(k) && value && typeof value === 'object') {
+      const nested = value as Record<string, unknown>;
+      merge(verdictFromSellerValue(nested.type ?? nested.kind ?? nested.label ?? nested.value));
+      merge(sellerVerdictFromObject(value, depth + 1));
+    }
+    if (found === 'agency') return 'agency';
+  }
+  return found;
+}
+const verdictFlags = (verdict: SellerVerdict) => verdict === 'private'
+  ? { ownerList: true, ownerReview: false, sellerVerdict: verdict }
+  : { ownerList: false, ownerReview: true, sellerVerdict: verdict };
+function tallyVerdict(stats: PortalListStats | undefined, verdict: SellerVerdict) {
+  if (!stats) return;
+  if (verdict === 'agency') stats.agencyRejected++;
+  else if (verdict === 'private') stats.privateKept++;
+  else stats.unknownKept++;
+}
+
 /** Keyword „… pagina N” (2–3) reads a deeper results page of the same Timișoara owner list. */
 export function pageFromQuery(query: string): number {
   const n = Number(query.match(/\bpagina\s*([1-3])\b/i)?.[1] ?? 1);
   return n >= 1 && n <= 3 ? n : 1;
 }
 
+
+/**
+ * Lista Storia verificată card cu card (25 dec 2026): filtrul
+ * `ownerTypeSingleSelect=PRIVATE` e moale — agențiile promovate rămân
+ * în pagină — deci verdictul vine din datele serializate ale paginii
+ * (`advertType`/`isPrivate`, când există) și din eticheta vizibilă a
+ * cardului („Agenție imobiliară” / „Proprietar”, după ancoră, înaintea
+ * următorului card). Agenția câștigă în fața oricărui semnal privat;
+ * necunoscutul rămâne de verificat, niciodată listă de proprietari.
+ * Agențiile respinse nu consumă plafonul per căutare.
+ */
+export function parseStoriaList(html: string, max: number, seen = new Set<string>(), stats?: PortalListStats): ParsedResult[] {
+  const verdicts = new Map<string, SellerVerdict>();
+  const keyOf = (url: string) => url.replace(/^https?:\/\/(?:www\.)?storia\.(?:ro|net)/i, '').split(/[?#]/)[0].replace(/\/$/, '');
+  const remember = (url: string, verdict: SellerVerdict) => {
+    if (!url || verdict === 'unknown') return;
+    const key = keyOf(url);
+    if (verdicts.get(key) !== 'agency') verdicts.set(key, verdict);
+  };
+  // 1. Datele serializate (__NEXT_DATA__): obiectul anunțului poartă
+  //    tipul vânzătorului lângă URL/slug.
+  const next = html.match(/<script\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  if (next) {
+    try {
+      const visit = (node: unknown, depth: number) => {
+        if (!node || typeof node !== 'object' || depth > 12) return;
+        if (Array.isArray(node)) { node.forEach((x) => visit(x, depth + 1)); return; }
+        const obj = node as Record<string, unknown>;
+        const rawUrl = [obj.url, obj.href, obj.link, obj.slug].find((x) => typeof x === 'string' && /oferta|ID[A-Za-z0-9]+/.test(x)) as string | undefined;
+        if (rawUrl) {
+          const verdict = sellerVerdictFromObject(obj);
+          const url = rawUrl.includes('/ro/oferta/') ? rawUrl : `/ro/oferta/${rawUrl.replace(/^\//, '')}`;
+          remember(url, verdict);
+        }
+        Object.values(obj).forEach((x) => visit(x, depth + 1));
+      };
+      visit(JSON.parse(next), 0);
+    } catch { /* etichetele vizibile rămân ruta de rezervă */ }
+  }
+  // 2. Eticheta vizibilă a cardului, în fereastra dintre ancora
+  //    anunțului și ancora următorului anunț distinct.
+  const anchors = [...html.matchAll(/<a[^>]+href="(\/ro\/oferta\/[^"#?]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
+  const anchorTitles = new Map<string, string>();
+  for (let i = 0; i < anchors.length; i++) {
+    const href = `https://www.storia.ro${anchors[i][1]}`;
+    const title = decode(anchors[i][2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, TITLE_MAX);
+    if (title && !anchorTitles.has(keyOf(href))) anchorTitles.set(keyOf(href), title);
+    let end = html.length;
+    for (let j = i + 1; j < anchors.length; j++) {
+      if (keyOf(anchors[j][1]) !== keyOf(href)) { end = anchors[j].index ?? html.length; break; }
+    }
+    const start = (anchors[i].index ?? 0) + anchors[i][0].length;
+    const cardText = decode(html.slice(start, Math.min(end, start + 8000)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    if (/agen[țt]ie\s+imobiliar/i.test(cardText)) remember(href, 'agency');
+    else if (/(?:^|\s)Proprietar(?:\s|$)/.test(cardText)) remember(href, 'private');
+  }
+
+  const out: ParsedResult[] = [];
+  const accept = (row: ParsedResult) => {
+    if (out.length >= max || seen.has(row.url)) return;
+    const verdict = verdicts.get(keyOf(row.url)) ?? 'unknown';
+    seen.add(row.url);
+    tallyVerdict(stats, verdict);
+    if (verdict === 'agency') return;
+    const sellerFact = verdict === 'private' ? 'Tip vânzător: Proprietar' : '';
+    out.push({ ...row, ...verdictFlags(verdict), markdown: [row.markdown, sellerFact].filter(Boolean).join('\n') });
+  };
+  // Cardurile complete din JSON-LD AggregateOffer (titlu, descriere,
+  // camere, suprafață, preț) — verdictul de mai sus decide păstrarea.
+  for (const script of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (out.length >= max) break;
+    try {
+      const visit = (node: unknown) => {
+        if (!node || out.length >= max) return;
+        if (Array.isArray(node)) { node.forEach(visit); return; }
+        if (typeof node !== 'object') return;
+        const obj = node as Record<string, any>;
+        if (obj['@type'] === 'Offer' && typeof obj.url === 'string' && obj.url.includes('/ro/oferta/')) {
+          const offered = obj.itemOffered && typeof obj.itemOffered === 'object' ? obj.itemOffered : {};
+          const rooms = offered.numberOfRooms ? `${offered.numberOfRooms} camere` : '';
+          const size = offered.floorSize?.value ? `${offered.floorSize.value} mp` : '';
+          const location = offered.address?.addressLocality || '';
+          const price = obj.price ? `${obj.price} EUR` : '';
+          const description = decode(String(offered.description || ''));
+          accept({
+            url: obj.url,
+            title: decode(String(obj.name || '')),
+            description,
+            markdown: `${obj.name || ''} ${description} ${rooms} ${size} ${location} ${price}`.trim(),
+          });
+        }
+        Object.values(obj).forEach(visit);
+      };
+      visit(JSON.parse(script[1]));
+    } catch { /* JSON-LD parțial — continuăm cu ancorele */ }
+  }
+  for (const [key, title] of anchorTitles) {
+    if (out.length >= max) break;
+    accept({ url: `https://www.storia.ro${key}`, title, markdown: title });
+  }
+  return out;
+}
+
 /** Card anchors carry the listing title in aria-label; only individual -<id>.html pages qualify. */
-export function parseHomezzList(html: string, max: number, seen = new Set<string>()): ParsedResult[] {
+export function parseHomezzList(html: string, max: number, seen = new Set<string>(), stats?: PortalListStats): ParsedResult[] {
   const out: ParsedResult[] = [];
   // Current Homezz ships complete current ads in Next data; JSON-LD can be stale.
   const next = html.match(/<script\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
@@ -254,6 +427,12 @@ export function parseHomezzList(html: string, max: number, seen = new Set<string
           if (!/^https:\/\/(?:www\.)?homezz\.ro\/[a-z0-9-]+-\d{5,}\.html$/i.test(href) || seen.has(href)) continue;
           const city = String(ad.city?.name ?? ad.location ?? '');
           if (city && !/timi[sș]oara/i.test(city)) continue; // No sponsored Recaș or Bucharest results.
+          // Tipul vânzătorului din datele listei decide înainte de
+          // hidratare/telefon/scor: agenția nu mai intră deloc, iar
+          // necunoscutul rămâne de verificat, nu proprietar confirmat.
+          const verdict = sellerVerdictFromObject(ad);
+          if (verdict === 'agency') { seen.add(href); tallyVerdict(stats, verdict); continue; }
+          tallyVerdict(stats, verdict);
           const title = typeof ad.title === 'string' ? decode(ad.title).trim().slice(0, TITLE_MAX) : slugTitle(href);
           const currency = /ron|lei/i.test(String(ad.currency)) ? 'RON' : 'EUR';
           const price = ad.price == null ? '' : `Preț: ${String(ad.price)} ${currency}`;
@@ -261,7 +440,8 @@ export function parseHomezzList(html: string, max: number, seen = new Set<string
             .filter((x: any) => typeof x.url === 'string' && /^https:\/\/homezz\.ro\/media\//.test(x.url))
             .map((x: any) => `![](${x.url})`);
           seen.add(href);
-          out.push({ url: href, title, markdown: [price, title, ad.subtitle, `Locație: ${city}`, ...images].filter(Boolean).join('\n') });
+          const sellerFact = verdict === 'private' ? 'Tip vânzător: Persoană fizică' : '';
+          out.push({ url: href, title, ...verdictFlags(verdict), markdown: [price, title, ad.subtitle, sellerFact, `Locație: ${city}`, ...images].filter(Boolean).join('\n') });
         }
         return out; // Authoritative current list; never append stale JSON-LD siblings.
       }
@@ -273,7 +453,7 @@ export function parseHomezzList(html: string, max: number, seen = new Set<string
     if (out.length >= max) break;
     if (seen.has(m[2])) continue;
     const title = decode(m[1].replace(/\\"/g, '"')).trim().slice(0, TITLE_MAX);
-    if (title.length > 8) { seen.add(m[2]); out.push({ url: m[2], title, markdown: title }); }
+    if (title.length > 8) { seen.add(m[2]); tallyVerdict(stats, 'unknown'); out.push({ url: m[2], title, markdown: title, ...verdictFlags('unknown') }); }
   }
   const re = /<a\b[^>]*href="(https?:\/\/(?:www\.)?homezz\.ro\/[a-z0-9-]+-\d{5,}\.html)"[^>]*>/gi;
   let m: RegExpExecArray | null;
@@ -283,7 +463,7 @@ export function parseHomezzList(html: string, max: number, seen = new Set<string
     const label = m[0].match(/aria-label="([^"]+)"/i)?.[1]
       || href.replace(/^.*homezz\.ro\//, '').replace(/-\d{5,}\.html$/, '').replace(/-/g, ' ');
     const title = decode(label).trim().slice(0, TITLE_MAX);
-    if (title.length > 8) { seen.add(href); out.push({ url: href, title, markdown: title }); }
+    if (title.length > 8) { seen.add(href); tallyVerdict(stats, 'unknown'); out.push({ url: href, title, markdown: title, ...verdictFlags('unknown') }); }
   }
   return out;
 }

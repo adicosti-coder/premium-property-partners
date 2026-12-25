@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseLabelledListingPrice, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseLabelledListingPrice, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, sellerVerdictFromObject, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -21,6 +21,79 @@ describe("continuous collector list parsers", () => {
     const r = parseHomezzList(html, 10);
     expect(r.map((x) => x.url)).toEqual(["https://homezz.ro/apartament-2-camere-zona-dambovita-timisoara-4279685.html"]);
     expect(r[0].title).toBe("Apartament 2 camere zona Dambovita, Timisoara");
+  });
+
+
+  it("Storia: promoted agency in the PRIVATE list is dropped, owner kept, unknown only to review (25 dec 2026)", () => {
+    // Filtrul ownerTypeSingleSelect=PRIVATE e moale: agenția promovată
+    // rămâne în pagină cu eticheta „Agenție imobiliară”, proprietarul cu
+    // „Proprietar”. Verdictul serializat (advertType) bate eticheta.
+    const nextData = { props: { pageProps: { searchAds: { items: [
+      { slug: 'apartament-agentie-IDaaa1', advertType: 'AGENCY' },
+      { slug: 'apartament-proprietar-IDbbb2', advertType: 'PRIVATE', isPrivate: true },
+      { slug: 'apartament-dezvoltator-IDccc3', advertType: 'DEVELOPER' },
+    ] } } } };
+    const ld = { '@type': 'AggregateOffer', offers: [
+      { '@type': 'Offer', url: 'https://www.storia.ro/ro/oferta/apartament-agentie-IDaaa1', name: 'AX100 Apartament 2 camere', price: 120000, itemOffered: { numberOfRooms: 2, floorSize: { value: 55 }, description: 'direct proprietar, fara comision' } },
+      { '@type': 'Offer', url: 'https://www.storia.ro/ro/oferta/apartament-proprietar-IDbbb2', name: 'Apartament 2 camere Iosefin', price: 110000, itemOffered: { numberOfRooms: 2, floorSize: { value: 54 }, description: 'vand apartament, fara agentii' } },
+      { '@type': 'Offer', url: 'https://www.storia.ro/ro/oferta/apartament-dezvoltator-IDccc3', name: 'Apartament nou ansamblu', price: 130000, itemOffered: { numberOfRooms: 2, floorSize: { value: 56 } } },
+      { '@type': 'Offer', url: 'https://www.storia.ro/ro/oferta/apartament-necunoscut-IDddd4', name: 'Apartament 3 camere Fabric', price: 140000, itemOffered: { numberOfRooms: 3, floorSize: { value: 70 } } },
+    ] };
+    const html = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script>`
+      + `<script type="application/ld+json">${JSON.stringify(ld)}</script>`
+      + `<a href="/ro/oferta/apartament-agentie-IDaaa1">AX100 Apartament 2 camere</a><span>OXIA Agenție imobiliară</span>`
+      + `<a href="/ro/oferta/apartament-proprietar-IDbbb2">Apartament 2 camere Iosefin</a><span>Proprietar</span>`;
+    const stats = { agencyRejected: 0, privateKept: 0, unknownKept: 0 };
+    const rows = parseStoriaList(html, 10, new Set(), stats);
+    expect(rows.map((r) => r.url)).toEqual([
+      'https://www.storia.ro/ro/oferta/apartament-proprietar-IDbbb2',
+      'https://www.storia.ro/ro/oferta/apartament-necunoscut-IDddd4',
+    ]);
+    expect(rows[0].ownerList).toBe(true);
+    expect(rows[0].sellerVerdict).toBe('private');
+    expect(rows[0].markdown).toContain('Tip vânzător: Proprietar');
+    // Necunoscutul nu mai e marcat listă de proprietari confirmată.
+    expect(rows[1].ownerList).toBe(false);
+    expect(rows[1].ownerReview).toBe(true);
+    expect(stats).toEqual({ agencyRejected: 2, privateKept: 1, unknownKept: 1 });
+  });
+
+  it("Storia: visible card label alone drops the agency and does not consume the cap", () => {
+    const html = `<a href="/ro/oferta/apartament-agentie-IDaaa1">AX100 Apartament 2 camere Elisabetin</a><p>Elisabetin, Timisoara</p><span>Primum Agenție imobiliară</span>`
+      + `<a href="/ro/oferta/apartament-proprietar-IDbbb2">Apartament 2 camere Iosefin proprietar</a><p>Iosefin, Timisoara</p><span>Proprietar</span>`;
+    const stats = { agencyRejected: 0, privateKept: 0, unknownKept: 0 };
+    const rows = parseStoriaList(html, 1, new Set(), stats);
+    expect(rows.map((r) => r.url)).toEqual(['https://www.storia.ro/ro/oferta/apartament-proprietar-IDbbb2']);
+    expect(stats.agencyRejected).toBe(1);
+  });
+
+  it("Homezz: seller type in list data drops agencies before hydration, private is ownerList, unknown to review (25 dec 2026)", () => {
+    const data = { props: { pageProps: { initialListings: [
+      { url: '/apartament-agentie-1111111.html', title: 'AX100 Apartament 2 camere', price: '120.000', currency: '€', city: { name: 'Timisoara, TM' }, sellerType: 'agency' },
+      { url: '/apartament-proprietar-2222222.html', title: 'Apartament 2 camere Iosefin', price: '110.000', currency: '€', city: { name: 'Timisoara, TM' }, subtitle: '2 camere • 54 m²', seller: { type: 'Persoană fizică' } },
+      { url: '/apartament-necunoscut-3333333.html', title: 'Apartament 3 camere Fabric', price: '140.000', currency: '€', city: { name: 'Timisoara, TM' } },
+      { url: '/apartament-dezvoltator-4444444.html', title: 'Apartament nou ansamblu', price: '130.000', currency: '€', city: { name: 'Timisoara, TM' }, advertiser: { type: 'developer' } },
+    ] } } };
+    const html = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`;
+    const stats = { agencyRejected: 0, privateKept: 0, unknownKept: 0 };
+    const rows = parseHomezzList(html, 10, new Set(), stats);
+    expect(rows.map((r) => r.url)).toEqual([
+      'https://homezz.ro/apartament-proprietar-2222222.html',
+      'https://homezz.ro/apartament-necunoscut-3333333.html',
+    ]);
+    expect(rows[0].ownerList).toBe(true);
+    expect(rows[0].markdown).toContain('Tip vânzător: Persoană fizică');
+    expect(rows[1].ownerList).toBe(false);
+    expect(rows[1].ownerReview).toBe(true);
+    expect(stats).toEqual({ agencyRejected: 2, privateKept: 1, unknownKept: 1 });
+  });
+
+  it("seller verdict reads only explicit seller keys, never title/description words", () => {
+    expect(sellerVerdictFromObject({ title: 'direct proprietar, fara agentii', description: 'agentie imobiliara' })).toBe('unknown');
+    expect(sellerVerdictFromObject({ advertType: 'PRIVATE' })).toBe('private');
+    expect(sellerVerdictFromObject({ isPrivate: false })).toBe('agency');
+    expect(sellerVerdictFromObject({ agency: { name: 'OXIA' } })).toBe('agency');
+    expect(sellerVerdictFromObject({ seller: { type: 'particular' } })).toBe('private');
   });
 
   it("Anuntul: keeps Timișoara listings and drops Bucharest ones (Bd. Timișoara)", () => {
