@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -27,6 +28,33 @@ export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), "");
   const readEnv = (key: string) => fileEnv[key] ?? process.env[key];
 
+  // Short commit for the visible Admin version marker: whichever build
+  // environment exposes it (CI/hosting env first, then the local git HEAD).
+  // Empty when neither does — the marker then shows the build minute only,
+  // never an invented commit.
+  const commitFromEnv = [
+    "VITE_COMMIT_SHA",
+    "COMMIT_SHA",
+    "GITHUB_SHA",
+    "VERCEL_GIT_COMMIT_SHA",
+    "CF_PAGES_COMMIT_SHA",
+    "SOURCE_VERSION",
+  ]
+    .map((key) => normalizeEnvValue(readEnv(key)))
+    .find((value) => value && /^[0-9a-f]{7,40}$/i.test(value));
+  let commitFromGit = "";
+  if (!commitFromEnv) {
+    try {
+      commitFromGit = execSync("git rev-parse --short=7 HEAD", {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
+    } catch {
+      commitFromGit = "";
+    }
+  }
+  const appCommit = (commitFromEnv ?? commitFromGit).slice(0, 7).toLowerCase();
+
   // Prefer publishable key (non-JWT) for client usage.
   const supabaseUrl = normalizeEnvValue(readEnv("VITE_SUPABASE_URL") ?? readEnv("SUPABASE_URL")) || FALLBACK_SUPABASE_URL;
   const publishableKey = normalizeEnvValue(
@@ -43,6 +71,9 @@ export default defineConfig(({ mode }) => {
     ...(mapboxToken && { "import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN": JSON.stringify(mapboxToken) }),
     // Publish identifier attached to real-visitor speed measurements (UTC build minute).
     __APP_RELEASE__: JSON.stringify(mode === "production" ? new Date().toISOString().slice(0, 16).replace("T", " ") : "dev"),
+    // Short commit shown in the Admin footer, so a screenshot proves which
+    // bundle the phone runs. "" when the build exposes no commit.
+    __APP_COMMIT__: JSON.stringify(appCommit),
   };
 
   return {
