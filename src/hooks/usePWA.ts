@@ -162,34 +162,26 @@ export async function registerServiceWorker() {
       return null;
     }
 
+    // Auto-reload when a new SW takes control. The listener must be
+    // attached BEFORE register()/update(): a worker that installs and
+    // activates during update() fires controllerchange immediately, and
+    // a listener attached afterwards misses it forever — the tab then
+    // keeps running the previous bundle with no further trigger
+    // (25.12.2026: phone still on the pre-watcher bundle, layout from
+    // PR #197 invisible although PR #198 was published).
+    let hasRefreshed = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hasRefreshed) return;
+      hasRefreshed = true;
+      if (typeof window !== "undefined") window.location.reload();
+    });
+
     try {
       const registration = await navigator.serviceWorker.register("/pwa-sw.js", {
         scope: "/",
       });
 
-      // Ensure we pick up updates ASAP (especially important on custom domains + aggressive caching)
-      try {
-        await registration.update();
-      } catch {
-        // ignore update errors
-      }
-
-      // Auto-reload when a new SW takes control
-      let hasRefreshed = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (hasRefreshed) return;
-        hasRefreshed = true;
-        if (typeof window !== "undefined") window.location.reload();
-      });
-
-      // Re-check for updates when the tab becomes active
-      if (typeof window !== "undefined") {
-        window.addEventListener("focus", () => {
-          registration.update().catch(() => null);
-        });
-      }
-      
-      // Check for updates
+      // Check for updates — attached before update() for the same race.
       registration.addEventListener("updatefound", () => {
         const newWorker = registration.installing;
         if (newWorker) {
@@ -201,6 +193,31 @@ export async function registerServiceWorker() {
           });
         }
       });
+
+      // Ensure we pick up updates ASAP (especially important on custom domains + aggressive caching)
+      try {
+        await registration.update();
+      } catch {
+        // ignore update errors
+      }
+
+      // Re-check for updates when the tab becomes active, and — in
+      // Admin only, where tabs stay open across publishes — also on
+      // visibility return and periodically. Focus alone never fires
+      // while Adrian is looking at the tab, so a publish during that
+      // window was invisible until the next app switch.
+      if (typeof window !== "undefined") {
+        const checkForUpdate = () => {
+          registration.update().catch(() => null);
+        };
+        window.addEventListener("focus", checkForUpdate);
+        if (window.location.pathname.startsWith("/admin")) {
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") checkForUpdate();
+          });
+          window.setInterval(checkForUpdate, 20_000);
+        }
+      }
       
       return registration;
     } catch (error) {
