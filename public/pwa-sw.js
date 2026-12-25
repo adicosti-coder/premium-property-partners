@@ -2,7 +2,7 @@
 // Handles caching, offline support, and push notifications
 
 // Bump this when changing SW behavior to force cache refresh on clients
-const SW_VERSION = '2026-04-18-1';
+const SW_VERSION = '2026-12-25-1';
 const CACHE_NAME = `realtrust-cache-${SW_VERSION}`;
 const STATIC_ASSETS = [
   '/',
@@ -17,7 +17,7 @@ const IMMUTABLE_ASSET_PATTERN = /\/assets\/.*\.(?:js|css|map|woff2?|ttf|otf)$/i;
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      return cache.addAll(STATIC_ASSETS.map((asset) => new Request(asset, { cache: 'reload' })));
     })
   );
   self.skipWaiting();
@@ -70,8 +70,13 @@ self.addEventListener('fetch', (event) => {
   // Skip large media files (video) – partial 206 responses break Cache Storage
   if (event.request.url.match(/\.(mp4|webm|ogg|avi|mov)(\?|$)/i)) return;
 
+  // Documents revalidate against the network: fetch() alone would honour the
+  // HTTP cache (max-age + stale-while-revalidate) and serve the previous
+  // bundle's HTML first after a publish.
+  const isDocument = event.request.mode === 'navigate' || event.request.destination === 'document';
+
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, isDocument ? { cache: 'no-cache' } : undefined)
       .then((response) => {
         // Clone response for caching – only cache full 200 responses
         if (response.ok && response.status === 200) {
