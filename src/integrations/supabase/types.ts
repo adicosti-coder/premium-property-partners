@@ -141,6 +141,25 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_daily_checklist: {
+        Row: {
+          checked_steps: string[]
+          day: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_steps?: string[]
+          day: string
+          updated_at?: string
+        }
+        Update: {
+          checked_steps?: string[]
+          day?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_email_failures: {
         Row: {
           acknowledged_at: string | null

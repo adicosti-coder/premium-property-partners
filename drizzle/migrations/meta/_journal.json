@@ -1737,6 +1737,13 @@
       "when": 1798147871641,
       "tag": "0247_apply_20261224233000_owner_flow_state",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1798199610233,
+      "tag": "0248_apply_20261225140000_admin_daily_checklist",
+      "breakpoints": true
     }
   ]
 }
