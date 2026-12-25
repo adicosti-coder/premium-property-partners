@@ -51,3 +51,18 @@
 /sitemap-dynamic.xml
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# HTML documents must revalidate: a cached document points at the previous
+# bundle, so a publish stays invisible on phones (stale-while-revalidate on /*
+# served the old Admin shell first and only refreshed in the background).
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/admin
+  Cache-Control: no-cache
+
+/admin/*
+  Cache-Control: no-cache
