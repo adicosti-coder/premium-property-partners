@@ -286,12 +286,16 @@ export const TEST_TEMPLATES = [
 
 /**
  * Parametrii mesajului de test pe șablon: preluarea are două variabile
- * (descrierea apartamentului + previzualizarea), celelalte una (zona).
+ * (descrierea apartamentului + previzualizarea), reamintirea Andrei niciuna
+ * (`andrei_followup_ro` nu are variabile la Meta), celelalte una (zona).
  */
 export function testTemplateParams(name: string, zone: string): string[] {
   const z = String(zone ?? "").trim() || "Cetate";
   if (name === "outreach_disponibilitate_v1") {
     return ["vânzare", `zona ${z}`];
+  }
+  if (name === "andrei_followup_ro") {
+    return [];
   }
   if (name === "outreach_preluare_vanzare_v1" || name === "outreach_preluare_inchiriere_v1") {
     return [`${z} (2 camere)`, "https://realtrust.ro/imobiliare"];

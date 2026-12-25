@@ -7,6 +7,7 @@ import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isInternalCall } from "../_shared/cronAuth.ts";
 import { resolveApprovedTemplate } from "../_shared/waPreferredTemplate.ts";
 import { canonicalWaPhone, phoneVariants } from "../_shared/waPhone.ts";
+import { queueTemplateParams } from "../_shared/waQueueGuardPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -224,7 +225,13 @@ Deno.serve(async (req) => {
         conversation_id: item.conversation_id,
         template_name: template,
         template_language: item.template_language || "ro",
-        template_params: Array.isArray(item.template_params) ? item.template_params : [],
+        // Parametrii aparțin șablonului pentru care au fost creați: nu se
+        // moștenesc de la mesajul inițial. `andrei_followup_ro` are 0
+        // variabile — parametrul copiat (zona) făcea Meta să refuze.
+        template_params: queueTemplateParams(
+          template,
+          template === item.template_name ? item.template_params : [],
+        ),
         status: "pending",
         source: stage.source,
         priority: 0,

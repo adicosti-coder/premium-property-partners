@@ -13,11 +13,13 @@ const TEMPLATES = [
   { name: "andrei_followup_ro", label: "Reamintire Andrei" },
 ];
 
-/** Preluarea are două variabile (descriere + previzualizare), restul una (zona). */
+/** Preluarea are două variabile (descriere + previzualizare), reamintirea Andrei niciuna, restul una (zona). */
 const templateParams = (tpl: string, zone: string) =>
-  tpl.startsWith("outreach_preluare_")
-    ? [`${zone} (2 camere)`, "https://realtrust.ro/imobiliare"]
-    : [zone];
+  tpl === "andrei_followup_ro"
+    ? []
+    : tpl.startsWith("outreach_preluare_")
+      ? [`${zone} (2 camere)`, "https://realtrust.ro/imobiliare"]
+      : [zone];
 
 /** Trimite un mesaj de test cu un șablon aprobat, ca să verificăm răspunsurile rapide. */
 export default function WhatsAppTestSendPanel() {
