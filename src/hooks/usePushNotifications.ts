@@ -100,8 +100,17 @@ export function usePushNotifications() {
         return false;
       }
 
-      // Register service worker
-      const registration = await navigator.serviceWorker.register('/sw.js');
+      // Register the SAME service worker as the PWA (scope "/"): two
+      // different worker scripts on one scope replace each other, so
+      // subscribing to push flipped the controller to /sw.js and the
+      // PWA registration then update-checked the wrong script — new
+      // publishes never installed in that tab. pwa-sw.js already
+      // handles push/notificationclick, and the subscription is tied
+      // to the scope, so existing subscriptions keep working.
+      const registration = await navigator.serviceWorker.register('/pwa-sw.js', {
+        scope: '/',
+        updateViaCache: 'none',
+      });
       await navigator.serviceWorker.ready;
 
       // Get VAPID public key from edge function

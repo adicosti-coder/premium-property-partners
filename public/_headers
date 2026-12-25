@@ -33,11 +33,13 @@
 /robots.txt
   Cache-Control: public, max-age=86400
 
+# Service worker scripts must revalidate on every update check: a cached
+# script hides a new publish from open tabs (25.12.2026).
 /sw.js
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache
 
 /pwa-sw.js
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache
 
 # Sitemaps — explicit XML content type, short cache
 /sitemap.xml

@@ -56,8 +56,8 @@ describe("detecție build nou în tab Admin deschis", () => {
 describe("tranziția tab-urilor rămase pe bundle vechi", () => {
   it("service worker-ul are versiune nouă, ca tab-ul fără watcher să se reîncarce", () => {
     const sw = readFileSync(join(process.cwd(), "public/pwa-sw.js"), "utf8");
-    expect(sw).toContain("SW_VERSION = '2026-12-25-4'");
-    expect(sw).not.toContain("2026-12-25-3");
+    expect(sw).toContain("SW_VERSION = '2026-12-25-5'");
+    expect(sw).not.toContain("2026-12-25-4'");
     // Verificarea de build ocolește cache-ul shell-ului.
     expect(sw).toContain("url.searchParams.has('build-check')");
   });
@@ -76,18 +76,18 @@ describe("tranziția tab-urilor rămase pe bundle vechi", () => {
       usePwa.indexOf("await registration.update()"),
     );
     expect(usePwa).toContain('document.addEventListener("visibilitychange"');
-    expect(usePwa).toContain("window.setInterval(checkForUpdate, 20_000)");
+    expect(usePwa).toContain("window.setInterval(() => {");
   });
 });
 
 describe("stamp automat al service worker-ului la fiecare build", () => {
   it("adaugă identificatorul buildului la versiune, idempotent", () => {
-    const source = "const SW_VERSION = '2026-12-25-4';";
+    const source = "const SW_VERSION = '2026-12-25-5';";
     expect(stampServiceWorkerVersion(source, "1c540ac")).toBe(
-      "const SW_VERSION = '2026-12-25-4-1c540ac';",
+      "const SW_VERSION = '2026-12-25-5-1c540ac';",
     );
-    expect(stampServiceWorkerVersion("const SW_VERSION = '2026-12-25-4-1c540ac';", "1c540ac")).toBe(
-      "const SW_VERSION = '2026-12-25-4-1c540ac';",
+    expect(stampServiceWorkerVersion("const SW_VERSION = '2026-12-25-5-1c540ac';", "1c540ac")).toBe(
+      "const SW_VERSION = '2026-12-25-5-1c540ac';",
     );
     expect(() => stampServiceWorkerVersion("fără versiune", "1c540ac")).toThrow();
     expect(() => stampServiceWorkerVersion(source, " ")).toThrow();
@@ -102,5 +102,43 @@ describe("stamp automat al service worker-ului la fiecare build", () => {
     expect(viteConfig).toContain("viteStampServiceWorker(swStamp)");
     const usePwa = readFileSync(join(process.cwd(), "src/hooks/usePWA.ts"), "utf8");
     expect(usePwa).toContain('updateViaCache: "none"');
+  });
+});
+
+describe("un singur service worker, instalare care nu pică atomic", () => {
+  it("push-ul folosește același worker ca PWA, nu /sw.js pe același scope", () => {
+    // Două scripturi diferite pe scope-ul "/" se înlocuiesc reciproc:
+    // abonarea la push muta controllerul pe /sw.js, iar înregistrarea
+    // PWA verifica apoi scriptul greșit — publish-urile noi nu se mai
+    // instalau în tab-ul acela.
+    const push = readFileSync(
+      join(process.cwd(), "src/hooks/usePushNotifications.ts"),
+      "utf8",
+    );
+    expect(push).toContain("register('/pwa-sw.js'");
+    expect(push).not.toContain("register('/sw.js')");
+  });
+
+  it("instalarea nu folosește cache.addAll atomic", () => {
+    // addAll pică tot instalarea dacă un singur asset din shell eșuează;
+    // worker-ul nou nu se activează, controllerchange nu se declanșează
+    // și tab-ul deschis rămâne pe bundle-ul vechi la nesfârșit.
+    const sw = readFileSync(join(process.cwd(), "public/pwa-sw.js"), "utf8");
+    expect(sw).not.toContain("cache.addAll");
+    expect(sw).toContain("Promise.allSettled");
+  });
+
+  it("watcher-ul verifică pathname-ul la fiecare check, nu la înregistrare", () => {
+    // registerServiceWorker rulează o dată, la prima încărcare: un tab
+    // deschis pe homepage și navigat în /admin în SPA nu primea watcher.
+    const usePwa = readFileSync(join(process.cwd(), "src/hooks/usePWA.ts"), "utf8");
+    const watcher = usePwa.slice(
+      usePwa.indexOf("function watchForNewBuildInAdmin"),
+      usePwa.indexOf("export async function registerServiceWorker"),
+    );
+    expect(watcher.indexOf("const check = async")).toBeGreaterThan(-1);
+    expect(watcher.indexOf('pathname.startsWith("/admin")')).toBeGreaterThan(
+      watcher.indexOf("const check = async"),
+    );
   });
 });

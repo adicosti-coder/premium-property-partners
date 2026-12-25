@@ -115,14 +115,18 @@ export function usePWA() {
  */
 function watchForNewBuildInAdmin() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  if (!window.location.pathname.startsWith("/admin")) return;
-  const current = document
-    .querySelector<HTMLScriptElement>('script[src*="/assets/"]')
-    ?.getAttribute("src");
-  if (!current) return;
+  // Do not gate on the pathname at registration time: registerServiceWorker
+  // runs once at first load, so a tab opened on the homepage and navigated
+  // into /admin inside the SPA never got the watcher at all. Gate inside
+  // each check instead — reloads still happen in Admin only.
   let checking = false;
   const check = async () => {
     if (checking || document.visibilityState !== "visible") return;
+    if (!window.location.pathname.startsWith("/admin")) return;
+    const current = document
+      .querySelector<HTMLScriptElement>('script[src*="/assets/"]')
+      ?.getAttribute("src");
+    if (!current) return;
     checking = true;
     try {
       const response = await fetch(`/index.html?build-check=${Date.now()}`, { cache: "no-store" });
@@ -215,12 +219,20 @@ export async function registerServiceWorker() {
           registration.update().catch(() => null);
         };
         window.addEventListener("focus", checkForUpdate);
-        if (window.location.pathname.startsWith("/admin")) {
-          document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") checkForUpdate();
-          });
-          window.setInterval(checkForUpdate, 20_000);
-        }
+        // Same registration-time trap as the build watcher: check the
+        // pathname when the timer fires, not when the tab first loaded,
+        // so SPA navigation into /admin is covered too.
+        document.addEventListener("visibilitychange", () => {
+          if (
+            document.visibilityState === "visible" &&
+            window.location.pathname.startsWith("/admin")
+          ) {
+            checkForUpdate();
+          }
+        });
+        window.setInterval(() => {
+          if (window.location.pathname.startsWith("/admin")) checkForUpdate();
+        }, 20_000);
       }
       
       return registration;
