@@ -25,5 +25,6 @@ describe("cache document HTML", () => {
     expect(serviceWorker).toContain("cache: 'no-cache'");
     expect(serviceWorker).toContain("event.request.mode === 'navigate'");
     expect(serviceWorker).not.toContain("2026-04-18-1");
+    expect(serviceWorker).not.toContain("2026-12-25-1");
   });
 });

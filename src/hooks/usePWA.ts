@@ -4,6 +4,7 @@ import {
   isPreviewServiceWorkerDisabledHost,
   resetPreviewServiceWorkers,
 } from "@/utils/serviceWorkerEnvironment";
+import { extractMainAsset, shouldReloadForBuild } from "@/lib/buildUpdate";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -102,9 +103,53 @@ export function usePWA() {
   };
 }
 
+/**
+ * Admin tabs stay open across publishes: the service worker file only
+ * changes when its version is bumped by hand, so registration.update()
+ * finds the same worker, no controllerchange fires, and the SPA keeps
+ * running the previous bundle indefinitely (25.12.2026: the version
+ * marker from PR #194/#195 never appeared on the phone although it was
+ * published). Compare the served document's main asset with the one
+ * this tab runs; reload once per new build. Admin only, so a guest
+ * mid-booking is never reloaded.
+ */
+function watchForNewBuildInAdmin() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (!window.location.pathname.startsWith("/admin")) return;
+  const current = document
+    .querySelector<HTMLScriptElement>('script[src*="/assets/"]')
+    ?.getAttribute("src");
+  if (!current) return;
+  let checking = false;
+  const check = async () => {
+    if (checking || document.visibilityState !== "visible") return;
+    checking = true;
+    try {
+      const response = await fetch("/index.html", { cache: "no-store" });
+      if (!response.ok) return;
+      const served = extractMainAsset(await response.text());
+      const key = "admin-build-reloaded-for";
+      const already = window.sessionStorage.getItem(key);
+      if (shouldReloadForBuild(current, served, already)) {
+        window.sessionStorage.setItem(key, served as string);
+        window.location.reload();
+      }
+    } catch {
+      // Offline or transient: the next check retries.
+    } finally {
+      checking = false;
+    }
+  };
+  window.setInterval(check, 60_000);
+  window.addEventListener("focus", check);
+  document.addEventListener("visibilitychange", check);
+}
+
 // Register service worker
 export async function registerServiceWorker() {
   if (!isBrowser() || typeof navigator === "undefined") return null;
+
+  watchForNewBuildInAdmin();
 
   if ("serviceWorker" in navigator) {
     if (isPreviewServiceWorkerDisabledHost()) {
