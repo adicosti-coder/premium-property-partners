@@ -69,10 +69,10 @@ describe("tranziția tab-urilor rămase pe bundle vechi", () => {
     // verificarea doar la focus nu pornește cât tab-ul e privit.
     expect(usePwa.indexOf('addEventListener("controllerchange"')).toBeGreaterThan(-1);
     expect(usePwa.indexOf('addEventListener("controllerchange"')).toBeLessThan(
-      usePwa.indexOf("registration.update()"),
+      usePwa.indexOf("await registration.update()"),
     );
     expect(usePwa.indexOf('addEventListener("updatefound"')).toBeLessThan(
-      usePwa.indexOf("registration.update()"),
+      usePwa.indexOf("await registration.update()"),
     );
     expect(usePwa).toContain('document.addEventListener("visibilitychange"');
     expect(usePwa).toContain("window.setInterval(checkForUpdate, 20_000)");
