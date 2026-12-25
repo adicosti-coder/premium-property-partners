@@ -176,13 +176,13 @@ export default function SocialPostDraftsPanel() {
                 <section aria-label={`Optimizare postare Facebook și Instagram pentru ${d.title}`} className="space-y-2 rounded-lg border border-dashed p-3">
                   <h4 className="text-sm font-medium text-foreground">Optimizare Facebook &amp; Instagram</h4>
                   {fields.map((field) => (
-                    <div key={field.label} className="flex flex-wrap items-start gap-2">
-                      <span className="w-24 shrink-0 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{field.label}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-sm text-foreground">{field.value || "—"}</p>
+                    <div key={field.label} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+                      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground sm:w-24 sm:shrink-0 sm:pt-2">{field.label}</span>
+                      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                        <p className="whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-sm leading-relaxed text-foreground">{field.value || "—"}</p>
                         {field.hint && <p className="mt-1 text-xs text-muted-foreground">{field.hint}</p>}
                       </div>
-                      <Button size="sm" variant="outline" className="min-h-12 shrink-0" disabled={!field.value}
+                      <Button size="sm" variant="outline" className="min-h-12 shrink-0 self-start" disabled={!field.value}
                         aria-label={`Copiază ${field.label.toLowerCase()} pentru ${d.title}`} onClick={() => copy(field.value)}>
                         <Copy className="mr-1 h-4 w-4" />Copiază
                       </Button>
