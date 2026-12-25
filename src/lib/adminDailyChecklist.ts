@@ -4,7 +4,8 @@ import { TODAY_ROUTES } from "./adminTodayRoutes";
  * Checklistul zilnic din „Astăzi”: ordinea de lucru după termen și bani,
  * nu după meniul Admin. Întâi ce expiră, apoi rezervările și sosirile,
  * apoi lead-urile calde, abia după aceea colectarea și administrarea.
- * Bifarea e pe zi (Europe/Bucharest) și se păstrează local, pe dispozitiv.
+ * Bifarea e pe zi (Europe/Bucharest), se păstrează local pe dispozitiv
+ * și se sincronizează între dispozitive prin tabela admin_daily_checklist.
  */
 export interface DailyChecklistStep {
   id: string;
@@ -98,16 +99,29 @@ export function dailyChecklistStorageKey(dateKey: string): string {
   return `admin-daily-checklist:${dateKey}`;
 }
 
+/** Păstrează doar pașii cunoscuți, fără duplicate, în ordinea checklistului. */
+export function sanitizeCheckedSteps(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  const present = new Set(values.filter((v): v is string => typeof v === "string" && STEP_IDS.has(v)));
+  return DAILY_CHECKLIST_STEPS.filter((s) => present.has(s.id)).map((s) => s.id);
+}
+
 /** Citește bifările salvate; orice valoare stricată sau necunoscută se ignoră. */
 export function parseCheckedSteps(raw: string | null | undefined): string[] {
   if (!raw) return [];
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return [...new Set(parsed.filter((v): v is string => typeof v === "string" && STEP_IDS.has(v)))];
+    return sanitizeCheckedSteps(JSON.parse(raw));
   } catch {
     return [];
   }
+}
+
+/**
+ * Unirea bifărilor locale cu cele sincronizate, la prima încărcare:
+ * niciun pas bifat pe vreun dispozitiv nu se pierde la sincronizare.
+ */
+export function mergeCheckedSteps(local: readonly string[], remote: unknown): string[] {
+  return sanitizeCheckedSteps([...local, ...sanitizeCheckedSteps(remote)]);
 }
 
 /** Bifează sau debifează un pas; id-urile necunoscute nu intră niciodată. */
