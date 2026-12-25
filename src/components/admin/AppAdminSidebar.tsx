@@ -20,13 +20,48 @@ interface Props {
   pinned: string[];
   onTogglePin: (value: string) => void;
   onOpenCommand: () => void;
-  counters: { newLeads: number; newScraper: number; hotProspects: number; prospectPipeline: number };
+  counters: {
+    newLeads: number; newScraper: number; hotProspects: number; prospectPipeline: number;
+    repliesExpiring: number; bookingRequestsUnconfirmed: number;
+  };
   recent?: string[];
 }
 
+const BADGE_TITLES: Record<string, string> = {
+  repliesExpiring: "răspunsuri care expiră",
+  bookingRequestsUnconfirmed: "cereri rezervare neconfirmate",
+  hotProspects: "proprietari fierbinți",
+};
+
+/** Insignele unei intrări, în ordinea declarată; doar cele peste zero se arată. */
+function getBadges(tab: AdminTab, c: Props["counters"]): Array<{ key: string; count: number }> {
+  const keys = tab.badgeKeys ?? (tab.badgeKey ? [tab.badgeKey] : []);
+  return keys
+    .map((key) => ({ key, count: c[key] ?? 0 }))
+    .filter((b) => b.count > 0);
+}
+
 function getCount(tab: AdminTab, c: Props["counters"]): number {
-  if (!tab.badgeKey) return 0;
-  return c[tab.badgeKey] ?? 0;
+  return getBadges(tab, c).reduce((n, b) => n + b.count, 0);
+}
+
+function MenuBadges({ tab, counters }: { tab: AdminTab; counters: Props["counters"] }) {
+  const badges = getBadges(tab, counters);
+  if (!badges.length) return null;
+  return (
+    <SidebarMenuBadge className="gap-1">
+      {badges.map((b) => (
+        <Badge
+          key={b.key}
+          variant="destructive"
+          className="h-4 px-1.5 text-[10px]"
+          title={`${b.count} ${BADGE_TITLES[b.key] ?? "noi"}`}
+        >
+          {b.count > 99 ? "99+" : b.count}
+        </Badge>
+      ))}
+    </SidebarMenuBadge>
+  );
 }
 
 export function AppAdminSidebar({
@@ -107,7 +142,6 @@ export function AppAdminSidebar({
               <SidebarMenu>
                 {pinnedTabs.map((tab) => {
                   const Icon = tab.icon;
-                  const count = getCount(tab, counters);
                   const isActive = activeTab === tab.value;
                   return (
                     <SidebarMenuItem key={`pin-${tab.value}`}>
@@ -121,13 +155,7 @@ export function AppAdminSidebar({
                         <Icon className="h-4 w-4 shrink-0" />
                         <span>{tab.label}</span>
                       </SidebarMenuButton>
-                      {count > 0 && (
-                        <SidebarMenuBadge>
-                          <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">
-                            {count > 99 ? "99+" : count}
-                          </Badge>
-                        </SidebarMenuBadge>
-                      )}
+                      <MenuBadges tab={tab} counters={counters} />
                     </SidebarMenuItem>
                   );
                 })}
@@ -225,7 +253,6 @@ export function AppAdminSidebar({
                     <SidebarMenu className={chunk.label && !collapsed ? "pl-1" : undefined}>
                       {chunk.items.map((tab) => {
                     const Icon = tab.icon;
-                    const count = getCount(tab, counters);
                     const isActive = activeTab === tab.value;
                     const isPinned = pinned.includes(tab.value);
                     return (
@@ -240,17 +267,7 @@ export function AppAdminSidebar({
                           <Icon className="h-4 w-4 shrink-0" />
                           <span>{tab.label}</span>
                         </SidebarMenuButton>
-                        {count > 0 && !collapsed && (
-                          <SidebarMenuBadge>
-                            <Badge
-                              variant="destructive"
-                              className="h-4 px-1.5 text-[10px]"
-                              title={`${count} noi`}
-                            >
-                              {count > 99 ? "99+" : count}
-                            </Badge>
-                          </SidebarMenuBadge>
-                        )}
+                        {!collapsed && <MenuBadges tab={tab} counters={counters} />}
                         {!collapsed && (
                           <button
                             type="button"

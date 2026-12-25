@@ -8,6 +8,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export type AdminBadgeKey =
+  | "newLeads" | "newScraper" | "hotProspects" | "prospectPipeline"
+  | "repliesExpiring" | "bookingRequestsUnconfirmed";
+
 export interface AdminTab {
   value: string;
   label: string;
@@ -15,7 +19,9 @@ export interface AdminTab {
   /** Optional external route (uses navigate instead of internal tab content) */
   externalRoute?: string;
   /** Counter key for live badges */
-  badgeKey?: "newLeads" | "newScraper" | "hotProspects" | "prospectPipeline";
+  badgeKey?: AdminBadgeKey;
+  /** Mai multe insigne pe aceeași intrare (ex. Flux proprietari: fierbinți + răspunsuri care expiră) */
+  badgeKeys?: AdminBadgeKey[];
   /** Keywords for command palette search */
   keywords?: string[];
   /** Optional sub-section label inside the parent group (visual divider only) */
@@ -50,7 +56,7 @@ const RAW_GROUPS: AdminGroup[] = [
         value: "flux-proprietari",
         label: "Flux proprietari",
         icon: Radar,
-        badgeKey: "hotProspects",
+        badgeKeys: ["repliesExpiring", "hotProspects"],
         keywords: [
           "flux", "proprietari", "cauta", "caută", "verifica", "verifică", "aproba",
           "contact", "oferta", "ofertă", "whatsapp", "pipeline", "pasi", "pași",
@@ -342,7 +348,7 @@ const LEGACY_HUB_TABS: AdminTab[] = [
  */
 const HUB_TABS: Array<{ group: string; before: string; tab: AdminTab; views: string[] }> = [
   { group: "operational", before: "leads", tab: { value: "hub-leads", label: "Lead-uri", icon: Users, badgeKey: "newLeads", keywords: ["lead", "meta", "receptie", "chat", "discutii", "oferte whatsapp", "crm"] }, views: ["leads", "meta-receipt", "chat-inbox", "wa-offers"] },
-  { group: "operational", before: "bookings", tab: { value: "hub-bookings", label: "Rezervări", icon: CalendarDays, keywords: ["rezervari", "cereri", "ical"] }, views: ["bookings", "booking-requests", "ical-sync"] },
+  { group: "operational", before: "bookings", tab: { value: "hub-bookings", label: "Rezervări", icon: CalendarDays, badgeKey: "bookingRequestsUnconfirmed", keywords: ["rezervari", "cereri", "ical"] }, views: ["bookings", "booking-requests", "ical-sync"] },
   { group: "operational", before: "make-queue", tab: { value: "hub-make", label: "Make și automatizări", icon: Zap, keywords: ["make", "coada", "webhook", "scenariu", "automatizare", "automation", "kill switch", "joburi", "approvals"] }, views: ["make-queue", "make-status", "make-leads", "automation"] },
   { group: "operational", before: "reviews", tab: { value: "hub-reviews", label: "Recenzii", icon: Star, keywords: ["recenzii", "reviews", "booking", "poi", "moderare"] }, views: ["reviews", "poi-reviews", "poi-review-notifications", "booking-scrape", "booking-reviews"] },
   { group: "properties", before: "saved-listings", tab: { value: "hub-market-listings", label: "Piața anunțurilor", icon: Clock, keywords: ["salvate", "extern", "expirate", "scaderi", "preturi", "platforma"] }, views: ["saved-listings", "external-published", "price-drops", "daily-price-trends", "platform-daily", "expired-listings"] },

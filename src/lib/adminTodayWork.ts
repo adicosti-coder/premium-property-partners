@@ -74,6 +74,25 @@ export function isStaleLead(l: TodayLead, now = Date.now()): boolean {
   return Number.isFinite(created) && created < now - 24 * 3600_000;
 }
 
+/**
+ * Numerele cu termen din meniu și din „Astăzi”, dintr-o singură definiție:
+ * răspunsurile cu fereastra WhatsApp de 24h încă deschisă (lista din Flux
+ * proprietari → Răspunsuri) și cererile de rezervare neconfirmate (lista
+ * filtrată din Cereri rezervare). Insigna din meniu numără exact lista pe
+ * care o deschide contorul din Astăzi, pentru că ambele trec pe aici.
+ */
+export function deadlineCounts(
+  conversations: OwnerReplyConversation[],
+  bookingRequests: TodayBookingRequest[],
+  today = bucharestToday(),
+  now = Date.now(),
+) {
+  return {
+    repliesExpiring: openOwnerReplies(conversations, now).length,
+    bookingRequestsUnconfirmed: bookingRequests.filter(r => isUnconfirmedBookingRequest(r, today)).length,
+  };
+}
+
 export interface TodayArrival { check_in: string; status: string | null }
 /** Sosire azi, neanulată. */
 export function isArrivalToday(b: TodayArrival, today = bucharestToday()): boolean {
@@ -89,6 +108,21 @@ async function allRows<T>(build: (from: number, to: number) => PromiseLike<{ dat
     if (!data || data.length < 500) return rows;
   }
 }
+/** Doar cele două numere cu termen, pentru insignele din meniu (aceleași interogări ca în Astăzi). */
+export async function fetchDeadlineCounts() {
+  const since24h = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const today = bucharestToday();
+  const [conversations, bookingRequests] = await Promise.all([
+    allRows<OwnerReplyConversation>((a,b) => supabase.from("wa_conversations")
+      .select("id,phone_normalized,wa_profile_name,status,last_inbound_at,last_outbound_at,window_expires_at")
+      .gte("last_inbound_at", since24h).order("last_inbound_at", { ascending: true }).range(a,b)),
+    allRows<TodayBookingRequest & { id: string }>((a,b) => supabase.from("booking_requests")
+      .select("id,check_in,status,owner_confirmed_at,payment_status,paid_at,refunded_at,payment_amount_cents,payment_currency,refund_amount_cents")
+      .gte("check_in", today).order("check_in", { ascending: true }).range(a,b)),
+  ]);
+  return deadlineCounts(conversations, bookingRequests, today);
+}
+
 export async function fetchTodayWork() {
   const since = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
   const today = bucharestToday();
@@ -124,8 +158,7 @@ export async function fetchTodayWork() {
   if (anomalies.error) throw anomalies.error;
   const open = prospects.filter(isOpenProspect);
   const summary = summarizeTodayWork({ approvals, hot: ready.filter(r => isOpenProspect(r) && (r.lead_score ?? 0) > 80), prepared, queue, anomalies: anomalies.count ?? 0 });
-  const repliesExpiring = openOwnerReplies(conversations).length;
-  const bookingRequestsUnconfirmed = bookingRequests.filter(r => isUnconfirmedBookingRequest(r, today)).length;
+  const { repliesExpiring, bookingRequestsUnconfirmed } = deadlineCounts(conversations, bookingRequests, today);
   const staleLeads = leads.filter(l => isStaleLead(l)).length;
   const arrivalsToday = arrivals.filter(b => isArrivalToday(b, today)).length;
   return {
