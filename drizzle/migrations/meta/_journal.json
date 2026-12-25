@@ -1744,6 +1744,13 @@
       "when": 1798199610233,
       "tag": "0248_apply_20261225140000_admin_daily_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1798205495118,
+      "tag": "0249_apply_20261225143000_admin_daily_checklist_curatare",
+      "breakpoints": true
     }
   ]
 }
