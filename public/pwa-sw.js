@@ -1,7 +1,9 @@
 // RealTrust PWA Service Worker
 // Handles caching, offline support, and push notifications
 
-// Bump this when changing SW behavior to force cache refresh on clients
+// Base version: bump when changing SW behavior. The build stamps the
+// commit/build minute onto it (plugins/vite-stamp-service-worker.ts), so
+// every publish changes these bytes and open tabs reload onto the new bundle.
 const SW_VERSION = '2026-12-25-4';
 const CACHE_NAME = `realtrust-cache-${SW_VERSION}`;
 const STATIC_ASSETS = [

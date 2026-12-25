@@ -8,6 +8,7 @@ import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
 import vitePrerenderSeo from "./plugins/vite-prerender-seo";
 import viteAsyncCss from "./plugins/vite-async-css";
 import viteHashStaticAssets from "./plugins/vite-hash-static-assets";
+import viteStampServiceWorker from "./plugins/vite-stamp-service-worker";
 
 
 const normalizeEnvValue = (value: unknown): string | undefined => {
@@ -54,6 +55,10 @@ export default defineConfig(({ mode }) => {
     }
   }
   const appCommit = (commitFromEnv ?? commitFromGit).slice(0, 7).toLowerCase();
+  const buildMinute = new Date().toISOString().slice(0, 16).replace("T", " ");
+  // Every publish must change the service worker bytes, or open Admin tabs
+  // never see controllerchange and keep the previous bundle (25.12.2026).
+  const swStamp = appCommit || buildMinute.replace(/[^0-9]/g, "");
 
   // Prefer publishable key (non-JWT) for client usage.
   const supabaseUrl = normalizeEnvValue(readEnv("VITE_SUPABASE_URL") ?? readEnv("SUPABASE_URL")) || FALLBACK_SUPABASE_URL;
@@ -70,7 +75,7 @@ export default defineConfig(({ mode }) => {
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publishableKey),
     ...(mapboxToken && { "import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN": JSON.stringify(mapboxToken) }),
     // Publish identifier attached to real-visitor speed measurements (UTC build minute).
-    __APP_RELEASE__: JSON.stringify(mode === "production" ? new Date().toISOString().slice(0, 16).replace("T", " ") : "dev"),
+    __APP_RELEASE__: JSON.stringify(mode === "production" ? buildMinute : "dev"),
     // Short commit shown in the Admin footer, so a screenshot proves which
     // bundle the phone runs. "" when the build exposes no commit.
     __APP_COMMIT__: JSON.stringify(appCommit),
@@ -107,6 +112,7 @@ export default defineConfig(({ mode }) => {
       mode === "production" && viteAsyncCss(),
       mode === "production" && vitePrerenderSeo(),
       mode === "production" && viteHashStaticAssets(),
+      mode === "production" && viteStampServiceWorker(swStamp),
 
     ].filter(Boolean),
     resolve: {

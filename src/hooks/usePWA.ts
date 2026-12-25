@@ -179,6 +179,10 @@ export async function registerServiceWorker() {
     try {
       const registration = await navigator.serviceWorker.register("/pwa-sw.js", {
         scope: "/",
+        // Never let the HTTP cache answer an update check with the previous
+        // worker script: the custom domain lagged one deployment behind on
+        // 25.12.2026, and a cached script would hide even a served update.
+        updateViaCache: "none",
       });
 
       // Check for updates — attached before update() for the same race.
