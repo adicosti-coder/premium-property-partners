@@ -75,7 +75,7 @@ function checklistTable() {
 
 function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
   const day = bucharestDateKey();
-  const storageKey = dailyChecklistStorageKey(day);
+  const storageKey = dailyChecklistStorageKey(bucharestDateKey());
   const [checked, setChecked] = useState<string[]>(() => {
     try {
       return parseCheckedSteps(window.localStorage.getItem(storageKey));
