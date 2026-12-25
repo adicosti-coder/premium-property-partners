@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Activity, Users, Building, Zap, Flame } from "lucide-react";
 import { ConnectionHealthPill } from "./ConnectionHealth";
+import { currentAdminVersion } from "@/lib/adminVersion";
 
 interface Props {
   newLeads: number;
@@ -95,7 +96,14 @@ export function AdminStatusBar({ newLeads, newScraper, hotProspects, onJump }: P
             </button>
           );
         })}
-        <div className="ml-auto hidden shrink-0 text-[10px] text-muted-foreground md:block">
+        <span
+          data-admin-version
+          className="ml-auto shrink-0 whitespace-nowrap text-[10px] text-muted-foreground"
+          title="Versiunea bundle-ului care rulează pe acest dispozitiv"
+        >
+          {currentAdminVersion()}
+        </span>
+        <div className="hidden shrink-0 text-[10px] text-muted-foreground md:block">
           ⌘K pentru căutare rapidă
         </div>
       </div>
