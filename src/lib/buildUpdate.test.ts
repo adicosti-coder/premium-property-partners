@@ -55,9 +55,26 @@ describe("detecție build nou în tab Admin deschis", () => {
 describe("tranziția tab-urilor rămase pe bundle vechi", () => {
   it("service worker-ul are versiune nouă, ca tab-ul fără watcher să se reîncarce", () => {
     const sw = readFileSync(join(process.cwd(), "public/pwa-sw.js"), "utf8");
-    expect(sw).toContain("SW_VERSION = '2026-12-25-3'");
-    expect(sw).not.toContain("2026-12-25-2");
+    expect(sw).toContain("SW_VERSION = '2026-12-25-4'");
+    expect(sw).not.toContain("2026-12-25-3");
     // Verificarea de build ocolește cache-ul shell-ului.
     expect(sw).toContain("url.searchParams.has('build-check')");
+  });
+
+  it("listenerul controllerchange e atașat înainte de update, fără cursă pierdută", () => {
+    const usePwa = readFileSync(join(process.cwd(), "src/hooks/usePWA.ts"), "utf8");
+    // 25.12.2026: telefonul a rămas pe bundle-ul pre-watcher deși
+    // PR #198 era publicat — listenerul atașat după await update()
+    // pierde controllerchange-ul tras în timpul update-ului, iar
+    // verificarea doar la focus nu pornește cât tab-ul e privit.
+    expect(usePwa.indexOf('addEventListener("controllerchange"')).toBeGreaterThan(-1);
+    expect(usePwa.indexOf('addEventListener("controllerchange"')).toBeLessThan(
+      usePwa.indexOf("await registration.update()"),
+    );
+    expect(usePwa.indexOf('addEventListener("updatefound"')).toBeLessThan(
+      usePwa.indexOf("await registration.update()"),
+    );
+    expect(usePwa).toContain('document.addEventListener("visibilitychange"');
+    expect(usePwa).toContain("window.setInterval(checkForUpdate, 20_000)");
   });
 });
