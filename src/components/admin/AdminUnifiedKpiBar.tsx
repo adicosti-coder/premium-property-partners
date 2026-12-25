@@ -80,7 +80,7 @@ export function AdminUnifiedKpiBar() {
       const { count } = await supabase
         .from("automation_anomalies")
         .select("*", { count: "exact", head: true })
-        .is("resolved_at", null);
+        .is("acknowledged_at", null);
       return count ?? 0;
     },
     staleTime: 60_000,

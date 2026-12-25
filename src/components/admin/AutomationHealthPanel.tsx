@@ -7,10 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, CheckCircle2, XCircle, FlaskConical, BellRing, ListChecks } from "lucide-react";
 import { toast } from "sonner";
+import {
+  automationAnomalyDetail,
+  automationAnomalySeverityLabel,
+  automationAnomalyTitle,
+  openAutomationAnomalies,
+  type AutomationAnomalyLike,
+} from "../../../supabase/functions/_shared/automationAnomalies";
 
 type Step = { key: string; label: string; ok: boolean; detail: string; ms: number };
 type JobRow = { key: string; label: string; group: string; lastAt: string | null; ok: boolean | null; error: string | null; fails: number };
-type Anomaly = { id: string; metric: string; observed: number | null; context: any; created_at: string };
+type Anomaly = AutomationAnomalyLike;
 
 const GROUPS: [RegExp, string][] = [
   [/^social\.(autopost|make)/, "Auto-posting"],
@@ -31,10 +38,24 @@ export default function AutomationHealthPanel() {
   const [filter, setFilter] = useState<string>("Toate");
 
   const load = useCallback(async () => {
+    // Aceeași definiție ca în contorul „Probleme automatizări” din Astăzi:
+    // TOATE anomaliile neconfirmate, indiferent de tip, fără limită care ar
+    // ascunde rânduri din listă față de număr.
+    const loadOpenAnomalies = async (): Promise<Anomaly[]> => {
+      const rows: Anomaly[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from("automation_anomalies")
+          .select("*").is("acknowledged_at", null)
+          .order("created_at", { ascending: false }).range(offset, offset + 499);
+        if (error) throw error;
+        rows.push(...((data as Anomaly[]) ?? []));
+        if (!data || data.length < 500) return openAutomationAnomalies(rows);
+      }
+    };
     const [aj, cr, an, hook, lastE2E] = await Promise.all([
       supabase.from("automation_jobs").select("job_key,label,enabled,last_run_at,last_status,last_error,consecutive_failures").eq("enabled", true),
       supabase.from("cron_run_log").select("job_name,status,started_at,error_message").gte("started_at", new Date(Date.now() - 7 * 864e5).toISOString()).order("started_at", { ascending: false }).limit(2000),
-      supabase.from("automation_anomalies").select("id,metric,observed,context,created_at").like("metric", "%consecutive_failures%").is("acknowledged_at", null).order("created_at", { ascending: false }).limit(30),
+      loadOpenAnomalies(),
       supabase.from("app_settings").select("value").eq("key", "system_alert_webhook_url").maybeSingle(),
       supabase.from("e2e_test_runs").select("details").eq("test_type", "platform_e2e").order("run_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
@@ -55,7 +76,7 @@ export default function AutomationHealthPanel() {
     }
     rows.sort((a, b) => (b.fails - a.fails) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
     setJobs(rows);
-    setAlerts((an.data as Anomaly[]) ?? []);
+    setAlerts(an);
     setWebhook(String(hook.data?.value ?? ""));
     const prev = (lastE2E.data as any)?.details?.steps;
     if (Array.isArray(prev)) setSteps((s) => s ?? prev);
@@ -85,7 +106,7 @@ export default function AutomationHealthPanel() {
   };
 
   const ack = async (id: string) => {
-    const { error } = await supabase.from("automation_anomalies").update({ acknowledged_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase.from("automation_anomalies").update({ acknowledged_at: new Date().toISOString() }).eq("id", id).is("acknowledged_at", null);
     if (error) toast.error(error.message); else setAlerts((a) => a.filter((x) => x.id !== id));
   };
 
@@ -121,19 +142,25 @@ export default function AutomationHealthPanel() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg flex items-center gap-2"><BellRing className="h-5 w-5" /> Alerte: eșecuri repetate (peste 2 la rând)</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-lg flex items-center gap-2"><BellRing className="h-5 w-5" /> Probleme automatizări deschise ({alerts.length})</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {alerts.length === 0 ? <p className="text-sm text-muted-foreground">Nicio alertă deschisă.</p> : (
             <ul className="space-y-2">
-              {alerts.map((a) => (
+              {alerts.map((a) => {
+                const detail = automationAnomalyDetail(a);
+                return (
                 <li key={a.id} className="rounded-md border border-destructive/40 p-3 flex flex-wrap items-center gap-2">
-                  <Badge variant="destructive">{a.observed}× la rând</Badge>
-                  <span className="font-medium">{a.context?.job_key ?? a.context?.job_name ?? a.metric}</span>
+                  <Badge variant={a.severity === "critical" ? "destructive" : "outline"}>{automationAnomalySeverityLabel(a.severity)}</Badge>
+                  {(a.metric ?? "").includes("consecutive_failures") && a.observed != null && (
+                    <Badge variant="destructive">{a.observed}× la rând</Badge>
+                  )}
+                  <span className="font-medium break-words">{automationAnomalyTitle(a)}</span>
                   <span className="text-xs text-muted-foreground">{fmt(a.created_at)}</span>
-                  {a.context?.last_error && <span className="text-xs w-full break-words">{String(a.context.last_error).slice(0, 200)}</span>}
+                  {detail && <span className="text-xs w-full break-words">{detail.slice(0, 200)}</span>}
                   <Button size="sm" variant="outline" className="ml-auto min-h-[48px]" onClick={() => ack(a.id)}>Am văzut</Button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
           <div className="space-y-2">

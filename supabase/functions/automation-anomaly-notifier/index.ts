@@ -8,6 +8,12 @@ import { leadingFailures, shouldAlert, postAlertWebhook } from "../_shared/conse
 import { logWaDecision } from "../_shared/waDecisionLog.ts";
 import { isClearRefusal } from "../_shared/waAutoReply.ts";
 import { phoneVariants } from "../_shared/waPhone.ts";
+import {
+  automationAnomalyJobKey,
+  shouldAutoAcknowledgeAutomationAnomaly,
+  type AutomationAnomalyLike,
+  type AutomationRecoveryEvidence,
+} from "../_shared/automationAnomalies.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -24,6 +30,78 @@ Deno.serve(async (req) => {
   );
 
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+
+  // ============= STEP -1: auto-confirmare pe dovadă de revenire =============
+  // O anomalie rezolvată în fapt (jobul a rulat din nou cu succes după ea,
+  // cronul a reușit, Make a livrat din nou) se confirmă singură, ca să nu
+  // rămână deschisă în contorul din Astăzi până o vede Adrian. Fără dovadă
+  // după momentul anomaliei nu se închide nimic. La dry-run nu scriem.
+  let autoAcknowledged = 0;
+  if (!dryRun) {
+    try {
+      const { data: openRows } = await supabase
+        .from("automation_anomalies")
+        .select("*")
+        .is("acknowledged_at", null)
+        .order("created_at", { ascending: true })
+        .limit(200);
+      const open = (openRows ?? []) as AutomationAnomalyLike[];
+      if (open.length > 0) {
+        const { data: jobRows } = await supabase
+          .from("automation_jobs")
+          .select("job_key, enabled, last_run_at, last_status, consecutive_failures");
+        const jobsByKey = new Map((jobRows ?? []).map((j: any) => [j.job_key, j]));
+        const { data: lastDelivered } = await supabase
+          .from("make_relay_dlq")
+          .select("delivered_at")
+          .eq("status", "delivered")
+          .not("delivered_at", "is", null)
+          .order("delivered_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const cronLatest = new Map<string, { status: string; started_at: string }>();
+        for (const anomaly of open) {
+          const metric = anomaly.metric ?? "";
+          if (metric.startsWith("cron.consecutive_failures:")) {
+            const name = metric.slice("cron.consecutive_failures:".length);
+            if (!cronLatest.has(name)) {
+              const { data: latest } = await supabase
+                .from("cron_run_log")
+                .select("status, started_at")
+                .eq("job_name", name)
+                .order("started_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+              if (latest) cronLatest.set(name, latest);
+            }
+          }
+          const jobKey = automationAnomalyJobKey(anomaly);
+          const job = jobKey ? jobsByKey.get(jobKey) : undefined;
+          const cron = metric.startsWith("cron.consecutive_failures:")
+            ? cronLatest.get(metric.slice("cron.consecutive_failures:".length))
+            : undefined;
+          const evidence: AutomationRecoveryEvidence = {
+            jobEnabled: job?.enabled ?? null,
+            jobLastStatus: job?.last_status ?? null,
+            jobLastRunAt: job?.last_run_at ?? null,
+            jobConsecutiveFailures: job?.consecutive_failures ?? null,
+            latestCronStatus: cron?.status ?? null,
+            latestCronRunAt: cron?.started_at ?? null,
+            makeLastDeliveredAt: lastDelivered?.delivered_at ?? null,
+          };
+          if (!shouldAutoAcknowledgeAutomationAnomaly(anomaly, evidence)) continue;
+          const { error: ackError } = await supabase
+            .from("automation_anomalies")
+            .update({ acknowledged_at: new Date().toISOString() })
+            .eq("id", anomaly.id)
+            .is("acknowledged_at", null);
+          if (!ackError) autoAcknowledged += 1;
+        }
+      }
+    } catch (e) {
+      console.error("[anomaly-notifier] auto-acknowledge error:", e);
+    }
+  }
 
   // ============= STEP 0: detect "consecutive failures" anomalies per job_key =============
   // Pentru fiecare job activ, dacă ultimele N≥3 rulări sunt toate `failed` consecutiv,
@@ -171,6 +249,7 @@ Deno.serve(async (req) => {
     .from("automation_anomalies")
     .select("id, metric, severity, observed, baseline, delta_pct, context, created_at")
     .eq("notified", false)
+    .is("acknowledged_at", null)
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -185,7 +264,7 @@ Deno.serve(async (req) => {
 
   if (!anomalies || anomalies.length === 0) {
     return new Response(
-      JSON.stringify({ ok: true, anomalies: 0, sent: 0, dry_run: dryRun }),
+      JSON.stringify({ ok: true, anomalies: 0, sent: 0, dry_run: dryRun, auto_acknowledged: autoAcknowledged }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
@@ -256,6 +335,7 @@ Deno.serve(async (req) => {
   return new Response(
     JSON.stringify({
       ok: true,
+      auto_acknowledged: autoAcknowledged,
       anomalies: anomalies.length,
       sent,
       dry_run: dryRun,
