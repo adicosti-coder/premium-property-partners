@@ -4,7 +4,7 @@
 // Base version: bump when changing SW behavior. The build stamps the
 // commit/build minute onto it (plugins/vite-stamp-service-worker.ts), so
 // every publish changes these bytes and open tabs reload onto the new bundle.
-const SW_VERSION = '2026-12-25-4';
+const SW_VERSION = '2026-12-25-5';
 const CACHE_NAME = `realtrust-cache-${SW_VERSION}`;
 const STATIC_ASSETS = [
   '/',
@@ -17,12 +17,24 @@ const IMMUTABLE_ASSET_PATTERN = /\/assets\/.*\.(?:js|css|map|woff2?|ttf|otf)$/i;
 
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
+  // Cache each shell asset on its own: the atomic addAll() call, so one
+  // failed asset (a redirect, a 404 after a publish) rejects the whole
+  // install, the new worker never activates, controllerchange never
+  // fires and an open tab stays on the previous bundle indefinitely
+  // (25.12.2026: phone still on the PR #195 bundle through four
+  // publishes). A missing offline asset must not block activation.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS.map((asset) => new Request(asset, { cache: 'reload' })));
-    })
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          STATIC_ASSETS.map((asset) =>
+            cache.add(new Request(asset, { cache: 'reload' })),
+          ),
+        ),
+      )
+      .then(() => self.skipWaiting()),
   );
-  self.skipWaiting();
 });
 
 // Allow the page to trigger immediate activation of the updated SW
@@ -36,15 +48,17 @@ self.addEventListener('message', (event) => {
 // Activate event - clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    })
+    Promise.all([
+      caches.keys().then((cacheNames) =>
+        Promise.all(
+          cacheNames
+            .filter((name) => name !== CACHE_NAME)
+            .map((name) => caches.delete(name)),
+        ),
+      ),
+      self.clients.claim(),
+    ]),
   );
-  event.waitUntil(self.clients.claim());
 });
 
 // Fetch event - network first, cache fallback
