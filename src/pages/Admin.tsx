@@ -24,7 +24,7 @@ import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import { useNewLeadsNotification } from "@/hooks/useNewLeadsNotification";
 import { useQuery } from "@tanstack/react-query";
-import { fetchHotOwnerCount } from "@/lib/adminTodayWork";
+import { fetchDeadlineCounts, fetchHotOwnerCount } from "@/lib/adminTodayWork";
 
 const SIDEBAR_OPEN_KEY = "admin:sidebar-open";
 
@@ -80,6 +80,15 @@ const Admin = () => {
       return count ?? 0;
     },
     staleTime: 60_000,
+    enabled: !!user && isAdmin,
+  });
+
+  // Insignele cu termen din meniu: aceleași definiții ca contoarele din Astăzi.
+  const { data: deadlineCounts } = useQuery({
+    queryKey: ["admin-deadline-counts"],
+    queryFn: fetchDeadlineCounts,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
     enabled: !!user && isAdmin,
   });
 
@@ -196,6 +205,8 @@ const Admin = () => {
     newScraper: newScraperCount,
     hotProspects: hotProspectsCount,
     prospectPipeline: newScraperCount + hotProspectsCount,
+    repliesExpiring: deadlineCounts?.repliesExpiring ?? 0,
+    bookingRequestsUnconfirmed: deadlineCounts?.bookingRequestsUnconfirmed ?? 0,
   };
 
   return (
