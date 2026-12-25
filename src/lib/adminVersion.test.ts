@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatAdminVersion, shortCommit } from "./adminVersion";
+import { formatAdminVersion, formatAdminVersionShort, shortCommit } from "./adminVersion";
 
 // Marcajul de versiune din subsolul Admin: commit scurt + minutul buildului,
 // ca o captură să dovedească ce bundle rulează telefonul (25.12.2026,
@@ -37,6 +37,21 @@ describe("marcaj versiune Admin", () => {
     expect(formatAdminVersion("47825d6ab89f", "dev")).toBe("Versiune 47825d6 · dev");
     expect(formatAdminVersion("", "dev")).toBe("Versiune dev");
   });
+
+  it("forma scurtă pentru mobil arată doar commitul", () => {
+    expect(formatAdminVersionShort("9e4bf9ea4ba1", "2026-12-25 08:10")).toBe(
+      "Versiune 9e4bf9e",
+    );
+    expect(formatAdminVersionShort("47825d6ab89f", "dev")).toBe("Versiune 47825d6");
+  });
+
+  it("forma scurtă fără commit cunoscut arată buildul, fără commit fals", () => {
+    expect(formatAdminVersionShort("", "2026-12-25 08:10")).toBe(
+      "Versiune build 2026-12-25 08:10 UTC",
+    );
+    expect(formatAdminVersionShort("", "dev")).toBe("Versiune dev");
+    expect(formatAdminVersionShort(null, undefined)).toBe("Versiune dev");
+  });
 });
 
 describe("legătura marcajului în build și subsol", () => {
@@ -60,9 +75,31 @@ describe("legătura marcajului în build și subsol", () => {
   it("subsolul Admin randează marcajul, vizibil și pe mobil", () => {
     expect(statusBar).toContain("currentAdminVersion()");
     expect(statusBar).toContain("data-admin-version");
-    // Marcajul nu e ascuns pe mobil (fără hidden pe elementul lui).
+    // Marcajul nu e ascuns pe mobil (fără hidden pe elementul lui; formele
+    // scurtă/întreagă dinăuntru se comută cu sm:, elementul rămâne vizibil).
     const start = statusBar.lastIndexOf("<span", statusBar.indexOf("data-admin-version"));
-    const marker = statusBar.slice(start, statusBar.indexOf("</span>", start));
-    expect(marker).not.toContain("hidden");
+    const markerOpen = statusBar.slice(start, statusBar.indexOf(">", start));
+    expect(markerOpen).not.toContain("hidden");
+  });
+
+  it("marcajul stă în afara zonei derulabile a contoarelor", () => {
+    // 25.12.2026: marcajul era ultimul element din rândul overflow-x-auto,
+    // după cele 5 contoare, deci pe telefon cădea în afara ecranului și
+    // lipsea din captură. Acum doar contoarele derulează (min-w-0 flex-1),
+    // iar marcajul e frate cu zona derulabilă, fixat la dreapta.
+    expect(statusBar).toContain("min-w-0 flex-1");
+    const scrollStart = statusBar.indexOf("overflow-x-auto");
+    const itemsStart = statusBar.indexOf("items.map");
+    const markerStart = statusBar.indexOf("data-admin-version");
+    expect(scrollStart).toBeGreaterThan(-1);
+    expect(itemsStart).toBeGreaterThan(scrollStart);
+    expect(markerStart).toBeGreaterThan(itemsStart);
+    // Zona derulabilă se închide înaintea marcajului: marcajul nu mai e
+    // înăuntrul ei, deci nu poate aluneca în afara ecranului la scroll.
+    expect(statusBar).toContain("</div>\n        <span\n          data-admin-version");
+    // Pe mobil se arată forma scurtă, pe ecrane mai mari textul întreg.
+    expect(statusBar).toContain("currentAdminVersionShort()");
+    expect(statusBar).toContain('className="sm:hidden"');
+    expect(statusBar).toContain('className="hidden sm:inline"');
   });
 });

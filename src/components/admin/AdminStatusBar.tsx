@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Activity, Users, Building, Zap, Flame } from "lucide-react";
 import { ConnectionHealthPill } from "./ConnectionHealth";
-import { currentAdminVersion } from "@/lib/adminVersion";
+import { currentAdminVersion, currentAdminVersionShort } from "@/lib/adminVersion";
 
 interface Props {
   newLeads: number;
@@ -77,31 +77,38 @@ export function AdminStatusBar({ newLeads, newScraper, hotProspects, onJump }: P
 
   return (
     <div className="sticky bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-      <div className="flex items-center gap-1 overflow-x-auto px-3 py-1.5 text-xs">
-        <ConnectionHealthPill />
-        <div className="h-4 w-px shrink-0 bg-border" aria-hidden />
-        {items.map((it, i) => {
-          const Icon = it.icon;
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={it.onClick}
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 transition hover:bg-muted"
-              title={it.label}
-            >
-              <Icon className={`h-3.5 w-3.5 ${it.color}`} />
-              <span className="text-muted-foreground hidden sm:inline">{it.label}:</span>
-              <span className={`font-semibold ${it.color}`}>{it.value}</span>
-            </button>
-          );
-        })}
+      <div className="flex items-center gap-1 px-3 py-1.5 text-xs">
+        {/* Doar contoarele derulează orizontal pe mobil. Marcajul de versiune
+            stă în afara zonei derulabile, fixat la dreapta, ca să se vadă în
+            orice captură fără scroll (25.12.2026: era la capătul rândului
+            derulabil, după contoare, și lipsea din captura de pe telefon). */}
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+          <ConnectionHealthPill />
+          <div className="h-4 w-px shrink-0 bg-border" aria-hidden />
+          {items.map((it, i) => {
+            const Icon = it.icon;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={it.onClick}
+                className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 transition hover:bg-muted"
+                title={it.label}
+              >
+                <Icon className={`h-3.5 w-3.5 ${it.color}`} />
+                <span className="text-muted-foreground hidden sm:inline">{it.label}:</span>
+                <span className={`font-semibold ${it.color}`}>{it.value}</span>
+              </button>
+            );
+          })}
+        </div>
         <span
           data-admin-version
-          className="ml-auto shrink-0 whitespace-nowrap text-[10px] text-muted-foreground"
+          className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground"
           title="Versiunea bundle-ului care rulează pe acest dispozitiv"
         >
-          {currentAdminVersion()}
+          <span className="sm:hidden">{currentAdminVersionShort()}</span>
+          <span className="hidden sm:inline">{currentAdminVersion()}</span>
         </span>
         <div className="hidden shrink-0 text-[10px] text-muted-foreground md:block">
           ⌘K pentru căutare rapidă
