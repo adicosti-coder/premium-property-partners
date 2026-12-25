@@ -5,6 +5,8 @@ import {
   queueAutoKind,
   queueGuardDecision,
   queueSourceCategory,
+  queueTemplateParams,
+  QUEUE_FOLLOWUP_TEMPLATE,
 } from "../../supabase/functions/_shared/waQueueGuardPolicy";
 
 // Închiderea rutelor WhatsApp rămase (Adrian, 24 dec 2026): autopilotul
@@ -181,6 +183,29 @@ describe("rutele închise, în surse", () => {
   it("follow-up-ul neaprobat oprește rularea, fără fallback intro", () => {
     expect(followupNudge).toContain('stopped: "followup_template_not_approved"');
     expect(followupNudge).not.toContain("folosesc");
+  });
+
+  it("andrei_followup_ro pleacă cu 0 parametri, inclusiv din rânduri vechi", () => {
+    // Defectul din 25 dec 2026: parametrul mesajului inițial (zona) era
+    // copiat în follow-up, iar Meta refuza — șablonul nu are variabile.
+    expect(QUEUE_FOLLOWUP_TEMPLATE).toBe("andrei_followup_ro");
+    expect(queueTemplateParams("andrei_followup_ro", ["Centru"])).toEqual([]);
+    expect(queueTemplateParams("andrei_followup_ro", [])).toEqual([]);
+    expect(queueTemplateParams("andrei_followup_ro", null)).toEqual([]);
+    // Celelalte șabloane își păstrează parametrii proprii.
+    expect(queueTemplateParams("prospect_intro_premium_v6", ["Centru"]))
+      .toEqual(["Centru"]);
+    expect(queueTemplateParams("outreach_disponibilitate_v1", ["vânzare", "zona Centru"]))
+      .toEqual(["vânzare", "zona Centru"]);
+    expect(queueTemplateParams("prospect_intro_premium_v6", null)).toEqual([]);
+    // Normalizarea e aplicată la producere (nudge) și la trimitere (worker).
+    expect(followupNudge).toContain("queueTemplateParams(");
+    expect(followupNudge).not.toContain(
+      "template_params: Array.isArray(item.template_params)",
+    );
+    expect(queueWorker).toContain(
+      "queueTemplateParams(selectedTemplate, item.template_params)",
+    );
   });
 
   it("cererea de acord: blocaj înainte de orice scriere, fără contor", () => {

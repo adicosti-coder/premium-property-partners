@@ -29,6 +29,23 @@
 
 export const QUEUE_STEP1_TEMPLATE = "outreach_disponibilitate_v1";
 
+/** Șablonul de reamintire aprobat: NU are nicio variabilă la Meta. */
+export const QUEUE_FOLLOWUP_TEMPLATE = "andrei_followup_ro";
+
+/**
+ * Parametrii efectivi ai unui rând din coadă. `andrei_followup_ro` așteaptă
+ * 0 parametri; rândurile vechi au moștenit parametrul mesajului inițial
+ * (zona) și Meta le-a refuzat (25 dec 2026). Normalizarea la trimitere
+ * repară și rândurile deja în coadă, indiferent cine le-a produs.
+ */
+export function queueTemplateParams(
+  templateName: string | null | undefined,
+  params: unknown,
+): unknown[] {
+  if (String(templateName ?? "").trim() === QUEUE_FOLLOWUP_TEMPLATE) return [];
+  return Array.isArray(params) ? params : [];
+}
+
 /** Șabloanele dedicate de acord aprobate (vezi waPublishConsentTemplate). */
 export const QUEUE_CONSENT_TEMPLATES = [
   "acord_publicare_proprietar_v5",

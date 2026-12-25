@@ -13,7 +13,7 @@ import { fetchWithRetry } from "../_shared/fetchRetry.ts";
 import { drainMakeRelayDlq, relayToMake } from "../_shared/makeRelay.ts";
 import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
 import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
-import { queueGuardDecision, queueSourceCategory } from "../_shared/waQueueGuardPolicy.ts";
+import { queueGuardDecision, queueSourceCategory, queueTemplateParams } from "../_shared/waQueueGuardPolicy.ts";
 import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, AUTO_OUTREACH_MAX_AGE_DAYS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
@@ -764,7 +764,9 @@ Deno.serve(async (req) => {
       // contor/rezervare: pasul 1 la prim contact, șablonul propriu la
       // continuări, șablonul dedicat la acord. Niciodată intro.
       const plForTemplate = (item as any).prospect_listings ?? null;
-      let templateParams = Array.isArray(item.template_params) ? item.template_params : [];
+      // `andrei_followup_ro` are 0 variabile: parametrii moșteniți de la
+      // mesajul inițial se golesc aici, inclusiv pe rândurile vechi.
+      let templateParams = queueTemplateParams(selectedTemplate, item.template_params);
       if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
         // Parametrii se recalculează la plecare: tipul anunțului,
         // zona/complexul curat (complexele aprobate, ISHO blocat). Rândurile

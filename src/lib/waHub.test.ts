@@ -182,6 +182,8 @@ describe("Centru WhatsApp — mesajul de test", () => {
       .toEqual(["Torontalului (2 camere)", "https://realtrust.ro/imobiliare"]);
     expect(testTemplateParams("outreach_preluare_inchiriere_v1", "Centru")).toHaveLength(2);
     expect(testTemplateParams("prospect_intro_premium_v6", "Cetate")).toEqual(["Cetate"]);
+    // Reamintirea Andrei nu are variabile la Meta: 0 parametri, nu zona.
+    expect(testTemplateParams("andrei_followup_ro", "Cetate")).toEqual([]);
   });
   it("maximum 5 teste pe oră", () => {
     expect(MAX_TEST_SENDS_PER_HOUR).toBe(5);
