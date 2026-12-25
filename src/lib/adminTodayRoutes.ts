@@ -16,6 +16,8 @@ export const TODAY_ROUTES = {
   arrivalsToday: "/admin/hub-bookings?view=bookings&filter=arrivals-today",
   /** „Apeluri de făcut” din pipeline-ul unificat — include numerele fără WhatsApp. */
   noWhatsApp: "/admin/unified-pipeline?section=prospects&subtab=calls",
+  /** Centrul WhatsApp, pe inboxul canonic proprietari + clienți. */
+  whatsappInbox: "/admin/hub-whatsapp?section=inbox",
   /** Centrul WhatsApp, pe coadă (eșuate, blocate, programate). */
   whatsappQueue: "/admin/hub-whatsapp?section=coada",
   /** Centrul WhatsApp, pe conversațiile care cer intervenție umană. */
