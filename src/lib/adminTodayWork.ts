@@ -4,6 +4,7 @@ import { isWhatsappCapable, normalizeRoPhone } from "./ownerOutreachTemplates";
 import { classifyQueueItem, type QueueItemLike } from "../../supabase/functions/_shared/waHubRules";
 import { openOwnerReplies, type OwnerReplyConversation } from "./ownerReplies";
 import { awaitsOwnerConfirmation, type BookingPaymentRow } from "./bookingRequestAdmin";
+import { openAutomationAnomalies } from "../../supabase/functions/_shared/automationAnomalies";
 
 export const TODAY_QUERY_KEY = ["admin-daily-command-center"] as const;
 export const OPEN_PROSPECT_COLUMNS = "id,is_active,dismissed_at,lifecycle_status,seller_type,prospect_type,outreach_status,do_not_call,lead_score,contact_phone,phone_normalized";
@@ -142,7 +143,10 @@ export async function fetchTodayWork() {
     allRows<{ id: string; prospect: WorkProspect | null }>((a,b) => supabase.from("prospect_price_drop_alerts")
       .select(`id,prospect:prospect_listings(${OPEN_PROSPECT_COLUMNS})`)
       .gte("alerted_at", since(24)).order("id").range(a,b)),
-    supabase.from("automation_anomalies").select("id", { count: "exact", head: true }).is("acknowledged_at", null),
+    // Aceeași definiție ca lista din panoul de sănătate: toate anomaliile
+    // neconfirmate, indiferent de tip — numărul = lungimea listei deschise.
+    allRows<{ id: string; acknowledged_at: string | null }>((a,b) => supabase.from("automation_anomalies")
+      .select("id,acknowledged_at").is("acknowledged_at", null).order("created_at", { ascending: false }).range(a,b)),
     allRows<OwnerReplyConversation>((a,b) => supabase.from("wa_conversations")
       .select("id,phone_normalized,wa_profile_name,status,last_inbound_at,last_outbound_at,window_expires_at")
       .gte("last_inbound_at", since(24)).order("last_inbound_at", { ascending: true }).range(a,b)),
@@ -155,9 +159,8 @@ export async function fetchTodayWork() {
     allRows<TodayArrival & { id: string }>((a,b) => supabase.from("bookings")
       .select("id,check_in,status").eq("check_in", today).order("id").range(a,b)),
   ]);
-  if (anomalies.error) throw anomalies.error;
   const open = prospects.filter(isOpenProspect);
-  const summary = summarizeTodayWork({ approvals, hot: ready.filter(r => isOpenProspect(r) && (r.lead_score ?? 0) > 80), prepared, queue, anomalies: anomalies.count ?? 0 });
+  const summary = summarizeTodayWork({ approvals, hot: ready.filter(r => isOpenProspect(r) && (r.lead_score ?? 0) > 80), prepared, queue, anomalies: openAutomationAnomalies(anomalies).length });
   const { repliesExpiring, bookingRequestsUnconfirmed } = deadlineCounts(conversations, bookingRequests, today);
   const staleLeads = leads.filter(l => isStaleLead(l)).length;
   const arrivalsToday = arrivals.filter(b => isArrivalToday(b, today)).length;
