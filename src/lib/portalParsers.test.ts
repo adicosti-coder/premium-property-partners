@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseLabelledListingPrice, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -84,7 +84,9 @@ describe("continuous collector list parsers", () => {
     expect(parseSurfaceSqm("Apartament nou cu 2 camere, Complex Ateneo, 54.5 mp, direct de la proprietar")).toBe(54.5);
     expect(parseSurfaceSqm("54,5 mp utili, balcon mare 11 mp")).toBe(54.5);
     expect(parseSurfaceSqm("Suprafață utilă: 54,5 mp, balcon 11 mp")).toBe(54.5);
-    expect(parseSurfaceSqm("2 364 EUR/m2 | 55 m2")).toBeNull();
+    // Forma generică „55 m2” trece; prețul pe metru pătrat niciodată.
+    expect(parseSurfaceSqm("2 364 EUR/m2 | 55 m2")).toBe(55);
+    expect(parseSurfaceSqm("2 364 EUR/m2")).toBeNull();
     expect(parseSurfaceSqm("Suprafata 97 mp An 1994")).toBe(97);
     expect(parseSurfaceSqm("fără suprafață")).toBeNull();
   });
@@ -222,6 +224,78 @@ describe("continuous collector list parsers", () => {
   it("imobiliare.ro fallback: individual /oferta/ links only, deduplicated, JSON-escaped included", () => {
     const html = `<a href="https://www.imobiliare.ro/oferta/apartament-2-camere-iosefin-123456789">x</a>{"url":"\\/oferta\\/apartament-2-camere-iosefin-123456789"} href="/vanzare-apartamente/timisoara?pagina=2"`;
     expect(parseImobiliareOfferLinks(html, 10).map((x) => x.url)).toEqual(["https://www.imobiliare.ro/oferta/apartament-2-camere-iosefin-123456789"]);
+  });
+
+  it("completare câmpuri: cele 4 cazuri live din 25 dec 2026", () => {
+    // 1. Publi24 Centru, închiriere 420 €: camerele doar în categoria
+    // din URL; suprafața nu e nicăieri în textul salvat — rămâne goală,
+    // sincer, până la pagina de detaliu.
+    expect(completeListingFields(
+      { price: 420, size: null, rooms: null },
+      "Proprietar inchiriez apartament in centr",
+      "inchiriez apartament decomandat, mobilat utilat, balcon mare. 420 euro pe lună plus garanție.",
+      "https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-2-camere/anunt/x/abc.html",
+    )).toEqual({ rooms: 2 });
+    // 2. Publi24 Centru, vânzare 180.000 €, 5 camere: suprafața era
+    // scrisă în descrierea deja salvată.
+    expect(completeListingFields(
+      { price: 180000, size: null, rooms: 5 },
+      "Proprietar vând apartament ultracentral",
+      "Proprietar vând apartament cu 5 camere. Suprafață de aproximativ 115 m2, ultracentral, lângă Piața Unirii.",
+      "https://publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-4-camere/anunt/y/def.html",
+    )).toEqual({ size: 115 });
+    // 3–4. imobiliare.ro Circumvalațiunii/Take Ionescu: prețul și
+    // suprafața doar ca fapte etichetate pe pagina de detaliu, suprafața
+    // fără unitate; suma generică (parcarea) nu devine preț.
+    const detail = parseDetailFacts(`<html><head><title>Apartament De Inchiriat Timisoara Circumvalatiunii Mobilat 2 Camere | Imobiliare.ro</title></head>
+      <body><p>Parcare 8.236 euro. Preț: 450 €/lună</p><p>Suprafață utilă: 55 · Camere: 2</p></body></html>`);
+    expect(detail.price).toBe(450);
+    expect(detail.size).toBe(55);
+    expect(detail.rooms).toBe(2);
+    expect(completeListingFields(
+      { price: null, size: null, rooms: 4 },
+      "Preț: 700 €/lună · Suprafață utilă: 98",
+      "Apartament De Inchiriat Timisoara Take Ionescu Mobilat 4 Camere",
+      "https://imobiliare.ro/oferta/apartament-de-inchiriat-timisoara-take-ionescu-mobilat-4-camere-276173516",
+    )).toEqual({ price: 700, size: 98 });
+  });
+
+  it("completare câmpuri: niciodată suprascriere, etichetat bate generic, RON convertit", () => {
+    // Câmpurile complete (întreținute de om) rămân neatinse.
+    expect(completeListingFields(
+      { price: 500, size: 60, rooms: 2 },
+      "Preț: 999 € · Suprafață: 120 mp · 5 camere", "", "",
+    )).toEqual({});
+    // Balconul/curtea generice nu bat suprafața etichetată salvată.
+    expect(completeListingFields(
+      { price: null, size: null, rooms: null },
+      "Balcon mare 11 mp, curte 103 mp. Chirie 1.800 lei/lună, garanție 1.800 lei.",
+      "Suprafață utilă: 54,5 mp", "",
+    )).toEqual({ price: 360, size: 54.5 });
+    // Formele noi de suprafață și negativele lor.
+    expect(parseSurfaceSqm("Apartament 55 m2, mobilat")).toBe(55);
+    expect(parseSurfaceSqm("Suprafață utilă: 55")).toBe(55);
+    expect(parseSurfaceSqm("Suprafață mare, 2 camere, etaj 3")).toBeNull();
+    expect(parseLabelledListingPrice("Parcare 8.236 euro, garanție 500 euro")).toBeNull();
+  });
+
+  it("imobiliare.ro: faptele etichetate din descrierea cardului JSON completează cheile lipsă", () => {
+    const html = `{"id":276297543,"url":"/oferta/apartament-de-inchiriat-timisoara-circumvalatiunii-mobilat-2-camere-276297543","title":"Apartament De Inchiriat Timisoara Circumvalatiunii Mobilat 2 Camere","descriptionPreview":"Suprafata utila 55 mp, mobilat. Chirie 450 euro pe luna, garantie 450 euro. Parcare 8.236 euro."}`;
+    const r = parseImobiliareList(html, 10);
+    expect(r).toHaveLength(1);
+    expect(r[0].markdown).toContain("Preț: 450 EUR");
+    expect(r[0].markdown).toContain("Suprafață: 55 mp");
+    expect(r[0].markdown).toContain("2 camere");
+    expect(r[0].markdown).not.toContain("Preț: 8236");
+  });
+
+  it("descrierea salvată păstrează faptele etichetate de la coada cardului", () => {
+    const long = `${"Apartament decomandat mobilat utilat. ".repeat(12)}\nPreț: 420 EUR · Suprafață: 52 mp · 2 camere`;
+    const snippet = listingDescriptionSnippet(long);
+    expect(snippet).toContain("Preț: 420 EUR · Suprafață: 52 mp · 2 camere");
+    expect(snippet!.length).toBeLessThanOrEqual(300);
+    expect(listingDescriptionSnippet("scurt")).toBe("scurt");
+    expect(listingDescriptionSnippet("")).toBeNull();
   });
 
   it("deeper-page keywords map to pages 2–3 only", () => {

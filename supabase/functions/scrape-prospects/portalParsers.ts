@@ -33,10 +33,18 @@ export function parseLabelledSurfaceSqm(text: string): number | null {
   const labelled = t.match(
     /suprafa[țt][aă](?:\s+(?:util[aă]|total[aă]))?(?:\s+de)?(?:\s+aproximativ)?[:\s,]*?(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*,?\s*(?:mp|m2|m²|metri(?:\s+(?:utili|p[aă]tra[țt]i))?)\b/i,
   )?.[1];
+  // Faptele etichetate de pe pagina de detaliu imobiliare.ro pot veni fără
+  // unitate („Suprafață utilă: 55 · Camere: 2”, diagnostic 25 dec 2026:
+  // două închirieri active fără preț/suprafață deși detaliul le poartă).
+  // Separatorul explicit (: , -) e obligatoriu, ca „suprafață mare,
+  // 2 camere” să nu devină suprafață 2.
+  const labelledNoUnit = t.match(
+    /suprafa[țt][aă](?:\s+(?:util[aă]|total[aă]))?\s*[:,\-]\s*(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)(?!\s*(?:camere|etaj|ani|%))/i,
+  )?.[1];
   const metriUtili = t.match(
     /(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*metri\s+(?:utili|p[aă]tra[țt]i)\b/i,
   )?.[1];
-  return surfaceValue(labelled) ?? surfaceValue(metriUtili);
+  return surfaceValue(labelled) ?? surfaceValue(labelledNoUnit) ?? surfaceValue(metriUtili);
 }
 
 /**
@@ -72,8 +80,19 @@ export function parseRoomsCount(text: string, url = ""): number | null {
 
 export function parseSurfaceSqm(text: string): number | null {
   const t = text || "";
-  const generic = t.match(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²)\b/i)?.[1];
-  return parseLabelledSurfaceSqm(t) ?? surfaceValue(generic);
+  const labelled = parseLabelledSurfaceSqm(t);
+  if (labelled) return labelled;
+  // Generic „55 mp / 55 m² / 55 m2” din descriere (25 dec 2026: forma
+  // „115 m2” fără etichetă în apropiere scăpa extractorului generic).
+  // Prețul pe metru pătrat nu e suprafață: sărim orice potrivire precedată
+  // de „/” sau de monedă („2 364 EUR/m2 | 55 m2” dă 55, nu 2 364).
+  for (const m of t.matchAll(/(?<![\d.,/])(\d{1,3}(?:[.,]\d{1,2})?)(?!\d)\s*(?:mp|m²|m2)\b/gi)) {
+    const before = t.slice(Math.max(0, (m.index ?? 0) - 16), m.index ?? 0);
+    if (/(?:€|eur|euro|lei|ron)\s*\/\s*$/i.test(before) || /\/\s*$/.test(before)) continue;
+    const v = surfaceValue(m[1]);
+    if (v) return v;
+  }
+  return null;
 }
 
 /**
@@ -88,7 +107,12 @@ export function parseSurfaceSqm(text: string): number | null {
  * etichetată garanție. Pragurile >60/85 și excluderea agențiilor
  * neschimbate; conversia RON→EUR rămâne la apelant.
  */
-export function parseListingPrice(text: string): { price: number; currency: string } | null {
+/**
+ * Doar prețul etichetat / forma de chirie, fără suma generică — pentru
+ * pagina de detaliu, unde o sumă generică poate fi parcarea sau garanția
+ * scrisă înaintea prețului real (25 dec 2026).
+ */
+export function parseLabelledListingPrice(text: string): { price: number; currency: string } | null {
   const t = text || "";
   const amount = (raw?: string): number | null => {
     if (!raw) return null;
@@ -117,6 +141,21 @@ export function parseListingPrice(text: string): { price: number; currency: stri
     const v = amount(rentBefore[1]);
     if (v) return { price: v, currency: cur(rentBefore[2]) };
   }
+  return null;
+}
+
+export function parseListingPrice(text: string): { price: number; currency: string } | null {
+  const t = text || "";
+  const labelled = parseLabelledListingPrice(t);
+  if (labelled) return labelled;
+  const amount = (raw?: string): number | null => {
+    if (!raw) return null;
+    const n = Number(raw.replace(/\s/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+    return Number.isFinite(n) && n >= 50 ? n : null;
+  };
+  const cur = (raw?: string) => (/lei|ron/i.test(raw || "") ? "RON" : "EUR");
+  const NUM = String.raw`(\d{1,3}(?:[ .]\d{3})+|\d+(?:[.,]\d+)?)`;
+  const CUR = String.raw`(€|eur\b|euro\b|lei\b|ron\b)`;
   // 3. Suma generică, sărind EUR/m2 și garanția.
   for (const m of t.matchAll(new RegExp(String.raw`${NUM}\s*${CUR}`, "gi"))) {
     const after = t.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 24);
@@ -131,6 +170,67 @@ export function parseListingPrice(text: string): { price: number; currency: stri
     if (v) return { price: v, currency: cur(m[1]) };
   }
   return null;
+}
+
+
+export interface ListingFieldValues {
+  price?: number | string | null;
+  size?: number | string | null;
+  rooms?: number | string | null;
+}
+
+/**
+ * Completarea câmpurilor goale la colectare/revizită (diagnostic
+ * 25 dec 2026: 4 proprietari eligibili blocați doar de preț/suprafață/
+ * camere — unul cu suprafața scrisă în descrierea deja salvată
+ * „Suprafață de aproximativ 115 m2”, unul cu camerele doar în categoria
+ * din URL, doi imobiliare.ro cu faptele doar pe pagina de detaliu).
+ * Ordinea de încredere: faptele proaspete de pe card/detaliu, apoi
+ * titlul/descrierea deja salvate, apoi categoria din URL (camere).
+ * Suprafața etichetată bate mențiunea generică din orice sursă
+ * (balconul/curtea nu sunt suprafața apartamentului), prețul RON se
+ * convertește la EUR ca la ingestie, iar un câmp deja complet nu se
+ * suprascrie niciodată — câmpurile întreținute de om rămân neatinse.
+ */
+export function completeListingFields(
+  existing: ListingFieldValues,
+  freshText: string,
+  savedText: string,
+  url = "",
+): { price?: number; size?: number; rooms?: number } {
+  const out: { price?: number; size?: number; rooms?: number } = {};
+  const missing = (v: number | string | null | undefined) => v == null || v === "" || Number(v) <= 0;
+  if (missing(existing.price)) {
+    const parsed = parseListingPrice(freshText) ?? parseListingPrice(savedText);
+    if (parsed) out.price = parsed.currency === "RON" ? Math.round(parsed.price * 0.2) : parsed.price;
+  }
+  if (missing(existing.size)) {
+    const size = parseLabelledSurfaceSqm(freshText) ?? parseLabelledSurfaceSqm(savedText)
+      ?? parseSurfaceSqm(freshText) ?? parseSurfaceSqm(savedText);
+    if (size != null && size >= 10 && size <= 1000) out.size = size;
+  }
+  if (missing(existing.rooms)) {
+    const rooms = parseRoomsCount(freshText) ?? parseRoomsCount(savedText) ?? parseRoomsCount("", url);
+    if (rooms != null) out.rooms = rooms;
+  }
+  return out;
+}
+
+/**
+ * Descrierea salvată păstrează faptele etichetate de la coada cardului
+ * („Preț: … · Suprafață: … · N camere”), pe care trunchierea la primele
+ * 300 de caractere le tăia (25 dec 2026: descrierea salvată se termina
+ * „Preț: 420 EUR · Su”, deci completarea ulterioară nu mai vedea
+ * suprafața). Capul rămâne descrierea, coada faptele.
+ */
+export function listingDescriptionSnippet(text: string, max = 300): string | null {
+  const clean = (text || "").replace(/[#*\[\]()!]/g, "").trim();
+  if (!clean) return null;
+  if (clean.length <= max) return clean;
+  const facts = clean.match(/(?:Pre[țt]:|Suprafa[țt][aă]:)[^\n]{0,120}/i)?.[0]?.trim();
+  if (!facts || clean.slice(0, max).includes(facts)) return clean.slice(0, max);
+  const head = clean.slice(0, Math.max(0, max - facts.length - 1)).trimEnd();
+  return `${head}\n${facts}`;
 }
 
 /** Keyword „… pagina N” (2–3) reads a deeper results page of the same Timișoara owner list. */
@@ -356,10 +456,19 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
     if (sellerType === 'agency' || sellerType === 'developer') { droppedAgency.add(href); continue; }
     seen.add(href);
     const title = str(block, ['title']) || slugTitle(href);
-    const price = num(block, ['price', 'pret', 'priceValue', 'amount']);
-    const currency = /ron|lei/i.test(str(block, ['currency', 'moneda'])) ? 'RON' : 'EUR';
-    const surface = num(block, ['surface', 'suprafata', 'area', 'usableArea', 'surfaceArea']);
-    const rooms = num(block, ['rooms', 'camere', 'roomCount', 'numberOfRooms']);
+    const description = str(block, ['descriptionPreview', 'description']);
+    // Faptele etichetate din descrierea cardului completează cheile JSON
+    // lipsă (25 dec 2026): prețul doar etichetat/chirie (niciodată suma
+    // generică, care poate fi parcarea), suprafața etichetată întâi.
+    const descPrice = parseLabelledListingPrice(`${title}\n${description}`);
+    const price = num(block, ['price', 'pret', 'priceValue', 'amount'])
+      || (descPrice ? String(descPrice.price) : '');
+    const currency = /ron|lei/i.test(str(block, ['currency', 'moneda']))
+      || (!num(block, ['price', 'pret', 'priceValue', 'amount']) && descPrice?.currency === 'RON') ? 'RON' : 'EUR';
+    const surface = num(block, ['surface', 'suprafata', 'area', 'usableArea', 'surfaceArea'])
+      || (parseSurfaceSqm(`${title}\n${description}`)?.toString() ?? '');
+    const rooms = num(block, ['rooms', 'camere', 'roomCount', 'numberOfRooms'])
+      || (parseRoomsCount(`${title}\n${description}`, href)?.toString() ?? '');
     const location = str(block, ['location', 'zona', 'zone', 'address']);
     const image = block.match(/https?:\/\/[^"'\s]+\.(?:jpe?g|png|webp)(?:\?[^"'\s]*)?/i)?.[0];
     const facts = [
@@ -368,7 +477,7 @@ export function parseImobiliareList(html: string, max: number): ParsedResult[] {
       rooms && `${rooms} camere`,
       location && `Locație: ${location}`,
     ].filter(Boolean).join(' · ');
-    const markdown = [title, str(block, ['descriptionPreview', 'description']), facts, image ? `![](${image})` : '']
+    const markdown = [title, description, facts, image ? `![](${image})` : '']
       .filter(Boolean).join('\n');
     out.push({ url: href, title: title.slice(0, TITLE_MAX), markdown });
   }
@@ -490,12 +599,17 @@ export function parseDetailFacts(html: string): DetailFacts {
     const n = Number(raw.replace(/\s/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
     return Number.isFinite(n) && n >= 100 ? n : null;
   };
+  const labelledVisiblePrice = parseLabelledListingPrice(visible);
   const visiblePrice = amount(titleText.match(/pre[țt]\s*(\d[\d.\s]*)\s*(?:€|eur|euro)/i)?.[1])
-    ?? amount(visible.match(/pre[țt][^\d]{0,12}(\d[\d.\s]{2,})\s*(?:€|eur\b|euro\b)/i)?.[1]);
+    ?? amount(visible.match(/pre[țt][^\d]{0,12}(\d[\d.\s]{2,})\s*(?:€|eur\b|euro\b)/i)?.[1])
+    // Faptul etichetat / forma de chirie din tabelul de detalii
+    // („Preț: 450 €/lună”), niciodată suma generică de pe pagină.
+    ?? labelledVisiblePrice?.price
+    ?? null;
   const visibleRooms = parseRoomsCount(visible);
   return {
     price: num(['price', 'pret', 'priceValue']) ?? visiblePrice,
-    currency,
+    currency: num(['price', 'pret', 'priceValue']) ? currency : (labelledVisiblePrice?.currency ?? currency),
     size: num(['surface', 'suprafata', 'usableArea', 'surfaceArea', 'floorSize'])
       ?? parseSurfaceSqm(visible),
     rooms: num(['rooms', 'camere', 'roomCount', 'numberOfRooms']) ?? visibleRooms,
