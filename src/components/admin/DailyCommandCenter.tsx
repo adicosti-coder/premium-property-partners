@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTodayWork, TODAY_QUERY_KEY } from "@/lib/adminTodayWork";
@@ -7,6 +7,15 @@ import AndreiCallsCounter from "./AndreiCallsCounter";
 import SocialPostDraftsPanel from "./SocialPostDraftsPanel";
 import { ConnectionHealthCard } from "./ConnectionHealth";
 import { TODAY_ROUTES } from "@/lib/adminTodayRoutes";
+import {
+  DAILY_CHECKLIST_STEPS,
+  bucharestDateKey,
+  checklistProgress,
+  dailyChecklistStorageKey,
+  nextChecklistStep,
+  parseCheckedSteps,
+  toggleCheckedStep,
+} from "@/lib/adminDailyChecklist";
 import ScheduledCallsPanel from "./ScheduledCallsPanel";
 import RecentListingApprovals from "./RecentListingApprovals";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Loader2, RefreshCw, Search, CheckCircle2, MessageSquare, TrendingDown,
   Clock, AlertTriangle, ArrowRight, Flame, PhoneOff, PhoneCall, ListOrdered,
-  Reply, CalendarClock, Hourglass, PlaneLanding,
+  Reply, CalendarClock, Hourglass, PlaneLanding, ListChecks,
 } from "lucide-react";
 
 interface ActionCard {
@@ -36,6 +45,101 @@ const TONE: Record<ActionCard["tone"], string> = {
   rose: "border-rose-500/40 bg-rose-500/5",
   slate: "border-border bg-muted/20",
 };
+
+/**
+ * Checklistul zilnic: ordinea după termen și bani, cu bifare pe zi.
+ * Bifările se păstrează local, pe dispozitiv, sub cheia zilei curente
+ * (Europe/Bucharest); mâine checklistul pornește nebifat.
+ */
+function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
+  const storageKey = dailyChecklistStorageKey(bucharestDateKey());
+  const [checked, setChecked] = useState<string[]>(() => {
+    try {
+      return parseCheckedSteps(window.localStorage.getItem(storageKey));
+    } catch {
+      return [];
+    }
+  });
+  const progress = checklistProgress(checked);
+  const next = nextChecklistStep(checked);
+
+  const toggle = (id: string) => {
+    const updated = toggleCheckedStep(checked, id);
+    setChecked(updated);
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch {
+      // Bifarea rămâne vizibilă în sesiune chiar dacă stocarea e blocată.
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+          <ListChecks className="h-4 w-4 shrink-0" />
+          Checklist zilnic
+          <Badge variant={progress.done === progress.total ? "default" : "outline"}>
+            {progress.done}/{progress.total}
+          </Badge>
+        </CardTitle>
+        <CardDescription>
+          Ordinea după termen și bani: întâi ce expiră, apoi rezervările, lead-urile calde,
+          abia după aceea colectarea. Bifezi pe măsură ce termini; mâine pornește de la zero.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="space-y-2">
+          {DAILY_CHECKLIST_STEPS.map((step, index) => {
+            const done = checked.includes(step.id);
+            const isNext = next?.id === step.id;
+            return (
+              <li
+                key={step.id}
+                className={`flex items-start gap-3 rounded-lg border p-3 ${
+                  isNext ? "border-primary/60 bg-primary/5" : "border-border bg-muted/20"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={done}
+                  onChange={() => toggle(step.id)}
+                  aria-label={`Bifează: ${step.label}`}
+                  className="mt-1 h-5 w-5 shrink-0 accent-primary"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className={`text-sm font-medium ${done ? "text-muted-foreground line-through" : ""}`}>
+                    {index + 1}. {step.label}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">{step.when}</span>
+                    {isNext && <Badge className="ml-2" variant="outline">următorul</Badge>}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{step.hint}</div>
+                </div>
+                {step.route && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-[44px] shrink-0"
+                    onClick={() => go("astazi", step.route)}
+                    aria-label={`Deschide: ${step.label}`}
+                  >
+                    Deschide →
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {progress.done === progress.total && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Ziua operațională e închisă. Social, SEO și analytics rămân săptămânal sau la alertă.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 /**
  * „Astăzi” — singurul ecran de start de care ai nevoie.
@@ -133,6 +237,8 @@ export default function DailyCommandCenter() {
           )}
         </CardContent>
       </Card>
+
+      <DailyChecklist go={go} />
 
       <ScheduledCallsPanel />
       <RecentListingApprovals />
