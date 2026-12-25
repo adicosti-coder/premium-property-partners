@@ -205,6 +205,10 @@ export default function DailyCommandCenter() {
             {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           </Button>
         </CardHeader>
+        {/* Checklistul stă imediat sub titlu, înaintea contoarelor, ca să se vadă pe primul ecran, fără scroll. */}
+        <div className="px-6 pb-6">
+          <DailyChecklist go={go} />
+        </div>
         <CardContent>
           {isError && <p role="alert" className="mb-3 text-sm text-destructive">Contoarele nu au putut fi actualizate. Reîmprospătați pentru a reîncerca.</p>}
           {isLoading ? (
@@ -237,8 +241,6 @@ export default function DailyCommandCenter() {
           )}
         </CardContent>
       </Card>
-
-      <DailyChecklist go={go} />
 
       <ScheduledCallsPanel />
       <RecentListingApprovals />

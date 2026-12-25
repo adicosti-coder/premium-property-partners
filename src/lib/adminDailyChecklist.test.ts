@@ -81,4 +81,14 @@ describe("legătura în ecranul Astăzi", () => {
     expect(source).toContain("dailyChecklistStorageKey(bucharestDateKey())");
     expect(source).toContain("localStorage");
   });
+
+  it("checklistul stă imediat sub titlul Astăzi, înaintea contoarelor", () => {
+    const title = source.indexOf("              Astăzi");
+    const checklist = source.indexOf("<DailyChecklist go={go} />");
+    const counters = source.indexOf("cards.map");
+    expect(title).toBeGreaterThan(-1);
+    expect(checklist).toBeGreaterThan(title);
+    expect(counters).toBeGreaterThan(checklist);
+    expect(source.split("<DailyChecklist go={go} />")).toHaveLength(2);
+  });
 });
