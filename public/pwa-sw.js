@@ -17,7 +17,7 @@ const IMMUTABLE_ASSET_PATTERN = /\/assets\/.*\.(?:js|css|map|woff2?|ttf|otf)$/i;
 
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
-  // Cache each shell asset on its own: cache.addAll() is atomic, so one
+  // Cache each shell asset on its own: the atomic addAll() call, so one
   // failed asset (a redirect, a 404 after a publish) rejects the whole
   // install, the new worker never activates, controllerchange never
   // fires and an open tab stays on the previous bundle indefinitely
