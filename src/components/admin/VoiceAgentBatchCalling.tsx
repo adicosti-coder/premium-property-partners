@@ -1214,14 +1214,14 @@ export default function VoiceAgentBatchCalling() {
                           <div className="text-[10px] text-muted-foreground">
                             {new Date(e.at).toLocaleString("ro-RO")}
                           </div>
-                          <div className="grid grid-cols-2 gap-2 mt-1">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
                             <div>
                               <div className="text-[10px] text-muted-foreground uppercase">Înainte</div>
-                              <div className="font-mono whitespace-pre-wrap bg-destructive/5 p-1 rounded">{e.before || "—"}</div>
+                              <div className="font-mono whitespace-pre-wrap break-words min-w-0 bg-destructive/5 p-1 rounded">{e.before || "—"}</div>
                             </div>
                             <div>
                               <div className="text-[10px] text-muted-foreground uppercase">După</div>
-                              <div className="font-mono whitespace-pre-wrap bg-emerald-500/5 p-1 rounded">{e.after}</div>
+                              <div className="font-mono whitespace-pre-wrap break-words min-w-0 bg-emerald-500/5 p-1 rounded">{e.after}</div>
                             </div>
                           </div>
                         </li>
@@ -1243,9 +1243,9 @@ export default function VoiceAgentBatchCalling() {
 
 function Row({ k, v, highlight }: { k: string; v: any; highlight?: boolean }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] gap-3 border-b pb-1">
+    <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-3 border-b pb-1">
       <span className="text-muted-foreground shrink-0">{k}</span>
-      <span className={`font-medium text-right break-words whitespace-pre-wrap min-w-0 ${highlight ? "text-emerald-600" : ""}`}>{String(v)}</span>
+      <span className={`font-medium sm:text-right break-words whitespace-pre-wrap min-w-0 ${highlight ? "text-emerald-600" : ""}`}>{String(v)}</span>
     </div>
   );
 }
