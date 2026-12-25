@@ -2,7 +2,7 @@
 // Handles caching, offline support, and push notifications
 
 // Bump this when changing SW behavior to force cache refresh on clients
-const SW_VERSION = '2026-12-25-2';
+const SW_VERSION = '2026-12-25-3';
 const CACHE_NAME = `realtrust-cache-${SW_VERSION}`;
 const STATIC_ASSETS = [
   '/',
@@ -57,6 +57,14 @@ self.addEventListener('fetch', (event) => {
   
   // Skip API requests
   if (event.request.url.includes('/functions/') || event.request.url.includes('/rest/')) return;
+
+  // Build checks from an open Admin tab must see the document exactly as
+  // served now, never a cached shell, and must not pollute the cache
+  // with one entry per check.
+  if (url.searchParams.has('build-check')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
 
   // Never cache hashed bundles/fonts — browser cache handles them better and
   // SW caching here can cause stale chunk mismatches after deployments.

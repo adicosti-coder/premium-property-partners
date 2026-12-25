@@ -125,13 +125,13 @@ function watchForNewBuildInAdmin() {
     if (checking || document.visibilityState !== "visible") return;
     checking = true;
     try {
-      const response = await fetch("/index.html", { cache: "no-store" });
+      const response = await fetch(`/index.html?build-check=${Date.now()}`, { cache: "no-store" });
       if (!response.ok) return;
       const served = extractMainAsset(await response.text());
       const key = "admin-build-reloaded-for";
       const already = window.sessionStorage.getItem(key);
       if (shouldReloadForBuild(current, served, already)) {
-        window.sessionStorage.setItem(key, served as string);
+        window.sessionStorage.setItem(key, `${served}@${Date.now()}`);
         window.location.reload();
       }
     } catch {
@@ -140,7 +140,8 @@ function watchForNewBuildInAdmin() {
       checking = false;
     }
   };
-  window.setInterval(check, 60_000);
+  void check();
+  window.setInterval(check, 20_000);
   window.addEventListener("focus", check);
   document.addEventListener("visibilitychange", check);
 }
