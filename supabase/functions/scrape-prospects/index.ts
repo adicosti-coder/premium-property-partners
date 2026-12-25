@@ -5,7 +5,7 @@ import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/
 import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { detectZone, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
+import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 
@@ -2166,14 +2166,13 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
 
   // Size extraction — zecimala se păstrează („54,5 mp” → 54.5, niciodată
   // 545 cu virgula pierdută sau 5 din coada zecimalei; diagnostic 17 dec 2026).
-  const size: number | null = parseSurfaceSqm(text);
+  // Titlul poartă uneori suprafața/camerele („Apartament 70 mp la vilă”);
+  // suprafața etichetată din text bate mențiunea generică din titlu.
+  const size: number | null = parseSurfaceSqm(`${title || ''}\n${text}`);
 
-  // Rooms
-  let rooms: number | null = null;
-  // Lookbehind: „1,5 camere” nu e 5 camere (caz live Publi24, 21 dec 2026).
-  const roomsMatch = text.match(/(?<![\d.,])(\d+)\s*camer/i) || text.match(/(?<![\d.,])(\d+)\s*room/i);
-  if (roomsMatch) rooms = parseInt(roomsMatch[1]);
-  if (!rooms && /garsonier/i.test(text)) rooms = 1;
+  // Rooms — parser unic: etichetat, explicit, dormitoare+living, categoria
+  // din URL, garsonieră = 1; „1,5 camere” nu e niciodată 5 (21 dec 2026).
+  const rooms: number | null = parseRoomsCount(`${title || ''}\n${text}`, url);
 
   // Floor
   let floor: string | null = null;
@@ -2223,8 +2222,9 @@ function extractFromMarkdown(markdown: string, title: string, url: string): {
   const locMatch = text.match(/(?:locație|adresă|zonă|zona|cartier)[:\s]*([^\n,]{3,40})/i);
   if (locMatch) location = locMatch[1].trim();
 
-  // Description: first 300 chars
-  const desc = text.replace(/[#*\[\]()!]/g, '').trim().substring(0, 300) || null;
+  // Description: capul descrierii + faptele etichetate de la coada
+  // cardului, pe care trunchierea simplă le tăia (25 dec 2026).
+  const desc = listingDescriptionSnippet(text);
 
   return {
     title: title || titleFromListingUrl(url) || 'Anunț fără titlu',
@@ -2865,11 +2865,57 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 // only refreshed last_seen_at, so they could never become
                 // complete. Fill ONLY empty price/size/rooms from the card
                 // facts now parsed at ingest; CRM fields stay untouched.
-                const cardFacts = extractFromMarkdown(result.markdown || result.description || '', result.title || '', url);
-                const fill: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
-                if (known.price == null && cardFacts.price) fill.price = cardFacts.price;
-                if (known.size == null && cardFacts.size) fill.size = cardFacts.size;
-                if (known.rooms == null && cardFacts.rooms) fill.rooms = cardFacts.rooms;
+                // Completarea folosește și titlul/descrierea deja salvate
+                // și categoria din URL, nu doar cardul proaspăt
+                // (25 dec 2026: suprafața era scrisă în descrierea
+                // salvată, camerele doar în URL, iar cardul nu le mai
+                // purta). Doar câmpuri goale; prețul RON convertit.
+                const completed = completeListingFields(
+                  known,
+                  `${result.title || ''}\n${result.markdown || result.description || ''}`,
+                  `${known.title || ''}\n${(known.description || '').substring(0, 1500)}`,
+                  url,
+                );
+                const fill: Record<string, unknown> = { last_seen_at: new Date().toISOString(), ...completed };
+                // Dacă nici cardul, nici descrierea salvată nu poartă
+                // prețul/suprafața, faptele etichetate sunt pe pagina de
+                // detaliu (imobiliare.ro, 25 dec 2026: două închirieri
+                // cunoscute rămâneau incomplete la fiecare revedere,
+                // pentru că duplicatul cunoscut nu deschidea niciodată
+                // detaliul). Aceeași poartă/cap de hidratare ca la
+                // colectare; agențiile/expiratele nu consumă buget.
+                const stillMissing = (known.price == null && fill.price == null)
+                  || (known.size == null && fill.size == null)
+                  || (known.rooms == null && fill.rooms == null);
+                if (
+                  stillMissing
+                  && known.prospect_type !== 'agentie'
+                  && known.is_active !== false
+                  && known.lifecycle_status !== 'expired'
+                  && known.lifecycle_status !== 'rejected'
+                  && shouldHydrateDetail({
+                    needsDetails: true,
+                    elapsedMs: Date.now() - scanStartedAt,
+                    maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
+                    hydratedThisQuery: hydratedDetails,
+                    url,
+                  })
+                ) {
+                  hydratedDetails++;
+                  const d = await freeHydrateDetailsFromUrl(url);
+                  const fromDetail = completeListingFields(
+                    { price: fill.price ?? known.price, size: fill.size ?? known.size, rooms: fill.rooms ?? known.rooms },
+                    d.text || '',
+                    '',
+                    url,
+                  );
+                  if (fromDetail.price == null && known.price == null && fill.price == null && d.price) {
+                    fromDetail.price = d.currency === 'RON' ? Math.round(d.price * 0.2) : d.price;
+                  }
+                  if (fromDetail.size == null && known.size == null && fill.size == null && d.size) fromDetail.size = d.size;
+                  if (fromDetail.rooms == null && known.rooms == null && fill.rooms == null && d.rooms) fromDetail.rooms = d.rooms;
+                  Object.assign(fill, fromDetail);
+                }
                 // Zona la fel (21 dec 2026): rândurile cu zona null o poartă
                 // uneori doar în descrierea deja salvată („Complexul
                 // Studentesc", „zona AEM") — completăm doar zona goală.
@@ -3266,7 +3312,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               const refreshedPhone = normalizeRoPhone(extracted.contactPhone);
               const { data: existingRow } = await supabase
                 .from('prospect_listings')
-                .select('id, search_keywords, phone_normalized, source_platform, title, description, price, contact_phone, zone, rooms, prospect_type, is_active, lifecycle_status, created_at, last_seen_at')
+                .select('id, search_keywords, phone_normalized, source_platform, title, description, price, size, contact_phone, zone, rooms, prospect_type, is_active, lifecycle_status, created_at, last_seen_at')
                 .eq('source_url', url)
                 .maybeSingle();
               if (existingRow) {
@@ -3288,6 +3334,20 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                     `${result.title || ''} ${url} ${(markdown || '').substring(0, 1500)} ${existingRow.title || ''} ${(existingRow.description || '').substring(0, 1500)}`,
                   );
                   if (foundZone) patch.zone = foundZone;
+                }
+                // Prețul/suprafața/camerele goale se completează la
+                // revedere din card + detaliu + descrierea salvată,
+                // niciodată suprascrise (25 dec 2026).
+                Object.assign(patch, completeListingFields(
+                  existingRow,
+                  `${result.title || ''}\n${markdown || ''}\n${detailText || ''}`,
+                  `${existingRow.title || ''}\n${(existingRow.description || '').substring(0, 1500)}`,
+                  url,
+                ));
+                const patchPrice = (patch.price as number | undefined) ?? existingRow.price;
+                const patchSize = (patch.size as number | undefined) ?? existingRow.size;
+                if ((patch.price || patch.size) && patchPrice && patchSize) {
+                  patch.price_per_sqm = Math.round(patchPrice / patchSize);
                 }
                 // Completăm data publicării dacă lipsea (filtrarea anunțurilor vechi).
                 const freshPublishedAt = extractPublishedAt(`${markdown}\n${result.markdown || ''}`);
