@@ -8,6 +8,7 @@ import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
+import { KEYWORD_AUTO_PARK_REASON } from "../_shared/keywordRetest.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -2446,7 +2447,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
         const ids = toAutoPark.map((k: any) => k.keyword);
         await supabase
           .from('scraper_search_keywords')
-          .update({ is_active: false, auto_disabled_reason: 'auto_park_12_consecutive_zero' })
+          .update({ is_active: false, auto_disabled_reason: KEYWORD_AUTO_PARK_REASON })
           .in('keyword', ids);
         console.log(`⏸️ Auto-parked ${toAutoPark.length} dead keywords (12+ consecutive zeros)`);
       }

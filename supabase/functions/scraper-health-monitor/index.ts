@@ -7,14 +7,21 @@
 //      → dezactivate temporar (cooldown) în platform_scan_config, ca scanarea să nu
 //        consume bugetul pe o sursă care returnează 0 rezultate.
 //   3. Auto-revenire: portalurile dezactivate automat se reactivează după cooldown.
-//   4. Cuvinte cheie cu zero rezultate repetate → dezactivate cu motiv; cele
-//      dezactivate automat de peste 10 zile se reactivează pentru retestare.
+//   4. Cuvinte cheie cu zero rezultate repetate → dezactivate cu motiv; doar
+//      cele dezactivate automat pentru zero rezultate de peste 10 zile se
+//      reactivează pentru retestare. Dezactivarea manuală sau curățarea
+//      aprobată nu se desface singură (vezi _shared/keywordRetest.ts).
 //   5. Alertă e-mail (o singură dată per incident) către echipă.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import { escapeHtml } from "../_shared/htmlEscape.ts";
+import {
+  isKeywordRetestEligibleReason,
+  keywordAutoZeroReason,
+  keywordRetestReasonOrFilter,
+} from "../_shared/keywordRetest.ts";
 
 const STUCK_JOB_MINUTES = 15;
 const RECENT_RUNS = 25;
@@ -248,7 +255,7 @@ Deno.serve(async (req) => {
       if (!spend()) break;
       await sb.from("scraper_search_keywords").update({
         is_active: false,
-        auto_disabled_reason: `Auto: ${kw.consecutive_zero} scanări fără rezultate`,
+        auto_disabled_reason: keywordAutoZeroReason(Number(kw.consecutive_zero)),
         updated_at: nowIso(),
       }).eq("id", kw.id as string);
       actions.push(`cuvânt-cheie dezactivat: ${String(kw.keyword).slice(0, 60)}`);
@@ -257,15 +264,21 @@ Deno.serve(async (req) => {
       }, "Dezactivat automat; se retestează după 10 zile.");
     }
 
+    // Retestare DOAR pentru dezactivarea automată de zero rezultate.
+    // Un motiv manual/de curățare nu intră aici, oricât de vechi ar fi
+    // rândul: curățarea aprobată nu se desface singură după 10 zile.
     const { data: retestKeywords } = await sb
       .from("scraper_search_keywords")
-      .select("id, keyword")
+      .select("id, keyword, auto_disabled_reason")
       .eq("is_active", false)
-      .not("auto_disabled_reason", "is", null)
+      .or(keywordRetestReasonOrFilter())
       .lt("updated_at", minutesAgo(KEYWORD_RETEST_DAYS * 24 * 60))
-      .limit(10);
+      .limit(50);
 
     for (const kw of retestKeywords ?? []) {
+      // Filtrul SQL îngustează, predicatul decide (tiparul like poate
+      // prinde variante nenumerice ale motivului automat).
+      if (!isKeywordRetestEligibleReason(kw.auto_disabled_reason as string | null)) continue;
       if (!spend()) break;
       await sb.from("scraper_search_keywords").update({
         is_active: true, consecutive_zero: 0, auto_disabled_reason: null, updated_at: nowIso(),
