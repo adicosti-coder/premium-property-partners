@@ -56,6 +56,23 @@ const TONE: Record<ActionCard["tone"], string> = {
  * admin_daily_checklist; mâine checklistul pornește nebifat. Înainte de
  * migrare sau fără rețea, bifarea locală rămâne funcțională.
  */
+/** Tabela nu e încă în tipurile generate; acces minim tipat, tolerant pre-migrare. */
+function checklistTable() {
+  return (supabase as unknown as {
+    from: (table: string) => {
+      select: (columns: string) => {
+        eq: (column: string, value: string) => {
+          maybeSingle: () => Promise<{ data: { checked_steps?: unknown } | null; error: unknown }>;
+        };
+      };
+      upsert: (
+        row: { day: string; checked_steps: string[]; updated_at: string },
+        options: { onConflict: string },
+      ) => Promise<{ error: unknown }>;
+    };
+  }).from("admin_daily_checklist");
+}
+
 function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
   const day = bucharestDateKey();
   const storageKey = dailyChecklistStorageKey(day);
@@ -82,15 +99,15 @@ function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
   }, [storageKey]);
 
   const pushRemote = useCallback(async (steps: string[]) => {
-    const { error } = await supabase.from("admin_daily_checklist" as never).upsert(
-      { day, checked_steps: steps, updated_at: new Date().toISOString() } as never,
+    const { error } = await checklistTable().upsert(
+      { day, checked_steps: steps, updated_at: new Date().toISOString() },
       { onConflict: "day" },
     );
     dirtyRef.current = Boolean(error);
   }, [day]);
 
   const pullRemote = useCallback(async (initial: boolean) => {
-    const { data, error } = await supabase.from("admin_daily_checklist" as never)
+    const { data, error } = await checklistTable()
       .select("checked_steps")
       .eq("day", day)
       .maybeSingle();

@@ -34,7 +34,7 @@ describe("sincronizarea bifării checklistului între dispozitive", () => {
 
   it("componenta sincronizează tolerant: localul rămâne fără migrare sau rețea", () => {
     const source = read("src/components/admin/DailyCommandCenter.tsx");
-    expect(source).toContain('supabase.from("admin_daily_checklist" as never)');
+    expect(source).toContain('.from("admin_daily_checklist")');
     expect(source).toContain('onConflict: "day"');
     expect(source).toContain("mergeCheckedSteps(checkedRef.current, remote)");
     expect(source).toContain("window.localStorage.setItem(storageKey");
