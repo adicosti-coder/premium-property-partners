@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUILD_RELOAD_RETRY_MS, extractMainAsset, shouldReloadForBuild } from "./buildUpdate";
+import { stampServiceWorkerVersion } from "../../plugins/vite-stamp-service-worker";
 
 // 25.12.2026: marcajul de versiune (PR #194/#195) lipsea din captura de
 // pe telefon deși era publicat — tab-ul Admin deschis rula bundle-ul
@@ -76,5 +77,30 @@ describe("tranziția tab-urilor rămase pe bundle vechi", () => {
     );
     expect(usePwa).toContain('document.addEventListener("visibilitychange"');
     expect(usePwa).toContain("window.setInterval(checkForUpdate, 20_000)");
+  });
+});
+
+describe("stamp automat al service worker-ului la fiecare build", () => {
+  it("adaugă identificatorul buildului la versiune, idempotent", () => {
+    const source = "const SW_VERSION = '2026-12-25-4';";
+    expect(stampServiceWorkerVersion(source, "1c540ac")).toBe(
+      "const SW_VERSION = '2026-12-25-4-1c540ac';",
+    );
+    expect(stampServiceWorkerVersion("const SW_VERSION = '2026-12-25-4-1c540ac';", "1c540ac")).toBe(
+      "const SW_VERSION = '2026-12-25-4-1c540ac';",
+    );
+    expect(() => stampServiceWorkerVersion("fără versiune", "1c540ac")).toThrow();
+    expect(() => stampServiceWorkerVersion(source, " ")).toThrow();
+  });
+
+  it("pluginul e legat în build și verificarea ocolește cache-ul HTTP", () => {
+    // 25.12.2026: domeniul servea încă SW -3 la 11:41 EET, după publish-ul
+    // PR #199 (-4) — bump-ul manual ajunge cu un deployment întârziere, iar
+    // publish-urile fără bump nu schimbau deloc fișierul. Stampul automat
+    // face fiecare publish vizibil pentru tab-urile deschise.
+    const viteConfig = readFileSync(join(process.cwd(), "vite.config.ts"), "utf8");
+    expect(viteConfig).toContain("viteStampServiceWorker(swStamp)");
+    const usePwa = readFileSync(join(process.cwd(), "src/hooks/usePWA.ts"), "utf8");
+    expect(usePwa).toContain('updateViaCache: "none"');
   });
 });
