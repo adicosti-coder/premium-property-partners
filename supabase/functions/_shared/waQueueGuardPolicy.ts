@@ -26,6 +26,10 @@
 // (`estimate_followup`) își păstrează politicile lor.
 //
 // Fișier pur (fără Deno/Supabase), folosit de worker și de teste.
+import {
+  PUBLISH_RECONFIRMATION_SOURCE,
+  PUBLISH_RECONFIRMATION_TEMPLATE,
+} from "./publishReconfirmation.ts";
 
 export const QUEUE_STEP1_TEMPLATE = "outreach_disponibilitate_v1";
 
@@ -65,6 +69,7 @@ export const QUEUE_CONTINUATION_SOURCES = [
   "andrei_followup",
   "publish_consent_request",
   "publish_consent_reminder",
+  PUBLISH_RECONFIRMATION_SOURCE,
 ] as const;
 
 /** Excepții existente, cu politici proprii, neschimbate de acest PR. */
@@ -80,6 +85,7 @@ const TWO_STEP_BLOCKED_SOURCES = new Set<string>([
   "andrei_followup",
   "publish_consent_request",
   "publish_consent_reminder",
+  PUBLISH_RECONFIRMATION_SOURCE,
 ]);
 
 const INTRO_RE = /intro/i;
@@ -114,6 +120,7 @@ export function queueAutoKind(source: unknown): string {
     case "andrei_followup": return "andrei_followup";
     case "publish_consent_request": return "publish_consent_request";
     case "publish_consent_reminder": return "publish_consent_reminder";
+    case PUBLISH_RECONFIRMATION_SOURCE: return PUBLISH_RECONFIRMATION_SOURCE;
     case "owner_recontact": return "owner_recontact";
     case "estimate_followup": return "estimate_followup";
     default: return "owner_two_step1";
@@ -134,6 +141,11 @@ export type QueueGuardDecision =
       /** true doar pentru cererea de acord după pasul 2: răspunsul
        * proprietarului e chiar condiția trimiterii, nu motiv de anulare. */
       replyCheckExempt: boolean;
+      /** true = nici conversația închisă/dezabonată nu blochează (doar
+       * cererea de acord după pasul 2, comportamentul existent). La
+       * reconfirmare răspunsul anterior e acordul însuși, dar STOP-ul
+       * rămâne blocant. */
+      stoppedCheckExempt: boolean;
       /** Continuările nu sunt prim contact: dedup-ul „o dată per
        * proprietar” nu li se aplică (rezervarea per număr rămâne). */
       dedupExempt: boolean;
@@ -183,7 +195,7 @@ export function queueGuardDecision(input: {
     }
     return {
       action: "allow", category, isFirstContact: true, autoKind,
-      replyCheckExempt: false, dedupExempt: false,
+      replyCheckExempt: false, stoppedCheckExempt: false, dedupExempt: false,
     };
   }
 
@@ -206,7 +218,7 @@ export function queueGuardDecision(input: {
     // poarta comună din wa-andrei-send decide mai departe.
     return {
       action: "allow", category, isFirstContact: false, autoKind,
-      replyCheckExempt: false, dedupExempt: source === "estimate_followup",
+      replyCheckExempt: false, stoppedCheckExempt: false, dedupExempt: source === "estimate_followup",
     };
   }
 
@@ -227,7 +239,7 @@ export function queueGuardDecision(input: {
     }
     return {
       action: "allow", category, isFirstContact: false, autoKind,
-      replyCheckExempt: true, dedupExempt: true,
+      replyCheckExempt: true, stoppedCheckExempt: true, dedupExempt: true,
     };
   }
 
@@ -236,6 +248,33 @@ export function queueGuardDecision(input: {
       "blocked_consent_template_not_approved",
       "anulat: reminderul de acord nu are șablon dedicat aprobat — nu se trimite mesaj intro",
     );
+  }
+
+  // Reconfirmarea publicării: doar pe șablonul aprobat exact, niciodată
+  // înlocuit cu șablonul de acord sau cu intro. Acordul, numărul din
+  // acord, anunțul ascuns, agenția/DNC și trimiterea unică se verifică
+  // în worker (publishReconfirmation.ts) înainte de rezervare.
+  if (source === PUBLISH_RECONFIRMATION_SOURCE) {
+    if (template !== PUBLISH_RECONFIRMATION_TEMPLATE) {
+      return cancel(
+        "blocked_reconfirmation_template",
+        "anulat: reconfirmarea pleacă doar pe șablonul aprobat de reconfirmare",
+      );
+    }
+    if (input.twoStep.inTwoStepFlow && !input.twoStep.step2Sent) {
+      return cancel(
+        "blocked_two_step_step2_only",
+        "anulat: în fluxul în doi pași, înainte de pasul 2, nu pleacă reconfirmare",
+      );
+    }
+    return {
+      action: "allow", category, isFirstContact: false, autoKind,
+      // Răspunsul anterior e acordul reconfirmat, nu motiv de anulare;
+      // conversația închisă/dezabonată rămâne blocantă. Dedup-ul generic
+      // de prim contact nu se aplică: unicitatea reconfirmării se
+      // verifică dedicat, o singură dată per proprietar, vreodată.
+      replyCheckExempt: true, stoppedCheckExempt: false, dedupExempt: true,
+    };
   }
 
   // În fluxul în doi pași, înainte de pasul 2, nicio continuare automată:
@@ -254,7 +293,7 @@ export function queueGuardDecision(input: {
     action: "allow", category, isFirstContact: false, autoKind,
     // Follow-up-ul nu mai e exceptat: răspunsul proprietarului după
     // punerea în coadă anulează reminderul (verificat în worker).
-    replyCheckExempt: false, dedupExempt: true,
+    replyCheckExempt: false, stoppedCheckExempt: false, dedupExempt: true,
   };
 }
 

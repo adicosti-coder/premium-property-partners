@@ -14,6 +14,10 @@ import { drainMakeRelayDlq, relayToMake } from "../_shared/makeRelay.ts";
 import { preferredPublishConsentTemplate } from "../_shared/waPreferredTemplate.ts";
 import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
 import { queueGuardDecision, queueSourceCategory, queueTemplateParams } from "../_shared/waQueueGuardPolicy.ts";
+import {
+  PUBLISH_RECONFIRMATION_SOURCE, PUBLISH_RECONFIRMATION_TEMPLATE,
+  reconfirmationDecision, reconfirmationParamsValid, reconfirmationWindow,
+} from "../_shared/publishReconfirmation.ts";
 import { canonicalWaPhone, markPhoneSent, phoneVariants, releasePhoneSend, reservePhoneSend, toWaDigits } from "../_shared/waPhone.ts";
 import { consentAnalysisUrl, isPublishConsentTemplate } from "../_shared/waPublishConsentTemplate.ts";
 import { autoOutreachBlockReason, AUTO_OUTREACH_BLOCK_LABELS, AUTO_OUTREACH_MAX_AGE_DAYS, COLD_OUTREACH_SOURCES, isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
@@ -323,12 +327,17 @@ Deno.serve(async (req) => {
     const cutoff = new Date(Date.now() - AUTO_OUTREACH_MAX_AGE_DAYS * 86_400_000).toISOString();
     const { data: stale } = await supabase
       .from("wa_outbound_queue")
-      .select("id, created_at, prospect_listing_id, prospect_listings(created_at)")
+      .select("id, created_at, source, prospect_listing_id, prospect_listings(created_at)")
       .eq("status", "pending")
       .is("sent_at", null)
       .limit(500);
     const staleIds = (stale ?? [])
-      .filter((r: any) => (r.prospect_listings?.created_at ?? r.created_at) < cutoff)
+      // Reconfirmarea privește tocmai anunțuri vechi, ascunse din
+      // octombrie: excepția e doar pentru sursa dedicată verificată mai
+      // jos (acord nerevocat, număr din acord, anunț ascuns), nu pentru
+      // orice rând vechi.
+      .filter((r: any) => r.source !== PUBLISH_RECONFIRMATION_SOURCE &&
+        (r.prospect_listings?.created_at ?? r.created_at) < cutoff)
       .map((r: any) => r.id);
     if (staleIds.length) {
       await supabase
@@ -339,7 +348,7 @@ Deno.serve(async (req) => {
   }
 
   const SELECT_COLS =
-    "id, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, location, rooms, size, source_url, short_code)";
+    "id, created_at, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, location, rooms, size, source_url, short_code, do_not_call)";
   let query = supabase.from("wa_outbound_queue").select(SELECT_COLS);
 
   if (body.queue_id) {
@@ -410,6 +419,22 @@ Deno.serve(async (req) => {
   let automationSentToday: number | null = null;
   for (const [idx, item] of queue.entries()) {
     const isEstimateFollowup = item.source === ESTIMATE_FOLLOWUP_SOURCE;
+    // Reconfirmarea publicării: luni–sâmbătă 09:00–19:00, inclusiv la
+    // `force`. În afara ferestrei rândul se amână la următorul 09:05
+    // permis (duminica se sare), nu se anulează și nu se trimite.
+    if (item.source === PUBLISH_RECONFIRMATION_SOURCE) {
+      const win = reconfirmationWindow(new Date());
+      if (!win.open) {
+        await supabase.from("wa_outbound_queue")
+          .update({
+            last_error: "amânat: reconfirmarea pleacă luni–sâmbătă 09:00–19:00",
+            scheduled_at: win.nextSendAt.toISOString(),
+          })
+          .eq("id", item.id).in("status", ["pending", "failed"]);
+        results.push({ id: item.id, status: "deferred", reason: "publish_reconfirmation_window" });
+        continue;
+      }
+    }
     if (item.source === OWNER_OUTREACH_AUTO_SOURCE) {
       automationEnabled ??= await isOwnerOutreachAutomationEnabled(supabase);
       if (!automationEnabled) {
@@ -535,6 +560,77 @@ Deno.serve(async (req) => {
       continue;
     }
 
+    // ── Reconfirmarea publicării: acordul, numărul din acord, anunțul
+    // ascuns, lista de agenții și trimiterea unică, verificate ÎNAINTE de
+    // politica cozii, de rezervare și de Meta. Fail-closed: orice fapt
+    // lipsă anulează rândul (publishReconfirmation.ts).
+    if (item.source === PUBLISH_RECONFIRMATION_SOURCE) {
+      const plRec = (item as any).prospect_listings ?? null;
+      const { data: consents } = item.prospect_listing_id
+        ? await supabase.from("wa_publish_consents")
+          .select("id, phone_normalized, property_id, status, consented_at, published_at, revoked_at")
+          .eq("prospect_listing_id", item.prospect_listing_id)
+        : { data: [] };
+      const consent = (consents ?? []).find((c: any) =>
+        phoneVariants(c.phone_normalized).some((v: string) => variants.includes(v)));
+      const { data: property } = consent?.property_id
+        ? await supabase.from("properties")
+          .select("needs_review, is_active").eq("id", consent.property_id).maybeSingle()
+        : { data: null };
+      const { data: agencyRow } = await supabase.from("agency_blocklist")
+        .select("id").in("phone_normalized", variants).limit(1).maybeSingle();
+      // O singură dată per proprietar, vreodată: alt rând de reconfirmare
+      // trimis/în curs/eșuat sau în așteptare mai vechi, ori mesajul deja
+      // livrat pe șablon, blochează rândul curent.
+      const { data: otherRows } = await supabase.from("wa_outbound_queue")
+        .select("id, status, created_at, phone_normalized, prospect_listing_id")
+        .or(`source.eq.${PUBLISH_RECONFIRMATION_SOURCE},template_name.eq.${PUBLISH_RECONFIRMATION_TEMPLATE}`)
+        .neq("id", item.id)
+        .in("status", ["sent", "replied", "sending", "failed", "pending"]);
+      const queueAlready = (otherRows ?? []).some((r: any) => {
+        const sameOwner = phoneVariants(r.phone_normalized).some((v: string) => variants.includes(v)) ||
+          (!!item.prospect_listing_id && r.prospect_listing_id === item.prospect_listing_id);
+        if (!sameOwner) return false;
+        if (r.status !== "pending") return true;
+        return String(r.created_at ?? "") < String(item.created_at ?? "") ||
+          (String(r.created_at ?? "") === String(item.created_at ?? "") && String(r.id) < String(item.id));
+      });
+      let messageAlready = false;
+      if (!queueAlready) {
+        const { data: recConvs } = await supabase.from("wa_conversations")
+          .select("id").in("phone_normalized", variants);
+        if (recConvs?.length) {
+          const { data: recMsgs } = await supabase.from("wa_messages")
+            .select("id").in("conversation_id", recConvs.map((c: any) => c.id))
+            .eq("direction", "outbound").eq("template_name", PUBLISH_RECONFIRMATION_TEMPLATE)
+            .is("error", null).limit(1);
+          messageAlready = !!recMsgs?.length;
+        }
+      }
+      const recDecision = reconfirmationDecision({
+        consentStatus: consent?.status ?? (consents?.length ? "phone_mismatch" : null),
+        revokedAt: consent?.revoked_at ?? null,
+        consentedAt: consent?.consented_at ?? null,
+        publishedAt: consent?.published_at ?? null,
+        phoneMatchesAgreement: !!consent,
+        propertyNeedsReview: property?.needs_review ?? null,
+        propertyActive: property?.is_active ?? null,
+        agencyBlocked: !!agencyRow || (!!plRec && (isAgencyProspect(plRec) || plRec.outreach_status === "blocked_agency")),
+        doNotCall: plRec?.do_not_call === true,
+        alreadySent: queueAlready || messageAlready,
+        paramsValid: reconfirmationParamsValid(item.template_params),
+      });
+      T("Reconfirmare publicare", recDecision.action === "allow",
+        recDecision.action === "allow" ? "Acord nerevocat, număr din acord, anunț ascuns" : recDecision.reasonRo);
+      if (recDecision.action === "cancel") {
+        await supabase.from("wa_outbound_queue")
+          .update({ status: "cancelled", last_error: recDecision.reasonRo })
+          .eq("id", item.id).in("status", ["pending", "failed"]);
+        results.push({ id: item.id, status: recDecision.status });
+        continue;
+      }
+    }
+
     // ── Politica cozii (Adrian, 24 dec 2026), ÎNAINTE de contor și de
     // rezervarea numărului: prim contact doar pe pasul 1, continuări doar
     // pe șablonul propriu (niciodată intro), sursă necunoscută anulată,
@@ -572,6 +668,24 @@ Deno.serve(async (req) => {
     // dacă proprietarul răspunde după punerea în coadă, reminderul se
     // anulează. Singura excepție e cererea de acord după pasul 2, unde
     // răspunsul proprietarului e chiar condiția trimiterii.
+    if (queueDecision.replyCheckExempt && !queueDecision.stoppedCheckExempt) {
+      // Reconfirmarea: răspunsul anterior e acordul însuși și nu blochează,
+      // dar conversația închisă/transferată/dezabonată rămâne blocantă.
+      const stoppedOnly = convRows?.some((conversation: any) =>
+        ["closed", "handoff", "opted_out"].includes(String(conversation.status || ""))
+      );
+      T("Interacțiune anterioară / STOP", !stoppedOnly,
+        stoppedOnly ? "Conversație închisă/dezabonată" : "Răspunsul anterior e acordul reconfirmat");
+      if (stoppedOnly) {
+        await supabase
+          .from("wa_outbound_queue")
+          .update({ status: "cancelled", last_error: "blocat: conversație închisă, transferată sau dezabonată" })
+          .eq("id", item.id)
+          .in("status", ["pending", "failed"]);
+        results.push({ id: item.id, status: "blocked_stopped" });
+        continue;
+      }
+    }
     if (!queueDecision.replyCheckExempt) {
       const hadPriorInteraction = convRows?.some((conversation: any) => conversation.last_inbound_at);
       const stopped = convRows?.some((conversation: any) =>
