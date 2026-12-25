@@ -275,8 +275,8 @@ export function sellerVerdictFromObject(node: unknown, depth = 0): SellerVerdict
     return found;
   }
   const obj = node as Record<string, unknown>;
-  let found: SellerVerdict = 'unknown';
-  const merge = (v: SellerVerdict) => { if (v === 'agency') found = 'agency'; else if (v === 'private' && found !== 'agency') found = 'private'; };
+  const found: { verdict: SellerVerdict } = { verdict: 'unknown' };
+  const merge = (v: SellerVerdict) => { if (v === 'agency') found.verdict = 'agency'; else if (v === 'private' && found.verdict !== 'agency') found.verdict = 'private'; };
   for (const [key, value] of Object.entries(obj)) {
     const k = key.replace(/[^a-z]/gi, '');
     if (SELLER_TYPE_KEYS.test(key) || SELLER_TYPE_KEYS.test(k)) merge(verdictFromSellerValue(value));
@@ -289,9 +289,9 @@ export function sellerVerdictFromObject(node: unknown, depth = 0): SellerVerdict
       merge(verdictFromSellerValue(nested.type ?? nested.kind ?? nested.label ?? nested.value));
       merge(sellerVerdictFromObject(value, depth + 1));
     }
-    if (found === 'agency') return 'agency';
+    if (found.verdict === 'agency') return 'agency';
   }
-  return found;
+  return found.verdict;
 }
 const verdictFlags = (verdict: SellerVerdict) => verdict === 'private'
   ? { ownerList: true, ownerReview: false, sellerVerdict: verdict }
