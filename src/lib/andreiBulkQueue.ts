@@ -169,3 +169,93 @@ export function bucharestDayStartIso(now: Date = new Date()): string {
   const midnightLocalAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"));
   return new Date(midnightLocalAsUtc - offsetMs).toISOString();
 }
+
+/** Căutare/filtrare pe ecranul Andrei · WhatsApp (zonă + sursă + text liber). */
+export interface AndreiFilterRow extends AndreiDisplayRow {
+  source_platform?: string | null;
+}
+
+export interface AndreiListFilter {
+  query?: string;
+  zone?: string;
+  source?: string;
+}
+
+/** Normalizare pentru căutare: fără diacritice, fără majuscule, spații unice. */
+export function normalizeAndreiSearch(text?: string | null): string {
+  return decodeHtmlEntities(text)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[șş]/gi, "s")
+    .replace(/[țţ]/gi, "t")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export const ANDREI_UNKNOWN_ZONE = "__zona_necunoscuta__";
+
+/** Opțiunile de zonă/sursă din rândurile încărcate, cu contorul fiecăreia. */
+export function andreiFilterOptions(rows: AndreiFilterRow[]): {
+  zones: { value: string; label: string; count: number }[];
+  sources: { value: string; label: string; count: number }[];
+} {
+  const zones = new Map<string, { value: string; label: string; count: number }>();
+  const sources = new Map<string, { value: string; label: string; count: number }>();
+  for (const r of rows) {
+    const zoneLabel = r.zone ? decodeHtmlEntities(r.zone).trim() : "";
+    const zoneValue = zoneLabel || ANDREI_UNKNOWN_ZONE;
+    const z = zones.get(zoneValue) ?? { value: zoneValue, label: zoneLabel || "zonă necunoscută", count: 0 };
+    z.count += 1;
+    zones.set(zoneValue, z);
+    const sourceLabel = (r.source_platform ?? "").trim();
+    if (sourceLabel) {
+      const s = sources.get(sourceLabel) ?? { value: sourceLabel, label: sourceLabel, count: 0 };
+      s.count += 1;
+      sources.set(sourceLabel, s);
+    }
+  }
+  const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, "ro");
+  return {
+    zones: [...zones.values()].sort((a, b) =>
+      a.value === ANDREI_UNKNOWN_ZONE ? 1 : b.value === ANDREI_UNKNOWN_ZONE ? -1 : byLabel(a, b)),
+    sources: [...sources.values()].sort(byLabel),
+  };
+}
+
+/**
+ * Filtrul unic al listei: text liber (titlu, zonă, sursă, nume, telefon),
+ * zonă exactă și sursă exactă. Fără filtru = toate rândurile, în aceeași
+ * ordine — contorii din taburi rămân lungimea listelor afișate.
+ */
+export function filterAndreiRows<T extends AndreiFilterRow>(rows: T[], filter: AndreiListFilter): T[] {
+  const q = normalizeAndreiSearch(filter.query);
+  const qDigits = q.replace(/\D/g, "");
+  const zone = filter.zone ?? "";
+  const source = filter.source ?? "";
+  if (!q && !zone && !source) return rows;
+  return rows.filter((r) => {
+    if (zone) {
+      const rowZone = r.zone ? decodeHtmlEntities(r.zone).trim() : ANDREI_UNKNOWN_ZONE;
+      if (rowZone !== zone) return false;
+    }
+    if (source && (r.source_platform ?? "").trim() !== source) return false;
+    if (!q) return true;
+    const haystack = normalizeAndreiSearch(
+      [r.title, r.zone || "zonă necunoscută", r.source_platform, r.contact_name, andreiListingKind(r.category)]
+        .filter(Boolean).join(" "),
+    );
+    if (q.split(" ").every((word) => haystack.includes(word))) return true;
+    // Telefonul se caută pe cifre, cu sau fără prefixul de țară.
+    if (qDigits.length >= 4) {
+      const phoneDigits = toRoE164(r.phone_normalized || r.contact_phone).replace(/\D/g, "");
+      return phoneDigits.includes(qDigits) || phoneDigits.replace(/^40/, "0").includes(qDigits);
+    }
+    return false;
+  });
+}
+
+/** Filtru activ = măcar un criteriu setat (pentru butonul de ștergere și contorul „afișați din”). */
+export function andreiFilterActive(filter: AndreiListFilter): boolean {
+  return Boolean(normalizeAndreiSearch(filter.query) || filter.zone || filter.source);
+}

@@ -98,3 +98,69 @@ describe("redesign mobil Andrei WhatsApp — definiție unică și contori adev�
     expect(bucharestDayStartIso(new Date("2026-07-01T07:00:00Z"))).toBe("2026-06-30T21:00:00.000Z");
   });
 });
+
+import {
+  ANDREI_UNKNOWN_ZONE, andreiFilterActive, andreiFilterOptions, filterAndreiRows, normalizeAndreiSearch,
+} from "./andreiBulkQueue";
+
+describe("căutare și filtrare Andrei WhatsApp — zonă, sursă, text liber", () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...base, id, title: `Apartament ${id}`, zone: "Iosefin", rooms: 2, price: 98000,
+    surface: 54, category: "vanzare", created_at: "2026-12-26T08:00:00Z",
+    source_platform: "imobiliare.ro", contact_name: null, ...extra,
+  });
+  const rows = [
+    row("a", { title: "Apartament 2 camere Ultracentral", zone: "Centru", source_platform: "Storia.ro" }),
+    row("b", { title: "De închiriat apartament cu 3 camere", zone: "Dâmbovița", source_platform: "Publi24", category: "inchiriere", price: 350 }),
+    row("c", { title: "Zona Calea Şagului de &#238;nchiriat", zone: "Calea Şagului", source_platform: "Publi24", category: "inchiriere", price: 280 }),
+    row("d", { title: "Apartament mobilat", zone: null, source_platform: "imobiliare.ro", phone_normalized: "0733111222" }),
+  ];
+
+  it("normalizează diacriticele, inclusiv ş/ţ cu sedilă", () => {
+    expect(normalizeAndreiSearch("Calea Şagului Dâmbovița")).toBe("calea sagului dambovita");
+  });
+
+  it("fără filtru întoarce toate rândurile, în aceeași ordine", () => {
+    expect(filterAndreiRows(rows, {})).toEqual(rows);
+    expect(andreiFilterActive({})).toBe(false);
+    expect(andreiFilterActive({ query: "  " })).toBe(false);
+  });
+
+  it("caută fără diacritice în titlu și zonă, pe toate cuvintele", () => {
+    expect(filterAndreiRows(rows, { query: "sagului inchiriat" }).map((r) => r.id)).toEqual(["c"]);
+    expect(filterAndreiRows(rows, { query: "dambovita" }).map((r) => r.id)).toEqual(["b"]);
+    expect(filterAndreiRows(rows, { query: "ultracentral storia" }).map((r) => r.id)).toEqual(["a"]);
+    expect(filterAndreiRows(rows, { query: "necunoscută" }).map((r) => r.id)).toEqual(["d"]);
+  });
+
+  it("caută telefonul pe cifre, cu prefix local sau de țară", () => {
+    expect(filterAndreiRows(rows, { query: "0733 111" }).map((r) => r.id)).toEqual(["d"]);
+    expect(filterAndreiRows(rows, { query: "40733111222" }).map((r) => r.id)).toEqual(["d"]);
+  });
+
+  it("filtrează pe zonă și sursă exacte, combinate cu textul", () => {
+    expect(filterAndreiRows(rows, { zone: "Dâmbovița" }).map((r) => r.id)).toEqual(["b"]);
+    expect(filterAndreiRows(rows, { zone: ANDREI_UNKNOWN_ZONE }).map((r) => r.id)).toEqual(["d"]);
+    expect(filterAndreiRows(rows, { source: "Publi24" }).map((r) => r.id)).toEqual(["b", "c"]);
+    expect(filterAndreiRows(rows, { source: "Publi24", query: "sagului" }).map((r) => r.id)).toEqual(["c"]);
+    expect(filterAndreiRows(rows, { source: "Publi24", zone: "Centru" })).toEqual([]);
+  });
+
+  it("opțiunile poartă contorul real, zona necunoscută la final", () => {
+    const opts = andreiFilterOptions(rows);
+    expect(opts.sources).toEqual([
+      { value: "imobiliare.ro", label: "imobiliare.ro", count: 1 },
+      { value: "Publi24", label: "Publi24", count: 2 },
+      { value: "Storia.ro", label: "Storia.ro", count: 1 },
+    ]);
+    expect(opts.zones[opts.zones.length - 1]).toEqual({ value: ANDREI_UNKNOWN_ZONE, label: "zonă necunoscută", count: 1 });
+    expect(opts.zones.reduce((n, z) => n + z.count, 0)).toBe(rows.length);
+    expect(opts.sources.reduce((n, s) => n + s.count, 0)).toBe(rows.length);
+  });
+
+  it("contorul tabului rămâne lungimea listei filtrate", () => {
+    const filtered = filterAndreiRows(rows, { source: "Publi24" });
+    const p = partitionAndreiRows(filtered);
+    expect(p.eligible.length + p.blocked.length + p.sent.length).toBe(filtered.length);
+  });
+});

@@ -8,6 +8,8 @@
  * taburi Eligibili/Blocați/Trimiși cu o singură definiție (contorul din tab
  * este lungimea listei afișate), bară cu capul rămas azi din contorul comun,
  * selecția oprită la cap, buton fix jos cu numărul selectat.
+ * Căutare/filtrare (26 dec 2026): text liber fără diacritice + zonă + sursă,
+ * contorii din taburi sunt lungimea listelor filtrate afișate.
  */
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,13 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ExternalLink, Loader2, MessageCircle } from "lucide-react";
+import { ExternalLink, Loader2, MessageCircle, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
   ANDREI_DAILY_CAP, ANDREI_FIRST_CONTACT_SOURCES, andreiCanSelectMore, andreiCapRemaining,
-  andreiIneligibleReason, andreiListingKind, andreiScenario, bucharestDayStartIso,
-  decodeHtmlEntities, groupAndreiDuplicates, partitionAndreiRows, sortAndreiRows, toRoE164,
-  type AndreiRowGroup,
+  andreiFilterActive, andreiFilterOptions, andreiIneligibleReason, andreiListingKind, andreiScenario,
+  bucharestDayStartIso, decodeHtmlEntities, filterAndreiRows, groupAndreiDuplicates,
+  partitionAndreiRows, sortAndreiRows, toRoE164, type AndreiRowGroup,
 } from "@/lib/andreiBulkQueue";
 import { twoStepTemplateParams, WA_OWNER_TWO_STEP_BODY } from "../../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
@@ -86,6 +89,9 @@ export default function AndreiBulkCallTable() {
   const qc = useQueryClient();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<TabKey>("eligible");
+  const [query, setQuery] = useState("");
+  const [zoneFilter, setZoneFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -121,18 +127,33 @@ export default function AndreiBulkCallTable() {
     },
   });
 
-  // O singură definiție: taburile împart aceleași rânduri, sortate după
-  // scor/completitudine și grupate pe duplicate — contorul = cardurile afișate.
+  // Căutare/filtrare peste rândurile încărcate; opțiunile poartă contorul real.
+  const filter = { query, zone: zoneFilter, source: sourceFilter };
+  const filterActive = andreiFilterActive(filter);
+  const filterOptions = useMemo(() => andreiFilterOptions(rows), [rows]);
+  const visibleRows = useMemo(
+    () => filterAndreiRows(rows, { query, zone: zoneFilter, source: sourceFilter }),
+    [rows, query, zoneFilter, sourceFilter],
+  );
+
+  // O singură definiție: taburile împart rândurile vizibile (filtrate), sortate
+  // după scor/completitudine și grupate pe duplicate — contorul = cardurile afișate.
   const groups = useMemo(() => {
-    const parts = partitionAndreiRows(rows);
+    const parts = partitionAndreiRows(visibleRows);
     return {
       eligible: groupAndreiDuplicates(sortAndreiRows(parts.eligible)),
       blocked: groupAndreiDuplicates(sortAndreiRows(parts.blocked)),
       sent: groupAndreiDuplicates(sortAndreiRows(parts.sent)),
     } satisfies Record<TabKey, AndreiRowGroup<Row>[]>;
-  }, [rows]);
+  }, [visibleRows]);
 
-  const chosen = groups.eligible.map((g) => g.primary).filter((r) => selected.has(r.id));
+  // Selecția rămâne valabilă și dacă filtrul ascunde un card selectat:
+  // numărul din bară și lista din dialog o arată întreagă, nimic nu pleacă tăcut.
+  const chosen = useMemo(
+    () => groupAndreiDuplicates(sortAndreiRows(partitionAndreiRows(rows).eligible))
+      .map((g) => g.primary).filter((r) => selected.has(r.id)),
+    [rows, selected],
+  );
   const canSelectMore = andreiCanSelectMore(chosen.length, capRemaining);
   const selectableIds = groups.eligible.map((g) => g.primary.id);
   const selectLimit = capRemaining === null ? selectableIds.length : Math.min(capRemaining, selectableIds.length);
@@ -145,6 +166,7 @@ export default function AndreiBulkCallTable() {
     setSelected((prev) => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
   };
   const selectTop = () => setSelected(new Set(selectableIds.slice(0, selectLimit)));
+  const clearFilters = () => { setQuery(""); setZoneFilter(""); setSourceFilter(""); };
 
   const scenarios = [...new Set(chosen.map((r) => andreiScenario(r.category)))];
   const chosenKinds = [...new Set(chosen.map((r) => andreiListingKind(r.category)))];
@@ -238,6 +260,47 @@ export default function AndreiBulkCallTable() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 pb-24 sm:pb-6">
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder="Caută titlu, zonă, sursă, nume sau telefon…"
+              aria-label="Caută proprietari" className="min-h-[48px] pl-9 pr-10 text-base"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} aria-label="Șterge căutarea"
+                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} aria-label="Filtrează după zonă"
+              className="min-h-[48px] w-full rounded-md border border-input bg-background px-2 text-sm">
+              <option value="">Toate zonele ({rows.length})</option>
+              {filterOptions.zones.map((z) => (
+                <option key={z.value} value={z.value}>{z.label} ({z.count})</option>
+              ))}
+            </select>
+            <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} aria-label="Filtrează după sursă"
+              className="min-h-[48px] w-full rounded-md border border-input bg-background px-2 text-sm">
+              <option value="">Toate sursele ({rows.length})</option>
+              {filterOptions.sources.map((src) => (
+                <option key={src.value} value={src.value}>{src.label} ({src.count})</option>
+              ))}
+            </select>
+          </div>
+          {filterActive && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+              <span>Afișați <strong className="text-foreground">{visibleRows.length}</strong> din {rows.length}</span>
+              <Button variant="outline" size="sm" className="min-h-[40px]" onClick={clearFilters}>
+                <X className="mr-1 h-3.5 w-3.5" /> Șterge filtrele
+              </Button>
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2 text-sm" aria-live="polite">
           <span>Selectați <strong>{chosen.length}</strong></span>
           <span aria-hidden="true">·</span>
@@ -269,9 +332,14 @@ export default function AndreiBulkCallTable() {
         ) : error ? (
           <p className="py-6 text-sm text-destructive">Nu am putut încărca anunțurile: {(error as Error).message}</p>
         ) : groups[tab].length === 0 ? (
-          <p className="py-6 text-sm text-muted-foreground">
-            {tab === "eligible" ? "Niciun proprietar eligibil acum." : tab === "blocked" ? "Niciun proprietar blocat." : "Niciun proprietar trimis încă."}
-          </p>
+          <div className="space-y-2 py-6 text-sm text-muted-foreground">
+            <p>{filterActive
+              ? "Niciun proprietar nu corespunde căutării/filtrelor în acest tab."
+              : tab === "eligible" ? "Niciun proprietar eligibil acum." : tab === "blocked" ? "Niciun proprietar blocat." : "Niciun proprietar trimis încă."}</p>
+            {filterActive && (
+              <Button variant="outline" size="sm" className="min-h-[40px]" onClick={clearFilters}>Șterge filtrele</Button>
+            )}
+          </div>
         ) : (
           <ul className="space-y-2">{groups[tab].map(renderCard)}</ul>
         )}
