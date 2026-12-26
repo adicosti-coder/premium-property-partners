@@ -36,3 +36,65 @@ describe("regula agenții / scor > 60 la trimiterea către Andrei", () => {
     expect(andreiIneligibleReason({ ...base, lead_score: 61 })).toBeNull();
   });
 });
+
+import {
+  andreiCanSelectMore, andreiCapRemaining, andreiListingKind, bucharestDayStartIso,
+  decodeHtmlEntities, groupAndreiDuplicates, partitionAndreiRows, sortAndreiRows,
+} from "./andreiBulkQueue";
+
+describe("redesign mobil Andrei WhatsApp — definiție unică și contori adevărați", () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...base, id, title: `Anunț ${id}`, zone: "Iosefin", rooms: 2, price: 98000,
+    surface: 54, category: "vanzare", created_at: "2026-12-26T08:00:00Z", ...extra,
+  });
+
+  it("împarte rândurile în eligibili/blocați/trimiși fără suprapuneri, contorul = lista", () => {
+    const rows = [
+      row("a"), row("b", { lead_score: 50 }), row("c", { andrei_queued_at: "2026-12-25T10:00:00Z" }),
+      row("d", { outreach_status: "whatsapp_sent" }), row("e", { phone_normalized: "0256123456" }),
+    ];
+    const p = partitionAndreiRows(rows);
+    expect(p.eligible.map((r) => r.id)).toEqual(["a"]);
+    expect(p.blocked.map((r) => r.id)).toEqual(["b", "e"]);
+    expect(p.sent.map((r) => r.id)).toEqual(["c", "d"]);
+    expect(p.eligible.length + p.blocked.length + p.sent.length).toBe(rows.length);
+  });
+
+  it("sortează după scor, apoi completitudine", () => {
+    const rows = [row("a", { lead_score: 70 }), row("b", { lead_score: 90, zone: null, surface: null }), row("c", { lead_score: 90 })];
+    expect(sortAndreiRows(rows).map((r) => r.id)).toEqual(["c", "b", "a"]);
+  });
+
+  it("grupează duplicatele același telefon/preț/camere, dar nu rândurile fără telefon", () => {
+    const rows = [
+      row("a"), row("b", { title: "IOSEFIN - 2 CAMERE" }),
+      row("c", { phone_normalized: null, price: 98000 }), row("d", { phone_normalized: null, price: 98000 }),
+      row("e", { price: 99000 }),
+    ];
+    const groups = groupAndreiDuplicates(rows);
+    expect(groups).toHaveLength(4);
+    expect(groups[0].primary.id).toBe("a");
+    expect(groups[0].duplicates.map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("capul rămas scade trimisele azi și coada, selecția se oprește la cap", () => {
+    expect(andreiCapRemaining(3, 2)).toBe(5);
+    expect(andreiCapRemaining(9, 4)).toBe(0);
+    expect(andreiCanSelectMore(4, 5)).toBe(true);
+    expect(andreiCanSelectMore(5, 5)).toBe(false);
+    expect(andreiCanSelectMore(9, null)).toBe(true);
+  });
+
+  it("decodifică entitățile HTML din titlurile vechi și distinge închirierea", () => {
+    expect(decodeHtmlEntities("Zona Calea Şagului de &#238;nchiriat &amp; mobilat")).toBe("Zona Calea Şagului de închiriat & mobilat");
+    expect(andreiListingKind("inchiriere")).toBe("închiriere");
+    expect(andreiListingKind("vanzare")).toBe("vânzare");
+  });
+
+  it("ziua de contor începe la miezul nopții Europe/Bucharest", () => {
+    // 26 dec 2026, 10:00 EET = 08:00 UTC; începutul zilei = 25 dec 22:00 UTC.
+    expect(bucharestDayStartIso(new Date("2026-12-26T08:00:00Z"))).toBe("2026-12-25T22:00:00.000Z");
+    // Vară (EEST, UTC+3): 1 iul 2026, 10:00 local = 07:00 UTC; început = 30 iun 21:00 UTC.
+    expect(bucharestDayStartIso(new Date("2026-07-01T07:00:00Z"))).toBe("2026-06-30T21:00:00.000Z");
+  });
+});
