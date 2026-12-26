@@ -20,8 +20,49 @@ export const RANGES: Record<ProspectCategory, { price: [number, number]; size: [
 const norm = (s: string) =>
   (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ş/g, "s").replace(/ţ/g, "t").trim();
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", ensp: " ", emsp: " ", thinsp: " ",
+  euro: "€", middot: "·", ndash: "–", mdash: "—", hellip: "…", deg: "°", sup2: "²", sup3: "³",
+  times: "×", plusmn: "±", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bdquo: "„",
+  acirc: "â", Acirc: "Â", icirc: "î", Icirc: "Î", abreve: "ă", Abreve: "Ă",
+  scedil: "ș", Scedil: "Ș", tcedil: "ț", Tcedil: "Ț", scaron: "ș", Scaron: "Ș",
+  aacute: "á", Aacute: "Á", eacute: "é", Eacute: "É", ouml: "ö", Ouml: "Ö", uuml: "ü", Uuml: "Ü",
+};
+
+/**
+ * Decodifică entitățile HTML la colectare, nu doar la afișare: portalurile
+ * trimit titluri ca „de &#238;nchir…” sau dublu-codate „&amp;#238;nchir…”,
+ * iar textul salvat trebuie să fie cel real (căutare, clasificare, mesaje).
+ * Două treceri, mărginite: a doua prinde dubla codare, fără buclă infinită.
+ * Codurile numerice invalide rămân ca atare, nu aruncă.
+ */
+export function decodeHtmlEntities(raw: string | null | undefined): string {
+  let text = String(raw ?? "");
+  for (let pass = 0; pass < 2; pass++) {
+    const before = text;
+    text = text
+      .replace(/&#x([0-9a-f]+);/gi, (m, h) => {
+        const cp = parseInt(h, 16);
+        return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : m;
+      })
+      .replace(/&#(\d+);/g, (m, n) => {
+        const cp = Number(n);
+        return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : m;
+      })
+      .replace(/&([A-Za-z][A-Za-z0-9]+);/g, (m, name) => NAMED_HTML_ENTITIES[name] ?? m)
+      .replace(/&amp;/gi, "&");
+    if (text === before) break;
+  }
+  return text;
+}
+
 export function cleanTitle(raw: string | null | undefined): string {
-  return String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX_CHARS);
+  return decodeHtmlEntities(raw).replace(/\s+/g, " ").trim().slice(0, TITLE_MAX_CHARS);
+}
+
+/** Text liber salvat la colectare (descriere, locație, nume): decodat, fără cap de titlu. */
+export function cleanCollectedText(raw: string | null | undefined): string {
+  return decodeHtmlEntities(raw).replace(/[ \t]+/g, " ").trim();
 }
 
 const DETAIL_RE = /(\/d\/oferta\/|storia\.ro\/ro\/oferta\/|imobiliare\.ro\/oferta|\/anunt\/[^?#]+\.html|bursaimobiliara\.ro\/.+-\d+\.html|homezz\.ro\/[a-z0-9-]+-\d{5,}\.html|anuntul\.ro\/anunt-|facebook\.com\/marketplace\/item\/\d+|facebook\.com\/groups\/[^/]+\/(posts|permalink)\/|imobiliare\.ro\/[^?#]*-\d{6,})/;
@@ -128,6 +169,38 @@ export async function titleDedupKey(category: ProspectCategory, title: string, p
 
 export function phoneDedupKey(phone: string, zoneKey: string, rooms: number | null, size: number | null): string {
   return `${phone}|${zoneKey}|${rooms ?? 0}|${size == null ? 0 : Math.round(size / 5) * 5}`;
+}
+
+export interface DuplicateCandidate {
+  phone?: string | null; price?: number | null; rooms?: number | null;
+  zone?: string | null; category?: string | null; size?: number | null;
+}
+
+/**
+ * Cheia duplicatului la colectare, dincolo de URL-ul exact: același
+ * proprietar (ultimele 9 cifre), același preț, aceleași camere, aceeași
+ * zonă și aceeași categorie = același apartament republicat (ex. cele două
+ * rânduri Iosefin, 2 camere, 98.000 €, pe URL-uri diferite). Fără oricare
+ * dintre fapte cheia e null — nu ghicim un duplicat din date incomplete.
+ */
+export function prospectDuplicateKey(row: DuplicateCandidate): string | null {
+  const tail = String(row.phone ?? "").replace(/\D/g, "").slice(-9);
+  const zone = canonicalZone(row.zone);
+  const category = String(row.category ?? "").toLowerCase().trim();
+  if (tail.length !== 9 || !row.price || row.price <= 0 || !row.rooms || !zone || !category) return null;
+  return `${tail}|${Math.round(row.price)}|${row.rooms}|${norm(zone)}|${category}`;
+}
+
+/**
+ * Același duplicat, cu suprafața ca martor negativ: dacă ambele suprafețe
+ * sunt cunoscute și diferă clar, sunt apartamente diferite ale aceluiași
+ * proprietar, nu republicări — nu le contopim.
+ */
+export function isSameProspectDuplicate(a: DuplicateCandidate, b: DuplicateCandidate): boolean {
+  const ka = prospectDuplicateKey(a);
+  if (!ka || ka !== prospectDuplicateKey(b)) return false;
+  if (a.size && b.size && Math.abs(a.size - b.size) > 2) return false;
+  return true;
 }
 
 /** Median source rule: collected only with >= MEDIAN_MIN_SAMPLE clean rows matching the requested rooms, else external index. */
