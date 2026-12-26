@@ -10,6 +10,8 @@
  * selecția oprită la cap, buton fix jos cu numărul selectat.
  * Căutare/filtrare (26 dec 2026): text liber fără diacritice + zonă + sursă,
  * contorii din taburi sunt lungimea listelor filtrate afișate.
+ * Filtru Vânzare/Închiriere (26 dec 2026): comutator Toate/Vânzare/Închiriere
+ * cu contori reali, aceeași definiție a tipului ca insigna de pe card.
  */
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +28,7 @@ import {
   ANDREI_DAILY_CAP, ANDREI_FIRST_CONTACT_SOURCES, andreiCanSelectMore, andreiCapRemaining,
   andreiFilterActive, andreiFilterOptions, andreiIneligibleReason, andreiListingKind, andreiScenario,
   bucharestDayStartIso, decodeHtmlEntities, filterAndreiRows, groupAndreiDuplicates,
-  partitionAndreiRows, sortAndreiRows, toRoE164, type AndreiRowGroup,
+  partitionAndreiRows, sortAndreiRows, toRoE164, type AndreiListingKind, type AndreiRowGroup,
 } from "@/lib/andreiBulkQueue";
 import { twoStepTemplateParams, WA_OWNER_TWO_STEP_BODY } from "../../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
@@ -90,6 +92,7 @@ export default function AndreiBulkCallTable() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<TabKey>("eligible");
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<"" | AndreiListingKind>("");
   const [zoneFilter, setZoneFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [open, setOpen] = useState(false);
@@ -128,12 +131,12 @@ export default function AndreiBulkCallTable() {
   });
 
   // Căutare/filtrare peste rândurile încărcate; opțiunile poartă contorul real.
-  const filter = { query, zone: zoneFilter, source: sourceFilter };
+  const filter = { query, kind: kindFilter, zone: zoneFilter, source: sourceFilter };
   const filterActive = andreiFilterActive(filter);
   const filterOptions = useMemo(() => andreiFilterOptions(rows), [rows]);
   const visibleRows = useMemo(
-    () => filterAndreiRows(rows, { query, zone: zoneFilter, source: sourceFilter }),
-    [rows, query, zoneFilter, sourceFilter],
+    () => filterAndreiRows(rows, { query, kind: kindFilter, zone: zoneFilter, source: sourceFilter }),
+    [rows, query, kindFilter, zoneFilter, sourceFilter],
   );
 
   // O singură definiție: taburile împart rândurile vizibile (filtrate), sortate
@@ -166,7 +169,7 @@ export default function AndreiBulkCallTable() {
     setSelected((prev) => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
   };
   const selectTop = () => setSelected(new Set(selectableIds.slice(0, selectLimit)));
-  const clearFilters = () => { setQuery(""); setZoneFilter(""); setSourceFilter(""); };
+  const clearFilters = () => { setQuery(""); setKindFilter(""); setZoneFilter(""); setSourceFilter(""); };
 
   const scenarios = [...new Set(chosen.map((r) => andreiScenario(r.category)))];
   const chosenKinds = [...new Set(chosen.map((r) => andreiListingKind(r.category)))];
@@ -274,6 +277,20 @@ export default function AndreiBulkCallTable() {
                 <X className="h-4 w-4" />
               </button>
             )}
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1" role="group" aria-label="Filtrează după tipul anunțului">
+            {([
+              { value: "" as const, label: `Toate (${rows.length})` },
+              ...filterOptions.kinds.map((k) => ({ value: k.value, label: `${k.label} (${k.count})` })),
+            ]).map((opt) => (
+              <button
+                key={opt.value || "toate"} type="button" aria-pressed={kindFilter === opt.value}
+                onClick={() => setKindFilter(opt.value)}
+                className={`min-h-[44px] rounded-md px-2 text-sm font-medium ${kindFilter === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} aria-label="Filtrează după zonă"
