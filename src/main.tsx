@@ -9,13 +9,65 @@ import {
 } from "@/utils/serviceWorkerEnvironment";
 
 const mountApp = () => {
+  // A build reload lands with a cache-busting parameter; strip it
+  // before anything reads the URL.
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("build-reload")) {
+      url.searchParams.delete("build-reload");
+      window.history.replaceState(null, "", url.toString());
+    }
+  } catch {
+    // Non-browser or malformed URL: nothing to strip.
+  }
+
+  // Admin tabs stay open across publishes, so the service worker and
+  // its build watcher must start at load, not after the first touch:
+  // a tab opened straight into /admin and only looked at never got
+  // either, and stayed on the previous bundle (26.12.2026: old Admin
+  // table on the phone although the domain served the new build).
+  // If the lazy chunk itself is gone after a publish, that proves
+  // the document is stale — reload once through a cache-busting
+  // URL, with a time-boxed guard, instead of failing silently.
+  if (window.location.pathname.startsWith("/admin")) {
+    import("./hooks/usePWA")
+      .then(m => m.registerServiceWorker())
+      .catch(async () => {
+        try {
+          const { shouldReloadAfterChunkFailure } = await import("./lib/buildUpdate");
+          const key = "admin-pwa-chunk-reloaded-at";
+          let already: string | null = null;
+          try {
+            already = window.sessionStorage.getItem(key);
+          } catch {
+            already = null;
+          }
+          if (!shouldReloadAfterChunkFailure(already)) return;
+          try {
+            window.sessionStorage.setItem(key, String(Date.now()));
+          } catch {
+            // Reload anyway; success lands on the new document.
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set("build-reload", `chunk-${Date.now()}`);
+          window.location.replace(url.toString());
+        } catch {
+          // Even the guard chunk is gone: one plain reload attempt.
+          window.location.reload();
+        }
+      });
+  }
+
   // Defer ALL non-critical scripts to first user interaction (scroll/click/touch)
   // This frees the main thread entirely for the initial render & LCP.
   const loadNonCritical = () => {
     // Sentry
     import("./lib/sentry").then(m => m.initSentry()).catch(() => {});
-    // PWA service worker
-    import("./hooks/usePWA").then(m => m.registerServiceWorker()).catch(() => {});
+    // PWA service worker (Admin already started it at load above;
+    // registerServiceWorker is idempotent for the same script/scope)
+    if (!window.location.pathname.startsWith("/admin")) {
+      import("./hooks/usePWA").then(m => m.registerServiceWorker()).catch(() => {});
+    }
     // Core Web Vitals RUM (LCP/CLS/INP/FCP/TTFB → GA4 + webhook)
     import("./lib/webVitals").then(m => m.initWebVitals()).catch(() => {});
 
