@@ -26,7 +26,7 @@ import {
   type OwnerFlowState,
 } from "./ownerStateMachine.ts";
 import {
-  APPROVED_REFUSAL_CLOSINGS,
+  APPROVED_REFUSAL_CLOSING_TEXTS,
   isApprovedRefusalClosing,
   isRefusalClosingKind,
 } from "./waExitGuard.ts";
@@ -133,14 +133,14 @@ export async function checkAutoSend(
   // nu se repetă. Eticheta cu alt text nu primește excepția.
   if (isApprovedRefusalClosing(opts.kind, opts.text)) {
     if (convIds.length) {
-      const approvedText = APPROVED_REFUSAL_CLOSINGS[opts.kind as string];
+      const approvedTexts = [...(APPROVED_REFUSAL_CLOSING_TEXTS[opts.kind as string] ?? [])];
       const [byKind, byText] = await Promise.all([
         sb.from("wa_messages").select("id")
           .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
           .contains("tool_call", { auto_reply: opts.kind }).limit(1),
         sb.from("wa_messages").select("id")
           .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
-          .eq("content", approvedText).limit(1),
+          .in("content", approvedTexts).limit(1),
       ]);
       const already = !!(byKind?.data?.length || byText?.data?.length);
       if (already) return { allowed: false, reason: "refusal_closing_already_sent" };
