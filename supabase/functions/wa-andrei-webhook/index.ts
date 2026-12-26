@@ -34,6 +34,7 @@ import {
 } from "../_shared/waAutoReply.ts";
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
+import { PUBLISH_REVOKE_NOT_PUBLISHED_ACK } from "../_shared/waExitGuard.ts";
 import {
   extractOwnerZoneCorrection, resolveOwnerZone,
 } from "../_shared/ownerStateMachine.ts";
@@ -722,7 +723,7 @@ Deno.serve(async (req) => {
               if (plainNo && !wasStop) quick = { kind: "quick_no", text: quick.text };
               // Confirmăm eliminarea doar dacă anunțul chiar era publicat.
               if (!(res as any).removedListing) {
-                quick = { kind: quick.kind, text: quick.kind === "quick_stop" ? quick.text : "Am înțeles. Nu vă mai deranjăm și nu vă publicăm anunțul. O zi frumoasă!" };
+                quick = { kind: quick.kind, text: PUBLISH_REVOKE_NOT_PUBLISHED_ACK };
               }
             }
             // SLA: proprietarul află că anunțul e la verificare; link-ul vine automat la publicare.

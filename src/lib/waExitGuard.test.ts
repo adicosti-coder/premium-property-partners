@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   APPROVED_REFUSAL_CLOSINGS,
+  APPROVED_REFUSAL_CLOSING_TEXTS,
+  PUBLISH_REVOKE_NOT_PUBLISHED_ACK,
   firstContactWindowDecision,
   isApprovedRefusalClosing,
   isVerifiedAdminManual,
@@ -9,7 +11,7 @@ import {
 } from "../../supabase/functions/_shared/waExitGuard";
 import { twoStepOutboundDecision } from "../../supabase/functions/_shared/ownerTwoStepGuard";
 import { TWO_STEP_OPT_OUT_CLOSING } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
-import { PUBLISH_REVOKE_ACK } from "../../supabase/functions/_shared/waAutoReply";
+import { autoReplyText, PUBLISH_REVOKE_ACK, quickReplyText } from "../../supabase/functions/_shared/waAutoReply";
 
 // Închiderea ieșirilor (Adrian, 24 dec 2026, „PR gratuit de închidere a
 // ieșirilor”): bridge Make gardat, client_inbound dezactivat, închiderea de
@@ -54,6 +56,41 @@ describe("închiderea de refuz: text exact, o singură dată, chiar cu DNC", () 
     expect(APPROVED_REFUSAL_CLOSINGS.publish_revoke).toBe(PUBLISH_REVOKE_ACK);
     expect(isApprovedRefusalClosing("quick_stop", APPROVED_REFUSAL_CLOSINGS.quick_stop))
       .toBe(true);
+  });
+
+  it("retragerea primește confirmarea pe toate cele trei căi, publicat sau nu", () => {
+    // RETRAG / „Nu” simplu / STOP × anunț eliminat / nepublicat: fiecare
+    // pereche etichetă + text produsă de webhook e aprobată exact.
+    for (const kind of ["publish_revoke", "quick_no", "quick_stop"]) {
+      expect(isApprovedRefusalClosing(kind, PUBLISH_REVOKE_ACK), kind).toBe(true);
+      expect(isApprovedRefusalClosing(kind, PUBLISH_REVOKE_NOT_PUBLISHED_ACK), kind).toBe(true);
+    }
+    expect(isApprovedRefusalClosing("quick_no", APPROVED_REFUSAL_CLOSINGS.quick_no)).toBe(true);
+    expect(isApprovedRefusalClosing("quick_stop", APPROVED_REFUSAL_CLOSINGS.quick_stop)).toBe(true);
+    // Negative: textul de retragere sub altă etichetă nu deschide poarta.
+    expect(isApprovedRefusalClosing("ai_reply", PUBLISH_REVOKE_NOT_PUBLISHED_ACK)).toBe(false);
+    expect(isApprovedRefusalClosing("owner_two_step_optout", PUBLISH_REVOKE_ACK)).toBe(false);
+    expect(isApprovedRefusalClosing("publish_revoke", APPROVED_REFUSAL_CLOSINGS.quick_no)).toBe(false);
+    // Producătorii reali de refuz generic (waAutoReply) sunt aprobați exact.
+    const genericNo = quickReplyText("Nu, mulțumesc");
+    expect(genericNo?.kind).toBe("quick_no");
+    expect(isApprovedRefusalClosing(genericNo?.kind, genericNo?.text)).toBe(true);
+    const genericStop = autoReplyText("STOP", null);
+    expect(genericStop?.kind).toBe("quick_stop");
+    expect(isApprovedRefusalClosing(genericStop?.kind, genericStop?.text)).toBe(true);
+    // Textul primar al fiecărei etichete e în lista ei de texte aprobate.
+    for (const [kind, text] of Object.entries(APPROVED_REFUSAL_CLOSINGS)) {
+      expect(APPROVED_REFUSAL_CLOSING_TEXTS[kind], kind).toContain(text);
+    }
+  });
+
+  it("webhook-ul folosește definiția unică a confirmării de nepublicat", () => {
+    const webhook = read("../../supabase/functions/wa-andrei-webhook/index.ts");
+    expect(webhook).toContain("PUBLISH_REVOKE_NOT_PUBLISHED_ACK");
+    expect(webhook).not.toContain("Nu vă mai deranjăm și nu vă publicăm anunțul");
+    // Poarta comună caută deja-trimisul printre toate textele aprobate.
+    expect(autoGuard).toContain("APPROVED_REFUSAL_CLOSING_TEXTS");
+    expect(autoGuard).toContain('.in("content", approvedTexts)');
   });
 
   it("poarta comună: excepția e înainte de DNC și nu se repetă", () => {

@@ -64,7 +64,10 @@ export const CONTACTED_OUTREACH_STATUSES = new Set([
 export const CLOSED_LIFECYCLE_STATUSES = new Set(["posted", "converted", "expired", "rejected"]);
 
 export function isClosedCycle(row: { lifecycle_status?: string | null; published_at?: string | null }): boolean {
-  return !!row.published_at || CLOSED_LIFECYCLE_STATUSES.has(row.lifecycle_status ?? "");
+  // `published_at` pe prospect_listings e data postării pe portal, extrasă
+  // la colectare — nu publicarea noastră. Un anunț de verificat cu dată de
+  // portal rămâne decizie reală; ciclul închis vine doar din lifecycle.
+  return CLOSED_LIFECYCLE_STATUSES.has(row.lifecycle_status ?? "");
 }
 
 /** Deciziile reale primele, blocatele la urmă; ordinea din grup se păstrează. */
