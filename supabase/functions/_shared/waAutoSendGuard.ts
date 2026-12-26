@@ -12,9 +12,17 @@
 //  3. Mesaje proactive (fără inbound nou): maximum 1 la 24h per număr (toate variantele).
 //  4. Mesaje reactive (răspuns la inbound): maximum 1 automat per mesaj primit.
 //  5. Un singur „intro” per număr, odată ce unul a plecat cu succes.
+//  6. Previzualizarea pasului 2 = anunțul conversației (rândul pasului 1),
+//     niciodată cel mai nou anunț de pe număr (Laurentiu, 26 dec 2026);
+//     corecția aprobată de Adrian (`owner_correction_approved`, formă
+//     deterministă + butoane exacte, o singură dată, după pasul 2) e
+//     exceptată doar de la limita de ritm.
 import { phoneVariants } from "./waPhone.ts";
 import { detectPublishIntent, isClearRefusal } from "./waAutoReply.ts";
 import {
+  isApprovedCorrectionMessage,
+  OWNER_CORRECTION_KIND,
+  step2PreviewDecision,
   twoStepOutboundDecision,
   type TwoStepFlowState,
 } from "./ownerTwoStepGuard.ts";
@@ -65,16 +73,20 @@ export async function loadTwoStepFlowState(
   convIds: readonly string[] = [],
 ): Promise<TwoStepFlowState & { ownerState: OwnerFlowState }> {
   const variants = phoneVariants(phone);
-  if (!variants.length) return { inTwoStepFlow: false, step2Sent: false, ownerState: "necontactat" };
+  if (!variants.length) {
+    return { inTwoStepFlow: false, step2Sent: false, prospectListingId: null, ownerState: "necontactat" };
+  }
   const [consent, queue, step1Msg, step2Msg] = await Promise.all([
-    sb.from("wa_publish_consents").select("id")
+    sb.from("wa_publish_consents").select("id, prospect_listing_id")
       .in("phone_normalized", variants)
       .eq("request_template", WA_OWNER_TWO_STEP_TEMPLATE)
+      .order("requested_at", { ascending: false, nullsFirst: false })
       .limit(1),
-    sb.from("wa_outbound_queue").select("id")
+    sb.from("wa_outbound_queue").select("id, prospect_listing_id")
       .in("phone_normalized", variants)
       .eq("template_name", WA_OWNER_TWO_STEP_TEMPLATE)
-      .eq("status", "sent")
+      .in("status", ["sent", "replied"])
+      .order("sent_at", { ascending: false, nullsFirst: false })
       .limit(1),
     convIds.length
       ? sb.from("wa_messages").select("id")
@@ -92,10 +104,18 @@ export async function loadTwoStepFlowState(
   ]);
   const inTwoStepFlow = !!(consent?.data?.length || queue?.data?.length || step1Msg?.data?.length);
   const step2Sent = !!step2Msg?.data?.length;
+  // Anunțul conversației = anunțul pasului 1 trimis (coada e dovada
+  // trimiterii; consimțământul e rezerva). Niciodată cel mai nou anunț de
+  // pe număr: proprietarul poate avea alt anunț, mai nou, pe același număr
+  // (Laurentiu, 26 dec 2026 — previzualizarea a arătat alt anunț).
+  const prospectListingId: string | null =
+    queue?.data?.[0]?.prospect_listing_id
+    ?? consent?.data?.[0]?.prospect_listing_id
+    ?? null;
   // Starea unică per proprietar, derivată într-un singur loc
   // (ownerStateMachine.deriveOwnerState), nu reinterpretată per funcție.
   return {
-    inTwoStepFlow, step2Sent,
+    inTwoStepFlow, step2Sent, prospectListingId,
     ownerState: deriveOwnerState({ step1Sent: inTwoStepFlow, step2Sent }),
   };
 }
@@ -194,11 +214,49 @@ export async function checkAutoSend(
   // de refuz). Evaluarea, estimarea, vizionarea, obiecțiile, salutul cu
   // estimare, cererea de acord, reminderul, follow-up-ul și textul LLM sunt
   // blocate aici, indiferent de ruta care le-a produs.
+  const flowState = await loadTwoStepFlowState(sb, phone, convIds);
   const twoStep = twoStepOutboundDecision(
-    await loadTwoStepFlowState(sb, phone, convIds),
+    flowState,
     { kind: opts.kind, template: opts.template, text: opts.text, buttons: opts.buttons },
   );
   if (!twoStep.allowed) return twoStep;
+  // Previzualizarea pasului 2 / corecției = anunțul conversației, dovedit
+  // din rândul pasului 1. Alt cod în link = alt anunț al aceluiași număr
+  // (Laurentiu, 26 dec 2026) → blocat aici, indiferent de ruta producătoare.
+  if (opts.kind === "owner_two_step2" || opts.kind === OWNER_CORRECTION_KIND) {
+    let listingShortCode: string | null = null;
+    let listingProven = false;
+    if (flowState.prospectListingId) {
+      const { data: listing } = await sb.from("prospect_listings")
+        .select("id, short_code").eq("id", flowState.prospectListingId).maybeSingle();
+      if (listing?.id) {
+        listingProven = true;
+        listingShortCode = listing.short_code ?? null;
+      }
+    }
+    const preview = step2PreviewDecision({
+      text: opts.text, listingShortCode, listingProven,
+    });
+    if (!preview.allowed) return preview;
+    if (opts.kind === OWNER_CORRECTION_KIND) {
+      // Corecția aprobată de Adrian: doar după pasul 2, doar forma
+      // deterministă (corecție-continuare + link corect + butoane exacte),
+      // o singură dată. Exceptată doar de la limita de ritm — DNC, refuzul
+      // și zona corectată de mai sus rămân blocante.
+      if (!flowState.step2Sent) return { allowed: false, reason: "correction_before_step2" };
+      if (!isApprovedCorrectionMessage(
+        { kind: opts.kind, text: opts.text, buttons: opts.buttons },
+        listingShortCode,
+      )) return { allowed: false, reason: "correction_not_approved_shape" };
+      if (convIds.length) {
+        const { data: already } = await sb.from("wa_messages").select("id")
+          .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
+          .contains("tool_call", { auto_reply: OWNER_CORRECTION_KIND }).limit(1);
+        if (already?.length) return { allowed: false, reason: "correction_already_sent" };
+      }
+      return { allowed: true };
+    }
+  }
   // Pasul 2 aprobat nu e blocat de limita de ritm: e răspunsul datorat
   // proprietarului care a confirmat, în fereastra de 24h.
   if (opts.kind === "owner_two_step2") return { allowed: true };
