@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatAdminVersion, formatAdminVersionShort, shortCommit } from "./adminVersion";
+import {
+  extractServiceWorkerStamp,
+  formatAdminVersion,
+  formatAdminVersionShort,
+  shortCommit,
+} from "./adminVersion";
 
 // Marcajul de versiune din subsolul Admin: commit scurt + minutul buildului,
 // ca o captură să dovedească ce bundle rulează telefonul (25.12.2026,
@@ -73,7 +78,7 @@ describe("legătura marcajului în build și subsol", () => {
   });
 
   it("subsolul Admin randează marcajul, vizibil și pe mobil", () => {
-    expect(statusBar).toContain("currentAdminVersion()");
+    expect(statusBar).toContain("currentAdminVersion(swStamp)");
     expect(statusBar).toContain("data-admin-version");
     // Marcajul nu e ascuns pe mobil (fără hidden pe elementul lui; formele
     // scurtă/întreagă dinăuntru se comută cu sm:, elementul rămâne vizibil).
@@ -98,8 +103,66 @@ describe("legătura marcajului în build și subsol", () => {
     // înăuntrul ei, deci nu poate aluneca în afara ecranului la scroll.
     expect(statusBar).toContain("</div>\n        <span\n          data-admin-version");
     // Pe mobil se arată forma scurtă, pe ecrane mai mari textul întreg.
-    expect(statusBar).toContain("currentAdminVersionShort()");
+    expect(statusBar).toContain("currentAdminVersionShort(swStamp)");
     expect(statusBar).toContain('className="sm:hidden"');
     expect(statusBar).toContain('className="hidden sm:inline"');
+  });
+});
+
+describe("stampul SW servit lângă marcaj", () => {
+  it("extrage stampul din sursa servită a pwa-sw.js", () => {
+    expect(
+      extractServiceWorkerStamp("const SW_VERSION = '2026-12-26-1-012c3b8';"),
+    ).toBe("2026-12-26-1-012c3b8");
+    expect(extractServiceWorkerStamp("SW_VERSION='2026-12-26-1'")).toBe(
+      "2026-12-26-1",
+    );
+  });
+
+  it("nu inventează stamp din sursă fără SW_VERSION valid", () => {
+    expect(extractServiceWorkerStamp("")).toBe("");
+    expect(extractServiceWorkerStamp(null)).toBe("");
+    expect(extractServiceWorkerStamp(undefined)).toBe("");
+    expect(extractServiceWorkerStamp("<html>404</html>")).toBe("");
+    expect(extractServiceWorkerStamp("const SW_VERSION = '';")).toBe("");
+    expect(extractServiceWorkerStamp("const SW_VERSION = 'cu spații';")).toBe("");
+  });
+
+  it("arată commitul telefonului și stampul domeniului în același marcaj", () => {
+    // Telefon rămas în urmă: commitul bundle-ului diferă de sufixul
+    // stampului servit — diferența se vede din captură, fără diagnostic.
+    expect(
+      formatAdminVersion("4256efe", "2026-12-26 11:01", "2026-12-26-1-012c3b8"),
+    ).toBe("Versiune 4256efe · build 2026-12-26 11:01 UTC · SW 2026-12-26-1-012c3b8");
+    expect(formatAdminVersionShort("4256efe", "2026-12-26 11:01", "2026-12-26-1-012c3b8")).toBe(
+      "Versiune 4256efe · SW 2026-12-26-1-012c3b8",
+    );
+  });
+
+  it("stamp necitit sau invalid se arată ca SW ?, niciodată inventat", () => {
+    expect(formatAdminVersionShort("012c3b8", "2026-12-26 12:13", null)).toBe(
+      "Versiune 012c3b8 · SW ?",
+    );
+    expect(formatAdminVersion("012c3b8", "2026-12-26 12:13", "nu e stamp")).toBe(
+      "Versiune 012c3b8 · build 2026-12-26 12:13 UTC · SW ?",
+    );
+  });
+
+  it("fără stamp cerut, marcajul rămâne ca înainte", () => {
+    expect(formatAdminVersionShort("012c3b8", "2026-12-26 12:13")).toBe(
+      "Versiune 012c3b8",
+    );
+  });
+
+  it("subsolul citește stampul servit no-store, prin bypass-ul build-check", () => {
+    const statusBar = readFileSync(
+      join(process.cwd(), "src/components/admin/AdminStatusBar.tsx"),
+      "utf8",
+    );
+    expect(statusBar).toContain("/pwa-sw.js?build-check=");
+    expect(statusBar).toContain('cache: "no-store"');
+    expect(statusBar).toContain("extractServiceWorkerStamp");
+    // Recitit la revenirea tabului în prim-plan, după un publish.
+    expect(statusBar).toContain("visibilitychange");
   });
 });
