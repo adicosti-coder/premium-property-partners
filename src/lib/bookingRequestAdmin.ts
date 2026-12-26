@@ -162,7 +162,7 @@ export function bookingPaymentSummary(rows: BookingPaymentRow[]): BookingPayment
     unpaidPendingCount: rows.filter(
       (r) => !isBookingPaid(r) && (!r.status || r.status === "pending"),
     ).length,
-    awaitingConfirmationCount: rows.filter(awaitsOwnerConfirmation).length,
+    awaitingConfirmationCount: rows.filter((r) => awaitsOwnerConfirmation(r)).length,
   };
 }
 
