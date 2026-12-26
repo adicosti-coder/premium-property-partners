@@ -281,16 +281,14 @@ const CalculatorPfaSrl = () => {
             </p>
             <p>
               Nu sunt incluse: TVA (plafon de scutire 395.000 lei; 11% la cazare pentru plătitori;
-              21% pe comisionul platformelor prin cod special pentru neplătitori), taxa de ședere
-              (taxa de promovare turistică) — în Timișoara 2%, în modelul RealTrust exclusiv în
+              21% pe comisionul platformelor prin cod special pentru neplătitori), taxa de ședere (taxa de promovare turistică) — în Timișoara 2%, în modelul RealTrust exclusiv în
               sarcina proprietarului — chiria plătită de firmă proprietarului pentru apartamentele
               personale, alte venituri care se cumulează pentru CASS și costurile de înființare.
               Răspunderea diferă: la PFA/II cu întreg patrimoniul personal, la SRL până la
               capitalul subscris.
             </p>
             <p>
-              Calculatorul are caracter orientativ și nu înlocuiește consultanța fiscală sau
-              juridică. Faceți calculul final cu contabilul, pe un an complet estimat.
+              Calculatorul are caracter orientativ și nu înlocuiește consultanța fiscală sau juridică. Faceți calculul final cu contabilul, pe un an complet estimat.
             </p>
             <p className="text-sm">
               * „Rămâne proprietarului" = încasări − cheltuieli reale (− contabilitate la SRL) −
