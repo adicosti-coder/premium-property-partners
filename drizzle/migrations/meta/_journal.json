@@ -1779,6 +1779,13 @@
       "when": 1798305933890,
       "tag": "0253_apply_20261226173500_link_articol_calculator_pfa_srl",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1798323599815,
+      "tag": "0254_apply_20261226230500_blog_retrospectiva_2026",
+      "breakpoints": true
     }
   ]
 }
