@@ -66,7 +66,7 @@ describe("insigne meniu — număr egal cu lista", () => {
     // O singură definiție, folosită de fetch-ul din Astăzi și de cel din meniu.
     expect(work.match(/deadlineCounts\(conversations, bookingRequests/g)).toHaveLength(2);
     expect(work).toContain("openOwnerReplies(conversations, now)");
-    expect(work).toContain("isUnconfirmedBookingRequest(r, today)");
+    expect(work).toContain("isUnconfirmedBookingRequest(r, today, now)");
 
     const admin = readFileSync("src/pages/Admin.tsx", "utf8");
     expect(admin).toContain("fetchDeadlineCounts");

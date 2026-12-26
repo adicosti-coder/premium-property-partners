@@ -140,9 +140,9 @@ export function sortBookingRequests<T extends BookingPaymentRow>(rows: T[]): T[]
 }
 
 /** Cerere neplătită care așteaptă confirmarea lui Adrian (sau reconfirmarea după expirarea linkului). */
-export function awaitsOwnerConfirmation(row: BookingPaymentRow): boolean {
+export function awaitsOwnerConfirmation(row: BookingPaymentRow, now: Date = new Date()): boolean {
   return !isBookingPaid(row)
-    && (!row.owner_confirmed_at || isPaymentLinkExpired(row))
+    && (!row.owner_confirmed_at || isPaymentLinkExpired(row, now))
     && row.status !== "cancelled"
     && row.status !== "declined";
 }
@@ -162,7 +162,7 @@ export function bookingPaymentSummary(rows: BookingPaymentRow[]): BookingPayment
     unpaidPendingCount: rows.filter(
       (r) => !isBookingPaid(r) && (!r.status || r.status === "pending"),
     ).length,
-    awaitingConfirmationCount: rows.filter(awaitsOwnerConfirmation).length,
+    awaitingConfirmationCount: rows.filter((r) => awaitsOwnerConfirmation(r)).length,
   };
 }
 
