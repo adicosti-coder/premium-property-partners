@@ -38,6 +38,9 @@ export interface TwoStepFlowState {
   inTwoStepFlow: boolean;
   /** Pasul 2 aprobat a plecat deja (`owner_two_step2` în wa_messages). */
   step2Sent: boolean;
+  /** Anunțul conversației: rândul pasului 1 (coadă/consimțământ), nu cel
+   * mai nou anunț de pe număr (Laurentiu, 26 dec 2026). */
+  prospectListingId?: string | null;
 }
 
 export interface TwoStepOutbound {
@@ -111,4 +114,80 @@ export function twoStepOutboundDecision(
     allowed: false,
     reason: `two_step_step2_only:${out.kind || out.template || "unknown"}`,
   };
+}
+
+// ── Previzualizarea pasului 2 = anunțul conversației (Laurentiu, 26 dec 2026) ──
+//
+// Proprietarul avea două anunțuri pe același număr: garsonieră de vânzare
+// în Steaua (anunțul pasului 1) și închiriere în Unirii (mai nouă).
+// Pasul 2 a luat `short_code` de la cel mai nou anunț de pe număr, deci
+// linkul ducea spre alt anunț. Regula: previzualizarea se ia NUMAI din
+// anunțul legat de conversație (rândul pasului 1 din coadă/consimțământ),
+// niciodată „cel mai nou anunț de pe număr”; dacă codul din link nu e
+// codul acelui anunț, trimiterea se blochează la poarta comună.
+
+/** Eticheta corecției aprobate de Adrian (text exact aprobat în chat). */
+export const OWNER_CORRECTION_KIND = "owner_correction_approved";
+
+/** Codurile de previzualizare `realtrust.ro/e/<cod>` dintr-un text. */
+export function previewCodesInText(text: string | null | undefined): string[] {
+  const codes: string[] = [];
+  for (const m of String(text ?? "").matchAll(/realtrust\.ro\/e\/([a-z0-9]{7,8})\b/gi)) {
+    codes.push(m[1].toLowerCase());
+  }
+  return codes;
+}
+
+/**
+ * Decizia de previzualizare pentru pasul 2 / corecție: linkul trebuie să
+ * fie exact codul anunțului conversației. Fără anunț dovedit sau cu alt
+ * cod (alt anunț al aceluiași număr) → blocat, cu motiv distinct în jurnal.
+ * Anunț fără cod scurt: linkul de rezervă `/analiza-anunt` e acceptat doar
+ * fără niciun cod `/e/` în text (un cod ar fi al altui anunț).
+ */
+export function step2PreviewDecision(input: {
+  text?: string | null;
+  /** Codul scurt al anunțului conversației; null = anunț fără cod. */
+  listingShortCode?: string | null;
+  /** false = anunțul conversației nu a putut fi dovedit deloc. */
+  listingProven: boolean;
+}): TwoStepDecision {
+  if (!input.listingProven) {
+    return { allowed: false, reason: "step2_preview_unverified" };
+  }
+  const codes = previewCodesInText(input.text);
+  const expected = String(input.listingShortCode ?? "").trim().toLowerCase();
+  if (expected) {
+    if (codes.length === 1 && codes[0] === expected) return { allowed: true };
+    return { allowed: false, reason: "step2_preview_mismatch" };
+  }
+  if (codes.length > 0) return { allowed: false, reason: "step2_preview_mismatch" };
+  return { allowed: true };
+}
+
+/**
+ * Corecția aprobată de Adrian: clasă deterministă, ca închiderea de refuz.
+ * Eticheta singură nu trece — trebuie forma de corecție-continuare
+ * („Revin cu o corecție…”, nu repetarea pitch-ului), linkul corect al
+ * anunțului conversației (unicul cod din text) și butoanele exacte ale
+ * pasului 2, ca răspunsul să se lege de anunțul corect. Doar această clasă
+ * e exceptată de la limita de ritm (un singur mesaj automat per inbound):
+ * corecția repară o greșeală a noastră, aprobată exact de Adrian, și nu
+ * poate deveni rută de spam — poarta comună o lasă o singură dată, după
+ * pasul 2, iar DNC/refuzul rămân blocante.
+ */
+export function isApprovedCorrectionMessage(
+  out: TwoStepOutbound,
+  listingShortCode?: string | null,
+): boolean {
+  if (out.kind !== OWNER_CORRECTION_KIND) return false;
+  const titles = (out.buttons ?? []).map((b) => String(b?.title ?? ""));
+  const expectedTitles = TWO_STEP_BUTTONS.map((b) => b.title);
+  if (titles.length !== expectedTitles.length
+    || titles.some((t, i) => t !== expectedTitles[i])) return false;
+  const text = String(out.text ?? "").trim();
+  if (!/^Revin cu o corecție\b/.test(text)) return false;
+  return step2PreviewDecision({
+    text, listingShortCode, listingProven: true,
+  }).allowed;
 }

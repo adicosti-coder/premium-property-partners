@@ -10,6 +10,7 @@ import { checkAutoSend } from "../_shared/waAutoSendGuard.ts";
 import { requireAdmin } from "../_shared/adminAuth.ts";
 import { isVerifiedAdminManual } from "../_shared/waExitGuard.ts";
 import { logWaDecision, normalizeSentButtons } from "../_shared/waDecisionLog.ts";
+import { OWNER_CORRECTION_KIND } from "../_shared/ownerTwoStepGuard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -193,8 +194,13 @@ Deno.serve(async (req) => {
 
   const { data: lastInbound } = await supabase.from("wa_messages").select("id")
     .eq("conversation_id", conversationId).eq("direction", "inbound").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  // Corecția aprobată are rezervarea ei, o singură dată per conversație:
+  // rezervarea automată per inbound e deja consumată de pasul 2, iar fără
+  // cheia separată corecția ar fi blocată ca duplicat deși garda o permite.
   const reservationKind = isManualHuman ? `manual:${conversationId}:${body.text ?? body.template_name}`
-    : `auto:${conversationId}:${lastInbound?.id ?? new Date().toISOString().slice(0, 10)}`;
+    : body.auto_kind === OWNER_CORRECTION_KIND
+      ? `auto:${OWNER_CORRECTION_KIND}:${conversationId}`
+      : `auto:${conversationId}:${lastInbound?.id ?? new Date().toISOString().slice(0, 10)}`;
   if (!await reservePhoneSend(supabase, conv.phone_normalized, reservationKind, 24 * 3600_000)) {
     return new Response(JSON.stringify({ error: "send_already_reserved" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }

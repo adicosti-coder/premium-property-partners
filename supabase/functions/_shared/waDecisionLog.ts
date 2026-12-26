@@ -64,6 +64,16 @@ const REASONS_RO: Record<string, string> = {
     "Proprietarul a refuzat, dar numărul nu este încă pe lista do-not-contact.",
   blocked_without_step2:
     "Garda a blocat mesajul, iar pasul 2 aprobat nu a plecat încă.",
+  step2_preview_mismatch:
+    "Pasul 2 a fost blocat: linkul de previzualizare nu este al anunțului conversației (alt anunț al aceluiași număr).",
+  step2_preview_unverified:
+    "Pasul 2 a fost blocat: anunțul conversației nu a putut fi dovedit din rândul pasului 1, deci previzualizarea nu e verificabilă.",
+  correction_before_step2:
+    "Corecția a fost blocată: pasul 2 nu a plecat încă.",
+  correction_not_approved_shape:
+    "Corecția a fost blocată: nu are forma aprobată (corecție-continuare, linkul corect al anunțului conversației, butoanele exacte).",
+  correction_already_sent:
+    "Corecția aprobată a plecat deja o dată; nu se repetă.",
 };
 
 /** Motivul deciziei, în română, pentru Admin și raport. */
@@ -116,7 +126,7 @@ export function waDecisionAlerts(
   const reason = String(entry.reasonCode ?? "");
   if (
     entry.decision === "blocked" &&
-    reason.startsWith("two_step_") &&
+    (reason.startsWith("two_step_") || reason.startsWith("step2_preview_")) &&
     entry.step2Sent !== true
   ) {
     alerts.push("blocked_without_step2");
