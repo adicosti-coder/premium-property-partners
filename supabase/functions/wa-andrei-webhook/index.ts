@@ -629,17 +629,39 @@ Deno.serve(async (req) => {
           .catch(() => ({
             inTwoStepFlow: consentRow?.request_template === WA_OWNER_TWO_STEP_TEMPLATE,
             step2Sent: false,
+            prospectListingId: null as string | null,
           }));
         // Zona corectată de proprietar (Artmix: „zona spitalului
         // județean”, nu Centru din anunț) se salvează în rândul unic de
         // stare și bate zona anunțului în orice mesaj viitor.
         const ownerCorrectedZone = extractOwnerZoneCorrection(text);
+        // Anunțul conversației = anunțul pasului 1 (coadă/consimțământ),
+        // încărcat după id. Niciodată cel mai nou anunț de pe număr:
+        // Laurentiu avea garsoniera din Steaua (pasul 1) și o închiriere
+        // mai nouă în Unirii, iar previzualizarea pasului 2 a arătat
+        // închirierea (26 dec 2026).
+        let conversationListing: {
+          id: string; zone?: string | null; source_url?: string | null;
+          short_code?: string | null; category?: string | null;
+        } | null = null;
+        if (twoStepState.prospectListingId) {
+          try {
+            const { data: listing } = await supabase.from("prospect_listings")
+              .select("id, zone, source_url, short_code, category")
+              .eq("id", twoStepState.prospectListingId).maybeSingle();
+            conversationListing = listing ?? null;
+          } catch (e) {
+            console.error("[wa-webhook] conversation listing load failed:", e);
+          }
+        }
         const persistOwnerFlowState = async (state: string, lastEvent: string) => {
           try {
             await supabase.from("owner_flow_state").upsert({
               phone_normalized: from, state, last_event: lastEvent,
               ...(ownerCorrectedZone ? { owner_corrected_zone: ownerCorrectedZone } : {}),
-              listing_zone: ownerCtx?.zone ?? null,
+              listing_zone: conversationListing?.zone ?? ownerCtx?.zone ?? null,
+              prospect_listing_id: conversationListing?.id
+                ?? twoStepState.prospectListingId ?? null,
               updated_at: new Date().toISOString(),
             }, { onConflict: "phone_normalized" });
           } catch (e) { console.error("[wa-webhook] owner_flow_state upsert failed:", e); }
@@ -657,18 +679,24 @@ Deno.serve(async (req) => {
               // Confirmare, salut sau întrebare: singurul răspuns automat
               // posibil este pasul 2 aprobat, cu butoane. Întrebarea concretă
               // ajunge oricum la echipă prin alerta de întrebare de mai jos.
+              // Previzualizarea NUMAI din anunțul conversației. Fără el,
+              // pasul 2 nu se construiește din alt anunț: poarta comună
+              // blochează cu `step2_preview_unverified` și jurnalul ridică
+              // alerta, în loc să plece linkul altui anunț.
               quick = {
                 kind: "owner_two_step2",
                 text: twoStepSecondMessage(ownerOutreachPreviewUrl({
-                  ...(ownerCtx ?? {}),
+                  ...(conversationListing ?? {}),
                   zone: resolveOwnerZone({
-                    ownerCorrectedZone, listingZone: ownerCtx?.zone,
+                    ownerCorrectedZone, listingZone: conversationListing?.zone,
                   }).zone,
-                  short_code: latestListing?.short_code ?? null,
+                  short_code: conversationListing?.short_code ?? null,
                 })),
                 buttons: TWO_STEP_BUTTONS,
               };
-              await persistOwnerFlowState("pas2_trimis", "pas2_trimis");
+              if (conversationListing) {
+                await persistOwnerFlowState("pas2_trimis", "pas2_trimis");
+              }
             }
           } else if (classifyTwoStepSecondReply(text) === "refusal") {
             twoStepSuppressPublish = true;
