@@ -1765,6 +1765,13 @@
       "when": 1798293260861,
       "tag": "0251_apply_20261226154500_blog_sanctiuni_fiscalitate_anaf",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1798294926163,
+      "tag": "0252_apply_20261226161000_blog_forma_organizare_peste_7_camere",
+      "breakpoints": true
     }
   ]
 }
