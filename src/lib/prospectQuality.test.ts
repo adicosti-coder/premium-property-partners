@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENCY_EXCLUSION_REASON, isAgencyExcluded, assessProspect, canonicalZone, cleanTitle, phoneDedupKey, pickMedianSource, MEDIAN_MIN_SAMPLE } from "../../supabase/functions/_shared/prospectQuality";
+import { AGENCY_EXCLUSION_REASON, isAgencyExcluded, assessProspect, canonicalZone, cleanCollectedText, cleanTitle, decodeHtmlEntities, isSameProspectDuplicate, phoneDedupKey, pickMedianSource, prospectDuplicateKey, MEDIAN_MIN_SAMPLE } from "../../supabase/functions/_shared/prospectQuality";
 
 const real = { title: "Apartament 2 camere Circumvalatiunii, proprietar", source_url: "https://www.storia.ro/ro/oferta/apartament-2-camere-IDabc1", source_platform: "Storia.ro", category: "vanzare" as const, price: 110000, size: 55, rooms: 2, zone: "circumvalatiunii", last_seen_at: new Date() };
 
@@ -77,6 +77,27 @@ describe("prospect data quality", () => {
     expect(assessProspect({ ...real, seller_type: "privat", phone_blocklisted: true }).status).toBe("ok");
     expect(isAgencyExcluded({ seller_type: "agentie", private_confirmed_at: "2026-12-01T10:00:00Z" })).toBe(false);
     expect(assessProspect({ ...real, seller_type: null }).flags).not.toContain("agency_excluded");
+  });
+  it("decodes HTML entities at collection, including double-encoded and hex", () => {
+    expect(cleanTitle("Zona Calea Şagului de &#238;nchiriat &amp; mobilat")).toBe("Zona Calea Şagului de închiriat & mobilat");
+    expect(cleanTitle("Apartament de &amp;#238;nchiriat")).toBe("Apartament de închiriat");
+    expect(decodeHtmlEntities("&#xEE;nchiriere &icirc;n Iosefin &euro;")).toBe("închiriere în Iosefin €");
+    expect(cleanCollectedText("Descriere &#537;i zon&#259;")).toBe("Descriere și zonă");
+    expect(decodeHtmlEntities("cod invalid &#999999999; ramane")).toBe("cod invalid &#999999999; ramane");
+  });
+  it("keys a republished duplicate by owner, price, rooms, zone and category", () => {
+    const a = { phone: "+40722000000", price: 98000, rooms: 2, zone: "Iosefin", category: "vanzare", size: 54 };
+    const b = { phone: "0722000000", price: 98000, rooms: 2, zone: "iosefin", category: "vanzare", size: 55 };
+    expect(prospectDuplicateKey(a)).toBe(prospectDuplicateKey(b));
+    expect(isSameProspectDuplicate(a, b)).toBe(true);
+    // Alt apartament al aceluiași proprietar: suprafață clar diferită.
+    expect(isSameProspectDuplicate(a, { ...b, size: 72 })).toBe(false);
+    expect(isSameProspectDuplicate(a, { ...b, price: 99000 })).toBe(false);
+    expect(isSameProspectDuplicate(a, { ...b, category: "inchiriere" })).toBe(false);
+    // Date incomplete: nu ghicim duplicatul.
+    expect(prospectDuplicateKey({ ...a, phone: null })).toBeNull();
+    expect(prospectDuplicateKey({ ...a, zone: null })).toBeNull();
+    expect(prospectDuplicateKey({ ...a, rooms: null })).toBeNull();
   });
   it("keeps junk, duplicate and stale ahead of the agency status", () => {
     const old = new Date(Date.now() - 120 * 86_400_000);

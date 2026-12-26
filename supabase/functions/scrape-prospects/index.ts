@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
-import { assessProspect, cleanTitle, loadDisabledSources, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
+import { assessProspect, cleanCollectedText, cleanTitle, isSameProspectDuplicate, loadDisabledSources, prospectDuplicateKey, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 import { KEYWORD_AUTO_PARK_REASON } from "../_shared/keywordRetest.ts";
 
 const corsHeaders = {
@@ -994,16 +994,8 @@ function extractPublishedAt(text: string): string | null {
 }
 
 function decodeBasicHtml(text: string): string {
-  return text
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
-    .replace(/\s+/g, ' ')
-    .trim();
+  // Aceeași decodare ca la salvare (numeric, hex, dublu-codat), o definiție.
+  return cleanCollectedText(text).replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -2404,6 +2396,9 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
     };
     const existingUrls = new Set<string>();
     const existingProspectsByUrl = new Map<string, any>();
+    // Duplicatul dincolo de URL: același proprietar+preț+camere+zonă+categorie
+    // republicat pe alt URL nu mai intră a doua oară (cheia din prospectQuality).
+    const existingDuplicatesByKey = new Map<string, any>();
     const blockedPhones = new Set<string>();
     const blockedDomains = new Set<string>();
     const whitelistedPhones = new Set<string>();
@@ -2542,7 +2537,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       };
       const [{ data: archiveRows }, { data: prospectRows }, { data: blockRows }, { data: whitelistRows }] = await Promise.all([
         fetchAllRows('scraper_leads_archive_2026', 'url, phone, prospect_category, status'),
-        fetchAllRows('prospect_listings', 'source_url, title, description, price, size, contact_phone, phone_normalized, zone, rooms, source_platform, prospect_type, is_active, lifecycle_status'),
+        fetchAllRows('prospect_listings', 'id, source_url, title, description, price, size, contact_phone, phone_normalized, zone, rooms, category, source_platform, prospect_type, is_active, lifecycle_status'),
         fetchAllRows('agency_blocklist', 'phone_normalized, domain'),
         fetchAllRows('agency_whitelist', 'phone_normalized, domain'),
       ]);
@@ -2563,6 +2558,13 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
           // listings re-insert as duplicates (diagnostic 19 dec 2026).
           existingUrls.add(existingUrlKey(row.source_url));
           existingProspectsByUrl.set(existingUrlKey(row.source_url), row);
+        }
+        if (row.is_active !== false && row.lifecycle_status !== 'expired' && row.lifecycle_status !== 'rejected') {
+          const dupKey = prospectDuplicateKey({
+            phone: row.phone_normalized || row.contact_phone, price: row.price,
+            rooms: row.rooms, zone: row.zone, category: row.category, size: row.size,
+          });
+          if (dupKey && !existingDuplicatesByKey.has(dupKey)) existingDuplicatesByKey.set(dupKey, row);
         }
         if (row.prospect_type === 'agentie' || row.is_active === false) {
           const phone = normalizeRoPhone(row.phone_normalized || row.contact_phone);
@@ -3197,16 +3199,44 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               continue;
             }
 
+            // Duplicat republicat pe alt URL: același proprietar, preț, camere,
+            // zonă și categorie ca un rând activ cunoscut. Nu intră a doua
+            // oară; suprafața clar diferită înseamnă alt apartament, nu duplicat.
+            const duplicateCandidate = {
+              phone: normalizeRoPhone(extracted.contactPhone), price,
+              rooms: extracted.rooms, zone: quality.zone, category, size,
+            };
+            const duplicateKey = prospectDuplicateKey(duplicateCandidate);
+            const knownDuplicate = duplicateKey ? existingDuplicatesByKey.get(duplicateKey) : null;
+            if (knownDuplicate && existingUrlKey(knownDuplicate.source_url || '') !== url
+              && isSameProspectDuplicate(duplicateCandidate, {
+                phone: knownDuplicate.phone_normalized || knownDuplicate.contact_phone,
+                price: knownDuplicate.price, rooms: knownDuplicate.rooms,
+                zone: knownDuplicate.zone, category: knownDuplicate.category, size: knownDuplicate.size,
+              })) {
+              duplicateSkipped++;
+              tally(qualityPlatform, 'rejected', 'duplicat_acelasi_proprietar');
+              console.log(JSON.stringify({ kind: 'duplicate_owner_listing_skipped', url, duplicate_of: knownDuplicate.source_url ?? null }));
+              continue;
+            }
+            // Rezervăm cheia înainte de upsert, ca loturile paralele să nu
+            // insereze amândouă același apartament de pe URL-uri diferite.
+            const duplicateReservation = duplicateKey && !knownDuplicate
+              ? { source_url: url, phone_normalized: duplicateCandidate.phone, price,
+                  rooms: extracted.rooms, zone: quality.zone, category, size }
+              : null;
+            if (duplicateKey && duplicateReservation) existingDuplicatesByKey.set(duplicateKey, duplicateReservation);
+
             const { data: inserted, error: insertErr } = await supabase
               .from('prospect_listings')
               .upsert({
                 source_platform: canonicalPlatform(platform, url),
                 source_url: url,
                 title: cleanTitle(extracted.title || result.title) || 'Anunț fără titlu',
-                description: extracted.description || markdown.substring(0, 500) || null,
+                description: cleanCollectedText(extracted.description || markdown.substring(0, 500)) || null,
                 price,
                 currency: 'EUR',
-                location: extracted.location || 'Timișoara',
+                location: cleanCollectedText(extracted.location) || 'Timișoara',
                 zone: quality.zone,
                 rooms: extracted.rooms,
                 size,
@@ -3214,7 +3244,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 year_built: extracted.yearBuilt,
                 features,
                 images: extracted.images,
-                contact_name: extracted.contactName,
+                contact_name: cleanCollectedText(extracted.contactName) || null,
                 contact_phone: extracted.contactPhone,
                 contact_email: extracted.contactEmail,
                 phone_normalized: normalizeRoPhone(extracted.contactPhone),
@@ -3264,6 +3294,9 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
 
 
             if (insertErr) {
+              if (duplicateKey && duplicateReservation && existingDuplicatesByKey.get(duplicateKey) === duplicateReservation) {
+                existingDuplicatesByKey.delete(duplicateKey);
+              }
               console.error(`Insert error for ${url}:`, insertErr.message);
               errors.push(`${url}: ${insertErr.message}`);
             } else if (inserted) {
