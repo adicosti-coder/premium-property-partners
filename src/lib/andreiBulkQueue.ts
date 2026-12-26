@@ -69,8 +69,11 @@ export function decodeHtmlEntities(text?: string | null): string {
     .replace(/&amp;/g, "&");
 }
 
+/** Tipul anunțului: singura definiție pentru insignă, preț și filtrul Vânzare/Închiriere. */
+export type AndreiListingKind = "vânzare" | "închiriere";
+
 /** Tipul anunțului pentru insignă și preț: închiriere are „/lună”, vânzarea nu. */
-export function andreiListingKind(category?: string | null): "vânzare" | "închiriere" {
+export function andreiListingKind(category?: string | null): AndreiListingKind {
   const c = (category ?? "").toLowerCase();
   return c.includes("rent") || c.includes("inchiri") ? "închiriere" : "vânzare";
 }
@@ -170,13 +173,15 @@ export function bucharestDayStartIso(now: Date = new Date()): string {
   return new Date(midnightLocalAsUtc - offsetMs).toISOString();
 }
 
-/** Căutare/filtrare pe ecranul Andrei · WhatsApp (zonă + sursă + text liber). */
+/** Căutare/filtrare pe ecranul Andrei · WhatsApp (tip + zonă + sursă + text liber). */
 export interface AndreiFilterRow extends AndreiDisplayRow {
   source_platform?: string | null;
 }
 
 export interface AndreiListFilter {
   query?: string;
+  /** "" sau lipsă = ambele tipuri; altfel doar tipul ales (aceeași definiție ca insigna). */
+  kind?: "" | AndreiListingKind;
   zone?: string;
   source?: string;
 }
@@ -195,14 +200,24 @@ export function normalizeAndreiSearch(text?: string | null): string {
 
 export const ANDREI_UNKNOWN_ZONE = "__zona_necunoscuta__";
 
-/** Opțiunile de zonă/sursă din rândurile încărcate, cu contorul fiecăreia. */
+/**
+ * Opțiunile de tip/zonă/sursă din rândurile încărcate, cu contorul fiecăreia.
+ * Tipurile apar mereu amândouă, chiar cu 0 — suma lor este numărul de rânduri,
+ * pentru că fiecare rând e ori vânzare, ori închiriere (definiția unică).
+ */
 export function andreiFilterOptions(rows: AndreiFilterRow[]): {
+  kinds: { value: AndreiListingKind; label: string; count: number }[];
   zones: { value: string; label: string; count: number }[];
   sources: { value: string; label: string; count: number }[];
 } {
+  const kinds = [
+    { value: "vânzare" as AndreiListingKind, label: "Vânzare", count: 0 },
+    { value: "închiriere" as AndreiListingKind, label: "Închiriere", count: 0 },
+  ];
   const zones = new Map<string, { value: string; label: string; count: number }>();
   const sources = new Map<string, { value: string; label: string; count: number }>();
   for (const r of rows) {
+    kinds[andreiListingKind(r.category) === "închiriere" ? 1 : 0].count += 1;
     const zoneLabel = r.zone ? decodeHtmlEntities(r.zone).trim() : "";
     const zoneValue = zoneLabel || ANDREI_UNKNOWN_ZONE;
     const z = zones.get(zoneValue) ?? { value: zoneValue, label: zoneLabel || "zonă necunoscută", count: 0 };
@@ -217,6 +232,7 @@ export function andreiFilterOptions(rows: AndreiFilterRow[]): {
   }
   const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, "ro");
   return {
+    kinds,
     zones: [...zones.values()].sort((a, b) =>
       a.value === ANDREI_UNKNOWN_ZONE ? 1 : b.value === ANDREI_UNKNOWN_ZONE ? -1 : byLabel(a, b)),
     sources: [...sources.values()].sort(byLabel),
@@ -225,16 +241,19 @@ export function andreiFilterOptions(rows: AndreiFilterRow[]): {
 
 /**
  * Filtrul unic al listei: text liber (titlu, zonă, sursă, nume, telefon),
+ * tip (Vânzare/Închiriere, aceeași definiție ca insigna de pe card),
  * zonă exactă și sursă exactă. Fără filtru = toate rândurile, în aceeași
  * ordine — contorii din taburi rămân lungimea listelor afișate.
  */
 export function filterAndreiRows<T extends AndreiFilterRow>(rows: T[], filter: AndreiListFilter): T[] {
   const q = normalizeAndreiSearch(filter.query);
   const qDigits = q.replace(/\D/g, "");
+  const kind = filter.kind ?? "";
   const zone = filter.zone ?? "";
   const source = filter.source ?? "";
-  if (!q && !zone && !source) return rows;
+  if (!q && !kind && !zone && !source) return rows;
   return rows.filter((r) => {
+    if (kind && andreiListingKind(r.category) !== kind) return false;
     if (zone) {
       const rowZone = r.zone ? decodeHtmlEntities(r.zone).trim() : ANDREI_UNKNOWN_ZONE;
       if (rowZone !== zone) return false;
@@ -257,5 +276,5 @@ export function filterAndreiRows<T extends AndreiFilterRow>(rows: T[], filter: A
 
 /** Filtru activ = măcar un criteriu setat (pentru butonul de ștergere și contorul „afișați din”). */
 export function andreiFilterActive(filter: AndreiListFilter): boolean {
-  return Boolean(normalizeAndreiSearch(filter.query) || filter.zone || filter.source);
+  return Boolean(normalizeAndreiSearch(filter.query) || filter.kind || filter.zone || filter.source);
 }

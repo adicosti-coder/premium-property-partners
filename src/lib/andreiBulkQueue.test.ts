@@ -103,7 +103,7 @@ import {
   ANDREI_UNKNOWN_ZONE, andreiFilterActive, andreiFilterOptions, filterAndreiRows, normalizeAndreiSearch,
 } from "./andreiBulkQueue";
 
-describe("căutare și filtrare Andrei WhatsApp — zonă, sursă, text liber", () => {
+describe("căutare și filtrare Andrei WhatsApp — tip, zonă, sursă, text liber", () => {
   const row = (id: string, extra: Record<string, unknown> = {}) => ({
     ...base, id, title: `Apartament ${id}`, zone: "Iosefin", rooms: 2, price: 98000,
     surface: 54, category: "vanzare", created_at: "2026-12-26T08:00:00Z",
@@ -146,8 +146,40 @@ describe("căutare și filtrare Andrei WhatsApp — zonă, sursă, text liber", 
     expect(filterAndreiRows(rows, { source: "Publi24", zone: "Centru" })).toEqual([]);
   });
 
+  it("filtrează pe tip Vânzare/Închiriere, combinat cu sursa și textul", () => {
+    expect(filterAndreiRows(rows, { kind: "vânzare" }).map((r) => r.id)).toEqual(["a", "d"]);
+    expect(filterAndreiRows(rows, { kind: "închiriere" }).map((r) => r.id)).toEqual(["b", "c"]);
+    expect(filterAndreiRows(rows, { kind: "" })).toEqual(rows);
+    expect(filterAndreiRows(rows, { kind: "închiriere", source: "Publi24" }).map((r) => r.id)).toEqual(["b", "c"]);
+    expect(filterAndreiRows(rows, { kind: "vânzare", source: "Publi24" })).toEqual([]);
+    expect(filterAndreiRows(rows, { kind: "închiriere", query: "sagului" }).map((r) => r.id)).toEqual(["c"]);
+    expect(filterAndreiRows(rows, { kind: "vânzare", zone: "Dâmbovița" })).toEqual([]);
+    expect(andreiFilterActive({ kind: "vânzare" })).toBe(true);
+    expect(andreiFilterActive({ kind: "" })).toBe(false);
+  });
+
+  it("tipul folosește aceeași definiție ca insigna: rent = închiriere, fără categorie = vânzare", () => {
+    const mixed = [
+      row("x", { category: "rent" }),
+      row("y", { category: null }),
+      row("z", { category: "hotel" }),
+    ];
+    expect(filterAndreiRows(mixed, { kind: "închiriere" }).map((r) => r.id)).toEqual(["x"]);
+    expect(filterAndreiRows(mixed, { kind: "vânzare" }).map((r) => r.id)).toEqual(["y", "z"]);
+  });
+
   it("opțiunile poartă contorul real, zona necunoscută la final", () => {
     const opts = andreiFilterOptions(rows);
+    expect(opts.kinds).toEqual([
+      { value: "vânzare", label: "Vânzare", count: 2 },
+      { value: "închiriere", label: "Închiriere", count: 2 },
+    ]);
+    expect(opts.kinds.reduce((n, k) => n + k.count, 0)).toBe(rows.length);
+    // Ambele tipuri apar chiar când unul lipsește, cu 0 spus plain.
+    expect(andreiFilterOptions([rows[0]]).kinds).toEqual([
+      { value: "vânzare", label: "Vânzare", count: 1 },
+      { value: "închiriere", label: "Închiriere", count: 0 },
+    ]);
     expect(opts.sources).toEqual([
       { value: "imobiliare.ro", label: "imobiliare.ro", count: 1 },
       { value: "Publi24", label: "Publi24", count: 2 },
@@ -162,5 +194,8 @@ describe("căutare și filtrare Andrei WhatsApp — zonă, sursă, text liber", 
     const filtered = filterAndreiRows(rows, { source: "Publi24" });
     const p = partitionAndreiRows(filtered);
     expect(p.eligible.length + p.blocked.length + p.sent.length).toBe(filtered.length);
+    const byKind = filterAndreiRows(rows, { kind: "închiriere" });
+    const pk = partitionAndreiRows(byKind);
+    expect(pk.eligible.length + pk.blocked.length + pk.sent.length).toBe(byKind.length);
   });
 });
