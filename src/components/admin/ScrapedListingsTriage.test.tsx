@@ -7,9 +7,8 @@ import { exactCollectionLabel } from "@/lib/scrapedListingsTriage";
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }));
 vi.mock("@/lib/supabaseClient", () => ({ supabase: { rpc: mocks.rpc, functions: { invoke: mocks.invoke } } }));
 
-// Data colectării relativă la azi: o dată fixă îmbătrânește și testul
-// de dată relativă pică singur după o lună („acum 1 lună”, 26 dec 2026).
-const scrapedAt = new Date(Date.now() - 2 * 24 * 3600_000).toISOString();
+const scrapedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+
 const listing = {
   id: "private-override-test", source_platform: "publi24",
   source_url: "https://www.publi24.ro/anunturi/imobiliare/de-vanzare/apartamente/apartamente-2-camere/anunt/proprietar/123456.html",
@@ -61,7 +60,7 @@ describe("data colectării pe card", () => {
 
   it("arată data relativă și o dezvăluie exactă la apăsare", () => {
     setup();
-    const exact = exactCollectionLabel(new Date(scrapedAt));
+    const exact = exactCollectionLabel(new Date(listing.scraped_at));
     const btn = screen.getByRole("button", { name: new RegExp(`Colectat .*— ${exact}`) });
     expect(btn.getAttribute("title")).toBe(`Colectat: ${exact}`);
     expect(within(btn).getByRole("time")).toHaveTextContent(/acum \d+ (zi|zile|ore)/);
