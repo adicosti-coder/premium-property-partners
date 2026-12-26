@@ -95,6 +95,7 @@ const Footer = () => {
     { href: "/alerte-oportunitati", label: "Alerte oportunități" },
     { href: "/catalog-investitii", label: language === "ro" ? "Catalog 2026" : "Catalog 2026" },
     { href: "/calculator-randament", label: "Calculator de randament imobiliar" },
+    { href: "/calculator-pfa-srl", label: "Calculator PFA versus SRL" },
     { href: "/analiza-roi-apartament", label: language === "ro" ? "Analiză Randament Apartament" : "Apartment ROI Analysis" },
     { href: "/evaluare-gratuita", label: language === "ro" ? "Evaluare gratuită" : "Free Valuation" },
     { href: "/piata-imobiliara-timisoara", label: language === "ro" ? "Piața imobiliară" : "Real Estate Market" },

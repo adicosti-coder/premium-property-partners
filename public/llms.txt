@@ -79,6 +79,7 @@ Singur, economisești comisionul, dar administrarea unui apartament în regim ho
 - [Cazare regim hotelier](/cazare): Cazare în apartamente premium în regim hotelier în Timișoara.
 - [Pentru proprietari](/pentru-proprietari): Servicii de administrare apartamente în regim hotelier.
 - [Calculator Randament Imobiliar (ROI)](/calculator-randament): Calculator randament net pentru apartamente în regim hotelier vs. închiriere clasică.
+- [Calculator PFA versus SRL](/calculator-pfa-srl): Comparație orientativă 2026 PFA/întreprindere individuală, SRL micro și SRL cu impozit pe profit pentru regim hotelier peste 7 camere.
 - [Catalog investiții](/catalog-investitii): Apartamente cu randament net estimat 6,5–9,4% pe an, calculat transparent.
 - [Imobiliare Timișoara](/imobiliare): Anunțuri vânzări și închirieri în Timișoara.
 - [Ansambluri rezidențiale](/ansambluri-rezidentiale): Ansamblurile din Timișoara în care RealTrust vinde, închiriază și administrează apartamente.
