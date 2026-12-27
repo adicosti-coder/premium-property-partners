@@ -114,6 +114,9 @@ export default function ContractManager() {
         .from("admin_email_failures")
         .select("id, created_at, recipient, subject, error_message, source, acknowledged_at")
         .is("acknowledged_at", null)
+        // Rândurile deja retrimise automat cu succes nu mai apar ca
+        // „nelivrate” (cazul celor 42 din 27 decembrie 2026).
+        .is("resent_at", null)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -301,7 +304,7 @@ export default function ContractManager() {
               Emailuri nelivrate ({emailFailures.data?.length})
             </CardTitle>
             <CardDescription>
-              Notificări salvate ca fallback când Resend a eșuat (ex. domeniu neverificat). Contactează manual și marchează rezolvat.
+              Notificări salvate ca fallback când Resend a eșuat. Cele retrimise automat cu succes dispar singure din listă; rămân doar cele încă nelivrate.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">

@@ -73,6 +73,41 @@ Deno.serve(async (req) => {
       return json({ ok: true, new_listings: 0, since, notified: false });
     }
 
+    // Revendicare atomică a ferestrei (compare-and-set pe watermark), ÎNAINTE
+    // de trimitere: o singură rulare câștigă și trimite emailul + notificările,
+    // rulările paralele văd watermarkul mișcat și ies tăcut. Fără asta,
+    // triggerul live per-anunț pornea zeci de copii ale aceleiași alerte
+    // (24 dec: 31 de rulări, 11 respinse 429 peste limita Resend de 10/s).
+    // Watermarkul avansează la cel mai nou anunț din fereastră, deci anunțurile
+    // apărute în timpul trimiterii intră în fereastra următoare. Dacă emailul
+    // eșuează, rămâne salvat ca fallback și e reluat automat; nu se pierde.
+    const windowEnd = rows[0].created_at ?? new Date().toISOString();
+    if (!force) {
+      let claimQuery = admin
+        .from("prospect_new_listing_alert_state")
+        .update({ last_alerted_at: windowEnd, last_count: rows.length })
+        .eq("id", true);
+      claimQuery = state?.last_alerted_at
+        ? claimQuery.eq("last_alerted_at", state.last_alerted_at)
+        : claimQuery.is("last_alerted_at", null);
+      const { data: claimed, error: claimError } = await claimQuery.select("id");
+      if (claimError) throw claimError;
+      if (!claimed?.length) {
+        if (!state) {
+          // Primul rând de stare lipsește: inserarea decide câștigătorul;
+          // conflictul de cheie înseamnă că altă rulare a revendicat deja.
+          const { error: insertError } = await admin
+            .from("prospect_new_listing_alert_state")
+            .insert({ id: true, last_alerted_at: windowEnd, last_count: rows.length });
+          if (insertError) {
+            return json({ ok: true, new_listings: rows.length, since, notified: false, duplicate: true });
+          }
+        } else {
+          return json({ ok: true, new_listings: rows.length, since, notified: false, duplicate: true });
+        }
+      }
+    }
+
     // Grupare pe platformă
     const groups = new Map<string, Row[]>();
     for (const r of rows) {
@@ -121,6 +156,12 @@ Deno.serve(async (req) => {
         subject: `RealTrust — ${rows.length} anunțuri noi găsite (${platformSummary})`,
         html,
         source: "prospect-new-listings-alert",
+        // Cheie per fereastră: reîncercările aceleiași trimiteri sunt
+        // deduplicate de Resend. La force (retrimitere manuală intenționată)
+        // nu se pune cheie, ca emailul să poată pleca din nou.
+        ...(force
+          ? {}
+          : { idempotencyKey: `prospect-new-listings-${since}-${windowEnd}-${rows.length}` }),
       },
       admin,
     );
@@ -154,9 +195,13 @@ Deno.serve(async (req) => {
       await admin.from("user_notifications").insert(notifications);
     }
 
-    await admin
-      .from("prospect_new_listing_alert_state")
-      .upsert({ id: true, last_alerted_at: new Date().toISOString(), last_count: rows.length });
+    // Fără force, watermarkul a fost deja avansat la revendicare. La force
+    // păstrăm comportamentul vechi: starea se actualizează la final.
+    if (force) {
+      await admin
+        .from("prospect_new_listing_alert_state")
+        .upsert({ id: true, last_alerted_at: new Date().toISOString(), last_count: rows.length });
+    }
 
     return json({
       ok: true,

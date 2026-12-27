@@ -40,6 +40,9 @@ export default function EmailFailuresPanel() {
         .from("admin_email_failures")
         .select(COLUMNS)
         .is("acknowledged_at", null)
+        // Apărare în adâncime: un rând deja retrimis cu succes nu e
+        // „nelivrat”, chiar dacă confirmarea lipsește dintr-un motiv vechi.
+        .is("resent_at", null)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;

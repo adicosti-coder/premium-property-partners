@@ -255,6 +255,9 @@ Deno.serve(async (req) => {
           leadId: (row.lead_id as string | null) ?? null,
           contractId: (row.contract_id as string | null) ?? null,
           source: "email-domain-health-retry",
+          // Aceeași cheie la fiecare reluare a aceluiași rând: Resend
+          // deduplică, deci o retrimitere deja livrată nu mai pleacă o dată.
+          idempotencyKey: `email-failure-retry-${row.id as string}`,
         },
         null,
       );
@@ -263,7 +266,15 @@ Deno.serve(async (req) => {
         .from("admin_email_failures")
         .update(
           result.sent
-            ? { resent_at: now, last_retry_at: now, last_retry_error: null }
+            ? {
+                resent_at: now,
+                // Retrimiterea automată reușită confirmă rândul, ca
+                // retrimiterea manuală; altfel rămâne „nelivrat” la nesfârșit
+                // în panouri, deși emailul a ajuns (cazul celor 42, 27 dec).
+                acknowledged_at: now,
+                last_retry_at: now,
+                last_retry_error: null,
+              }
             : {
                 last_retry_at: now,
                 last_retry_error: (result.error ?? "unknown").slice(0, 500),
