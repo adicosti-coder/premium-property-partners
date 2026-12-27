@@ -280,7 +280,7 @@ export default function GhidProprietari() {
             <P>
               <strong className="text-foreground">Cum citești ghidul în 15 minute:</strong> testul de 5 minute,
               banii pe hârtie, o lună concretă, regulile 2026, comisionul și ieșirea, întrebările de pus
-              oricărui administrator, decizia în trei pași.
+              oricărui administrator, decizia în patru pași.
             </P>
 
             <H2>1. Testul de 5 minute: merită măcar calculul?</H2>
@@ -380,6 +380,30 @@ export default function GhidProprietari() {
               ]}
             />
 
+            <h3 className="mt-10 font-serif text-xl font-semibold text-foreground">
+              Cum arată o evaluare reală: 2 camere, zonă centrală/nord, primele 90 de zile
+            </h3>
+            <P>
+              Fără cifre inventate înainte/după: așa evaluăm un apartament de 2 camere dintr-o zonă
+              centrală sau de nord a Timișoarei, în formatul pe care îl primește proprietarul.
+              Pornim de la ipotezele din Exemplul B — tarif mediu, ocupare prudentă, chirie clasică
+              de comparație — și le înlocuim, pe rând, cu date reale: tariful obținut pe canale,
+              nopțile vândute, recenziile primite, costurile efective.
+            </P>
+            <UL
+              items={[
+                "Zilele 1–14: pregătire și fotografii; verificăm dacă apartamentul arată în realitate ca în anunț.",
+                "Zilele 15–30: primele rezervări; comparăm tariful realizat cu ipoteza și ajustăm prețul, nu promisiunea.",
+                "Luna 2: ocuparea reală față de ipoteza prudentă; dacă e sub, căutăm cauza — preț, fotografii, dotări, zonă — în ordinea asta.",
+                "Luna 3: bilanț complet față de chiria clasică; netul real, nu cel din exemplu, decide continuarea.",
+                "Ziua 90: decizia liberă a proprietarului, pe cifrele lui, cu ieșire gratuită și preaviz de 30 de zile.",
+              ]}
+            />
+            <P>
+              Dacă bilanțul nu bate chiria clasică plus munca, recomandarea noastră poate fi
+              întoarcerea la chirie clasică. Un studiu de caz cinstit include și varianta asta.
+            </P>
+
             <H2>3. O lună concretă de regim hotelier</H2>
             <P>
               <strong className="text-foreground">Înainte de sosire:</strong> confirmarea rezervării, mesaje de
@@ -405,6 +429,27 @@ export default function GhidProprietari() {
                 "Vecinii contează; un apartament care deranjează blocul își pierde viitorul.",
               ]}
             />
+
+            <H2>Ce nu facem și cui nu i se potrivește</H2>
+            <P>
+              Selecția, nu volumul, ține nota sus. Preluăm apartamente pe care le putem administra
+              bine, nu orice apartament care ni se oferă. Concret, refuzăm sau amânăm când:
+            </P>
+            <UL
+              items={[
+                "Blocul nu e de acord: fără consensul vecinilor direct afectați și avizul asociației, nu construim o cazare pe un conflict.",
+                "Apartamentul cere o renovare majoră înainte de prima rezervare; o spunem frontal și o planificăm înainte, nu o ascundem în fotografii.",
+                "Proprietarul cere promisiuni de venit garantat; nu le facem, indiferent de comision.",
+                "Se cere micro-management: aprobarea fiecărui mesaj, preț sau oaspete blochează exact munca pentru care ne plătești.",
+                "Operațiunile ar trebui să rămână nedeclarate; lucrăm doar cu clasificare și fiscalitate în regulă.",
+              ]}
+            />
+            <P>
+              Și uneori recomandăm altceva decât administrarea noastră: chirie clasică, dacă
+              diferența de net nu plătește munca și riscul, sau vânzarea, dacă apartamentul nu se
+              potrivește niciuneia dintre variante. O recomandare bună nu e întotdeauna o vânzare
+              pentru noi.
+            </P>
 
             <H2>4. Regulile jocului în 2026, fără simplificări</H2>
             <P>
@@ -555,7 +600,7 @@ export default function GhidProprietari() {
               </div>
             ))}
 
-            <H2>8. Decizia, în trei pași</H2>
+            <H2>8. Decizia, în patru pași</H2>
             <ol className="mt-4 list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground">
               <li>
                 <strong className="text-foreground">Calculează.</strong>{" "}
@@ -565,8 +610,11 @@ export default function GhidProprietari() {
                 — zona, camerele, suprafața ta; raport PDF cu ipotezele afișate.
               </li>
               <li>
-                <strong className="text-foreground">Vorbește.</strong> Cu Andrei pe WhatsApp sau pe site, pentru
-                întrebări pe cazul tău, fără presiune; sau direct cu Adrian Costi.
+                <strong className="text-foreground">Second Opinion — audit de 15 minute.</strong> Trimite-ne
+                rezultatul calculatorului și zona apartamentului: îl verificăm împreună, cu Andrei pe
+                WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin pentru
+                cazul tău — inclusiv dacă răspunsul e chirie clasică sau vânzare. Fără presiune și
+                fără obligație de continuare.
               </li>
               <li>
                 <strong className="text-foreground">Vizitează.</strong> Dacă cifrele bat, venim la apartament și

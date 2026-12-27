@@ -44,4 +44,11 @@ describe("ghid proprietari guard", () => {
   it("locul pentru vocea lui Adrian e marcat, fără citat inventat", () => {
     expect(page).toContain("[Vocea lui Adrian:");
   });
+
+  it("selecție, studiu de caz și Second Opinion sunt prezente", () => {
+    expect(page).toContain("Ce nu facem și cui nu i se potrivește");
+    expect(page).toContain("Selecția, nu volumul");
+    expect(page).toContain("Fără cifre inventate înainte/după");
+    expect(page).toContain("Second Opinion — audit de 15 minute");
+  });
 });
