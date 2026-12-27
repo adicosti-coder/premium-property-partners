@@ -22,6 +22,58 @@ export function isOpenProspect(p: WorkProspect | null | undefined): boolean {
 }
 type LinkedWork = { id: string; prospect_listing_id: string | null; prospect: WorkProspect | null };
 type QueuedWork = LinkedWork & QueueItemLike;
+
+/** Categoriile care compun insigna „N de rezolvat” din Astăzi. */
+export type UrgentCategoryKey =
+  | "replies" | "bookingRequests" | "staleLeads" | "arrivals"
+  | "verify" | "noWhatsApp" | "hot" | "prepared" | "waFailed" | "anomalies";
+export interface UrgentBreakdownItem { key: UrgentCategoryKey; label: string; count: number }
+
+const URGENT_LABELS: Record<UrgentCategoryKey, (count: number) => string> = {
+  replies: n => n === 1 ? "răspuns care expiră" : "răspunsuri care expiră",
+  bookingRequests: n => n === 1 ? "cerere neconfirmată" : "cereri neconfirmate",
+  staleLeads: n => n === 1 ? "lead peste 24h" : "lead-uri peste 24h",
+  arrivals: n => n === 1 ? "sosire azi" : "sosiri azi",
+  verify: () => "de verificat",
+  noWhatsApp: () => "de sunat",
+  hot: n => n === 1 ? "fierbinte" : "fierbinți",
+  prepared: n => n === 1 ? "mesaj pregătit" : "mesaje pregătite",
+  waFailed: n => n === 1 ? "WhatsApp eșuat" : "WhatsApp eșuate",
+  anomalies: n => n === 1 ? "problemă automatizări" : "probleme automatizări",
+};
+
+/**
+ * Detalierea insignei pe contribuții distincte: fiecare caz e atribuit
+ * primei categorii (în ordinea dată) în care apare, deci suma detaliilor
+ * afișate este exact urgentTotal, iar o categorie fără cazuri distincte
+ * noi nu apare în linie.
+ */
+export function urgentBreakdown(groups: { key: UrgentCategoryKey; caseIds: Iterable<string> }[]): UrgentBreakdownItem[] {
+  const seen = new Set<string>();
+  const items: UrgentBreakdownItem[] = [];
+  for (const group of groups) {
+    let count = 0;
+    for (const id of group.caseIds) {
+      if (!seen.has(id)) { seen.add(id); count++; }
+    }
+    if (count > 0) items.push({ key: group.key, label: URGENT_LABELS[group.key](count), count });
+  }
+  return items;
+}
+
+/** Detalierea completă: categoriile cu termen întâi, apoi cele din rezumat. */
+export function urgentBreakdownWithDeadlines(
+  summaryBreakdown: UrgentBreakdownItem[],
+  deadlines: { repliesExpiring: number; bookingRequestsUnconfirmed: number; staleLeads: number; arrivalsToday: number },
+): UrgentBreakdownItem[] {
+  const deadlineItems = urgentBreakdown([
+    { key: "replies", caseIds: Array.from({ length: deadlines.repliesExpiring }, (_, i) => `reply:${i}`) },
+    { key: "bookingRequests", caseIds: Array.from({ length: deadlines.bookingRequestsUnconfirmed }, (_, i) => `booking-request:${i}`) },
+    { key: "staleLeads", caseIds: Array.from({ length: deadlines.staleLeads }, (_, i) => `lead:${i}`) },
+    { key: "arrivals", caseIds: Array.from({ length: deadlines.arrivalsToday }, (_, i) => `arrival:${i}`) },
+  ]);
+  return [...deadlineItems, ...summaryBreakdown];
+}
 export function summarizeTodayWork(input: {
   approvals: LinkedWork[]; hot: { id: string }[]; prepared: LinkedWork[];
   queue: QueuedWork[]; anomalies: number;
@@ -39,14 +91,21 @@ export function summarizeTodayWork(input: {
   const uniqueProspects = (rows: LinkedWork[]) => new Set(rows.map(r => r.prospect_listing_id).filter(Boolean)).size;
   // One case per listing, even when it appears in multiple action categories.
   // Unlinked client messages are independent cases and must not disappear.
-  const cases = new Set<string>(input.hot.map(r => `prospect:${r.id}`));
-  for (const r of [...approvals, ...prepared, ...failed, ...noWa]) {
-    cases.add(r.prospect_listing_id ? `prospect:${r.prospect_listing_id}` : `message:${r.id}`);
-  }
+  const caseId = (r: LinkedWork) => r.prospect_listing_id ? `prospect:${r.prospect_listing_id}` : `message:${r.id}`;
+  const breakdown = urgentBreakdown([
+    { key: "verify", caseIds: approvals.map(caseId) },
+    { key: "noWhatsApp", caseIds: noWa.map(caseId) },
+    { key: "hot", caseIds: input.hot.map(r => `prospect:${r.id}`) },
+    { key: "prepared", caseIds: prepared.map(caseId) },
+    { key: "waFailed", caseIds: failed.map(caseId) },
+    { key: "anomalies", caseIds: Array.from({ length: input.anomalies }, (_, i) => `anomaly:${i}`) },
+  ]);
   return {
     toVerify: uniqueProspects(approvals), hot: input.hot.length, outreachPending: prepared.length,
     waPending: queue.filter(r => r.status === "pending").length, waFailed: failed.length,
-    noWhatsApp: uniqueProspects(noWa), anomalies: input.anomalies, urgentTotal: cases.size + input.anomalies,
+    noWhatsApp: uniqueProspects(noWa), anomalies: input.anomalies,
+    urgentBreakdown: breakdown,
+    urgentTotal: breakdown.reduce((sum, item) => sum + item.count, 0),
   };
 }
 
@@ -167,6 +226,9 @@ export async function fetchTodayWork() {
   return {
     ...summary,
     repliesExpiring, bookingRequestsUnconfirmed, staleLeads, arrivalsToday,
+    urgentBreakdown: urgentBreakdownWithDeadlines(summary.urgentBreakdown, {
+      repliesExpiring, bookingRequestsUnconfirmed, staleLeads, arrivalsToday,
+    }),
     urgentTotal: summary.urgentTotal + repliesExpiring + bookingRequestsUnconfirmed + staleLeads + arrivalsToday,
     newToday: open.filter(r => r.created_at >= since(24)).length,
     expiringSoon: open.filter(r => r.last_seen_at && r.last_seen_at < since(21 * 24)).length,
