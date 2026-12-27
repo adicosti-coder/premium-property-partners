@@ -114,6 +114,16 @@ export function describeFailureReason(
  * new incomplete listing from a known blocked host may still hydrate after
  * the soft guard, bounded by the per-query cap and the detail budget; the
  * insert then happens even if the runtime guard trips on the next result.
+ *
+ * Diagnostic 27 dec 2026 (26 dec 12:00/18:00 runs): that bound was the
+ * +20 s grace itself (42 s + 20 s = 62 s), and serial detail hydrations
+ * ate it — search ended ~26 s, details ended 48 s and 64 s, so the other
+ * ~13 already-read cards were rejected `buget_timp_expirat`, 0 new. The
+ * grace exists for cheap processing of already-read cards
+ * (shouldProcessFetchedResult), not for starting another 15–32 s detail
+ * fetch. A hydration may therefore start only before the soft runtime
+ * budget (42 s); cards left after it are saved from card facts in the
+ * grace and completed on the next revisit, which already exists.
  */
 export function shouldHydrateDetail(opts: {
   needsDetails: boolean;
@@ -130,7 +140,10 @@ export function shouldHydrateDetail(opts: {
   const cap = host === 'anuntul.ro' || host === 'publi24.ro' ? 6 : 2;
   if (opts.hydratedThisQuery >= cap) return false;
   if (opts.elapsedMs < opts.maxRuntimeMs - 10_000) return true;
-  return isKnownBlockedHost(opts.url) && opts.elapsedMs < opts.maxRuntimeMs + 20_000;
+  // Blocked hosts may start a hydration past the soft guard, but never
+  // past the soft runtime budget: the +20 s grace is for processing the
+  // cards already read, not for another detail fetch (27 dec 2026).
+  return isKnownBlockedHost(opts.url) && opts.elapsedMs < opts.maxRuntimeMs;
 }
 
 /**
@@ -290,7 +303,7 @@ export function prioritizeSlowDirectQueries<T extends { platform: string }>(quer
  * Fetched-card grace past the soft runtime budget. Cards already read
  * from a direct portal list (ownerList: imobiliare.ro/OLX/Storia/
  * Publi24, ownerReview: Homezz/Anuntul.ro) are processed up to 20 s
- * past the budget (same ceiling as detail hydration) instead of being
+ * past the budget instead of being
  * discarded whole-page. Diagnostic 24 dec 2026: Homezz and Publi24
  * brought 0 new for a day — 43 + 45 cards rejected
  * buget_timp_expirat, 0 processed — because grace covered only
@@ -299,8 +312,9 @@ export function prioritizeSlowDirectQueries<T extends { platform: string }>(quer
  * known-card refreshes consumed the budget before their new cards
  * were reached. Processing a fetched card past the budget stays
  * bounded: detail hydration keeps its own gate (shouldHydrateDetail
- * allows it past the guard only for blocked hosts), so a new
- * Homezz/Publi24 card is saved from its card facts, not hydrated.
+ * never starts one past the soft runtime budget, so this grace is
+ * spent on cheap card processing only — 27 dec 2026), so a new card
+ * reached in the grace is saved from its card facts, not hydrated.
  * Search-engine results (neither flag) keep the hard guard.
  */
 export function shouldProcessFetchedResult(opts: {

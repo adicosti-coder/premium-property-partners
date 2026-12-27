@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUILD_RELOAD_RETRY_MS, extractMainAsset, shouldReloadForBuild } from "./buildUpdate";
+import {
+  BUILD_RELOAD_RETRY_MS,
+  buildReloadUrl,
+  extractMainAsset,
+  shouldReloadAfterChunkFailure,
+  shouldReloadForBuild,
+  stripBuildReloadParam,
+} from "./buildUpdate";
 import { stampServiceWorkerVersion } from "../../plugins/vite-stamp-service-worker";
 
 // 25.12.2026: marcajul de versiune (PR #194/#195) lipsea din captura de
@@ -56,8 +63,8 @@ describe("detecție build nou în tab Admin deschis", () => {
 describe("tranziția tab-urilor rămase pe bundle vechi", () => {
   it("service worker-ul are versiune nouă, ca tab-ul fără watcher să se reîncarce", () => {
     const sw = readFileSync(join(process.cwd(), "public/pwa-sw.js"), "utf8");
-    expect(sw).toContain("SW_VERSION = '2026-12-25-5'");
-    expect(sw).not.toContain("2026-12-25-4'");
+    expect(sw).toContain("SW_VERSION = '2026-12-26-1'");
+    expect(sw).not.toContain("2026-12-25-5'");
     // Verificarea de build ocolește cache-ul shell-ului.
     expect(sw).toContain("url.searchParams.has('build-check')");
   });
@@ -82,12 +89,12 @@ describe("tranziția tab-urilor rămase pe bundle vechi", () => {
 
 describe("stamp automat al service worker-ului la fiecare build", () => {
   it("adaugă identificatorul buildului la versiune, idempotent", () => {
-    const source = "const SW_VERSION = '2026-12-25-5';";
+    const source = "const SW_VERSION = '2026-12-26-1';";
     expect(stampServiceWorkerVersion(source, "1c540ac")).toBe(
-      "const SW_VERSION = '2026-12-25-5-1c540ac';",
+      "const SW_VERSION = '2026-12-26-1-1c540ac';",
     );
-    expect(stampServiceWorkerVersion("const SW_VERSION = '2026-12-25-5-1c540ac';", "1c540ac")).toBe(
-      "const SW_VERSION = '2026-12-25-5-1c540ac';",
+    expect(stampServiceWorkerVersion("const SW_VERSION = '2026-12-26-1-1c540ac';", "1c540ac")).toBe(
+      "const SW_VERSION = '2026-12-26-1-1c540ac';",
     );
     expect(() => stampServiceWorkerVersion("fără versiune", "1c540ac")).toThrow();
     expect(() => stampServiceWorkerVersion(source, " ")).toThrow();
@@ -140,5 +147,48 @@ describe("un singur service worker, instalare care nu pică atomic", () => {
     expect(watcher.indexOf('pathname.startsWith("/admin")')).toBeGreaterThan(
       watcher.indexOf("const check = async"),
     );
+  });
+});
+
+describe("tab Admin deschis direct, fără interacțiune (26.12.2026)", () => {
+  // Captura de la 11:44 arăta tabelul vechi pe telefon deși domeniul
+  // servea deja buildul nou: înregistrarea SW și watcher-ul porneau
+  // doar după prima interacțiune, iar dacă interacțiunea venea după
+  // publish, chunk-ul vechi usePWA putea lipsi și eșecul era tăcut.
+  it("în Admin, PWA pornește la încărcare, nu după prima atingere", () => {
+    const main = readFileSync(join(process.cwd(), "src/main.tsx"), "utf8");
+    const adminStart = main.indexOf('window.location.pathname.startsWith("/admin")');
+    const deferred = main.indexOf("const loadNonCritical");
+    expect(adminStart).toBeGreaterThan(-1);
+    expect(adminStart).toBeLessThan(deferred);
+    expect(main).toContain("shouldReloadAfterChunkFailure");
+    expect(main).toContain("admin-pwa-chunk-reloaded-at");
+  });
+
+  it("eșecul chunk-ului reîncarcă o dată, cu gardă limitată în timp", () => {
+    const now = 2_000_000;
+    expect(shouldReloadAfterChunkFailure(null, now)).toBe(true);
+    expect(shouldReloadAfterChunkFailure(String(now), now)).toBe(false);
+    expect(shouldReloadAfterChunkFailure(String(now - BUILD_RELOAD_RETRY_MS), now)).toBe(true);
+    expect(shouldReloadAfterChunkFailure("nu-e-numar", now)).toBe(true);
+  });
+
+  it("reload-ul ocolește cache-ul documentului și parametrul se șterge", () => {
+    const url = buildReloadUrl(
+      "https://realtrust.ro/admin/flux-proprietari?step=verify",
+      "/assets/index-AbC123.js",
+    );
+    expect(url).toContain("step=verify");
+    expect(url).toContain("build-reload=index-AbC123.js");
+    expect(stripBuildReloadParam(url)).toBe(
+      "https://realtrust.ro/admin/flux-proprietari?step=verify",
+    );
+    expect(stripBuildReloadParam("https://realtrust.ro/admin")).toBeNull();
+    const usePwa = readFileSync(join(process.cwd(), "src/hooks/usePWA.ts"), "utf8");
+    expect(usePwa).toContain("window.location.replace(buildReloadUrl(");
+    expect(usePwa).toContain("stripBuildReloadParam(window.location.href)");
+    // Înregistrarea dublă (Admin la încărcare + loader amânat) nu
+    // stivuiește watcher-e și listenere.
+    expect(usePwa).toContain("serviceWorkerRegistrationStarted");
   });
 });

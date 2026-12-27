@@ -371,6 +371,12 @@ describe("continuous collector list parsers", () => {
     expect(listingDescriptionSnippet("")).toBeNull();
   });
 
+  it("Anuntul: HTML entities in card titles are decoded at collection", () => {
+    const html = `<a href="/anunt-inchiriere-apartament-2-camere-timisoara-proprietar-eeyZ6K">Zona Calea Sagului de &#238;nchiriat &amp; mobilat</a>`;
+    const r = parseAnuntulList(html, 10);
+    expect(r[0].title).toBe("Zona Calea Sagului de închiriat & mobilat");
+  });
+
   it("deeper-page keywords map to pages 2–3 only", () => {
     expect(pageFromQuery("apartament vanzare timisoara proprietar pagina 3")).toBe(3);
     expect(pageFromQuery("apartament Iosefin timisoara")).toBe(1);

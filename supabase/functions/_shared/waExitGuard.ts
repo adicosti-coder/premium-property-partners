@@ -29,6 +29,47 @@ export const APPROVED_REFUSAL_CLOSINGS: Readonly<Record<string, string>> = {
   owner_listing_closed: OWNER_LISTING_CLOSED_ACK,
 };
 
+/**
+ * Confirmarea retragerii când anunțul nu era publicat: nu spunem „eliminat”
+ * despre ceva ce nu a fost pe site. Definiția unică — webhook-ul o folosește
+ * ca atare, nu o rescrie inline.
+ */
+export const QUICK_NO_ACK =
+  "Am înțeles. Nu vă mai deranjăm. Dacă vă pot ajuta altădată, îmi scrieți aici. O zi frumoasă!";
+export const QUICK_STOP_ACK =
+  "Am înțeles. Nu vă mai trimitem mesaje. Dacă aveți nevoie de noi, ne puteți scrie oricând aici.";
+export const PUBLISH_REVOKE_NOT_PUBLISHED_ACK =
+  "Am înțeles. Nu vă mai deranjăm și nu vă publicăm anunțul. O zi frumoasă!";
+
+/**
+ * Toate textele exacte aprobate per etichetă. Retragerea are trei căi cu
+ * aceeași etichetă de refuz (RETRAG / „Nu” simplu / STOP) și două stări ale
+ * anunțului (eliminat de pe site / nepublicat): fiecare pereche etichetă +
+ * text produsă de webhook trebuie să fie aici, altfel excepția de la DNC
+ * nu se deschide și proprietarul nu primește confirmarea (alerta Lovable
+ * 26 dec 2026). Testul de gardă verifică egalitatea cu `PUBLISH_REVOKE_ACK`.
+ */
+export const APPROVED_REFUSAL_CLOSING_TEXTS: Readonly<Record<string, readonly string[]>> = {
+  owner_two_step_optout: [TWO_STEP_OPT_OUT_CLOSING],
+  quick_no: [
+    APPROVED_REFUSAL_CLOSINGS.quick_no,
+    QUICK_NO_ACK,
+    APPROVED_REFUSAL_CLOSINGS.publish_revoke,
+    PUBLISH_REVOKE_NOT_PUBLISHED_ACK,
+  ],
+  quick_stop: [
+    APPROVED_REFUSAL_CLOSINGS.quick_stop,
+    QUICK_STOP_ACK,
+    APPROVED_REFUSAL_CLOSINGS.publish_revoke,
+    PUBLISH_REVOKE_NOT_PUBLISHED_ACK,
+  ],
+  publish_revoke: [
+    APPROVED_REFUSAL_CLOSINGS.publish_revoke,
+    PUBLISH_REVOKE_NOT_PUBLISHED_ACK,
+  ],
+  owner_listing_closed: [OWNER_LISTING_CLOSED_ACK],
+};
+
 export function isRefusalClosingKind(kind?: string | null): boolean {
   return !!kind && kind in APPROVED_REFUSAL_CLOSINGS;
 }
@@ -39,8 +80,8 @@ export function isApprovedRefusalClosing(
   text?: string | null,
 ): boolean {
   if (!kind) return false;
-  const approved = APPROVED_REFUSAL_CLOSINGS[kind];
-  return !!approved && String(text ?? "").trim() === approved;
+  const approved = APPROVED_REFUSAL_CLOSING_TEXTS[kind];
+  return !!approved && approved.includes(String(text ?? "").trim());
 }
 
 /**

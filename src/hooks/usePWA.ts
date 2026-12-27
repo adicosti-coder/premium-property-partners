@@ -4,7 +4,12 @@ import {
   isPreviewServiceWorkerDisabledHost,
   resetPreviewServiceWorkers,
 } from "@/utils/serviceWorkerEnvironment";
-import { extractMainAsset, shouldReloadForBuild } from "@/lib/buildUpdate";
+import {
+  buildReloadUrl,
+  extractMainAsset,
+  shouldReloadForBuild,
+  stripBuildReloadParam,
+} from "@/lib/buildUpdate";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -115,6 +120,10 @@ export function usePWA() {
  */
 function watchForNewBuildInAdmin() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
+  // A build reload lands with a cache-busting parameter; remove it
+  // from the address bar so Admin links stay clean.
+  const cleaned = stripBuildReloadParam(window.location.href);
+  if (cleaned) window.history.replaceState(null, "", cleaned);
   // Do not gate on the pathname at registration time: registerServiceWorker
   // runs once at first load, so a tab opened on the homepage and navigated
   // into /admin inside the SPA never got the watcher at all. Gate inside
@@ -133,10 +142,26 @@ function watchForNewBuildInAdmin() {
       if (!response.ok) return;
       const served = extractMainAsset(await response.text());
       const key = "admin-build-reloaded-for";
-      const already = window.sessionStorage.getItem(key);
-      if (shouldReloadForBuild(current, served, already)) {
-        window.sessionStorage.setItem(key, `${served}@${Date.now()}`);
-        window.location.reload();
+      // Storage can throw (blocked cookies/private mode): a throwing
+      // guard must not silently cancel every reload check forever.
+      let already: string | null = null;
+      try {
+        already = window.sessionStorage.getItem(key);
+      } catch {
+        already = null;
+      }
+      if (served && shouldReloadForBuild(current, served, already)) {
+        try {
+          window.sessionStorage.setItem(key, `${served}@${Date.now()}`);
+        } catch {
+          // Reload anyway; the cache-busting URL lands on the new
+          // document, so no loop guard is needed after success.
+        }
+        // Plain reload() can be answered with the same cached
+        // document (26.12.2026: old Admin table on the phone at
+        // 11:44 although the domain served the new build). Go
+        // through a cache-busting URL instead.
+        window.location.replace(buildReloadUrl(window.location.href, served));
       }
     } catch {
       // Offline or transient: the next check retries.
@@ -150,9 +175,14 @@ function watchForNewBuildInAdmin() {
   document.addEventListener("visibilitychange", check);
 }
 
-// Register service worker
+// Register service worker. Idempotent: Admin starts it at load and
+// the deferred interaction loader may call it again after SPA
+// navigation — a second watcher/listener pair must not stack.
+let serviceWorkerRegistrationStarted = false;
 export async function registerServiceWorker() {
   if (!isBrowser() || typeof navigator === "undefined") return null;
+  if (serviceWorkerRegistrationStarted) return null;
+  serviceWorkerRegistrationStarted = true;
 
   watchForNewBuildInAdmin();
 

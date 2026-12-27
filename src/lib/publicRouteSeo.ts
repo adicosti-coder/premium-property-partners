@@ -66,6 +66,10 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     ro: { title: 'Calculator de randament imobiliar Timișoara | RealTrust', description: 'Calculator de randament imobiliar Timișoara: compară chiria clasică cu regimul hotelier pe chirii reale din fiecare zonă și află venitul net estimat.', h1: 'Calculator de randament imobiliar Timișoara' },
     en: { title: 'Real estate yield calculator Timișoara | RealTrust', description: 'Real estate yield calculator for Timișoara: compare classic rent with short-term rental using real rents in each area and see your estimated net income.', h1: 'Real estate yield calculator Timișoara' },
   },
+  '/calculator-pfa-srl': {
+    ro: { title: 'Calculator PFA versus SRL 2026 | Regim hotelier RealTrust', description: 'Comparație orientativă 2026 PFA/întreprindere individuală, SRL micro și SRL cu impozit pe profit pentru cazare în regim hotelier peste 7 camere: impozit, CAS, CASS și dividende.', h1: 'Peste 7 camere: PFA, întreprindere individuală sau SRL?' },
+    en: { title: 'Sole trader versus company calculator 2026 | RealTrust', description: 'Indicative 2026 comparison of sole trader, micro-company and profit-tax company for short-term rentals above 7 rooms: income tax, social contributions and dividends.', h1: 'Above 7 rooms: sole trader or company?' },
+  },
   '/hostscan-ai': {
     ro: { title: 'HostScan AI | Analiză proprietate Timișoara RealTrust', description: 'HostScan AI analizează anunțul sau fotografiile proprietății din Timișoara și estimează tariful pe noapte, venitul net lunar și îmbunătățirile utile.', h1: 'Analiza potențialului proprietății tale' },
     en: { title: 'HostScan AI | Property analysis Timișoara RealTrust', description: 'HostScan AI analyses your Timișoara listing or photos and estimates the nightly rate, net monthly income and useful improvements for short-term rental.', h1: 'Analyse your property\'s potential' },

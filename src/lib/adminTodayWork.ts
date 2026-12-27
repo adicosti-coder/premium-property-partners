@@ -57,8 +57,8 @@ export function bucharestToday(now = new Date()): string {
 
 export interface TodayBookingRequest extends BookingPaymentRow { check_in: string }
 /** Cerere care așteaptă confirmarea lui Adrian și nu e deja trecută. */
-export function isUnconfirmedBookingRequest(r: TodayBookingRequest, today = bucharestToday()): boolean {
-  return awaitsOwnerConfirmation(r) && r.check_in.slice(0, 10) >= today;
+export function isUnconfirmedBookingRequest(r: TodayBookingRequest, today = bucharestToday(), now = Date.now()): boolean {
+  return awaitsOwnerConfirmation(r, new Date(now)) && r.check_in.slice(0, 10) >= today;
 }
 
 export interface TodayLead {
@@ -90,7 +90,7 @@ export function deadlineCounts(
 ) {
   return {
     repliesExpiring: openOwnerReplies(conversations, now).length,
-    bookingRequestsUnconfirmed: bookingRequests.filter(r => isUnconfirmedBookingRequest(r, today)).length,
+    bookingRequestsUnconfirmed: bookingRequests.filter(r => isUnconfirmedBookingRequest(r, today, now)).length,
   };
 }
 

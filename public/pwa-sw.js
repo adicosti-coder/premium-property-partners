@@ -4,7 +4,7 @@
 // Base version: bump when changing SW behavior. The build stamps the
 // commit/build minute onto it (plugins/vite-stamp-service-worker.ts), so
 // every publish changes these bytes and open tabs reload onto the new bundle.
-const SW_VERSION = '2026-12-25-5';
+const SW_VERSION = '2026-12-26-1';
 const CACHE_NAME = `realtrust-cache-${SW_VERSION}`;
 const STATIC_ASSETS = [
   '/',

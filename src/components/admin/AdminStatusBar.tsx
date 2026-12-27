@@ -1,8 +1,13 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { Activity, Users, Building, Zap, Flame } from "lucide-react";
 import { ConnectionHealthPill } from "./ConnectionHealth";
-import { currentAdminVersion, currentAdminVersionShort } from "@/lib/adminVersion";
+import {
+  currentAdminVersion,
+  currentAdminVersionShort,
+  extractServiceWorkerStamp,
+} from "@/lib/adminVersion";
 
 interface Props {
   newLeads: number;
@@ -36,6 +41,39 @@ export function AdminStatusBar({ newLeads, newScraper, hotProspects, onJump }: P
     },
     staleTime: 60_000,
   });
+
+  // Stampul SW servit acum de domeniu, lângă commitul bundle-ului care
+  // rulează pe dispozitiv: diferența domeniu/telefon se vede dintr-o
+  // captură (26.12.2026). Citire no-store prin bypass-ul build-check din
+  // pwa-sw.js, ca răspunsul să fie fișierul servit acum, nu unul din cache;
+  // recitit și la revenirea tabului în prim-plan, după un publish. Eșecul
+  // se arată ca „SW ?", niciodată ca stamp inventat.
+  const [swStamp, setSwStamp] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    const readServedStamp = async () => {
+      try {
+        const response = await fetch(`/pwa-sw.js?build-check=${Date.now()}`, {
+          cache: "no-store",
+        });
+        const stamp = response.ok
+          ? extractServiceWorkerStamp(await response.text())
+          : "";
+        if (!cancelled) setSwStamp(stamp || null);
+      } catch {
+        if (!cancelled) setSwStamp(null);
+      }
+    };
+    void readServedStamp();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void readServedStamp();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   const items = [
     {
@@ -105,10 +143,10 @@ export function AdminStatusBar({ newLeads, newScraper, hotProspects, onJump }: P
         <span
           data-admin-version
           className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground"
-          title="Versiunea bundle-ului care rulează pe acest dispozitiv"
+          title="Versiunea bundle-ului care rulează pe acest dispozitiv · SW = stampul service worker-ului servit acum de domeniu"
         >
-          <span className="sm:hidden">{currentAdminVersionShort()}</span>
-          <span className="hidden sm:inline">{currentAdminVersion()}</span>
+          <span className="sm:hidden">{currentAdminVersionShort(swStamp)}</span>
+          <span className="hidden sm:inline">{currentAdminVersion(swStamp)}</span>
         </span>
         <div className="hidden shrink-0 text-[10px] text-muted-foreground md:block">
           ⌘K pentru căutare rapidă

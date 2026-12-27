@@ -1,4 +1,5 @@
 // Pure list parsers for the continuous collector (unit-tested from src/lib/portalParsers.test.ts).
+import { decodeHtmlEntities } from "../_shared/prospectQuality.ts";
 export type SellerVerdict = 'private' | 'agency' | 'unknown';
 export interface PortalListStats { agencyRejected: number; privateKept: number; unknownKept: number }
 export interface ParsedResult {
@@ -6,7 +7,9 @@ export interface ParsedResult {
   ownerList?: boolean; ownerReview?: boolean; sellerVerdict?: SellerVerdict;
 }
 const TITLE_MAX = 500;
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+// O singură definiție a decodării, cea din modulul de calitate: entitățile
+// numerice/dublu-codate („&#238;”, „&amp;#238;”) nu mai ajung în titluri.
+const decode = (s: string) => decodeHtmlEntities(s);
 const slugTitle = (href: string) => {
   const slug = href.split("/").pop()?.replace(/\.html$/, "").replace(/-\d{5,}$/, "") ?? "";
   return slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
@@ -397,7 +400,7 @@ export function parseStoriaList(html: string, max: number, seen = new Set<string
             url: obj.url,
             title: decode(String(obj.name || '')),
             description,
-            markdown: `${obj.name || ''} ${description} ${rooms} ${size} ${location} ${price}`.trim(),
+            markdown: `${decode(String(obj.name || ''))} ${description} ${rooms} ${size} ${location} ${price}`.trim(),
           });
         }
         Object.values(obj).forEach(visit);
@@ -441,7 +444,7 @@ export function parseHomezzList(html: string, max: number, seen = new Set<string
             .map((x: any) => `![](${x.url})`);
           seen.add(href);
           const sellerFact = verdict === 'private' ? 'Tip vânzător: Persoană fizică' : '';
-          out.push({ url: href, title, ...verdictFlags(verdict), markdown: [price, title, ad.subtitle, sellerFact, `Locație: ${city}`, ...images].filter(Boolean).join('\n') });
+          out.push({ url: href, title, ...verdictFlags(verdict), markdown: [price, title, typeof ad.subtitle === 'string' ? decode(ad.subtitle) : ad.subtitle, sellerFact, `Locație: ${city}`, ...images].filter(Boolean).join('\n') });
         }
         return out; // Authoritative current list; never append stale JSON-LD siblings.
       }

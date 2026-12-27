@@ -36,3 +36,42 @@ export function shouldReloadForBuild(
   if (!Number.isFinite(reloadedAt)) return true;
   return now - reloadedAt >= BUILD_RELOAD_RETRY_MS;
 }
+
+/**
+ * A plain reload can be answered with the same cached document that
+ * pointed at the old bundle (26.12.2026: phone still showed the old
+ * Admin table at 11:44 although the domain already served the new
+ * build stamp). Reload through a cache-busting query instead, so the
+ * document fetch cannot come from the HTTP or service-worker cache;
+ * the parameter is stripped from the address bar on the next load.
+ */
+export function buildReloadUrl(href: string, servedAsset: string): string {
+  const url = new URL(href);
+  url.searchParams.set("build-reload", servedAsset.split("/").pop() ?? servedAsset);
+  return url.toString();
+}
+
+export function stripBuildReloadParam(href: string): string | null {
+  const url = new URL(href);
+  if (!url.searchParams.has("build-reload")) return null;
+  url.searchParams.delete("build-reload");
+  return url.toString();
+}
+
+/**
+ * The PWA chunk is loaded lazily; if the first load happens after a
+ * publish, the old hashed chunk may no longer exist and the import
+ * fails silently — no watcher, no service-worker update check, the
+ * tab stays on the old bundle indefinitely. A failed chunk import in
+ * Admin is proof of a stale document: reload once, with the same
+ * time-boxed guard as the build watcher.
+ */
+export function shouldReloadAfterChunkFailure(
+  alreadyReloadedAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!alreadyReloadedAt) return true;
+  const reloadedAt = Number(alreadyReloadedAt);
+  if (!Number.isFinite(reloadedAt)) return true;
+  return now - reloadedAt >= BUILD_RELOAD_RETRY_MS;
+}

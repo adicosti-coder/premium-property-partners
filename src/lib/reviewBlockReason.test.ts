@@ -21,9 +21,20 @@ describe("garda listei de verificat", () => {
 
   it("ciclul închis blochează confirmarea", () => {
     expect(reviewBlockReason({ phone, closedCycle: true })?.code).toBe("closed_cycle");
-    expect(isClosedCycle({ published_at: "2026-12-20T00:00:00Z" })).toBe(true);
     expect(isClosedCycle({ lifecycle_status: "posted" })).toBe(true);
+    expect(isClosedCycle({ lifecycle_status: "converted" })).toBe(true);
+    expect(isClosedCycle({ lifecycle_status: "expired" })).toBe(true);
+    expect(isClosedCycle({ lifecycle_status: "rejected" })).toBe(true);
     expect(isClosedCycle({ lifecycle_status: "to_review" })).toBe(false);
+    expect(isClosedCycle({})).toBe(false);
+  });
+
+  it("data postării pe portal nu închide ciclul — rămâne decizie reală", () => {
+    // `published_at` e data anunțului pe portal (extrasă la colectare), nu
+    // publicarea noastră: confirmarea nu se dezactivează din cauza ei.
+    expect(isClosedCycle({ published_at: "2026-12-20T00:00:00Z" })).toBe(false);
+    expect(isClosedCycle({ lifecycle_status: "to_review", published_at: "2026-12-20T00:00:00Z" })).toBe(false);
+    expect(reviewBlockReason({ phone, closedCycle: isClosedCycle({ published_at: "2026-12-20T00:00:00Z" }) })).toBeNull();
   });
 
   it("prioritatea blocărilor: agenție > do-not-call > deja contactat > ciclu închis", () => {
