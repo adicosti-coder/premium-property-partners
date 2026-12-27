@@ -1800,6 +1800,13 @@
       "when": 1798388047900,
       "tag": "0256_apply_20261227175500_email_nelivrate_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1798405957303,
+      "tag": "0257_apply_20261227182500_oprire_alerta_orara",
+      "breakpoints": true
     }
   ]
 }
