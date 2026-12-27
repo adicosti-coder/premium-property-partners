@@ -211,6 +211,7 @@ function build(props: Prop[]): string {
     ["Pentru oaspeți (cazare)", "/cazare"],
     ["Calculator ROI", "/calculator-randament"],
     ["Calculator PFA versus SRL", "/calculator-pfa-srl"],
+    ["Ghid de decizie proprietari Timișoara", "/ghid-proprietari-timisoara"],
     ["Catalog investiții", "/catalog-investitii"],
     ["Analiză proprietate (AI)", "/hostscan-ai"],
     ["Rezervare directă", "/rezervare"],
