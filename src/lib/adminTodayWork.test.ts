@@ -80,3 +80,50 @@ describe("Astăzi — contoarele cu termen", () => {
     expect(TODAY_ROUTES.arrivalsToday).toContain("filter=arrivals-today");
   });
 });
+import { urgentBreakdownWithDeadlines } from "./adminTodayWork";
+
+describe("Astăzi — detalierea insignei de rezolvat", () => {
+  it("suma detaliilor afișate este exact insigna, cu același anunț o singură dată", () => {
+    const other = { ...p, id: "q" };
+    const result = summarizeTodayWork({
+      ...empty,
+      approvals: [linked(), linked(other, "m2")],
+      hot: [p, other],
+      prepared: [linked()],
+      queue: [
+        { ...linked(), status: "failed", last_error: "undeliverable_131026", scheduled_at: null },
+        { ...linked(other, "m3"), status: "failed", last_error: "http_500", scheduled_at: null },
+      ],
+      anomalies: 2,
+    });
+    // p și q sunt deja la „de verificat”: fierbinți, mesaje, de sunat și
+    // WhatsApp eșuate nu mai contribuie cazuri distincte noi.
+    expect(result.urgentBreakdown).toEqual([
+      { key: "verify", label: "de verificat", count: 2 },
+      { key: "anomalies", label: "probleme automatizări", count: 2 },
+    ]);
+    expect(result.urgentBreakdown.reduce((s, i) => s + i.count, 0)).toBe(result.urgentTotal);
+  });
+  it("categoriile fără suprapunere apar toate, în ordinea de citire", () => {
+    const result = summarizeTodayWork({
+      ...empty,
+      approvals: [linked({ ...p, id: "a" })],
+      hot: [{ id: "b" }],
+      queue: [{ ...linked({ ...p, id: "c" }), status: "failed", last_error: "undeliverable_131026", scheduled_at: null }],
+    });
+    expect(result.urgentBreakdown.map(i => `${i.count} ${i.label}`)).toEqual([
+      "1 de verificat", "1 de sunat", "1 fierbinte",
+    ]);
+    expect(result.urgentTotal).toBe(3);
+  });
+  it("categoriile cu termen se adaugă înainte și suma rămâne insigna", () => {
+    const summary = summarizeTodayWork({ ...empty, approvals: [linked()] });
+    const breakdown = urgentBreakdownWithDeadlines(summary.urgentBreakdown, {
+      repliesExpiring: 2, bookingRequestsUnconfirmed: 1, staleLeads: 0, arrivalsToday: 3,
+    });
+    expect(breakdown.map(i => `${i.count} ${i.label}`)).toEqual([
+      "2 răspunsuri care expiră", "1 cerere neconfirmată", "3 sosiri azi", "1 de verificat",
+    ]);
+    expect(breakdown.reduce((s, i) => s + i.count, 0)).toBe(summary.urgentTotal + 2 + 1 + 0 + 3);
+  });
+});

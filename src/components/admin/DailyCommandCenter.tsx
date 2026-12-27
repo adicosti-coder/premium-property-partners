@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { fetchTodayWork, TODAY_QUERY_KEY } from "@/lib/adminTodayWork";
+import { fetchTodayWork, TODAY_QUERY_KEY, type UrgentCategoryKey } from "@/lib/adminTodayWork";
 import { supabase } from "@/lib/supabaseClient";
 import OutreachMonitorPanel from "./OutreachMonitorPanel";
 import AndreiCallsCounter from "./AndreiCallsCounter";
@@ -23,7 +23,7 @@ import ScheduledCallsPanel from "./ScheduledCallsPanel";
 import RecentListingApprovals from "./RecentListingApprovals";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import {
   Loader2, RefreshCw, Search, CheckCircle2, MessageSquare, TrendingDown,
   Clock, AlertTriangle, ArrowRight, Flame, PhoneOff, PhoneCall, ListOrdered,
@@ -203,6 +203,20 @@ function DailyChecklist({ go }: { go: (tab: string, route?: string) => void }) {
   );
 }
 
+/** Unde se rezolvă fiecare categorie din detalierea insignei — aceleași destinații ca ale cardurilor. */
+const URGENT_TARGETS: Record<UrgentCategoryKey, [string, string?]> = {
+  replies: ["flux-proprietari", TODAY_ROUTES.replies],
+  bookingRequests: ["hub-bookings", TODAY_ROUTES.bookingRequestsUnconfirmed],
+  staleLeads: ["hub-leads", TODAY_ROUTES.staleLeads],
+  arrivals: ["hub-bookings", TODAY_ROUTES.arrivalsToday],
+  verify: ["astazi", "#aprobari-recente"],
+  noWhatsApp: ["unified-pipeline", TODAY_ROUTES.noWhatsApp],
+  hot: ["flux-proprietari", TODAY_ROUTES.contact],
+  prepared: ["flux-proprietari", TODAY_ROUTES.contact],
+  waFailed: ["hub-whatsapp", TODAY_ROUTES.whatsappQueue],
+  anomalies: ["automation"],
+};
+
 /**
  * „Astăzi” — singurul ecran de start de care ai nevoie.
  * Adună tot ce cere o acțiune acum și te duce direct în secțiunea care o rezolvă,
@@ -256,9 +270,35 @@ export default function DailyCommandCenter() {
             <CardTitle className="flex flex-wrap items-center gap-2">
               Astăzi
               {d && d.urgentTotal > 0 && (
-                <Badge variant="destructive" title="Cazuri distincte; același anunț este numărat o singură dată">{d.urgentTotal} de rezolvat</Badge>
+                <button
+                  type="button"
+                  className={`${badgeVariants({ variant: "destructive" })} min-h-[36px] cursor-pointer`}
+                  title="Cazuri distincte; același anunț este numărat o singură dată"
+                  aria-label={`${d.urgentTotal} de rezolvat. Derulează la contoare.`}
+                  onClick={() => document.getElementById("astazi-contoare")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+                >
+                  {d.urgentTotal} de rezolvat
+                </button>
               )}
             </CardTitle>
+            {d && d.urgentTotal > 0 && (
+              <p className="mt-1 flex flex-wrap items-center gap-x-1 text-sm">
+                {d.urgentBreakdown.map((item, i) => (
+                  <span key={item.key} className="inline-flex items-center gap-x-1">
+                    {i > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
+                    <button
+                      type="button"
+                      className="min-h-[36px] cursor-pointer font-medium underline decoration-dotted underline-offset-4 hover:text-primary"
+                      aria-label={`${item.count} ${item.label}. Deschide lista.`}
+                      onClick={() => go(...URGENT_TARGETS[item.key])}
+                    >
+                      {item.count} {item.label}
+                    </button>
+                  </span>
+                ))}
+                <span className="text-muted-foreground">(cazuri distincte)</span>
+              </p>
+            )}
             <CardDescription>
               Tot ce cere o acțiune acum, cu un singur clic până la locul unde o rezolvi.
             </CardDescription>
@@ -281,7 +321,7 @@ export default function DailyCommandCenter() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div id="astazi-contoare" className="grid scroll-mt-4 grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3">
               {cards.map((c) => (
                 <Button
                   key={c.key}
