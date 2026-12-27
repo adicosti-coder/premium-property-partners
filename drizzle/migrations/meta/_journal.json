@@ -1786,6 +1786,13 @@
       "when": 1798323599815,
       "tag": "0254_apply_20261226230500_blog_retrospectiva_2026",
       "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1798369565611,
+      "tag": "0255_apply_20261227124500_garda_privat_numar_agentie",
+      "breakpoints": true
     }
   ]
 }

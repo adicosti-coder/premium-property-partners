@@ -14156,6 +14156,16 @@ export type Database = {
       }
     }
     Functions: {
+      _align_private_on_blocklisted_phone: {
+        Args: {
+          p_actor: string
+          p_blocklist_id: string
+          p_reason: string
+          p_root: string
+          p_tail: string
+        }
+        Returns: number
+      }
       _canonical_listing_url: { Args: { url: string }; Returns: string }
       _extract_domain: { Args: { url: string }; Returns: string }
       _pq_log: {
