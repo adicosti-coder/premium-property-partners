@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeChannel } from "@/hooks/admin/useRealtimeChannel";
 import { offerStatus } from "@/lib/waOfferStatus";
@@ -14,12 +16,14 @@ import {
   waMessageDisplayText,
   type WaQueueTemplateRow,
 } from "@/lib/waTemplateDisplay";
-import { MessageSquare, RefreshCw, Search } from "lucide-react";
+import { Loader2, MessageSquare, RefreshCw, Search, Send } from "lucide-react";
 
 /**
- * Tab „Discuții" — cititor read-only al firului complet al discuțiilor WhatsApp
- * (mesajele clienților + răspunsurile agentului + pașii de ofertă), actualizat
- * în timp real. Fără butoane de trimitere: doar urmărirea discuțiilor.
+ * Tab „Discuții" — firul complet al discuțiilor WhatsApp (mesajele
+ * clienților + răspunsurile agentului + pașii de ofertă), actualizat în
+ * timp real, cu câmp de scriere sub fir (27 dec 2026: Adrian nu avea unde
+ * lipi mesajul aprobat pentru Valentina). Trimiterea pleacă prin
+ * `wa-andrei-send` ca Admin autentificat, manual verificat server-side.
  */
 
 type Conv = {
@@ -29,6 +33,7 @@ type Conv = {
   status: string | null;
   last_inbound_at: string | null;
   last_outbound_at: string | null;
+  window_expires_at: string | null;
   assigned_agent_id: string | null;
   created_at: string;
 };
@@ -102,6 +107,8 @@ export default function WhatsappThreads() {
   const [loadingThread, setLoadingThread] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
 
   const loadConvs = useCallback(async () => {
     setLoading(true);
@@ -109,7 +116,7 @@ export default function WhatsappThreads() {
       supabase
         .from("wa_conversations")
         .select(
-          "id, phone_normalized, wa_profile_name, status, last_inbound_at, last_outbound_at, assigned_agent_id, created_at",
+          "id, phone_normalized, wa_profile_name, status, last_inbound_at, last_outbound_at, window_expires_at, assigned_agent_id, created_at",
         )
         .order("updated_at", { ascending: false })
         .limit(200),
@@ -204,6 +211,28 @@ export default function WhatsappThreads() {
   }, [convs, search]);
 
   const selected = convs.find((c) => c.id === selectedId) ?? null;
+  const windowOpen = !!selected?.window_expires_at
+    && new Date(selected.window_expires_at).getTime() > Date.now();
+
+  useEffect(() => { setDraft(""); }, [selectedId]);
+
+  const sendDraft = async () => {
+    const text = draft.trim();
+    if (!selectedId || !text || sending) return;
+    setSending(true);
+    const { data, error: sendError } = await supabase.functions.invoke("wa-andrei-send", {
+      body: { conversation_id: selectedId, text, manual: true },
+    });
+    setSending(false);
+    if (sendError || (data as { error?: string } | null)?.error) {
+      toast.error("Mesajul nu a plecat. Verifică fereastra de 24 de ore și încearcă din nou.");
+      return;
+    }
+    setDraft("");
+    toast.success("Mesaj trimis pe WhatsApp.");
+    void loadThread(selectedId);
+    void loadConvs();
+  };
   const agentName = (id: string | null) => agents.find((a) => a.id === id)?.name ?? "nealocat";
 
   /** Pașii de ofertă intercalați cronologic în fir. */
@@ -387,6 +416,38 @@ export default function WhatsappThreads() {
             )}
             {!loadingThread && steps.trailing.map(renderStep)}
           </CardContent>
+          <div className="mx-2 sm:mx-4 mb-3 mt-2 space-y-2">
+            <Textarea
+              aria-label="Scrie un mesaj WhatsApp"
+              placeholder={windowOpen
+                ? "Scrie sau lipește mesajul aici…"
+                : "Fereastra de 24 de ore e închisă — textul liber nu poate pleca."}
+              rows={3}
+              maxLength={1500}
+              value={draft}
+              disabled={!selected || !windowOpen || sending}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                className="min-h-[48px] flex-1 sm:flex-none"
+                disabled={!selected || !windowOpen || !draft.trim() || sending}
+                onClick={() => void sendDraft()}
+              >
+                {sending
+                  ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  : <Send className="mr-2 h-4 w-4" />}
+                Trimite mesajul
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {selected
+                  ? windowOpen
+                    ? `Fereastră deschisă până la ${fmt(selected.window_expires_at)}`
+                    : "Fereastră închisă: folosește un șablon aprobat."
+                  : "Alege o discuție."}
+              </span>
+            </div>
+          </div>
         </Card>
       </div>
     </AdminPageShell>
