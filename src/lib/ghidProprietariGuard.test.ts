@@ -49,6 +49,28 @@ describe("ghid proprietari guard", () => {
     expect(page).not.toMatch(/venit garantat|ocupare garantată|triplăm/i);
   });
 
+
+  it("fotografii doar din cazări active, fără FullView/Denya/neidentificate", () => {
+    // Proveniență în src/data/properties.ts: apt-03 = AVENUE of MARA,
+    // ateneo-studio-01 = ATENEO Studio DeLuxe, sunset-studio-01 = Sunset Da-Ra,
+    // helios.webp = HELIOS, modern-studio.webp = MODERN Studio.
+    for (const allowed of [
+      "@/assets/apt-03.webp",
+      "ateneo-booking/ateneo-studio-01.webp.asset.json",
+      "sunset-booking/sunset-studio-01.webp.asset.json",
+      "@/assets/helios.webp",
+      "@/assets/modern-studio.webp",
+    ]) {
+      expect(page).toContain(allowed);
+    }
+    // apt-02 = FullView (ieșit din portofoliu), apt-06 = GREEN FOREST/Denya
+    // (inactiv), apt-04/apt-05 = proveniență neidentificată în catalog.
+    for (const banned of ["apt-02", "apt-04", "apt-05", "apt-06", "fullview", "FullView"]) {
+      expect(page).not.toContain(`@/assets/${banned}`);
+    }
+    expect(page).not.toMatch(/from "@\/assets\/apt-0[2456]\.webp"/);
+  });
+
   it("locul pentru vocea lui Adrian e marcat, fără citat inventat", () => {
     expect(page).toContain("[Vocea lui Adrian:");
   });

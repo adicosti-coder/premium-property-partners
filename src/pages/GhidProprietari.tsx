@@ -5,11 +5,21 @@ import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { HOST_TRUST, guestRatingLabel } from "@/lib/businessFacts";
 import { ownerAdsUtm } from "@/lib/ownerAdsLanding";
 import { submitLead } from "@/lib/leadSubmission";
-import heroImg from "@/assets/apt-02.webp";
-import chapterImg1 from "@/assets/apt-03.webp";
-import chapterImg2 from "@/assets/apt-04.webp";
-import chapterImg3 from "@/assets/apt-05.webp";
-import chapterImg4 from "@/assets/apt-06.webp";
+// Fotografii doar din cazări active, cu proveniență verificabilă în catalog
+// (src/data/properties.ts): apt-03 = AVENUE of MARA (images[0]);
+// ateneo-studio-01 = ATENEO Studio DeLuxe (ateneoBookingGallery);
+// sunset-studio-01 = Sunset Da-Ra (sunsetBookingGallery);
+// helios.webp = HELIOS ApArt Hotel; modern-studio.webp = MODERN Studio.
+// NU folosi apt-02 (FullView, ieșit din portofoliu), apt-06 (GREEN FOREST/Denya,
+// inactiv) sau apt-04/apt-05 (proveniență neidentificată în catalog).
+import heroImg from "@/assets/apt-03.webp";
+import chapterAsset1 from "@/assets/ateneo-booking/ateneo-studio-01.webp.asset.json";
+import chapterAsset2 from "@/assets/sunset-booking/sunset-studio-01.webp.asset.json";
+import chapterImg3 from "@/assets/helios.webp";
+import chapterImg4 from "@/assets/modern-studio.webp";
+
+const chapterImg1 = chapterAsset1.url;
+const chapterImg2 = chapterAsset2.url;
 
 const Header = lazy(() => import("@/components/Header"));
 const Footer = lazy(() => import("@/components/Footer"));
@@ -245,7 +255,7 @@ export default function GhidProprietari() {
           />
           <img
             src={heroImg}
-            alt="Apartament administrat de RealTrust în Timișoara"
+            alt="AVENUE of MARA ApArt Hotel, apartament administrat de RealTrust în Timișoara"
             className="mt-4 aspect-[4/5] w-full rounded-none object-cover sm:aspect-[16/10] md:aspect-[21/10]"
             loading="eager"
           />
