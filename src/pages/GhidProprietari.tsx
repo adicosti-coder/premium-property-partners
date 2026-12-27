@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SEOHead from "@/components/SEOHead";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
@@ -136,10 +136,10 @@ const FAQ: Array<[string, string]> = [
 const H2 = ({ children }: { children: string }) => (
   <h2 className="mt-12 font-serif text-2xl font-semibold text-foreground md:text-3xl">{children}</h2>
 );
-const P = ({ children }: { children: React.ReactNode }) => (
+const P = ({ children }: { children: ReactNode }) => (
   <p className="mt-4 leading-relaxed text-muted-foreground">{children}</p>
 );
-const UL = ({ items }: { items: React.ReactNode[] }) => (
+const UL = ({ items }: { items: ReactNode[] }) => (
   <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
     {items.map((it, i) => (
       <li key={i}>{it}</li>
@@ -176,7 +176,7 @@ export default function GhidProprietari() {
     doc.save("ghid-decizie-realtrust-timisoara.pdf");
   };
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setState("sending");
     const utm = ownerAdsUtm(location.search);
