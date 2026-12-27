@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const page = readFileSync("src/pages/GhidProprietari.tsx", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
+const pdf = readFileSync("src/lib/ghidProprietariPdf.ts", "utf8");
 
 describe("ghid proprietari guard", () => {
   it("ruta e înregistrată", () => {
@@ -15,9 +16,16 @@ describe("ghid proprietari guard", () => {
   });
 
   it("cifrele vin din businessFacts, nu scrise de mână", () => {
-    expect(page).toContain("HOST_TRUST.managedProperties");
     expect(page).toContain("HOST_TRUST.bookingReviews");
     expect(page).not.toMatch(/587 de recenzii/);
+  });
+
+  it("fără numărul de cazări în ghid (decizia lui Adrian)", () => {
+    expect(page).not.toContain("managedProperties");
+    expect(pdf).not.toContain("managedProperties");
+    expect(page).not.toMatch(/\b17\s+cazări/);
+    expect(pdf).not.toMatch(/\b17\s+cazări/);
+    expect(page).toContain("cazări administrate direct în Timișoara, cu atenție la fiecare");
   });
 
   it("pachetele și ieșirea sunt cele aprobate", () => {
@@ -53,7 +61,6 @@ describe("ghid proprietari guard", () => {
   });
 });
 
-const pdf = readFileSync("src/lib/ghidProprietariPdf.ts", "utf8");
 
 describe("ghid proprietari PDF compact (hibrid)", () => {
   it("generat din aceleași date ca pagina, anexă pe pagină separată", () => {
@@ -90,7 +97,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     const { buildGhidProprietariPdf } = await import("./ghidProprietariPdf");
     const doc = await buildGhidProprietariPdf({
       figures: [
-        ["17", "cazări active administrate în Timișoara"],
+        ["Selecție", "cazări administrate direct în Timișoara, cu atenție la fiecare"],
         ["9,7/10", "nota pe Booking.com, din 587 de recenzii (doar Booking.com)"],
         ["Superhost", "statut pe Airbnb"],
         ["10+", "canale de rezervare sincronizate"],
@@ -116,7 +123,6 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
       ],
       adminQuestions: ["Pe ce bază exactă se aplică comisionul?"],
       faq: [["Garantați ocuparea sau venitul?", "Nu."]],
-      managedProperties: 17,
       bookingReviews: 587,
       ratingLabel: "9,7",
     });

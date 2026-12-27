@@ -19,7 +19,7 @@ const Footer = lazy(() => import("@/components/Footer"));
  */
 
 const FIGURES: Array<[string, string]> = [
-  [`${HOST_TRUST.managedProperties}`, "cazări active administrate în Timișoara"],
+  ["Selecție", "cazări administrate direct în Timișoara, cu atenție la fiecare"],
   [`${guestRatingLabel("ro")}/10`, `nota pe Booking.com, din ${HOST_TRUST.bookingReviews} de recenzii (doar Booking.com)`],
   ["Superhost", "statut pe Airbnb"],
   ["10+", "canale de rezervare sincronizate"],
@@ -169,7 +169,6 @@ export default function GhidProprietari() {
       packages: PACKAGES,
       adminQuestions: ADMIN_QUESTIONS,
       faq: FAQ,
-      managedProperties: HOST_TRUST.managedProperties,
       bookingReviews: HOST_TRUST.bookingReviews,
       ratingLabel: guestRatingLabel("ro"),
       heroImageUrl: heroImg,
@@ -418,7 +417,7 @@ export default function GhidProprietari() {
               sincronizate pe toate canalele.
             </P>
             <P>
-              Noi facem asta pentru {HOST_TRUST.managedProperties} cazări în Timișoara, cu{" "}
+              Noi facem asta pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu{" "}
               {guestRatingLabel("ro")}/10 din {HOST_TRUST.bookingReviews} de recenzii pe Booking.com și statut
               Superhost pe Airbnb. Singur se poate. Dar orele sunt reale: 20–40 pe lună, inclusiv în weekenduri
               și sărbători.
@@ -630,7 +629,7 @@ export default function GhidProprietari() {
               </li>
             </ol>
             <P>
-              25+ ani de activitate în Timișoara. {HOST_TRUST.managedProperties} cazări active.{" "}
+              25+ ani de activitate în Timișoara. Cazări administrate direct, cu selecție și atenție la fiecare.{" "}
               {guestRatingLabel("ro")}/10 din {HOST_TRUST.bookingReviews} de recenzii pe Booking.com. Cifrele
               din ghid sunt cele publicate pe realtrust.ro și se actualizează odată cu site-ul.
             </P>

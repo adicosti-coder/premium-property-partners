@@ -26,7 +26,6 @@ export interface GhidPdfData {
   packages: Array<[string, string, string]>;
   adminQuestions: string[];
   faq: Array<[string, string]>;
-  managedProperties: number;
   bookingReviews: number;
   ratingLabel: string;
   heroImageUrl?: string;
@@ -239,7 +238,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
 
   heading("3. O lună concretă de regim hotelier");
   para(
-    `Înainte de sosire: confirmare, mesaje de check-in, verificarea plății, pregătirea apartamentului, prețuri pe sezon și evenimente. În timpul sejurului: răspuns sub 1 oră între 08:00–22:00, urgențe 24/7. După plecare: verificare, curățenie și lenjerie, raportarea pagubelor, răspuns la recenzie, calendare sincronizate. Noi facem asta pentru ${data.managedProperties} cazări în Timișoara, cu ${data.ratingLabel}/10 din ${data.bookingReviews} de recenzii pe Booking.com și statut Superhost pe Airbnb.`,
+    `Înainte de sosire: confirmare, mesaje de check-in, verificarea plății, pregătirea apartamentului, prețuri pe sezon și evenimente. În timpul sejurului: răspuns sub 1 oră între 08:00–22:00, urgențe 24/7. După plecare: verificare, curățenie și lenjerie, raportarea pagubelor, răspuns la recenzie, calendare sincronizate. Noi facem asta pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu ${data.ratingLabel}/10 din ${data.bookingReviews} de recenzii pe Booking.com și statut Superhost pe Airbnb.`,
   );
   bullets([
     "Riscuri fără machiaj: ocuparea nu e garantată — de aceea calculul folosește ocupare prudentă.",
