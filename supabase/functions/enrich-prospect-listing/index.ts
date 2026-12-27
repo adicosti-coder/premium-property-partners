@@ -16,7 +16,7 @@ import {
   truncateDescriptionForAi,
 } from "../_shared/enrichmentImagePolicy.ts";
 import { fetchStoriaDetail } from "../_shared/storiaDetail.ts";
-import { aiChatKey, aiChatModel, aiChatUrl } from "../_shared/freeAi.ts";
+import { aiChatKey, aiChatUrl, aiEnrichmentRewriteModel } from "../_shared/freeAi.ts";
 import {
   AI_QUOTA_ERROR,
   aiQuotaNextRetryAt,
@@ -143,7 +143,9 @@ CERINȚE STRICTE:
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: aiChatModel("google/gemini-3.8-flash"),
+      // Flash-Lite gratuit (contor separat 500/zi): rescrierea nu mai
+      // consumă cele 20 cereri/zi împărțite cu Andrei/scorerul.
+      model: aiEnrichmentRewriteModel(),
       messages: [
         { role: "system", content: "Ești copywriter imobiliar premium pentru RealTrust Timișoara (AGENȚIE). Nu menționezi niciodată proprietar, persoană fizică, comision sau agenții. Returnezi DOAR JSON valid." },
         { role: "user", content: prompt },
