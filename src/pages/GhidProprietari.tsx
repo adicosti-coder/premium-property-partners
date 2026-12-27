@@ -439,7 +439,7 @@ export default function GhidProprietari() {
               items={[
                 "Blocul nu e de acord: fără consensul vecinilor direct afectați și avizul asociației, nu construim o cazare pe un conflict.",
                 "Apartamentul cere o renovare majoră înainte de prima rezervare; o spunem frontal și o planificăm înainte, nu o ascundem în fotografii.",
-                "Proprietarul cere promisiuni de venit garantat; nu le facem, indiferent de comision.",
+                "Proprietarul cere promisiuni de venit asigurat indiferent de ocupare; nu le facem, indiferent de comision.",
                 "Se cere micro-management: aprobarea fiecărui mesaj, preț sau oaspete blochează exact munca pentru care ne plătești.",
                 "Operațiunile ar trebui să rămână nedeclarate; lucrăm doar cu clasificare și fiscalitate în regulă.",
               ]}
