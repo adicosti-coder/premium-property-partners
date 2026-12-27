@@ -2,10 +2,10 @@ import { jsPDF } from "jspdf";
 import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
 
 /**
- * PDF premium de 10–12 pagini, aerisit al ghidului de decizie, generat din aceleași date
+ * PDF-ul premium de 10–12 pagini, aerisit, al ghidului de decizie, generat din aceleași date
  * ca pagina /ghid-proprietari-timisoara (cifre, exemple, pachete, întrebări,
  * FAQ primite ca parametri din pagină) — cifrele nu pot diverge între pagină
- * și PDF. Anexa-fişă e pagină separată, tipăribilă independent.
+ * și PDF. Anexa-fișă e pagină separată, tipăribilă independent.
  * Doar ipoteza de lucru declarată (70%, cu sensibilitate 60/75% în exemple),
  * fără claim-uri neaprobate.
  */
@@ -249,7 +249,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
 
   chapter("3. O lună concretă de regim hotelier", true);
   para(
-    `Înainte de sosire: confirmare, mesaje de check-in, verificarea plății, pregătirea apartamentului, prețuri pe sezon și evenimente. În timpul sejurului: răspuns sub 1 oră între 08:00–22:00, urgențe 24/7. După plecare: verificare, curățenie și lenjerie, raportarea pagubelor, răspuns la recenzie, calendare sincronizate. Noi facem asta pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu ${data.ratingLabel}/10 din ${data.bookingReviews} de recenzii pe Booking.com și statut Superhost pe Airbnb.`,
+    `Înainte de sosire: confirmare, mesaje de check-in, verificarea plății, pregătirea apartamentului, prețuri pe sezon și evenimente. În timpul sejurului: răspuns sub 1 oră între 08:00–22:00, urgențe 24/7. După plecare: verificare, curățenie și lenjerie, raportarea pagubelor, răspuns la recenzie, calendare sincronizate. Noi facem acest lucru pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu ${data.ratingLabel}/10 din ${data.bookingReviews} de recenzii pe Booking.com și statut Superhost pe Airbnb.`,
   );
   bullets([
     "Riscuri fără machiaj: ocuparea nu e garantată — de aceea calculul folosește ocupare prudentă.",
@@ -290,8 +290,8 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "La Starter, curățenia și lenjeria rămân la proprietar; la celelalte pachete sunt organizate de noi, conform contractului.",
     "Contract pe 12 luni, primele 90 de zile perioadă inițială de lansare. Ieșire în primele 90 de zile fără vina noastră: recuperare costuri de lansare 250 € + TVA, nu penalitate — singura sumă de ieșire.",
     "După 90 de zile, ieși gratuit, cu preaviz unic de 30 de zile. Reînnoire automată pe câte 12 luni, același preaviz.",
-    "Fotografii profesionale 50/50 la toate pachetele, niciodată „incluse”: studio 150 €, 2 camere 200 €, 3+ camere 300 €, + TVA; partea ta în primul decont, pe document justificativ.",
-    "Lunar primești un decont cu rezervările, încasările pe canale și comisioanele, plus raportare ocupare/tarif față de ipoteze și semnalarea problemelor — conținutul exact se confirmă în contract, înainte de semnare. Dacă un administrator nu îți poate arăta un decont-model înainte de semnare, nu semna.",
+    "Fotografii profesionale 50/50 la toate pachetele, niciodată „incluse”: studio 150 €, 2 camere 200 €, 3+ camere 300 € + TVA; partea ta în primul decont, pe document justificativ.",
+    "Lunar primești un decont cu rezervările, încasările pe canale și comisioanele, plus raportare ocupare/tarif față de ipoteze și semnalarea problemelor — conținutul exact se confirmă în contract, înainte de semnare. Dacă un administrator nu îți poate arăta un model de decont înainte de semnare, nu semna.",
   ]);
 
   chapter("6. Checklist de lansare și primele 90 de zile", true);
@@ -316,7 +316,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
 
   chapter("7. Întrebări de pus oricărui administrator (inclusiv nouă)");
   numbered(data.adminQuestions);
-  para("La noi, răspunsurile sunt în ghidul ăsta și în contract. Dacă vreun răspuns diferă între ghid, site și contract, semnalează-ne: corectăm public.");
+  para("La noi, răspunsurile sunt în acest ghid și în contract. Dacă vreun răspuns diferă între ghid, site și contract, semnalează-ne: corectăm public.");
   for (const [q, a] of data.faq) {
     para(q, 9.5, 0.6, true);
     para(a, 9.5, 2.4);
@@ -325,17 +325,17 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
   chapter("8. Decizia, în patru pași");
   numbered([
     "Calculează: calculatorul de randament, cu zona, camerele și suprafața ta; raport PDF cu ipotezele afișate.",
-    "Second Opinion — audit de 15 minute, în limita disponibilității: trimite-ne rezultatul calculatorului și zona; îl verificăm împreună, cu Andrei pe WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin — inclusiv dacă răspunsul e chirie clasică sau vânzare. Fără presiune, fără obligație de continuare.",
+    "Second Opinion — audit de 15 minute, în limita disponibilității: trimite-ne rezultatul calculatorului și zona; îl verificăm împreună, cu Andrei pe WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin — inclusiv dacă răspunsul este chirie clasică sau vânzare. Fără presiune, fără obligație de continuare.",
     "Vizitează: dacă cifrele bat, venim la apartament și îți spunem frontal dacă îl preluăm și la ce tarif de pornire.",
     "Decide pe cifrele primelor 90 de zile: continui sau ieși gratuit cu preaviz de 30 de zile.",
   ]);
   linkLine("Calculator randament: realtrust.ro/calculator-randament", "https://realtrust.ro/calculator-randament");
   linkLine("WhatsApp: scrie-ne despre apartamentul tău", "https://wa.me/40799069256?text=Buna%20ziua!%20Am%20citit%20ghidul%20de%20decizie%20RealTrust.");
 
-  // ── Anexă-fişă: pagină separată, tipăribilă independent ──────────────────
+  // ── Anexă-fișă: pagină separată, tipăribilă independent ──────────────────
   doc.addPage();
   y = M;
-  heading("Anexă-fişă: cifrele pe o pagină");
+  heading("Anexă-fișă: cifrele pe o pagină");
   table(
     ["Indicator", "Ce înseamnă, cu sursa"],
     data.figures.map(([big, label]) => [big, label]),
@@ -351,10 +351,10 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Ieșire: 250 € + TVA în primele 90 de zile fără vina noastră (recuperare costuri de lansare); după 90 de zile gratuit, preaviz unic 30 de zile.",
     "Fotografii profesionale 50/50 la toate pachetele: 150 / 200 / 300 € + TVA, după camere.",
     "Taxa de ședere Timișoara 2%: exclusiv a proprietarului. TVA pe comision se adaugă peste procent.",
-    "Exemple la ocupare prudentă 70%: net hotelier ≈629 / 817 / 1.087 € vs chirie clasică ≈306 / 437 / 612 € (studio / 2 camere / 3 camere), ipoteze declarate în ghid, nu promisiuni.",
-    "Răspuns oaspeți sub 1 oră 08:00–22:00, urgențe 24/7. Nopți blocate din timp, în limitele agreate în contract.",
+    "Exemple la ocupare prudentă 70%: net hotelier ≈ 629 / 817 / 1.087 € față de chirie clasică ≈ 306 / 437 / 612 € (studio / 2 camere / 3 camere), ipoteze declarate în ghid, nu promisiuni.",
+    "Răspuns către oaspeți sub 1 oră 08:00–22:00, urgențe 24/7. Nopți blocate din timp, în limitele agreate în contract.",
   ]);
-  para("Pașii următori: 1) calculează pe realtrust.ro/calculator-randament; 2) Second Opinion — audit de 15 minute, în limita disponibilității; 3) vizită și evaluare frontală; 4) decizia pe cifrele primelor 90 de zile.");
+  para("Pașii următori: 1) Calculează pe realtrust.ro/calculator-randament; 2) Second Opinion — audit de 15 minute, în limita disponibilității; 3) Vizită și evaluare frontală; 4) Decizia pe cifrele primelor 90 de zile.");
   linkLine("Ghidul complet, mereu actualizat: realtrust.ro/ghid-proprietari-timisoara", "https://realtrust.ro/ghid-proprietari-timisoara");
   linkLine("Calculator randament: realtrust.ro/calculator-randament", "https://realtrust.ro/calculator-randament");
   para("RealTrust & ApArt Hotel Timișoara · info@realtrust.ro · Ediția 1, decembrie 2026. Cifrele sunt cele publicate pe realtrust.ro și se actualizează odată cu site-ul; versiunea vie e pagina ghidului.", 9);
