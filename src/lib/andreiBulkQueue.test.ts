@@ -199,3 +199,50 @@ describe("căutare și filtrare Andrei WhatsApp — tip, zonă, sursă, text lib
     expect(pk.eligible.length + pk.blocked.length + pk.sent.length).toBe(byKind.length);
   });
 });
+
+import { andreiGroupKey, andreiTopSelectionKeys, resolveAndreiChosen } from "./andreiBulkQueue";
+
+describe("selecție pe cheia grupului — bifat sub filtru, numărat și trimis (alerta 27 dec 2026)", () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...base, id, title: `Apartament ${id}`, zone: "Iosefin", rooms: 2, price: 98000,
+    surface: 54, category: "vanzare", created_at: "2026-12-26T08:00:00Z",
+    source_platform: "imobiliare.ro", contact_name: null, ...extra,
+  });
+  // Același proprietar pe două portaluri: primarul nefiltrat e „a” (scor mai mare),
+  // dar filtrul pe sursă arată doar duplicatul „b”.
+  const rows = [
+    row("a", { lead_score: 90, source_platform: "imobiliare.ro" }),
+    row("b", { lead_score: 70, source_platform: "Publi24" }),
+    row("c", { lead_score: 80, phone_normalized: "0733111222", price: 120000 }),
+  ];
+
+  it("cheia grupului e aceeași pentru duplicate, indiferent de portal", () => {
+    expect(andreiGroupKey(rows[0])).toBe(andreiGroupKey(rows[1]));
+    expect(andreiGroupKey(rows[0])).not.toBe(andreiGroupKey(rows[2]));
+  });
+
+  it("bifa pe duplicatul vizibil sub filtru selectează grupul, o singură dată", () => {
+    const visible = filterAndreiRows(rows, { source: "Publi24" });
+    const visibleGroups = groupAndreiDuplicates(sortAndreiRows(partitionAndreiRows(visible).eligible));
+    expect(visibleGroups).toHaveLength(1);
+    expect(visibleGroups[0].primary.id).toBe("b");
+    // Selecția veche pe id-ul „b” ar fi dat zero în lista nefiltrată.
+    const chosen = resolveAndreiChosen(rows, new Set([visibleGroups[0].key]));
+    expect(chosen.map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("„Selectează primii N” sub filtru rezolvă aceleași grupuri în lot", () => {
+    const visible = filterAndreiRows(rows, { source: "Publi24" });
+    const visibleGroups = groupAndreiDuplicates(sortAndreiRows(partitionAndreiRows(visible).eligible));
+    const keys = andreiTopSelectionKeys(visibleGroups, 1);
+    expect(resolveAndreiChosen(rows, keys).map((r) => r.id)).toEqual(["a"]);
+    expect(andreiTopSelectionKeys(visibleGroups, 0).size).toBe(0);
+  });
+
+  it("rândurile negrupate își păstrează cheia proprie și selecția", () => {
+    const lone = row("d", { price: null });
+    expect(andreiGroupKey(lone)).toBe("row:d");
+    expect(resolveAndreiChosen([lone], new Set(["row:d"])).map((r) => r.id)).toEqual(["d"]);
+    expect(resolveAndreiChosen(rows, new Set(["row:b"]))).toEqual([]);
+  });
+});
