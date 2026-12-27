@@ -1793,6 +1793,13 @@
       "when": 1798369565611,
       "tag": "0255_apply_20261227124500_garda_privat_numar_agentie",
       "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1798388047900,
+      "tag": "0256_apply_20261227175500_email_nelivrate_trigger",
+      "breakpoints": true
     }
   ]
 }
