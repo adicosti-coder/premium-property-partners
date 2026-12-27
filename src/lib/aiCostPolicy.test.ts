@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  capAiLoop, GEMINI_FREE_ENDPOINT, GEMINI_FREE_MODEL, LOVABLE_GATEWAY_ENDPOINT,
+  capAiLoop, enrichmentRewriteModel, GEMINI_FREE_ENDPOINT, GEMINI_FREE_LITE_MODEL,
+  GEMINI_FREE_MODEL, LOVABLE_GATEWAY_ENDPOINT,
   mapAiChatModel, promptYieldLabel, resolveAiChatRoute,
 } from "../../supabase/functions/_shared/aiCostPolicy";
 
@@ -27,6 +29,25 @@ describe("costuri AI vizibile și plafonate (18 decembrie 2026)", () => {
     expect(mapAiChatModel("lovable-credite", "google/gemini-3.8-flash")).toBe("google/gemini-3.8-flash");
     expect(mapAiChatModel("gemini-gratuit", "google/gemini-3.1-flash-lite-image"))
       .toBe("google/gemini-3.1-flash-lite-image");
+  });
+
+  it("doar rescrierea enrichment merge pe Flash-Lite gratuit, restul neatinse", () => {
+    // Contor separat 500/zi; Andrei/scorerul/clasificarea rămân pe 3.6-flash.
+    expect(enrichmentRewriteModel("gemini-gratuit")).toBe(GEMINI_FREE_LITE_MODEL);
+    expect(GEMINI_FREE_LITE_MODEL).toBe("gemini-3.1-flash-lite");
+    expect(enrichmentRewriteModel("lovable-credite")).toBe("google/gemini-3.1-flash-lite");
+    // Ruta generală nu se mișcă: nici flash-lite cerut de alte rute.
+    expect(mapAiChatModel("gemini-gratuit", "google/gemini-3.8-flash")).toBe(GEMINI_FREE_MODEL);
+    expect(mapAiChatModel("gemini-gratuit", "google/gemini-3.1-flash-lite")).toBe(GEMINI_FREE_MODEL);
+    // Enrichment cere explicit ruta îngustă, nu modelul text general.
+    const enrich = readFileSync(
+      "supabase/functions/enrich-prospect-listing/index.ts", "utf8",
+    );
+    expect(enrich).toContain("aiEnrichmentRewriteModel()");
+    expect(enrich).not.toContain('aiChatModel("google/gemini-3.8-flash")');
+    // Comportamentul la cotă rămâne: ai_quota_exhausted + retry din coadă.
+    expect(enrich).toContain("isAiQuotaError");
+    expect(enrich).toContain("AI_QUOTA_ERROR");
   });
 
   it("bucla e tăiată la plafon și restul e anunțat", () => {

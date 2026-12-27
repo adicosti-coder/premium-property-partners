@@ -1,7 +1,7 @@
 // Ruta AI de text/viziune: Gemini direct gratuit când cheia există,
 // gateway-ul Lovable doar ca rezervă. Politica pură: aiCostPolicy.ts.
 import {
-  mapAiChatModel, resolveAiChatRoute, type AiChatRoute,
+  enrichmentRewriteModel, mapAiChatModel, resolveAiChatRoute, type AiChatRoute,
 } from "./aiCostPolicy.ts";
 
 export function aiChatRoute(): AiChatRoute {
@@ -24,6 +24,11 @@ export function aiChatKey(): string | undefined {
 /** Modelul tradus pe ruta aleasă (gratuit: modelul Gemini dovedit). */
 export function aiChatModel(model: string): string {
   return mapAiChatModel(aiChatRoute().provider, model);
+}
+
+/** Modelul rescrierii enrichment: Flash-Lite gratuit, contor separat. */
+export function aiEnrichmentRewriteModel(): string {
+  return enrichmentRewriteModel(aiChatRoute().provider);
 }
 
 /** Baza OpenAI-compatibilă a rutei alese, pentru SDK-uri (fără /chat/completions). */

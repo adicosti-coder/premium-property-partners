@@ -9,6 +9,13 @@ export const LOVABLE_GATEWAY_ENDPOINT =
   "https://ai.gateway.lovable.dev/v1/chat/completions";
 /** Model dovedit pe Gemini direct gratuit (antrenament + mesaje proprietari). */
 export const GEMINI_FREE_MODEL = "gemini-3.6-flash";
+/**
+ * Flash-Lite gratuit (același nume ca rezerva din antrenamentul Andrei):
+ * contor separat per model, 500 cereri/zi față de 20/zi la 3.6-flash.
+ * Doar rescrierea enrichment îl cere explicit (Adrian, 27 decembrie 2026):
+ * Andrei, scorerul și clasificarea rămân pe modelul dovedit, neatinse.
+ */
+export const GEMINI_FREE_LITE_MODEL = "gemini-3.1-flash-lite";
 
 export interface AiCostEnv {
   GEMINI_API_KEY?: string | null;
@@ -56,6 +63,20 @@ export function mapAiChatModel(provider: AiChatRoute["provider"], model: string)
   if (provider !== "gemini-gratuit") return model;
   if (/image/i.test(model)) return model;
   return GEMINI_FREE_MODEL;
+}
+
+/**
+ * Modelul rescrierii enrichment (titlu/descriere previzualizare): Flash-Lite
+ * gratuit, ca să nu consume cele 20 cereri/zi împărțite cu Andrei/scorerul
+ * (27 decembrie 2026: 29 failed pe cotă, 0 rescrieri în ziua aceea).
+ * Rută îngustă, doar pentru enrichment: mapAiChatModel rămâne neschimbat,
+ * deci celelalte rute (inclusiv cele care cer flash-lite) nu se mișcă.
+ * Pe rezerva Lovable numele cerut rămâne cel din MODELS.cheap.
+ */
+export function enrichmentRewriteModel(provider: AiChatRoute["provider"]): string {
+  return provider === "gemini-gratuit"
+    ? GEMINI_FREE_LITE_MODEL
+    : "google/gemini-3.1-flash-lite";
 }
 
 /** Plafoane pe rulare pentru buclele AI din Admin/cron. */
