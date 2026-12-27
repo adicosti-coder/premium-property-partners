@@ -52,3 +52,76 @@ describe("ghid proprietari guard", () => {
     expect(page).toContain("Second Opinion — audit de 15 minute");
   });
 });
+
+const pdf = readFileSync("src/lib/ghidProprietariPdf.ts", "utf8");
+
+describe("ghid proprietari PDF compact (hibrid)", () => {
+  it("generat din aceleași date ca pagina, anexă pe pagină separată", () => {
+    expect(page).toContain("buildGhidProprietariPdf");
+    expect(page).toContain("figures: FIGURES");
+    expect(page).toContain("examples: EXAMPLES");
+    expect(pdf).toContain("Anexă-fişă: cifrele pe o pagină");
+    expect(pdf).toContain("doc.addPage();\n  y = M;\n  heading(\"Anexă-fişă");
+  });
+
+  it("subsol în română, linkuri clickabile, tabel indicatori pe prima pagină", () => {
+    expect(pdf).toContain("Pagina ${page} din ${total}");
+    expect(pdf).not.toContain("Page ");
+    expect(pdf).toContain("textWithLink");
+    expect(pdf).toContain("Cifrele din acest ghid, cu sursa lor");
+  });
+
+  it("fără claim ISHO, fără ocupare 65–75% ca fapt public", () => {
+    expect(page).not.toContain("ISHO");
+    expect(pdf).not.toContain("ISHO");
+    expect(page).not.toMatch(/65–75%|65-75%/);
+    expect(pdf).not.toMatch(/65–75%|65-75%/);
+  });
+
+  it("promisiuni prudente: blocare nopți, Second Opinion, decont", () => {
+    expect(page).toContain("în limitele agreate în contract");
+    expect(page).toContain("în limita disponibilității");
+    expect(pdf).toContain("în limitele agreate în contract");
+    expect(pdf).toContain("în limita disponibilității");
+    expect(pdf).toContain("conținutul exact se confirmă în contract");
+  });
+
+  it("generează un PDF compact, în jur de 8 pagini", async () => {
+    const { buildGhidProprietariPdf } = await import("./ghidProprietariPdf");
+    const doc = await buildGhidProprietariPdf({
+      figures: [
+        ["17", "cazări active administrate în Timișoara"],
+        ["9,7/10", "nota pe Booking.com, din 587 de recenzii (doar Booking.com)"],
+        ["Superhost", "statut pe Airbnb"],
+        ["10+", "canale de rezervare sincronizate"],
+        ["25+ ani", "de activitate imobiliară în Timișoara"],
+        ["6,5–9,4%", "randament net estimat, afișat „până la 9,4%”"],
+      ],
+      examples: [
+        {
+          title: "Exemplul A — Studio central",
+          adr: 55,
+          classicRent: 350,
+          rows: [["Încasări cazare (55 € × ~21,3 nopți)", "1.171"]],
+          netHotel: "≈ 629",
+          netClassic: "≈ 306",
+          sensitivity: "Prag de egalitate: ocupare de circa 40%.",
+        },
+      ],
+      packages: [
+        ["Starter", "15% + TVA", "vrei să păstrezi curățenia și lenjeria la tine"],
+        ["Esențial", "18% + TVA", "vrei administrare de bază"],
+        ["Standard", "20% + TVA", "vrei administrare completă"],
+        ["Premium", "25% + TVA", "vrei nivelul maxim de serviciu"],
+      ],
+      adminQuestions: ["Pe ce bază exactă se aplică comisionul?"],
+      faq: [["Garantați ocuparea sau venitul?", "Nu."]],
+      managedProperties: 17,
+      bookingReviews: 587,
+      ratingLabel: "9,7",
+    });
+    const pages = doc.getNumberOfPages();
+    expect(pages).toBeGreaterThanOrEqual(5);
+    expect(pages).toBeLessThanOrEqual(10);
+  });
+});

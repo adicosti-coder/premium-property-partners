@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SEOHead from "@/components/SEOHead";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
@@ -113,7 +113,7 @@ const ADMIN_QUESTIONS = [
 const FAQ: Array<[string, string]> = [
   [
     "Pot bloca apartamentul pentru mine?",
-    "Da, cu nopți blocate din timp; calendarul e al tău. Blocările dese în plin sezon scad ocuparea — le planificăm împreună.",
+    "Da, cu nopți blocate din timp, în limitele agreate în contract. Blocările dese în plin sezon scad ocuparea — le planificăm împreună.",
   ],
   [
     "Cine răspunde noaptea?",
@@ -129,15 +129,17 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Garantați ocuparea sau venitul?",
-    "Nu. Cine garantează venitul în regim hotelier îți vinde o promisiune, nu administrare. Noi garantăm munca, raportarea și ieșirea liberă după lansare.",
+    "Nu. Cine garantează venitul în regim hotelier îți vinde o promisiune, nu administrare. Noi ne asumăm munca, raportarea și ieșirea liberă după lansare, cum scrie în contract.",
   ],
 ];
 
 const H2 = ({ children }: { children: string }) => (
-  <h2 className="mt-12 font-serif text-2xl font-semibold text-foreground md:text-3xl">{children}</h2>
+  <h2 className="mt-16 border-t border-primary/30 pt-8 font-serif text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+    {children}
+  </h2>
 );
 const P = ({ children }: { children: ReactNode }) => (
-  <p className="mt-4 leading-relaxed text-muted-foreground">{children}</p>
+  <p className="mt-5 text-[1.05rem] leading-[1.85] text-muted-foreground">{children}</p>
 );
 const UL = ({ items }: { items: ReactNode[] }) => (
   <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
@@ -149,7 +151,6 @@ const UL = ({ items }: { items: ReactNode[] }) => (
 
 export default function GhidProprietari() {
   const location = useLocation();
-  const articleRef = useRef<HTMLElement>(null);
   const [form, setForm] = useState({ name: "", phone: "", zone: "" });
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
@@ -159,20 +160,20 @@ export default function GhidProprietari() {
   }, []);
 
   const downloadPdf = async () => {
-    const { jsPDF } = await import("jspdf");
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
-    const text = articleRef.current?.innerText ?? "";
-    const lines = doc.splitTextToSize(text, 180) as string[];
-    let y = 15;
-    doc.setFontSize(11);
-    for (const line of lines) {
-      if (y > 282) {
-        doc.addPage();
-        y = 15;
-      }
-      doc.text(line, 15, y);
-      y += 5.2;
-    }
+    // PDF compact (~8 pagini) generat din aceleași date ca pagina:
+    // cifrele, exemplele, pachetele, întrebările și FAQ de mai sus.
+    const { buildGhidProprietariPdf } = await import("@/lib/ghidProprietariPdf");
+    const doc = await buildGhidProprietariPdf({
+      figures: FIGURES,
+      examples: EXAMPLES,
+      packages: PACKAGES,
+      adminQuestions: ADMIN_QUESTIONS,
+      faq: FAQ,
+      managedProperties: HOST_TRUST.managedProperties,
+      bookingReviews: HOST_TRUST.bookingReviews,
+      ratingLabel: guestRatingLabel("ro"),
+      heroImageUrl: heroImg,
+    });
     doc.save("ghid-decizie-realtrust-timisoara.pdf");
   };
 
@@ -233,7 +234,7 @@ export default function GhidProprietari() {
       </Suspense>
 
       <main className="pb-16 pt-24">
-        <div className="container mx-auto max-w-3xl px-4">
+        <div className="container mx-auto max-w-3xl px-5 md:px-4">
           <PageBreadcrumb
             items={[{ label: "Acasă", href: "/" }, { label: "Ghid de decizie pentru proprietari" }]}
             className="hidden md:block"
@@ -241,20 +242,23 @@ export default function GhidProprietari() {
           <img
             src={heroImg}
             alt="Apartament administrat de RealTrust în Timișoara"
-            className="mt-4 aspect-[16/9] w-full rounded-2xl object-cover"
+            className="mt-4 aspect-[4/5] w-full rounded-none object-cover sm:aspect-[16/10] md:aspect-[21/10]"
             loading="eager"
           />
-          <article ref={articleRef}>
-            <h1 className="mt-8 font-serif text-3xl font-semibold leading-tight text-foreground md:text-5xl">
+          <article>
+            <p className="mt-10 text-xs font-semibold uppercase tracking-[0.3em] text-primary">
+              RealTrust &amp; ApArt Hotel · Timișoara
+            </p>
+            <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-foreground md:text-6xl">
               Apartamentul tău în Timișoara: chirie clasică sau regim hotelier?
             </h1>
-            <p className="mt-3 font-serif text-lg text-muted-foreground">
+            <p className="mt-5 font-serif text-xl italic text-muted-foreground md:text-2xl">
               Ghidul de decizie RealTrust — cifrele înaintea promisiunilor
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               Adrian Costi, fondator RealTrust &amp; ApArt Hotel · Timișoara · Actualizat decembrie 2026 · Ediția 1
             </p>
-            <blockquote className="mt-6 border-l-4 border-primary pl-4 text-lg leading-relaxed text-foreground">
+            <blockquote className="mt-10 border-l-2 border-primary py-1 pl-6 font-serif text-xl leading-relaxed text-foreground md:text-2xl">
               Nu-ți promit venit pasiv. Îți arăt calculul, munca, costurile ascunse și contractul — inclusiv
               părțile care nu ne avantajează. Apoi decizi singur: chirie clasică, regim hotelier făcut de tine
               sau regim hotelier administrat de noi.
@@ -267,8 +271,8 @@ export default function GhidProprietari() {
             <H2>Cifrele din acest ghid, cu sursa lor</H2>
             <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
               {FIGURES.map(([big, label]) => (
-                <div key={label} className="rounded-2xl border border-border bg-card p-4">
-                  <div className="font-serif text-2xl font-semibold text-foreground">{big}</div>
+                <div key={label} className="border-t-2 border-primary/60 bg-card px-4 py-5">
+                  <div className="font-serif text-4xl font-semibold tracking-tight text-foreground">{big}</div>
                   <div className="mt-1 text-sm text-muted-foreground">{label}</div>
                 </div>
               ))}
@@ -324,7 +328,7 @@ export default function GhidProprietari() {
               înlocuit cu chiria ta reală.
             </P>
             {EXAMPLES.map((ex) => (
-              <section key={ex.title} className="mt-8 rounded-2xl border border-border bg-card p-5">
+              <section key={ex.title} className="mt-10 border border-border bg-card p-6 md:p-8">
                 <h3 className="font-serif text-xl font-semibold text-foreground">{ex.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Tarif mediu {ex.adr} €/noapte · ocupare 70% · chirie clasică ipotetică {ex.classicRent} €/lună
@@ -610,7 +614,7 @@ export default function GhidProprietari() {
                 — zona, camerele, suprafața ta; raport PDF cu ipotezele afișate.
               </li>
               <li>
-                <strong className="text-foreground">Second Opinion — audit de 15 minute.</strong> Trimite-ne
+                <strong className="text-foreground">Second Opinion — audit de 15 minute, în limita disponibilității.</strong> Trimite-ne
                 rezultatul calculatorului și zona apartamentului: îl verificăm împreună, cu Andrei pe
                 WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin pentru
                 cazul tău — inclusiv dacă răspunsul e chirie clasică sau vânzare. Fără presiune și
@@ -620,6 +624,10 @@ export default function GhidProprietari() {
                 <strong className="text-foreground">Vizitează.</strong> Dacă cifrele bat, venim la apartament și
                 îți spunem frontal dacă îl preluăm și la ce tarif de pornire.
               </li>
+              <li>
+                <strong className="text-foreground">Decide pe cifre.</strong> După primele 90 de zile, continui
+                sau ieși gratuit cu preaviz de 30 de zile — pe bilanțul real, nu pe promisiuni.
+              </li>
             </ol>
             <P>
               25+ ani de activitate în Timișoara. {HOST_TRUST.managedProperties} cazări active.{" "}
@@ -628,7 +636,7 @@ export default function GhidProprietari() {
             </P>
           </article>
 
-          <section className="mt-12 rounded-2xl border border-border bg-card p-5">
+          <section className="mt-16 border-t-2 border-primary bg-card p-6 md:p-8">
             <h2 className="font-serif text-xl font-semibold text-foreground">Descarcă ghidul în PDF</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Ghidul rămâne citibil integral pe pagina asta, fără formular. Dacă vrei PDF-ul, lasă numele,
