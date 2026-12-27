@@ -200,8 +200,8 @@ export default function GhidProprietari() {
   return (
     <div className="min-h-screen bg-background">
       <SEOHead
-        title="Ghid de decizie: chirie clasică sau regim hotelier în Timișoara | RealTrust"
-        description="Cifrele înaintea promisiunilor: trei exemple calculate complet, costuri ascunse, reguli 2026, comision 15–25% + TVA și ieșire gratuită după 90 de zile. Ghid RealTrust pentru proprietari din Timișoara."
+        title="Ghid decizie: chirie clasică sau regim hotelier | RealTrust"
+        description="Cifrele înaintea promisiunilor: exemple calculate, costuri ascunse, reguli 2026, comision 15–25% + TVA și ieșire gratuită după 90 de zile în Timișoara."
         url="https://realtrust.ro/ghid-proprietari-timisoara"
         breadcrumbItems={[
           { name: "Acasă", url: "https://realtrust.ro" },
