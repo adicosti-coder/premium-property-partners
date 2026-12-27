@@ -93,6 +93,8 @@ export async function sendTeamEmail(
     return { sent: false, error: "RESEND_API_KEY not configured", storedFallback };
   }
 
+  // 429 = limită pe secundă (Resend: 10/s): reîncercarea așteaptă peste o
+  // secundă (1200 ms, apoi 2400 ms), nu ~500 ms în aceeași fereastră.
   const attempt = async (from: string) =>
     await fetchWithRetry(
       "https://api.resend.com/emails",
@@ -101,7 +103,7 @@ export async function sendTeamEmail(
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}) },
         body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html }),
       },
-      { label: `team-email(${input.source ?? "generic"})`, maxAttempts: 2 },
+      { label: `team-email(${input.source ?? "generic"})`, maxAttempts: 3, baseDelayMs: 1200 },
     );
 
   let res = await attempt(primaryFrom);
