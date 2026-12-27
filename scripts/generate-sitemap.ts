@@ -289,6 +289,7 @@ const EXTRA_STATIC_PAGES: Array<{ path: string; priority: string; changefreq: st
   { path: "/investitori", priority: "0.7", changefreq: "monthly" },
   { path: "/cartier/iulius-town", priority: "0.7", changefreq: "monthly" },
   { path: "/calculator-pfa-srl", priority: "0.7", changefreq: "monthly" },
+  { path: "/ghid-proprietari-timisoara", priority: "0.8", changefreq: "monthly" },
 ];
 
 const extraStaticBlocks = (): string[] =>
