@@ -16,11 +16,15 @@
 //     niciodată cel mai nou anunț de pe număr (Laurentiu, 26 dec 2026);
 //     corecția aprobată de Adrian (`owner_correction_approved`, formă
 //     deterministă + butoane exacte, o singură dată, după pasul 2) e
-//     exceptată doar de la limita de ritm.
+//     exceptată doar de la limita de ritm. La fel mesajul cu text exact
+//     aprobat de Adrian (`owner_message_approved`, Valentina, 27 dec 2026):
+//     același text o singură dată, exceptat doar de la ritm.
 import { phoneVariants } from "./waPhone.ts";
 import { detectPublishIntent, isClearRefusal } from "./waAutoReply.ts";
 import {
   isApprovedCorrectionMessage,
+  isApprovedOwnerMessage,
+  OWNER_APPROVED_MESSAGE_KIND,
   OWNER_CORRECTION_KIND,
   step2PreviewDecision,
   twoStepOutboundDecision,
@@ -265,6 +269,21 @@ export async function checkAutoSend(
   if (!convIds.length) return { allowed: true };
   if (opts.pairedFollowup) return { allowed: true };
 
+  // Mesajul aprobat de Adrian: același text exact pleacă o singură dată.
+  // DNC/refuz/zona corectată/garda doi pași de mai sus au blocat deja;
+  // mai jos e exceptat doar de la ritm, intro-ul rămâne verificat.
+  const isApprovedMessage = opts.kind === OWNER_APPROVED_MESSAGE_KIND;
+  if (isApprovedMessage) {
+    if (!isApprovedOwnerMessage({ kind: opts.kind, text: opts.text, buttons: opts.buttons })) {
+      return { allowed: false, reason: "approved_message_not_approved_shape" };
+    }
+    const { data: already } = await sb.from("wa_messages").select("id")
+      .in("conversation_id", convIds).eq("direction", "outbound").is("error", null)
+      .contains("tool_call", { auto_reply: OWNER_APPROVED_MESSAGE_KIND })
+      .eq("content", String(opts.text).trim()).limit(1);
+    if (already?.length) return { allowed: false, reason: "approved_message_already_sent" };
+  }
+
   // Mesaje automate trimise cu succes (template sau marcate auto) în ultimele 24h.
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: autoOut } = await sb.from("wa_messages")
@@ -279,7 +298,7 @@ export async function checkAutoSend(
   if (lastAuto) {
     const lastAutoAt = Date.parse(lastAuto.created_at);
     // Reactiv: există inbound după ultimul automat → permis un singur răspuns.
-    if (!(inboundAt > lastAutoAt)) return { allowed: false, reason: "rate_limit_24h" };
+    if (!isApprovedMessage && !(inboundAt > lastAutoAt)) return { allowed: false, reason: "rate_limit_24h" };
   }
 
   // 4. Intro deja trimis cu succes → niciun alt intro pe același profil.

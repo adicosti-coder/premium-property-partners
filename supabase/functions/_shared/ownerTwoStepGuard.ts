@@ -129,6 +129,24 @@ export function twoStepOutboundDecision(
 /** Eticheta corecției aprobate de Adrian (text exact aprobat în chat). */
 export const OWNER_CORRECTION_KIND = "owner_correction_approved";
 
+/** Eticheta mesajului cu text exact aprobat de Adrian în chat (27 dec 2026,
+ * Valentina Petrica: continuarea aprobată a fost blocată de ritm). */
+export const OWNER_APPROVED_MESSAGE_KIND = "owner_message_approved";
+
+/**
+ * Mesajul aprobat de Adrian: text liber exact, fără butoane/șablon.
+ * Eticheta singură nu trece — textul trebuie să existe; unicitatea
+ * (același text o singură dată) o verifică poarta comună. Exceptat DOAR
+ * de la limita de ritm: DNC, refuzul, zona corectată, garda doi pași și
+ * intro-ul deja trimis rămân blocante.
+ */
+export function isApprovedOwnerMessage(out: TwoStepOutbound): boolean {
+  if (out.kind !== OWNER_APPROVED_MESSAGE_KIND) return false;
+  if ((out.buttons ?? []).length > 0) return false;
+  const text = String(out.text ?? "").trim();
+  return text.length > 0 && text.length <= 1500;
+}
+
 /** Codurile de previzualizare `realtrust.ro/e/<cod>` dintr-un text. */
 export function previewCodesInText(text: string | null | undefined): string[] {
   const codes: string[] = [];

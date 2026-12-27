@@ -74,6 +74,10 @@ const REASONS_RO: Record<string, string> = {
     "Corecția a fost blocată: nu are forma aprobată (corecție-continuare, linkul corect al anunțului conversației, butoanele exacte).",
   correction_already_sent:
     "Corecția aprobată a plecat deja o dată; nu se repetă.",
+  approved_message_already_sent:
+    "Mesajul aprobat de Adrian a plecat deja o dată cu același text; nu se repetă.",
+  approved_message_not_approved_shape:
+    "Mesajul aprobat a fost blocat: lipsește textul exact sau are butoane neaprobate.",
 };
 
 /** Motivul deciziei, în română, pentru Admin și raport. */
