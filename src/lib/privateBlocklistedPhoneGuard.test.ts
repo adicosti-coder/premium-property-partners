@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf-8");
-const sql = read("supabase/migrations/20261226020000_garda-privat-numar-agentie.sql");
+const sql = read("supabase/migrations/20261227124500_garda-privat-numar-agentie.sql");
 
 describe("garda la clasificare: privat pe număr de agenție", () => {
   it("aliniază la intrarea numărului în lista de agenții, nu doar la clasificare", () => {
