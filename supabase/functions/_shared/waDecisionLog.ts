@@ -12,6 +12,15 @@
 //   3. fereastra de 24 de ore expiră în sub 4 ore și proprietarul așteaptă.
 // Jurnalul e best-effort: o eroare de scriere nu blochează trimiterea, dar se
 // vede în logurile funcției, nu trece în tăcere.
+//
+// Auto-confirmare la livrare (27 dec 2026, cazul Valentina): mesajul cu text
+// exact aprobat de Adrian a plecat în fereastră după blocarea de ritm, dar
+// anomalia „fereastra expiră în sub 4 ore” a rămas deschisă până la curățarea
+// manuală. Când un mesaj aprobat (sau corecția aprobată) e înregistrat
+// `sent`, anomaliile deschise ale aceleiași conversații care descriau exact
+// această așteptare se confirmă singure, cu audit reversibil. Refuzul fără
+// do-not-contact NU se confirmă la trimitere: dovada lui e scrierea DNC.
+import { logAudit } from "./auditLog.ts";
 
 // deno-lint-ignore no-explicit-any
 type Sb = any;
@@ -156,6 +165,30 @@ export function waDecisionAlerts(
   return [...new Set(alerts)];
 }
 
+/** Mesajele cu text exact aprobat de Adrian, trimise prin poarta comună. */
+export const WA_APPROVED_SEND_KINDS = [
+  "owner_message_approved",
+  "owner_correction_approved",
+] as const;
+
+/**
+ * Anomaliile pe care livrarea unui mesaj aprobat le rezolvă în fapt:
+ * așteptarea din fereastra sub 4 ore și blocarea fără continuare. Refuzul
+ * fără do-not-contact rămâne deschis până la scrierea DNC, iar o trimitere
+ * automată obișnuită sau eșuată nu confirmă nimic.
+ */
+export function waDecisionAutoAckKinds(
+  entry: WaDecisionEntry,
+): WaDecisionAlertKind[] {
+  if (entry.decision !== "sent" || !entry.conversationId) return [];
+  if (
+    !(WA_APPROVED_SEND_KINDS as readonly string[]).includes(
+      String(entry.autoKind ?? ""),
+    )
+  ) return [];
+  return ["window_under_4h", "blocked_without_step2"];
+}
+
 const ALERT_SEVERITY: Record<WaDecisionAlertKind, string> = {
   blocked_without_step2: "critical",
   refusal_without_dnc: "critical",
@@ -170,7 +203,11 @@ const ALERT_SEVERITY: Record<WaDecisionAlertKind, string> = {
 export async function logWaDecision(
   sb: Sb,
   entry: WaDecisionEntry,
-): Promise<{ logged: boolean; alerts: WaDecisionAlertKind[] }> {
+): Promise<{
+  logged: boolean;
+  alerts: WaDecisionAlertKind[];
+  autoAcknowledged: number;
+}> {
   const buttons = normalizeSentButtons(entry.buttons);
   const reasonRo = waDecisionReasonRo(entry.reasonCode);
   let logged = false;
@@ -234,5 +271,45 @@ export async function logWaDecision(
       );
     }
   }
-  return { logged, alerts };
+  // Auto-confirmare la livrare: doar anomaliile deschise ale acestei
+  // conversații, create înainte de trimitere, cu rândul vechi în audit
+  // (reversibil: acknowledged_at se poate goli din nou). Best-effort, ca
+  // restul jurnalului — mesajul a plecat deja, nu-l blocăm retroactiv.
+  let autoAcknowledged = 0;
+  for (const kind of waDecisionAutoAckKinds(entry)) {
+    try {
+      const metric = `wa.decision.${kind}:${entry.conversationId}`;
+      const { data: open } = await sb.from("automation_anomalies")
+        .select("*").eq("metric", metric).is("acknowledged_at", null)
+        .limit(10);
+      for (const anomaly of open ?? []) {
+        const { error } = await sb.from("automation_anomalies")
+          .update({ acknowledged_at: new Date().toISOString() })
+          .eq("id", anomaly.id).is("acknowledged_at", null);
+        if (error) throw error;
+        autoAcknowledged += 1;
+        await logAudit(sb, {
+          action: "automation_anomaly_auto_acknowledged_on_delivery",
+          actor_label: "system",
+          entity_type: "automation_anomaly",
+          entity_id: anomaly.id,
+          details: {
+            metric,
+            conversation_id: entry.conversationId,
+            auto_kind: entry.autoKind ?? null,
+            wa_message_id: entry.waMessageId ?? null,
+            old_row: anomaly,
+            restore:
+              "Goliți acknowledged_at pe rândul anomaliei pentru a o redeschide.",
+          },
+        });
+      }
+    } catch (e) {
+      console.warn(
+        `[wa-decision-log] auto-confirmarea ${kind} a eșuat:`,
+        (e as Error).message,
+      );
+    }
+  }
+  return { logged, alerts, autoAcknowledged };
 }

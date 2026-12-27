@@ -4,6 +4,7 @@ import {
   extractPreviewUrl,
   normalizeSentButtons,
   waDecisionAlerts,
+  waDecisionAutoAckKinds,
   waDecisionReasonRo,
 } from "../../supabase/functions/_shared/waDecisionLog";
 
@@ -81,6 +82,28 @@ describe("jurnalul de decizii WhatsApp", () => {
       reasonCode: "window_under_4h", windowExpiresAt: in10h,
       awaitingReply: true,
     }, now)).toEqual([]);
+  });
+
+  it("livrarea mesajului aprobat confirmă anomalia de așteptare, nu refuzul", () => {
+    // Cazul Valentina (27 dec 2026): blocare de ritm + anomalie de fereastră,
+    // apoi mesajul aprobat livrat în fereastră — anomalia se închide singură.
+    const sent = {
+      route: "wa-andrei-send", decision: "sent" as const,
+      conversationId: "conv-1", autoKind: "owner_message_approved",
+    };
+    expect(waDecisionAutoAckKinds(sent)).toEqual([
+      "window_under_4h", "blocked_without_step2",
+    ]);
+    expect(waDecisionAutoAckKinds({
+      ...sent, autoKind: "owner_correction_approved",
+    })).toContain("window_under_4h");
+    // Refuzul fără do-not-contact nu se confirmă niciodată la trimitere.
+    expect(waDecisionAutoAckKinds(sent)).not.toContain("refusal_without_dnc");
+    // Trimitere automată obișnuită, eșec sau lipsa conversației: nimic.
+    expect(waDecisionAutoAckKinds({ ...sent, autoKind: "ai_reply" })).toEqual([]);
+    expect(waDecisionAutoAckKinds({ ...sent, decision: "failed" })).toEqual([]);
+    expect(waDecisionAutoAckKinds({ ...sent, decision: "blocked" })).toEqual([]);
+    expect(waDecisionAutoAckKinds({ ...sent, conversationId: null })).toEqual([]);
   });
 
   it("motivele sunt în română, inclusiv varianta neaprobată numită", () => {
