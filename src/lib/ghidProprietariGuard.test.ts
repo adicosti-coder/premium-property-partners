@@ -89,8 +89,13 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     expect(page).toContain("buildGhidProprietariPdf");
     expect(page).toContain("figures: FIGURES");
     expect(page).toContain("examples: EXAMPLES");
-    expect(pdf).toContain("Anexă-fişă: cifrele pe o pagină");
-    expect(pdf).toContain("doc.addPage();\n  y = M;\n  heading(\"Anexă-fişă");
+    expect(pdf).toContain("Anexă-fișă: cifrele pe o pagină");
+    expect(pdf).toContain("doc.addPage();\n  y = M;\n  heading(\"Anexă-fișă");
+  });
+
+  it("ortografie: ș/ț cu virgulă, fără sedilă", () => {
+    expect(page).not.toMatch(/[şţŞŢ]/);
+    expect(pdf).not.toMatch(/[şţŞŢ]/);
   });
 
   it("subsol în română, linkuri clickabile, tabel indicatori pe prima pagină", () => {
