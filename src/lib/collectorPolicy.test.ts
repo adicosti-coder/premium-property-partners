@@ -119,6 +119,15 @@ describe("collector repair policies (diagnostic 14–15 dec 2026)", () => {
     expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(true);
     // Other hosts keep the old guard.
     expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, url: "https://www.publi24.ro/anunturi/x" })).toBe(false);
+    // 27 Dec 2026: no hydration starts past the soft runtime budget —
+    // the +20 s grace is for cheap processing of already-read cards.
+    // 26 Dec 12:00 run: search ended ~26 s, first detail ended 48 s;
+    // the second hydration starting there ate the grace (ended 64 s)
+    // and the other ~13 read cards were rejected buget_timp_expirat.
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 41_999, url: "https://www.imobiliare.ro/oferta/x" })).toBe(true);
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 42_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 48_000, hydratedThisQuery: 1, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
+    expect(shouldHydrateDetail({ ...base, elapsedMs: 61_000, url: "https://www.olx.ro/d/oferta/x" })).toBe(false);
     // Caps still bind: per-query limit and hard ceiling.
     expect(shouldHydrateDetail({ ...base, elapsedMs: 38_000, hydratedThisQuery: 2, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
     expect(shouldHydrateDetail({ ...base, elapsedMs: 70_000, url: "https://www.imobiliare.ro/oferta/x" })).toBe(false);
