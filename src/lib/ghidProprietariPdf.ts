@@ -6,8 +6,8 @@ import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
  * ca pagina /ghid-proprietari-timisoara (cifre, exemple, pachete, întrebări,
  * FAQ primite ca parametri din pagină) — cifrele nu pot diverge între pagină
  * și PDF. Anexa-fişă e pagină separată, tipăribilă independent.
- * Fără claim ISHO, fără ocupare 65–75% ca fapt public: doar ipoteza de
- * lucru declarată (70%, cu sensibilitate 60/75% în exemple).
+ * Doar ipoteza de lucru declarată (70%, cu sensibilitate 60/75% în exemple),
+ * fără claim-uri neaprobate.
  */
 
 export interface GhidPdfExample {

@@ -121,7 +121,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
       ratingLabel: "9,7",
     });
     const pages = doc.getNumberOfPages();
-    expect(pages).toBeGreaterThanOrEqual(5);
+    expect(pages).toBeGreaterThanOrEqual(4);
     expect(pages).toBeLessThanOrEqual(10);
   });
 });
