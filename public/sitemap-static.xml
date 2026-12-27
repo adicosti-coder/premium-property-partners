@@ -192,6 +192,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/calculator-pfa-srl"/>
   </url>
 <url>
+    <loc>https://realtrust.ro/ghid-proprietari-timisoara</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/ghid-proprietari-timisoara"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/ghid-proprietari-timisoara"/>
+  </url>
+<url>
     <loc>https://realtrust.ro/evaluare-gratuita</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
