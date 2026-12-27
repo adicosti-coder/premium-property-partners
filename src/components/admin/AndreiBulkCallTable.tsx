@@ -12,6 +12,9 @@
  * contorii din taburi sunt lungimea listelor filtrate afișate.
  * Filtru Vânzare/Închiriere (26 dec 2026): comutator Toate/Vânzare/Închiriere
  * cu contori reali, aceeași definiție a tipului ca insigna de pe card.
+ * Selecție pe cheia grupului (27 dec 2026, alerta Lovable): bifa pe
+ * duplicatul vizibil sub filtru selectează grupul, nu id-ul primarului
+ * afișat, deci proprietarul nu mai lipsește tăcut din lot.
  */
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,8 +30,8 @@ import { toast } from "sonner";
 import {
   ANDREI_DAILY_CAP, ANDREI_FIRST_CONTACT_SOURCES, andreiCanSelectMore, andreiCapRemaining,
   andreiFilterActive, andreiFilterOptions, andreiIneligibleReason, andreiListingKind, andreiScenario,
-  bucharestDayStartIso, decodeHtmlEntities, filterAndreiRows, groupAndreiDuplicates,
-  partitionAndreiRows, sortAndreiRows, toRoE164, type AndreiListingKind, type AndreiRowGroup,
+  andreiTopSelectionKeys, bucharestDayStartIso, decodeHtmlEntities, filterAndreiRows, groupAndreiDuplicates,
+  partitionAndreiRows, resolveAndreiChosen, sortAndreiRows, toRoE164, type AndreiListingKind, type AndreiRowGroup,
 } from "@/lib/andreiBulkQueue";
 import { twoStepTemplateParams, WA_OWNER_TWO_STEP_BODY } from "../../../supabase/functions/_shared/waOwnerOutreachTemplate";
 
@@ -150,25 +153,21 @@ export default function AndreiBulkCallTable() {
     } satisfies Record<TabKey, AndreiRowGroup<Row>[]>;
   }, [visibleRows]);
 
-  // Selecția rămâne valabilă și dacă filtrul ascunde un card selectat:
-  // numărul din bară și lista din dialog o arată întreagă, nimic nu pleacă tăcut.
-  const chosen = useMemo(
-    () => groupAndreiDuplicates(sortAndreiRows(partitionAndreiRows(rows).eligible))
-      .map((g) => g.primary).filter((r) => selected.has(r.id)),
-    [rows, selected],
-  );
+  // Selecția e pe cheia grupului și rămâne valabilă și dacă filtrul ascunde
+  // un card selectat sau arată duplicatul în locul primarului: numărul din
+  // bară și lista din dialog o arată întreagă, nimic nu pleacă tăcut.
+  const chosen = useMemo(() => resolveAndreiChosen(rows, selected), [rows, selected]);
   const canSelectMore = andreiCanSelectMore(chosen.length, capRemaining);
-  const selectableIds = groups.eligible.map((g) => g.primary.id);
-  const selectLimit = capRemaining === null ? selectableIds.length : Math.min(capRemaining, selectableIds.length);
+  const selectLimit = capRemaining === null ? groups.eligible.length : Math.min(capRemaining, groups.eligible.length);
 
-  const toggle = (id: string, on: boolean) => {
+  const toggle = (groupKey: string, on: boolean) => {
     if (on && !canSelectMore) {
       toast.info(`Capul de azi e atins (${ANDREI_DAILY_CAP}/zi pe toate căile). Restul rămâne pentru mâine.`);
       return;
     }
-    setSelected((prev) => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
+    setSelected((prev) => { const n = new Set(prev); if (on) n.add(groupKey); else n.delete(groupKey); return n; });
   };
-  const selectTop = () => setSelected(new Set(selectableIds.slice(0, selectLimit)));
+  const selectTop = () => setSelected(andreiTopSelectionKeys(groups.eligible, selectLimit));
   const clearFilters = () => { setQuery(""); setKindFilter(""); setZoneFilter(""); setSourceFilter(""); };
 
   const scenarios = [...new Set(chosen.map((r) => andreiScenario(r.category)))];
@@ -210,7 +209,7 @@ export default function AndreiBulkCallTable() {
     const r = group.primary;
     const reason = andreiIneligibleReason(r);
     const kind = andreiListingKind(r.category);
-    const isSelected = selected.has(r.id) && !reason;
+    const isSelected = selected.has(group.key) && !reason;
     const facts = [
       r.zone ? decodeHtmlEntities(r.zone) : "zonă necunoscută",
       r.rooms ? `${r.rooms} cam.` : null,
@@ -225,7 +224,7 @@ export default function AndreiBulkCallTable() {
             aria-label={`Selectează ${decodeHtmlEntities(r.title) || "anunțul"}`}
             disabled={!!reason || (!isSelected && !canSelectMore)}
             checked={isSelected}
-            onCheckedChange={(v) => toggle(r.id, v === true)}
+            onCheckedChange={(v) => toggle(group.key, v === true)}
             className="mt-1 h-6 w-6 shrink-0"
           />
           <div className="min-w-0 flex-1">
@@ -326,7 +325,7 @@ export default function AndreiBulkCallTable() {
             : `Cap rămas azi: ${capRemaining}/${ANDREI_DAILY_CAP}`}</span>
           <span aria-hidden="true">·</span>
           <span>Fereastră 09:00–19:00</span>
-          {tab === "eligible" && selectableIds.length > 0 && (
+          {tab === "eligible" && groups.eligible.length > 0 && (
             <Button variant="outline" size="sm" className="ml-auto min-h-[40px]" onClick={selectTop} disabled={selectLimit === 0}>
               Selectează primii {selectLimit}
             </Button>

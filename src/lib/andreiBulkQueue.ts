@@ -131,14 +131,26 @@ export interface AndreiRowGroup<T extends AndreiDisplayRow> {
  * ca același apartament să nu fie selectat de două ori. Rândurile fără
  * telefon complet sau fără preț nu se grupează niciodată între ele.
  */
+/**
+ * Cheia grupului unui rând: același telefon + preț + camere + tip.
+ * Selecția se ține pe această cheie, nu pe id-ul primarului afișat:
+ * sub filtru (sursă/zonă/text) cardul vizibil poate fi duplicatul, nu
+ * primarul din lista nefiltrată, iar selecția pe id ar fi numărată zero
+ * și proprietarul ar lipsi tăcut din lot (alerta Lovable, 27 dec 2026).
+ * Rândurile fără telefon complet sau fără preț au cheie proprie pe rând.
+ */
+export function andreiGroupKey(r: AndreiDisplayRow): string {
+  const tail = toRoE164(r.phone_normalized || r.contact_phone).replace(/\D/g, "").slice(-9);
+  return tail.length === 9 && r.price
+    ? `${tail}|${Math.round(r.price)}|${r.rooms ?? ""}|${andreiListingKind(r.category)}`
+    : `row:${r.id}`;
+}
+
 export function groupAndreiDuplicates<T extends AndreiDisplayRow>(rows: T[]): AndreiRowGroup<T>[] {
   const groups: AndreiRowGroup<T>[] = [];
   const byKey = new Map<string, AndreiRowGroup<T>>();
   for (const r of rows) {
-    const tail = toRoE164(r.phone_normalized || r.contact_phone).replace(/\D/g, "").slice(-9);
-    const key = tail.length === 9 && r.price
-      ? `${tail}|${Math.round(r.price)}|${r.rooms ?? ""}|${andreiListingKind(r.category)}`
-      : `row:${r.id}`;
+    const key = andreiGroupKey(r);
     const existing = byKey.get(key);
     if (existing) existing.duplicates.push(r);
     else {
@@ -148,6 +160,23 @@ export function groupAndreiDuplicates<T extends AndreiDisplayRow>(rows: T[]): An
     }
   }
   return groups;
+}
+
+/**
+ * Proprietarii selectați, rezolvați pe cheia grupului din rândurile
+ * NEfiltrate: bifa pusă pe duplicatul vizibil sub filtru selectează
+ * grupul întreg, iar în lot intră primarul eligibil al grupului (cel
+ * mai bun scor), o singură dată. Cheile fără grup eligibil nu numără.
+ */
+export function resolveAndreiChosen<T extends AndreiDisplayRow>(rows: T[], selectedKeys: ReadonlySet<string>): T[] {
+  return groupAndreiDuplicates(sortAndreiRows(partitionAndreiRows(rows).eligible))
+    .filter((g) => selectedKeys.has(g.key))
+    .map((g) => g.primary);
+}
+
+/** Cheile primelor N grupuri afișate, pentru „Selectează primii N” sub filtru. */
+export function andreiTopSelectionKeys<T extends AndreiDisplayRow>(groups: AndreiRowGroup<T>[], limit: number): Set<string> {
+  return new Set(groups.slice(0, Math.max(0, limit)).map((g) => g.key));
 }
 
 /** Capul rămas azi din contorul comun: trimise azi + deja în coadă, ca pe server. */
