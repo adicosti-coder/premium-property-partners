@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { ensureInvestorGuideFonts } from "@/utils/pdf/ensureInvestorGuideFonts";
 
 /**
- * PDF compact (~8 pagini) al ghidului de decizie, generat din aceleași date
+ * PDF premium de 10–12 pagini, aerisit al ghidului de decizie, generat din aceleași date
  * ca pagina /ghid-proprietari-timisoara (cifre, exemple, pachete, întrebări,
  * FAQ primite ca parametri din pagină) — cifrele nu pot diverge între pagină
  * și PDF. Anexa-fişă e pagină separată, tipăribilă independent.
@@ -29,11 +29,12 @@ export interface GhidPdfData {
   bookingReviews: number;
   ratingLabel: string;
   heroImageUrl?: string;
+  chapterImageUrls?: string[];
 }
 
-const M = 14; // margine mm
+const M = 18; // margine mm, spațiu alb generos
 const W = 210 - M * 2; // lățime utilă
-const BOTTOM = 282;
+const BOTTOM = 276;
 
 const loadHeroJpeg = async (url: string): Promise<string | null> => {
   try {
@@ -70,14 +71,14 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
       y = M;
     }
   };
-  const para = (text: string, size = 9.5, gap = 2.2, bold = false) => {
+  const para = (text: string, size = 10.5, gap = 3.6, bold = false) => {
     doc.setFont("helvetica", bold ? "bold" : "normal");
     doc.setFontSize(size);
     const lines = doc.splitTextToSize(text, W) as string[];
     for (const line of lines) {
-      ensure(4.6);
+      ensure(5.4);
       doc.text(line, M, y);
-      y += 4.4;
+      y += 5.3;
     }
     y += gap;
   };
@@ -85,43 +86,53 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     ensure(12);
     y += 3;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
+    doc.setFontSize(16);
     const lines = doc.splitTextToSize(text, W) as string[];
     for (const line of lines) {
       ensure(6);
       doc.text(line, M, y);
-      y += 5.8;
+      y += 7;
     }
     doc.setDrawColor(166, 124, 32);
     doc.setLineWidth(0.5);
     doc.line(M, y - 1, M + 18, y - 1);
-    y += 2.4;
+    y += 4;
+  };
+  const chapterImages: Array<string | null> = [];
+  for (const url of data.chapterImageUrls ?? []) chapterImages.push(await loadHeroJpeg(url));
+  let chapterIdx = 0;
+  const chapter = (text: string, withPhoto = false) => {
+    doc.addPage();
+    y = M;
+    const img = withPhoto ? chapterImages[chapterIdx++] : null;
+    if (img) { doc.addImage(img, "JPEG", M, y, W, 54); y += 62; }
+    heading(text);
   };
   const bullets = (items: string[]) => {
     for (const item of items) {
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.5);
+      doc.setFontSize(10.5);
       const lines = doc.splitTextToSize(item, W - 6) as string[];
       lines.forEach((line, i) => {
-        ensure(4.6);
+        ensure(5.4);
         doc.text(i === 0 ? `•  ${line}` : line, M + (i === 0 ? 0 : 5), y);
-        y += 4.4;
+        y += 5.3;
       });
-      y += 0.8;
+      y += 1.8;
     }
     y += 1.4;
   };
   const numbered = (items: string[]) => {
     items.forEach((item, idx) => {
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.5);
+      doc.setFontSize(10.5);
       const lines = doc.splitTextToSize(item, W - 9) as string[];
       lines.forEach((line, i) => {
-        ensure(4.6);
+        ensure(5.4);
         doc.text(i === 0 ? `${idx + 1}.  ${line}` : line, M + (i === 0 ? 0 : 7), y);
-        y += 4.4;
+        y += 5.3;
       });
-      y += 0.8;
+      y += 1.8;
     });
     y += 1.4;
   };
@@ -129,14 +140,14 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
   const table = (header: string[], rows: string[][], widths: number[]) => {
     const drawRow = (cells: string[], bold: boolean) => {
       doc.setFont("helvetica", bold ? "bold" : "normal");
-      doc.setFontSize(9);
+      doc.setFontSize(9.5);
       const wrapped = cells.map((c, i) => doc.splitTextToSize(c, widths[i] - 4) as string[]);
-      const height = Math.max(...wrapped.map((l) => l.length)) * 4.2 + 2.4;
+      const height = Math.max(...wrapped.map((l) => l.length)) * 5 + 4.5;
       ensure(height);
       if (bold) { doc.setFillColor(247, 243, 234); doc.rect(M, y, W, height, "F"); }
       let x = M;
       wrapped.forEach((lines, i) => {
-        lines.forEach((line, j) => doc.text(line, x + 2, y + 4 + j * 4.2));
+        lines.forEach((line, j) => doc.text(line, x + 2, y + 5.5 + j * 5));
         x += widths[i];
       });
       y += height;
@@ -145,7 +156,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     };
     drawRow(header, true);
     rows.forEach((r) => drawRow(r, false));
-    y += 3;
+    y += 5;
   };
   const linkLine = (label: string, url: string) => {
     ensure(6);
@@ -161,12 +172,12 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
   if (data.heroImageUrl) {
     const hero = await loadHeroJpeg(data.heroImageUrl);
     if (hero) {
-      doc.addImage(hero, "JPEG", M, y, W, 64);
-      y += 68;
+      doc.addImage(hero, "JPEG", M, y, W, 76);
+      y += 84;
     }
   }
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(23);
+  doc.setFontSize(26);
   (doc.splitTextToSize("Apartamentul tău în Timișoara: chirie clasică sau regim hotelier?", W) as string[]).forEach(
     (line) => {
       doc.text(line, M, y);
@@ -191,12 +202,12 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Fiecare cifră e aceeași pe site, în contracte și în răspunsurile asistentului nostru Andrei. Dacă o cifră se schimbă, se schimbă peste tot în aceeași zi.",
   );
 
-  heading("1. Testul de 5 minute: merită măcar calculul?");
+  chapter("1. Testul de 5 minute: merită măcar calculul?", true);
   para(
     "Regimul hotelier nu e „chirie mai mare”, e o mică unitate de cazare, cu oaspeți, recenzii și curățenie între sejururi. Despre apartament: e într-o zonă căutată de oaspeți (Centru, Complexul Studențesc, Circumvalațiunii, zona Iulius Town, complex nou cu parcare și lift)? Arată bine în fotografii fără renovare mare? Poate primi oaspeți fără să deranjeze vecinii? Despre tine: poți bloca nopți din timp, în limitele agreate în contract? Ai 20–40 de ore pe lună pentru operare sau preferi să cumperi orele astea printr-un comision? Reziști la o lună slabă? Dacă vrei venit lunar identic, ca un salariu, chiria clasică e construită pentru tine. „Nu” la două sau mai multe întrebări despre apartament înseamnă, de regulă, chirie clasică.",
   );
 
-  heading("2. Banii pe hârtie: trei exemple calculate complet");
+  chapter("2. Banii pe hârtie: trei exemple calculate complet", true);
   para(
     "Definiția netului, aceeași peste tot. Regim hotelier: încasări din cazare, minus comisioanele canalelor (ipoteză 15%), minus utilități (ipoteză 120 €/lună), minus administrarea Standard 20% pe încasările nete din cazare, minus impozit ilustrativ 7%; înainte de TVA-ul pe comision; fără curățenia plătită de oaspete, taxa de ședere și reparații. Chirie clasică: chiria minus 5% costuri/goluri, minus impozit ilustrativ 8%. Tarife medii centrale (ADR): studio 55 €, 2 camere 69 €, 3 camere 89 €; ocupare prudentă de lucru 70%. Chiriile din exemple sunt ipoteze — înlocuiește-le cu chiria ta reală.",
   );
@@ -236,7 +247,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Fără cifre inventate înainte/după: pornim de la ipotezele Exemplului B și le înlocuim pe rând cu date reale — tarif obținut, nopți vândute, recenzii, costuri efective. Zilele 1–14 pregătire și fotografii; 15–30 primele rezervări, ajustăm prețul, nu promisiunea; luna 2 ocuparea reală față de ipoteză, cu cauza căutată în ordinea preț, fotografii, dotări, zonă; luna 3 bilanț complet față de chiria clasică; ziua 90 decizia liberă a proprietarului, pe cifrele lui. Dacă bilanțul nu bate chiria clasică plus munca, recomandarea poate fi întoarcerea la chirie clasică.",
   );
 
-  heading("3. O lună concretă de regim hotelier");
+  chapter("3. O lună concretă de regim hotelier", true);
   para(
     `Înainte de sosire: confirmare, mesaje de check-in, verificarea plății, pregătirea apartamentului, prețuri pe sezon și evenimente. În timpul sejurului: răspuns sub 1 oră între 08:00–22:00, urgențe 24/7. După plecare: verificare, curățenie și lenjerie, raportarea pagubelor, răspuns la recenzie, calendare sincronizate. Noi facem asta pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu ${data.ratingLabel}/10 din ${data.bookingReviews} de recenzii pe Booking.com și statut Superhost pe Airbnb.`,
   );
@@ -283,7 +294,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Lunar primești un decont cu rezervările, încasările pe canale și comisioanele, plus raportare ocupare/tarif față de ipoteze și semnalarea problemelor — conținutul exact se confirmă în contract, înainte de semnare. Dacă un administrator nu îți poate arăta un decont-model înainte de semnare, nu semna.",
   ]);
 
-  heading("6. Checklist de lansare și primele 90 de zile");
+  chapter("6. Checklist de lansare și primele 90 de zile", true);
   bullets([
     "Vizită și evaluare frontală: preluăm sau nu, tarif de pornire, ce trebuie îmbunătățit.",
     "Dotări minime: saltea și perne bune, lenjerie și prosoape în dublu rând, bucătărie funcțională, consumabile.",
@@ -303,7 +314,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     [30, 82, W - 112],
   );
 
-  heading("7. Întrebări de pus oricărui administrator (inclusiv nouă)");
+  chapter("7. Întrebări de pus oricărui administrator (inclusiv nouă)");
   numbered(data.adminQuestions);
   para("La noi, răspunsurile sunt în ghidul ăsta și în contract. Dacă vreun răspuns diferă între ghid, site și contract, semnalează-ne: corectăm public.");
   for (const [q, a] of data.faq) {
@@ -311,7 +322,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     para(a, 9.5, 2.4);
   }
 
-  heading("8. Decizia, în patru pași");
+  chapter("8. Decizia, în patru pași");
   numbered([
     "Calculează: calculatorul de randament, cu zona, camerele și suprafața ta; raport PDF cu ipotezele afișate.",
     "Second Opinion — audit de 15 minute, în limita disponibilității: trimite-ne rezultatul calculatorului și zona; îl verificăm împreună, cu Andrei pe WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin — inclusiv dacă răspunsul e chirie clasică sau vânzare. Fără presiune, fără obligație de continuare.",

@@ -6,6 +6,10 @@ import { HOST_TRUST, guestRatingLabel } from "@/lib/businessFacts";
 import { ownerAdsUtm } from "@/lib/ownerAdsLanding";
 import { submitLead } from "@/lib/leadSubmission";
 import heroImg from "@/assets/apt-02.webp";
+import chapterImg1 from "@/assets/apt-03.webp";
+import chapterImg2 from "@/assets/apt-04.webp";
+import chapterImg3 from "@/assets/apt-05.webp";
+import chapterImg4 from "@/assets/apt-06.webp";
 
 const Header = lazy(() => import("@/components/Header"));
 const Footer = lazy(() => import("@/components/Footer"));
@@ -160,7 +164,7 @@ export default function GhidProprietari() {
   }, []);
 
   const downloadPdf = async () => {
-    // PDF compact (~8 pagini) generat din aceleași date ca pagina:
+    // PDF premium de 10–12 pagini, aerisit, generat din aceleași date ca pagina:
     // cifrele, exemplele, pachetele, întrebările și FAQ de mai sus.
     const { buildGhidProprietariPdf } = await import("@/lib/ghidProprietariPdf");
     const doc = await buildGhidProprietariPdf({
@@ -172,6 +176,7 @@ export default function GhidProprietari() {
       bookingReviews: HOST_TRUST.bookingReviews,
       ratingLabel: guestRatingLabel("ro"),
       heroImageUrl: heroImg,
+      chapterImageUrls: [chapterImg1, chapterImg2, chapterImg3, chapterImg4],
     });
     doc.save("ghid-decizie-realtrust-timisoara.pdf");
   };

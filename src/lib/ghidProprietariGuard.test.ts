@@ -93,7 +93,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     expect(pdf).toContain("conținutul exact se confirmă în contract");
   });
 
-  it("generează un PDF compact, în jur de 8 pagini", async () => {
+  it("generează un PDF premium de 10–12 pagini, aerisit", async () => {
     const { buildGhidProprietariPdf } = await import("./ghidProprietariPdf");
     const doc = await buildGhidProprietariPdf({
       figures: [
@@ -127,7 +127,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
       ratingLabel: "9,7",
     });
     const pages = doc.getNumberOfPages();
-    expect(pages).toBeGreaterThanOrEqual(4);
-    expect(pages).toBeLessThanOrEqual(10);
+    expect(pages).toBeGreaterThanOrEqual(10);
+    expect(pages).toBeLessThanOrEqual(12);
   });
 });
