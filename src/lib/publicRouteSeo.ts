@@ -67,8 +67,8 @@ export const PUBLIC_ROUTE_SEO: Record<string, Record<'ro' | 'en', Metadata>> = {
     en: { title: 'Real estate yield calculator Timișoara | RealTrust', description: 'Real estate yield calculator for Timișoara: compare classic rent with short-term rental using real rents in each area and see your estimated net income.', h1: 'Real estate yield calculator Timișoara' },
   },
   '/ghid-proprietari-timisoara': {
-    ro: { title: 'Ghid de decizie: chirie clasică sau regim hotelier în Timișoara | RealTrust', description: 'Cifrele înaintea promisiunilor: trei exemple calculate complet, costuri ascunse, reguli 2026, comision 15–25% + TVA și ieșire gratuită după 90 de zile.', h1: 'Apartamentul tău în Timișoara: chirie clasică sau regim hotelier?' },
-    en: { title: 'Decision guide: classic rent or short-term rental in Timișoara | RealTrust', description: 'Figures before promises: three fully worked examples, hidden costs, 2026 rules, 15–25% + VAT commission and free exit after 90 days.', h1: 'Your Timișoara apartment: classic rent or short-term rental?' },
+    ro: { title: 'Ghid decizie: chirie clasică sau regim hotelier | RealTrust', description: 'Cifrele înaintea promisiunilor: exemple calculate, costuri ascunse, reguli 2026, comision 15–25% + TVA și ieșire gratuită după 90 de zile în Timișoara.', h1: 'Apartamentul tău în Timișoara: chirie clasică sau regim hotelier?' },
+    en: { title: 'Decision guide: classic rent or short-term | RealTrust', description: 'Figures before promises: worked examples, hidden costs, 2026 rules, 15–25% + VAT commission and free exit after 90 days for Timișoara owners.', h1: 'Your Timișoara apartment: classic rent or short-term rental?' },
   },
   '/calculator-pfa-srl': {
     ro: { title: 'Calculator PFA versus SRL 2026 | Regim hotelier RealTrust', description: 'Comparație orientativă 2026 PFA/întreprindere individuală, SRL micro și SRL cu impozit pe profit pentru cazare în regim hotelier peste 7 camere: impozit, CAS, CASS și dividende.', h1: 'Peste 7 camere: PFA, întreprindere individuală sau SRL?' },
