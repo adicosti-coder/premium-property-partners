@@ -505,18 +505,23 @@ const Preturi = () => {
                 title: lang === "ro" ? "Intermediere tranzacții imobiliare" : "Real estate brokerage",
                 commission: "2–4%",
                 note: lang === "ro" ? "din valoarea tranzacției" : "of transaction value",
+                services: [] as string[],
               },
               {
                 emoji: "🔑",
-                title: lang === "ro" ? "Administrare imobile (termen mediu & lung)" : "Property management (mid & long-term)",
-                commission: "10%",
-                note: lang === "ro" ? "pe lună, din chiria încasată" : "per month, of collected rent",
+                title: lang === "ro" ? "Administrare închiriere normală (termen mediu & lung)" : "Long-term rental management (mid & long-term)",
+                commission: lang === "ro" ? "10% + TVA" : "10% + VAT",
+                note: lang === "ro" ? "/lună, din chiria încasată — distinct de pachetele de regim hotelier 15/18/20/25% + TVA" : "/month, of collected rent — separate from the 15/18/20/25% + VAT short-term rental packages",
+                services: lang === "ro"
+                  ? ["Colectarea chiriei", "Relația cu chiriașul", "Coordonarea mentenanței", "Raportare financiară lunară"]
+                  : ["Rent collection", "Tenant relations", "Maintenance coordination", "Monthly financial reporting"],
               },
               {
                 emoji: "📋",
                 title: lang === "ro" ? "Serviciu de închiriere" : "Leasing service",
                 commission: "50–100%",
                 note: lang === "ro" ? "din valoarea unei chirii lunare" : "of one month's rent value",
+                services: [] as string[],
               },
             ].map((svc, i) => (
               <div key={i} className="bg-card border border-border rounded-xl p-6 text-center hover:border-primary/30 transition-colors">
@@ -524,6 +529,13 @@ const Preturi = () => {
                 <h3 className="font-semibold text-foreground mb-2">{svc.title}</h3>
                 <span className="text-2xl font-serif font-bold text-gradient-gold">{svc.commission}</span>
                 <p className="text-sm text-muted-foreground mt-1">{svc.note}</p>
+                {svc.services.length > 0 && (
+                  <ul className="mt-4 space-y-1.5 text-left text-sm text-foreground">
+                    {svc.services.map((s) => (
+                      <li key={s} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-primary shrink-0" />{s}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
           </div>
