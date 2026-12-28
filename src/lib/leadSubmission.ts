@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { supabase } from "@/lib/supabaseClient";
 import { reportError } from "@/lib/errorReporting";
-import { isValidWhatsAppNumber } from "@/lib/conversionTracking";
+import { formatPhoneInput, isValidWhatsAppNumber } from "@/lib/conversionTracking";
 
 export const leadInputSchema = z.object({
   name: z.string().trim().min(2, "name_min").max(120, "name_max"),
@@ -65,12 +65,13 @@ export const submitLead = async (raw: LeadInput): Promise<LeadSubmissionResult> 
 
   const data = parsed.data;
 
-  // Phone validation: skip when sentinel is allowed
-  const phone = data.whatsapp_number.trim();
-  if (!data.allowSentinelPhone || !SENTINEL_PHONES.has(phone)) {
-    if (!isValidWhatsAppNumber(phone)) {
-      return { ok: false, reason: "validation", errors: { whatsapp_number: "phone_invalid" } };
-    }
+  // Normalize at the root so every form can pass a local Romanian number
+  // (07…) without pre-formatting; sentinel phones stay untouched.
+  const rawPhone = data.whatsapp_number.trim();
+  const isSentinel = Boolean(data.allowSentinelPhone) && SENTINEL_PHONES.has(rawPhone);
+  const phone = isSentinel ? rawPhone : formatPhoneInput(rawPhone);
+  if (!isSentinel && !isValidWhatsAppNumber(phone)) {
+    return { ok: false, reason: "validation", errors: { whatsapp_number: "phone_invalid" } };
   }
 
   if (data.viaServer) {
