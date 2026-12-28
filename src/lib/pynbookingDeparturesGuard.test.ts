@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  departureSearchRequest,
   googleReviewDelayDays,
   isGoogleReviewEligible,
   isRealGuestEmail,
+  sanitizePynbookingError,
+  sourceLabels,
+  syncWindow,
   toDepartureRow,
 } from "../../supabase/functions/_shared/pynbookingDepartures";
 
@@ -152,5 +156,48 @@ describe("sincronizare plecări guard", () => {
     const sendAt = reviewFn.indexOf("google-review-pms-");
     expect(claimAt).toBeGreaterThan(-1);
     expect(sendAt).toBeGreaterThan(claimAt);
+  });
+});
+
+describe("fereastra de căutare Pynbooking (400 pe trecut, 28 Dec 2026)", () => {
+  it("căutarea pornește de azi, niciodată din trecut", () => {
+    expect(departureSearchRequest("2026-12-28")).toEqual({ date: "2026-12-28", days: 3 });
+  });
+
+  it("fereastra de scriere prinde ieri, azi și mâine", () => {
+    expect(syncWindow("2026-12-28")).toEqual({ from: "2026-12-27", to: "2026-12-29" });
+    expect(syncWindow("2027-01-01")).toEqual({ from: "2026-12-31", to: "2027-01-02" });
+  });
+
+  it("funcția nu mai cere o dată în trecut și întoarce etichetele de sursă", () => {
+    expect(syncFn).toContain("departureSearchRequest(today)");
+    expect(syncFn).not.toContain("- 3 * 24");
+    expect(syncFn).toContain("sources: sourceLabels(rows)");
+    expect(syncFn).toContain("sanitizePynbookingError");
+  });
+
+  it("etichetele sunt unice, sortate, fără date personale", () => {
+    expect(
+      sourceLabels([
+        { source: "Booking.com" },
+        { source: "Individual" },
+        { source: "Booking.com" },
+        { source: null },
+        { source: " Airbnb " },
+      ]),
+    ).toEqual(["Airbnb", "Booking.com", "Individual"]);
+  });
+
+  it("detaliul erorii e vizibil, dar fără emailuri sau tokenuri", () => {
+    expect(
+      sanitizePynbookingError(400, JSON.stringify({ message: "date must not be in the past" })),
+    ).toBe("pynbooking 400: date must not be in the past");
+    const cleaned = sanitizePynbookingError(
+      400,
+      "invalid for oaspete@example.com token abcdefghijklmnopqrstuvwxyz0123456789",
+    );
+    expect(cleaned).not.toContain("oaspete@example.com");
+    expect(cleaned).not.toContain("abcdefghijklmnopqrstuvwxyz0123456789");
+    expect(sanitizePynbookingError(500, "")).toBe("pynbooking 500");
   });
 });

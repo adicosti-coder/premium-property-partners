@@ -155,3 +155,57 @@ export function toDepartureRow(reservation: PynbookingReservation): PmsDeparture
     google_review_eligible: eligible,
   };
 }
+
+/** Adaugă zile la o dată YYYY-MM-DD (aritmetică UTC, fără fus orar). */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Cererea către POST /reservation/search/. Documentația OpenAPI descrie
+ * endpointul ca privire înainte („look ahead”, „any future date range”):
+ * o dată de început în trecut e respinsă cu 400 (verificat live
+ * 28 Dec 2026 cu azi−3 zile). De aceea căutarea pornește de azi
+ * (Europe/Bucharest) pe 3 zile: prinde plecările de azi și de mâine,
+ * iar plecările de ieri au fost deja scrise de sincronizarea de ieri,
+ * când erau „azi/mâine”. Fereastra de scriere rămâne ieri..mâine, ca
+ * o rulare ratată să nu piardă cererea Booking de a doua zi.
+ */
+export function departureSearchRequest(today: string): { date: string; days: number } {
+  return { date: today, days: 3 };
+}
+
+/** Fereastra de plecări scrisă în pms_departures: ieri, azi, mâine. */
+export function syncWindow(today: string): { from: string; to: string } {
+  return { from: addDays(today, -1), to: addDays(today, 1) };
+}
+
+/** Etichetele exacte de sursă văzute, unice și sortate — doar etichete. */
+export function sourceLabels(rows: Array<{ source: string | null }>): string[] {
+  return [...new Set(rows.map((r) => r.source?.trim()).filter(Boolean) as string[])].sort();
+}
+
+/**
+ * Detaliul erorii Pynbooking, curățat pentru răspuns/log: doar câmpurile
+ * de mesaj din corp, fără emailuri, fără tokenuri lungi, trunchiat.
+ * Fără el, un 400 e imposibil de diagnosticat din afară.
+ */
+export function sanitizePynbookingError(status: number, bodyText: string): string {
+  let detail = "";
+  try {
+    const parsed = JSON.parse(bodyText);
+    const candidate = parsed?.message ?? parsed?.error ?? parsed?.detail ?? parsed?.data?.message;
+    if (typeof candidate === "string") detail = candidate;
+  } catch {
+    detail = bodyText;
+  }
+  detail = detail
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+    .replace(/[A-Za-z0-9_-]{32,}/g, "[redactat]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+  return detail ? `pynbooking ${status}: ${detail}` : `pynbooking ${status}`;
+}
