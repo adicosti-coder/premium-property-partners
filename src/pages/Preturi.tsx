@@ -513,8 +513,8 @@ const Preturi = () => {
                 commission: lang === "ro" ? "10% + TVA" : "10% + VAT",
                 note: lang === "ro" ? "/lună, din chiria încasată — distinct de pachetele de regim hotelier 15/18/20/25% + TVA" : "/month, of collected rent — separate from the 15/18/20/25% + VAT short-term rental packages",
                 services: lang === "ro"
-                  ? ["Colectarea chiriei", "Relația cu chiriașul", "Coordonarea mentenanței", "Raportare financiară lunară"]
-                  : ["Rent collection", "Tenant relations", "Maintenance coordination", "Monthly financial reporting"],
+                  ? ["Colectarea chiriei", "Relația cu chiriașul", "Coordonarea mentenanței", "Raportare financiară lunară", "Verificarea plăților: chirie, utilități, cheltuieli asociație", "Raportul reparațiilor necesare", "Găsirea chiriașului: 50–100% din chirie, intermediere separată", "Durată minim 1 an; ieșire posibilă la vânzarea imobilului, cu preluarea contractelor de noul proprietar"]
+                  : ["Rent collection", "Tenant relations", "Maintenance coordination", "Monthly financial reporting", "Payment checks: rent, utilities, association fees", "Necessary-repairs report", "Finding the tenant: 50–100% of the rent, separate brokerage", "Minimum 1-year term; exit possible on sale of the property, with the new owner taking over the contracts"],
               },
               {
                 emoji: "📋",

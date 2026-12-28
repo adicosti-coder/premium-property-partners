@@ -22,7 +22,7 @@ describe("administrare clasică 10% + TVA/lună", () => {
   });
 
   it("intermedierea clasică rămâne 50-100% din prima chirie", () => {
-    expect(policy).toContain("intermediere 50-100% din prima chirie");
+    expect(policy).toContain("găsirea chiriașului (intermediere separată) 50-100% din chirie");
   });
 
   it("/preturi publică tariful cu serviciile dovedite", () => {
@@ -36,6 +36,25 @@ describe("administrare clasică 10% + TVA/lună", () => {
       "Raportare financiară lunară",
     ]) {
       expect(preturi).toContain(serviciu);
+    }
+  });
+
+  it("termenii confirmați de Adrian sunt exacti", () => {
+    for (const termen of [
+      "verificarea efectuării plăților chiriei, utilităților și cheltuielilor de asociație",
+      "raportul reparațiilor necesare",
+      "Durata administrării clasice: minim 1 an",
+      "ieșirea este posibilă la vânzarea imobilului, cu preluarea contractului de închiriere, respectiv de administrare, de noul proprietar",
+    ]) {
+      expect(policy).toContain(termen);
+    }
+    for (const termen of [
+      "Verificarea plăților: chirie, utilități, cheltuieli asociație",
+      "Raportul reparațiilor necesare",
+      "Găsirea chiriașului: 50–100% din chirie, intermediere separată",
+      "Durată minim 1 an; ieșire posibilă la vânzarea imobilului, cu preluarea contractelor de noul proprietar",
+    ]) {
+      expect(preturi).toContain(termen);
     }
   });
 
