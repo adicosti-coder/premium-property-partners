@@ -88,6 +88,7 @@ describe("ghid proprietari guard", () => {
       expect(text).toContain("se stabilesc în scris, în contract, înainte de trecere");
       expect(text).toContain("Nu garantăm nici chiriaș, nici nivelul chiriei");
       expect(text).not.toContain("15–25% + TVA din chirie");
+      expect(text).toContain("colectarea chiriei, relația cu chiriașul, coordonarea mentenanței și raportarea financiară lunară transparentă");
     }
     // Surse: intermediere 50–100% publicată pe realtrust.ro/preturi și
     // /imobiliare (src/lib/brokerageFees.ts: rent 50–100%); comision

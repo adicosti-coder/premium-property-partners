@@ -569,7 +569,7 @@ export default function GhidProprietari() {
               <UL
                 items={[
                   "Trecerea se face ordonat, după bilanțul de la ziua 90, fără să cauți alt administrator și fără să reiei totul de la zero.",
-                  "Comision administrare închiriere normală: 10% + TVA/lună. Alternativ, doar intermedierea închirierii clasice: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Ce include administrarea continuă, durata și ieșirea se stabilesc în scris, în contract, înainte de trecere.",
+                  "Comision administrare închiriere normală: 10% + TVA/lună. Alternativ, doar intermedierea închirierii clasice: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul. În comisionul de 10% intră administrarea continuă: colectarea chiriei, relația cu chiriașul, coordonarea mentenanței și raportarea financiară lunară transparentă. Durata și ieșirea se stabilesc în scris, în contract, înainte de trecere.",
                   "Rămâne și varianta ieșirii gratuite după perioada de lansare, cu preaviz de 30 de zile, dacă preferi să administrezi singur sau prin altcineva.",
                   "Nu garantăm nici chiriaș, nici nivelul chiriei: îți arătăm piața, prezentăm apartamentul și administrăm închirierea în condițiile agreate în contract.",
                 ]}
