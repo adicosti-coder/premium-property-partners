@@ -37,7 +37,7 @@ describe("Andrei răspunde din ghidul de decizie", () => {
     expect(policy).toContain("nu cita randament peste 9,4%");
     expect(policy).toContain("realtrust.ro/calculator-randament");
     expect(policy).toContain("realtrust.ro/ghid-proprietari-timisoara");
-    expect(policy).not.toMatch(/garantăm (randamentul|venitul|chiria)/i);
+    expect(policy).not.toMatch(/(?<!Nu )garantăm (randamentul|venitul|chiria)/i);
   });
 
   it("pachetele și ieșirea rămân cele aprobate", () => {
