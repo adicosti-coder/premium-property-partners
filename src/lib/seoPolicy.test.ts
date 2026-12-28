@@ -12,11 +12,11 @@ describe("approved SEO policy", () => {
     expect(ORGANIZATION_SCHEMA.taxID).toBe("RO14380627");
     expect(generateLocalBusinessSchema()["@type"]).toBe("LodgingBusiness");
   });
-  it("sitemap-static.xml lists English URLs and alternates only for pages declared translated", () => {
+  it("sitemap-static.xml declares English alternates only for translated pages, never as loc", () => {
     const translated = new Set(TRANSLATED_STATIC_PATHS.map((path) => `https://realtrust.ro${path}`));
     const blocks = staticSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
     const englishLocs = blocks.map((b) => b.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "").filter((loc) => loc.endsWith("?lang=en"));
-    expect(englishLocs.sort()).toEqual([...translated].map((loc) => `${loc}?lang=en`).sort());
+    expect(englishLocs).toEqual([]);
     for (const block of blocks) {
       const loc = (block.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "").replace(/\?lang=en$/, "");
       expect(/hreflang="en/.test(block)).toBe(translated.has(loc));
@@ -28,7 +28,7 @@ describe("approved SEO policy", () => {
       expect(xml).not.toContain('hreflang="ro-RO"');
     });
   }
-  it("sitemap-dynamic.xml lists ?lang=en only for translated articles, in reciprocal pairs", () => {
+  it("sitemap-dynamic.xml declares ?lang=en alternates only, never as loc", () => {
     const blocks = dynamicSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
     const locs = new Set(blocks.map((b) => b.match(/<loc>([^<]+)<\/loc>/)?.[1]));
     for (const block of blocks) {
@@ -42,7 +42,7 @@ describe("approved SEO policy", () => {
         expect(loc).not.toContain("?");
         if (en) {
           expect(en).toBe(`${loc}?lang=en`);
-          expect(locs.has(en)).toBe(true);
+          expect(locs.has(en)).toBe(false);
         }
       }
     }
