@@ -294,7 +294,21 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Lunar primești un decont cu rezervările, încasările pe canale și comisioanele, plus raportare ocupare/tarif față de ipoteze și semnalarea problemelor — conținutul exact se confirmă în contract, înainte de semnare. Dacă un administrator nu îți poate arăta un model de decont înainte de semnare, nu semna.",
   ]);
 
-  chapter("6. Checklist de lansare și primele 90 de zile", true);
+  heading("6. Plasa de siguranță: dacă regimul hotelier nu dă randamentul așteptat");
+  para(
+    "Nu este o problemă și nu rămâi blocat. Dacă bilanțul primelor 90 de zile arată că regimul hotelier nu bate chiria clasică plus munca, ne ocupăm tot noi de apartament și îl administrăm în regim de închiriere clasică, normală. Aceeași echipă, același apartament, alt regim — decizia se ia pe cifrele reale ale apartamentului tău, nu pe promisiuni.",
+  );
+  bullets([
+    "Trecerea se face ordonat, după bilanțul de la ziua 90, fără să cauți alt administrator și fără să reiei totul de la zero.",
+    "Comision administrare clasică: 15–25% + TVA din chirie. Alternativ, doar intermedierea închirierii clasice: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Ce include administrarea continuă, durata și ieșirea se stabilesc în scris, în contract, înainte de trecere.",
+    "Rămâne și varianta ieșirii gratuite după perioada de lansare, cu preaviz de 30 de zile.",
+    "Nu garantăm nici chiriaș, nici nivelul chiriei: îți arătăm piața, prezentăm apartamentul și administrăm închirierea în condițiile agreate în contract.",
+  ]);
+  para(
+    "Practic, testul regimului hotelier are o ieșire în ambele direcții: continui dacă cifrele bat, treci la închiriere clasică administrată de noi dacă nu bat sau ieși gratuit după lansare.",
+  );
+
+  chapter("7. Checklist de lansare și primele 90 de zile", true);
   bullets([
     "Vizită și evaluare frontală: preluăm sau nu, tarif de pornire, ce trebuie îmbunătățit.",
     "Dotări minime: saltea și perne bune, lenjerie și prosoape în dublu rând, bucătărie funcțională, consumabile.",
@@ -314,7 +328,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     [30, 82, W - 112],
   );
 
-  chapter("7. Întrebări de pus oricărui administrator (inclusiv nouă)");
+  chapter("8. Întrebări de pus oricărui administrator (inclusiv nouă)");
   numbered(data.adminQuestions);
   para("La noi, răspunsurile sunt în acest ghid și în contract. Dacă vreun răspuns diferă între ghid, site și contract, semnalează-ne: corectăm public.");
   for (const [q, a] of data.faq) {
@@ -322,12 +336,12 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     para(a, 9.5, 2.4);
   }
 
-  chapter("8. Decizia, în patru pași");
+  chapter("9. Decizia, în patru pași");
   numbered([
     "Calculează: calculatorul de randament, cu zona, camerele și suprafața ta; raport PDF cu ipotezele afișate.",
     "Second Opinion — audit de 15 minute, în limita disponibilității: trimite-ne rezultatul calculatorului și zona; îl verificăm împreună, cu Andrei pe WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin — inclusiv dacă răspunsul este chirie clasică sau vânzare. Fără presiune, fără obligație de continuare.",
     "Vizitează: dacă cifrele bat, venim la apartament și îți spunem frontal dacă îl preluăm și la ce tarif de pornire.",
-    "Decide pe cifrele primelor 90 de zile: continui sau ieși gratuit cu preaviz de 30 de zile.",
+    "Decide pe cifrele primelor 90 de zile: continui, treci la închiriere clasică administrată tot de noi sau ieși gratuit cu preaviz de 30 de zile.",
   ]);
   linkLine("Calculator randament: realtrust.ro/calculator-randament", "https://realtrust.ro/calculator-randament");
   linkLine("WhatsApp: scrie-ne despre apartamentul tău", "https://wa.me/40799069256?text=Buna%20ziua!%20Am%20citit%20ghidul%20de%20decizie%20RealTrust.");
@@ -352,6 +366,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Fotografii profesionale 50/50 la toate pachetele: 150 / 200 / 300 € + TVA, după camere.",
     "Taxa de ședere Timișoara 2%: exclusiv a proprietarului. TVA pe comision se adaugă peste procent.",
     "Exemple la ocupare prudentă 70%: net hotelier ≈ 629 / 817 / 1.087 € față de chirie clasică ≈ 306 / 437 / 612 € (studio / 2 camere / 3 camere), ipoteze declarate în ghid, nu promisiuni.",
+    "Plasă de siguranță: dacă regimul hotelier nu dă randamentul așteptat, administrăm apartamentul în închiriere clasică, tot la noi. Comision administrare clasică: 15–25% + TVA din chirie; alternativ, intermediere 50–100% din prima chirie, după semnarea cu chiriașul.",
     "Răspuns către oaspeți sub 1 oră 08:00–22:00, urgențe 24/7. Nopți blocate din timp, în limitele agreate în contract.",
   ]);
   para("Pașii următori: 1) Calculează pe realtrust.ro/calculator-randament; 2) Second Opinion — audit de 15 minute, în limita disponibilității; 3) Vizită și evaluare frontală; 4) Decizia pe cifrele primelor 90 de zile.");

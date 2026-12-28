@@ -134,7 +134,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Ce se întâmplă dacă nu merge?",
-    "După perioada de lansare, ieși gratuit cu 30 de zile preaviz. Riscul tău e timpul de test, nu un contract pe ani.",
+    "După perioada de lansare, ieși gratuit cu 30 de zile preaviz — sau trecem apartamentul, tot la noi, în administrare de închiriere clasică. Nu rămâi blocat: riscul tău e timpul de test, nu un contract pe ani.",
   ],
   [
     "De ce să nu fac singur?",
@@ -555,7 +555,33 @@ export default function GhidProprietari() {
             />
             <P>Dacă un administrator nu îți poate arăta un model de decont înainte de semnare, nu semna.</P>
 
-            <H2>6. Checklist de lansare și primele 90 de zile</H2>
+            <section className="mt-16 border-2 border-primary bg-card p-6 md:p-8">
+              <H2>6. Plasa de siguranță: dacă regimul hotelier nu dă randamentul așteptat</H2>
+              <P>
+                <strong className="text-foreground">
+                  Nu este o problemă și nu rămâi blocat.
+                </strong>{" "}
+                Dacă bilanțul primelor 90 de zile arată că regimul hotelier nu bate chiria clasică
+                plus munca, ne ocupăm tot noi de apartament și îl administrăm în regim de
+                închiriere clasică, normală. Aceeași echipă, același apartament, alt regim —
+                decizia se ia pe cifrele reale ale apartamentului tău, nu pe promisiuni.
+              </P>
+              <UL
+                items={[
+                  "Trecerea se face ordonat, după bilanțul de la ziua 90, fără să cauți alt administrator și fără să reiei totul de la zero.",
+                  "Comision administrare clasică: 15–25% + TVA din chirie. Alternativ, doar intermedierea închirierii clasice: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul. Ce include administrarea continuă, durata și ieșirea se stabilesc în scris, în contract, înainte de trecere.",
+                  "Rămâne și varianta ieșirii gratuite după perioada de lansare, cu preaviz de 30 de zile, dacă preferi să administrezi singur sau prin altcineva.",
+                  "Nu garantăm nici chiriaș, nici nivelul chiriei: îți arătăm piața, prezentăm apartamentul și administrăm închirierea în condițiile agreate în contract.",
+                ]}
+              />
+              <P>
+                Practic, testul regimului hotelier are o ieșire în ambele direcții: continui dacă
+                cifrele bat, treci la închiriere clasică administrată de noi dacă nu bat sau ieși
+                gratuit după lansare.
+              </P>
+            </section>
+
+            <H2>7. Checklist de lansare și primele 90 de zile</H2>
             <UL
               items={[
                 "Vizită și evaluare frontală: preluăm sau nu, la ce tarif de pornire, ce trebuie îmbunătățit.",
@@ -595,7 +621,7 @@ export default function GhidProprietari() {
               </table>
             </div>
 
-            <H2>7. Întrebări de pus oricărui administrator (inclusiv nouă)</H2>
+            <H2>8. Întrebări de pus oricărui administrator (inclusiv nouă)</H2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 leading-relaxed text-muted-foreground">
               {ADMIN_QUESTIONS.map((q) => (
                 <li key={q}>{q}</li>
@@ -612,7 +638,7 @@ export default function GhidProprietari() {
               </div>
             ))}
 
-            <H2>8. Decizia, în patru pași</H2>
+            <H2>9. Decizia, în patru pași</H2>
             <ol className="mt-4 list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground">
               <li>
                 <strong className="text-foreground">Calculează.</strong>{" "}
@@ -633,8 +659,7 @@ export default function GhidProprietari() {
                 îți spunem frontal dacă îl preluăm și la ce tarif de pornire.
               </li>
               <li>
-                <strong className="text-foreground">Decide pe cifre.</strong> După primele 90 de zile, continui
-                sau ieși gratuit cu preaviz de 30 de zile — pe bilanțul real, nu pe promisiuni.
+                <strong className="text-foreground">Decide pe cifre.</strong> După primele 90 de zile, continui, treci la închiriere clasică administrată tot de noi sau ieși gratuit cu preaviz de 30 de zile — pe bilanțul real, nu pe promisiuni.
               </li>
             </ol>
             <P>
