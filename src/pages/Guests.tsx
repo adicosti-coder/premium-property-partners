@@ -13,6 +13,7 @@ import PropertyImageCarousel from "@/components/PropertyImageCarousel";
 import { PrefetchLink } from "@/components/PrefetchLink";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useFavorites } from "@/hooks/useFavorites";
+import { usePynbookingLivePrices } from "@/hooks/usePynbookingLivePrices";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { properties as staticProperties } from "@/data/properties";
 import { supabase } from "@/lib/supabaseClient";
@@ -117,6 +118,18 @@ const Guests = () => {
   }>>>({});
   const [propertyDbIdsBySlug, setPropertyDbIdsBySlug] = useState<Record<string, string>>({});
   const [unavailablePropertySlugs, setUnavailablePropertySlugs] = useState<Set<string>>(new Set());
+  // Preț + disponibilitate live din API-ul Pynbooking pentru perioada
+  // aleasă; fără perioadă/eroare/slug nemapat rămâne prețul din catalog.
+  const livePrices = usePynbookingLivePrices(
+    useMemo(() => staticProperties.filter((p) => p.isActive !== false).map((p) => p.slug), []),
+    checkInParam,
+    checkOutParam,
+    language,
+  );
+  const liveUnavailableSlugs = useMemo(
+    () => new Set(Object.entries(livePrices).filter(([, v]) => v.status === "unavailable").map(([slug]) => slug)),
+    [livePrices],
+  );
   const [isCheckingLiveAvailability, setIsCheckingLiveAvailability] = useState(false);
 
   // Fetch live data from DB to overlay on static properties
@@ -264,12 +277,14 @@ const Guests = () => {
   const properties = useMemo(() => {
     return staticProperties.map(p => {
       const o = dbOverrides[p.slug];
-      if (!o) return p;
+      const live = livePrices[p.slug];
+      const liveMedium = live?.status === "priced" && live.mediumPrice ? Math.round(live.mediumPrice) : undefined;
+      if (!o) return liveMedium ? { ...p, pricePerNight: liveMedium } : p;
       return {
         ...p,
         rating: o.rating ?? p.rating,
         reviews: o.reviews ?? p.reviews,
-        pricePerNight: o.pricePerNight ?? p.pricePerNight,
+        pricePerNight: liveMedium ?? o.pricePerNight ?? p.pricePerNight,
         capacity: o.capacity ?? p.capacity,
         bedrooms: o.bedrooms ?? p.bedrooms,
         bathrooms: o.bathrooms ?? p.bathrooms,
@@ -286,7 +301,7 @@ const Guests = () => {
           : p.images,
       };
     });
-  }, [dbOverrides]);
+  }, [dbOverrides, livePrices]);
   // Initialize state from URL params
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "");
   const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get("location") || "all");
@@ -370,7 +385,7 @@ const Guests = () => {
       // Filter out inactive properties first
       if (property.isActive === false) return false;
 
-        if (checkInParam && checkOutParam && unavailablePropertySlugs.has(property.slug)) {
+        if (checkInParam && checkOutParam && (unavailablePropertySlugs.has(property.slug) || liveUnavailableSlugs.has(property.slug))) {
         return false;
       }
 
@@ -452,7 +467,7 @@ const Guests = () => {
     }
 
     return result;
-  }, [properties, checkInParam, checkOutParam, unavailablePropertySlugs, requestedGuests, searchQuery, selectedLocation, selectedCapacity, priceFilter, sortBy, minRating]);
+  }, [properties, checkInParam, checkOutParam, unavailablePropertySlugs, liveUnavailableSlugs, requestedGuests, searchQuery, selectedLocation, selectedCapacity, priceFilter, sortBy, minRating]);
 
   const propertiesWithBookingUrl = useMemo(() => {
     return filteredProperties.map((property) => ({
