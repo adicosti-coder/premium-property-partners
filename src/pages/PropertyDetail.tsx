@@ -1222,15 +1222,15 @@ const PropertyDetail = () => {
                   {livePrice?.status === "priced" && livePrice.totalPrice && (
                     <p className="text-sm text-muted-foreground">
                       {language === 'ro'
-                        ? `Preț live pentru perioada aleasă: €${Math.round(livePrice.totalPrice)} total (${livePrice.nights} nopți, ~€${Math.round(livePrice.mediumPrice ?? 0)}/noapte), verificat în sistemul de rezervări.`
-                        : `Live price for your dates: €${Math.round(livePrice.totalPrice)} total (${livePrice.nights} nights, ~€${Math.round(livePrice.mediumPrice ?? 0)}/night), checked in the booking system.`}
+                        ? `Preț live pentru perioada aleasă: ${Math.round(livePrice.totalPrice)} lei total (${livePrice.nights} nopți, ~${Math.round(livePrice.mediumPrice ?? 0)} lei/noapte), verificat în sistemul de rezervări.`
+                        : `Live price for your dates: ${Math.round(livePrice.totalPrice)} lei total (${livePrice.nights} nights, ~${Math.round(livePrice.mediumPrice ?? 0)} lei/night), checked in the booking system.`}
                     </p>
                   )}
                   {livePrice?.status === "unavailable" && (
                     <p className="text-sm text-muted-foreground">
                       {language === 'ro'
-                        ? 'Perioada aleasă nu mai este disponibilă în sistemul de rezervări. Alege alte date sau scrie-ne.'
-                        : 'Your dates are no longer available in the booking system. Pick other dates or message us.'}
+                        ? 'Pentru perioada aleasă nu avem un preț live confirmat în sistemul de rezervări. Verifică disponibilitatea în calendar sau scrie-ne.'
+                        : 'We have no confirmed live price for your dates in the booking system. Check the calendar or message us.'}
                     </p>
                   )}
                   <AvailabilityCalendar

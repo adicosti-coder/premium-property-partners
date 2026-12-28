@@ -19,6 +19,7 @@ const fn = readFileSync(
 );
 const hook = readFileSync(resolve(__dirname, "../hooks/usePynbookingLivePrices.ts"), "utf8");
 const guests = readFileSync(resolve(__dirname, "../pages/Guests.tsx"), "utf8");
+const detail = readFileSync(resolve(__dirname, "../pages/PropertyDetail.tsx"), "utf8");
 
 describe("Pynbooking live prices mapping", () => {
   it("16 of the 17 active stays are mapped; Cross Square stays unmapped", () => {
@@ -36,6 +37,20 @@ describe("Pynbooking live prices mapping", () => {
     expect(guests).not.toContain("PYNBOOKING_CLIENT");
   });
 
+  it("currency is RON end to end, never EUR-labelled lei", () => {
+    expect(fn).toContain('currency: "RON"');
+    expect(fn).not.toContain('"EUR"');
+    expect(hook).toContain('data.currency !== "RON"');
+    expect(guests).toContain("liveLeiPerNight");
+    expect(guests).toContain("lei");
+    expect(detail).toContain("lei total");
+    expect(detail).not.toContain("€${Math.round(livePrice.totalPrice)}");
+  });
+
+  it("list no longer filters on unproven unavailable (Valid=0)", () => {
+    expect(guests).not.toContain("liveUnavailableSlugs");
+  });
+
   it("discover audit is internal-only", () => {
     expect(fn).toContain("discover");
     expect(fn).toContain("requireInternalOrAdmin");
@@ -43,22 +58,29 @@ describe("Pynbooking live prices mapping", () => {
 });
 
 describe("parseHotelInfoLivePrice", () => {
-  const body = (plans: Record<string, unknown>) => ({
-    data: { hotel: { "7373": { Rooms: { "11": { ID: 11, Name: "Studio", Plans: plans } } } } },
+  const body = (plans: Record<string, unknown>, currency = "RON") => ({
+    data: {
+      hotel: {
+        "7373": {
+          Details: { HotelCurrency: currency },
+          Rooms: { "11": { ID: 11, Name: "Studio", Plans: plans } },
+        },
+      },
+    },
   });
 
   it("picks the cheapest valid priced plan", () => {
     const live = parseHotelInfoLivePrice(
       body({
-        "1": { ID: "1", Name: "Site", Valid: 1, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 160, MediumPrice: 80 } },
-        "2": { ID: "2", Name: "Flex", Valid: 1, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 140, MediumPrice: 70 } },
+        "1": { ID: "1", Name: "Site", Valid: 1, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 720, MediumPrice: 360 } },
+        "2": { ID: "2", Name: "Flex", Valid: 1, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 648, MediumPrice: 324 } },
         "3": { ID: "3", Name: "Invalid", Valid: 0, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 10, MediumPrice: 5 } },
       }),
       7373,
     );
     expect(live.status).toBe("priced");
-    expect(live.totalPrice).toBe(140);
-    expect(live.mediumPrice).toBe(70);
+    expect(live.totalPrice).toBe(648);
+    expect(live.mediumPrice).toBe(324);
     expect(live.planName).toBe("Flex");
   });
 
@@ -68,13 +90,22 @@ describe("parseHotelInfoLivePrice", () => {
     expect(parseHotelInfoLivePrice(null, 7373).status).toBe("unknown");
   });
 
-  it("implausible prices are rejected, never shown", () => {
-    const live = parseHotelInfoLivePrice(
-      body({ "1": { Valid: 1, HavePrice: 1, StandardPrices: { Nights: 1, TotalPrice: 5000, MediumPrice: 5000 } } }),
-      7373,
-    );
-    expect(live.status).toBe("unavailable");
-    expect(live.totalPrice).toBeNull();
+  it("non-RON or missing currency = unknown, fail-closed", () => {
+    const plans = { "1": { Valid: 1, HavePrice: 1, StandardPrices: { Nights: 2, TotalPrice: 720, MediumPrice: 360 } } };
+    expect(parseHotelInfoLivePrice(body(plans, "EUR"), 7373).status).toBe("unknown");
+    const noDetails = { data: { hotel: { "7373": { Rooms: { "11": { Plans: plans } } } } } };
+    expect(parseHotelInfoLivePrice(noDetails, 7373).status).toBe("unknown");
+  });
+
+  it("implausible lei prices are rejected, never shown", () => {
+    for (const medium of [5, 49, 2501, 5000]) {
+      const live = parseHotelInfoLivePrice(
+        body({ "1": { Valid: 1, HavePrice: 1, StandardPrices: { Nights: 1, TotalPrice: medium, MediumPrice: medium } } }),
+        7373,
+      );
+      expect(live.status).toBe("unavailable");
+      expect(live.totalPrice).toBeNull();
+    }
   });
 });
 
