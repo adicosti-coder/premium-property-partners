@@ -28,6 +28,7 @@ import { neighborhoods } from "@/data/neighborhoods";
 import { buildHandoffUrl } from "@/lib/chatWhatsAppHandoff";
 import { trackCriticalConversion } from "@/lib/conversionTracking";
 import { setAndreiChatOpen } from "@/lib/bottomBarPresence";
+import { GUEST_SCORE_RO, HOST_TRUST } from "@/lib/businessFacts";
 // jsPDF loaded dynamically on export to avoid 132KB from initial bundle
 
 interface Message {
@@ -298,20 +299,28 @@ const INSTANT_REPLIES: Array<[RegExp, string]> = [
   [/animal|caine|câine|pisic|pet/i, "⚡ Animalele sunt acceptate la cerere — scrie-ne ce animal ai și confirmăm pe loc."],
   [/wi.?fi|internet|netflix/i, "⚡ WiFi gratuit și Netflix în toate apartamentele, plus bucătărie complet echipată."],
   [/fum|smok/i, "⚡ Apartamentele sunt non-fumători în interior."],
-  [/minim|cate nopti|câte nopți|min.*noapt/i, "⚡ Șederea minimă este de 2 nopți."],
-  [/reducere|discount|cod/i, "⚡ Rezervarea directă pe site are -5% cu codul DIRECT5."],
+  [/[șs]edere minim|minim.*(nop[țt]i|noapte)|cate nopti|câte nopți|min.*noapt/i, "⚡ Șederea minimă este de 2 nopți."],
+  [/reducere|discount|cod (de reducere|promo)|direct5/i, "⚡ Rezervarea directă pe site are -5% cu codul DIRECT5."],
 
   // Servicii RealTrust (proprietari) — răspuns instant cu ofertă concretă
   [/ie[șs]ire|iesi|denun[țt]|rezili|reziliere|exit/i, "⚡ Ieșirea din contract: în primele 90 de zile (perioada inițială de lansare) se datorează doar 250 EUR + TVA, ca recuperare a costurilor de lansare (onboarding, listare, configurare, fotografii), nu penalitate, și doar fără culpa RealTrust. După 90 de zile ieși liber, cu preaviz scris de 30 de zile. Fără nicio sumă la neprelungire la timp, culpa RealTrust, angajamente nerespectate repetat, forță majoră peste 60 de zile, vânzare dovedită sau denunțare de către RealTrust. Andrei îți explică 👇"],
   [/fotograf|poze|photo/i, "⚡ Fotografiile profesionale se plătesc 50% proprietar / 50% RealTrust, la toate pachetele (total + TVA): studio/1 cameră 150 EUR (75/75), 2 camere 200 EUR (100/100), 3+ camere 300 EUR (150/150). Andrei continuă 👇"],
   [/tax[aă] de [șs]edere|taxa turistic|promovare turistic|tourist tax|stay tax|city tax/i, "⚡ Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar, ca operator al structurii de cazare, cu excepția sumelor colectate și virate direct de platformele de rezervare. RealTrust nu o colectează și nu o virează. Andrei continuă 👇"],
   [/timp de r[ăa]spuns|c[âa]t de repede|r[ăa]spunde[țt]i.*oaspe|response time|reply time|how fast/i, "⚡ Răspundem oaspeților în sub 1 oră între 08:00 și 22:00, iar pentru urgențe avem escaladare și suport 24/7. Andrei continuă 👇"],
-  [/contract/i, "⚡ Ne ocupăm de tot: contract de administrare semnat electronic, apoi contractele cu chiriașii sau oaspeții, cu anexe și situații lunare. Primești exemplarul și raportarea pe e-mail. Andrei îți explică pașii 👇"],
-  [/mentenan|repara|defec|avarie|instalator|electrician/i, "⚡ Mentenanța e inclusă în administrare: avem echipe proprii (instalator, electrician, zugrav) și intervenim rapid, fără costuri de deplasare pentru lucrări mici. Primești raport foto după fiecare intervenție. Detalii de la Andrei 👇"],
+  [/(comision|onorariu).*(v[âa]nzare|v[âa]nd)|(v[âa]nzare|v[âa]nd).*(comision|onorariu)/i, "⚡ La vânzare lucrăm doar la rezultat, cu un comision de 2–4% pentru serviciile de vânzare și reprezentare. Analiza de preț pentru zonă e gratuită: [Analiză gratuită](/analiza-gratuita). Andrei continuă 👇"],
+  [/g[ăa]sire(a)? chiria[șs]|chiria[șs] nou|intermediere.*chiri/i, "⚡ Găsirea chiriașului costă 50–100% din chirie, separat de administrarea clasică de 10% + TVA/lună. Andrei continuă 👇"],
+  [/plas[ăa] de siguran[țt][ăa]|nu (merge|d[ăa] randament)|dac[ăa].*hotelier.*nu/i, "⚡ Dacă regimul hotelier nu dă randamentul așteptat, nu rămâneți blocat: RealTrust poate administra apartamentul în închiriere normală (clasică), la 10% + TVA/lună. Detalii în [ghidul de decizie](/ghid-proprietari-timisoara). Andrei continuă 👇"],
+  [/ghid|calculator.*randament|calculeaz[ăa].*randament/i, "⚡ Ghidul de decizie gratuit, chirie clasică sau regim hotelier: [Citește ghidul](/ghid-proprietari-timisoara). Estimarea pentru apartamentul dumneavoastră: [Calculator de randament](/calculator-randament) — randamentul net estimat afișat public este până la 9,4% net, fără garanție. Andrei continuă 👇"],
+  [/compara|clasic sau hotelier|hotelier sau clasic|care.*(mai bun|avantajos)/i, "⚡ Pe scurt: regimul hotelier poate aduce un venit net estimat mai mare decât chiria clasică (până la 9,4% net, estimare, nu garanție), dar variază lunar; chiria clasică e mai previzibilă, cu administrare la 10% + TVA/lună. Comparația completă: [Ghidul de decizie](/ghid-proprietari-timisoara). Andrei continuă 👇"],
+  [/daune|distrug|stric[ăa]|aircover|garan[țt]ie.*oaspe/i, "⚡ Protecția la daune are 3 niveluri: oaspeți verificați pe platforme și depozit/garanție; garanțiile platformelor (AirCover la Airbnb și protecția Booking); inspecție și curățenie după fiecare plecare, ca orice defecțiune să fie identificată imediat. Andrei continuă 👇"],
+  [/c[âa]te caz[ăa]ri|recenzii|scor|superhost|c[âa]te canale|experien[țt][ăa]|de c[âa]nd/i, `⚡ Administrăm ${HOST_TRUST.managedProperties} cazări active în Timișoara, cu scor ${GUEST_SCORE_RO}/10 din ${HOST_TRUST.bookingReviews} de recenzii pe Booking.com, statut Superhost pe Airbnb și promovare pe 10+ canale. În imobiliare din 2000, în regim hotelier din 2016. Andrei continuă 👇`],
+  [/pachete|diferen[țt]a.*pachet|starter|esen[țt]ial|standard|premium/i, "⚡ Pachete regim hotelier, toate + TVA, din încasările nete: Starter 15% — curățenia și lenjeria rămân la proprietar, canale de bază; Esențial 18% — curățenie/lenjerie coordonate, plătite de oaspete; Standard 20% — preț dinamic, self check-in cu smart lock, 10+ canale, rapoarte în timp real; Premium 25% — tot din Standard plus manager dedicat și cont colector. Andrei continuă 👇"],
   [/clasic|termen lung|property management/i, "⚡ Administrarea în regim clasic (chirie pe termen lung) costă 10% + TVA/lună din chiria încasată: încasare chirie, relația cu chiriașul, verificarea plăților (chirie, utilități, asociație), coordonarea reparațiilor și raportare lunară transparentă. Găsirea chiriașului e separat, 50–100% din chirie. Durată minimă 1 an; ieșirea e posibilă la vânzarea imobilului, cu preluarea contractelor de noul proprietar. Regimul hotelier e 15–25% + TVA din încasările nete. Andrei continuă 👇"],
+  [/contract/i, "⚡ Ne ocupăm de tot: contract de administrare pe 12 luni (primele 90 de zile sunt perioada inițială de lansare), cu prelungire automată pe 12 luni și preaviz unic scris de 30 de zile, semnat electronic, apoi contractele cu chiriașii sau oaspeții, cu anexe și situații lunare. Primești exemplarul și raportarea pe e-mail. Andrei îți explică pașii 👇"],
+  [/mentenan|repara|defec|avarie|instalator|electrician/i, "⚡ Mentenanța e inclusă în administrare: avem echipe proprii (instalator, electrician, zugrav) și intervenim rapid, fără costuri de deplasare pentru lucrări mici. Primești raport foto după fiecare intervenție. Detalii de la Andrei 👇"],
   [/chiria[șs]|tenant|gazd/i, "⚡ Chiriașii sunt verificați de noi: istoric, venituri, garanție și contract solid. La regim hotelier, oaspeții sunt verificați înainte de check-in. Tu doar încasezi. Andrei îți spune cum 👇"],
   [/chirie|incasar|încasar|bani|plata|plată|venit/i, "⚡ Chiria ajunge în contul tău lunar, cu raport transparent pe fiecare lună: încasări, cheltuieli, ocupare. La regim hotelier randamentul net estimat e 6,5–9,4%/an. Andrei îți face calculul pe apartamentul tău 👇"],
-  [/administr|property management|gestion/i, "⚡ RealTrust oferă două variante: Property Management pe termen lung (chirie clasică, administrată complet) sau Regim Hotelier ApArt Hotel (randament net estimat 6,5–9,4%/an, comision 15–25% + TVA). Andrei te ajută să alegi 👇"],
+  [/administr|property management|gestion/i, "⚡ RealTrust oferă două variante: administrare clasică pe termen lung la 10% + TVA/lună din chiria încasată sau Regim Hotelier ApArt Hotel (randament net estimat 6,5–9,4%/an, comision 15–25% + TVA din încasările nete). Andrei te ajută să alegi 👇"],
 
   [/randament|yield|roi/i, "⚡ Pe scurt: în regim hotelier, randamentul net estimat e 6,5–9,4%/an, cu administrarea RealTrust de 15–25% + TVA. Andrei îți face imediat calculul exact 👇"],
   [/comision|commission|cost/i, "⚡ Administrarea RealTrust este de 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) după comisioanele platformelor, fără TVA cazare, fără taxa de ședere și fără taxa de curățenie a oaspetelui. Pachete: Starter 15%, Esențial 18%, Standard 20%, Premium 25%. Taxa de ședere rămâne în sarcina proprietarului. Detaliile vin imediat 👇"],
@@ -429,7 +438,7 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
       closeChat: "Închide chatul",
       whatsapp: "Continuă pe WhatsApp",
       whatsappHint: "Rezumatul discuției se completează automat",
-      greeting: "Bună ziua! Sunt **Andrei**, consultantul virtual **RealTrust & ApArt Hotel**. 👋\n\nVă ajut cu **rezervarea unei cazări**, cu **vânzarea, închirierea sau cumpărarea unui apartament**, cu **administrarea în regim hotelier** ori cu **evaluarea și estimarea randamentului**. Oricând puteți continua pe WhatsApp cu echipa noastră.",
+      greeting: "Bună ziua! Sunt **Andrei**, consultantul virtual **RealTrust & ApArt Hotel**. 👋\n\nVă ajut cu **rezervarea unei cazări**, cu **vânzarea, închirierea sau cumpărarea unui apartament**, cu **administrarea în regim hotelier sau clasic (10% + TVA/lună)** ori cu **evaluarea și estimarea randamentului** — inclusiv [ghidul de decizie](/ghid-proprietari-timisoara). Oricând puteți continua pe WhatsApp cu echipa noastră.",
       placeholder: "Scrieți-i lui Andrei...",
       power: "Echipa RealTrust poate prelua discuția",
       quickActions: QUICK_CHIPS.ro,
@@ -455,7 +464,7 @@ const AIChatbot = ({ initialOpen = false }: { initialOpen?: boolean } = {}) => {
       closeChat: "Close chat",
       whatsapp: "Continue on WhatsApp",
       whatsappHint: "The conversation summary is filled in automatically",
-      greeting: "Hello! I'm **Andrei**, the **RealTrust & ApArt Hotel** virtual consultant. 👋\n\nI can help with **booking a stay**, with **selling, renting or buying an apartment**, with **short-term rental management**, or with a **valuation and yield estimate**. You can continue on WhatsApp with our team at any time.",
+      greeting: "Hello! I'm **Andrei**, the **RealTrust & ApArt Hotel** virtual consultant. 👋\n\nI can help with **booking a stay**, with **selling, renting or buying an apartment**, with **short-term rental management or classic long-term administration (10% + VAT/month)**, or with a **valuation and yield estimate**. You can continue on WhatsApp with our team at any time.",
       placeholder: "Write to Andrei...",
       power: "The RealTrust team can take over",
       quickActions: QUICK_CHIPS.en,
