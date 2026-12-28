@@ -126,10 +126,10 @@ const Guests = () => {
     checkOutParam,
     language,
   );
-  const liveUnavailableSlugs = useMemo(
-    () => new Set(Object.entries(livePrices).filter(([, v]) => v.status === "unavailable").map(([slug]) => slug)),
-    [livePrices],
-  );
+  // Valid=0 din API nu e dovedit ca „ocupat real” (documentația nu-l
+  // definește; la audit 15–17 ian 2027, 10 din 16 erau unavailable),
+  // deci lista NU mai filtrează pe unavailable din prețuri live.
+  // Rămâne verificarea de disponibilitate existentă (unavailablePropertySlugs).
   const [isCheckingLiveAvailability, setIsCheckingLiveAvailability] = useState(false);
 
   // Fetch live data from DB to overlay on static properties
@@ -278,13 +278,16 @@ const Guests = () => {
     return staticProperties.map(p => {
       const o = dbOverrides[p.slug];
       const live = livePrices[p.slug];
-      const liveMedium = live?.status === "priced" && live.mediumPrice ? Math.round(live.mediumPrice) : undefined;
-      if (!o) return liveMedium ? { ...p, pricePerNight: liveMedium } : p;
+      // Prețul live e în lei; pricePerNight rămâne tariful din catalog
+      // în euro (filtru/sortare), badge-ul arată lei etichetați clar.
+      const liveLeiPerNight = live?.status === "priced" && live.mediumPrice ? Math.round(live.mediumPrice) : undefined;
+      if (!o) return { ...p, liveLeiPerNight };
       return {
         ...p,
+        liveLeiPerNight,
         rating: o.rating ?? p.rating,
         reviews: o.reviews ?? p.reviews,
-        pricePerNight: liveMedium ?? o.pricePerNight ?? p.pricePerNight,
+        pricePerNight: o.pricePerNight ?? p.pricePerNight,
         capacity: o.capacity ?? p.capacity,
         bedrooms: o.bedrooms ?? p.bedrooms,
         bathrooms: o.bathrooms ?? p.bathrooms,
@@ -385,7 +388,7 @@ const Guests = () => {
       // Filter out inactive properties first
       if (property.isActive === false) return false;
 
-        if (checkInParam && checkOutParam && (unavailablePropertySlugs.has(property.slug) || liveUnavailableSlugs.has(property.slug))) {
+        if (checkInParam && checkOutParam && unavailablePropertySlugs.has(property.slug)) {
         return false;
       }
 
@@ -467,7 +470,7 @@ const Guests = () => {
     }
 
     return result;
-  }, [properties, checkInParam, checkOutParam, unavailablePropertySlugs, liveUnavailableSlugs, requestedGuests, searchQuery, selectedLocation, selectedCapacity, priceFilter, sortBy, minRating]);
+  }, [properties, checkInParam, checkOutParam, unavailablePropertySlugs, requestedGuests, searchQuery, selectedLocation, selectedCapacity, priceFilter, sortBy, minRating]);
 
   const propertiesWithBookingUrl = useMemo(() => {
     return filteredProperties.map((property) => ({
@@ -940,8 +943,17 @@ const hasActiveFilters = searchQuery || checkInParam || checkOutParam || request
 
                   {/* Price badge */}
                   <div className="absolute bottom-4 left-4 px-3 py-1.5 rounded-lg bg-background/90 backdrop-blur-sm border border-border z-20">
-                    <span className="text-lg font-bold text-primary">€{property.pricePerNight}</span>
-                    <span className="text-xs text-muted-foreground ml-1">/{language === 'ro' ? 'noapte' : 'night'}</span>
+                    {(property as { liveLeiPerNight?: number }).liveLeiPerNight ? (
+                      <>
+                        <span className="text-lg font-bold text-primary">{(property as { liveLeiPerNight?: number }).liveLeiPerNight} lei</span>
+                        <span className="text-xs text-muted-foreground ml-1">/{language === 'ro' ? 'noapte, preț live' : 'night, live price'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-lg font-bold text-primary">€{property.pricePerNight}</span>
+                        <span className="text-xs text-muted-foreground ml-1">/{language === 'ro' ? 'noapte' : 'night'}</span>
+                      </>
+                    )}
                   </div>
                 </div>
 

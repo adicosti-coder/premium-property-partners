@@ -11,9 +11,10 @@ export interface PynbookingLivePrice {
 }
 
 /**
- * Preț + disponibilitate live din API-ul Pynbooking pentru perioada
- * aleasă. Fail-safe: la orice eroare sau slug nemapat întoarce {} și
- * pagina păstrează prețul din catalog — niciodată preț inventat.
+ * Preț live în lei (RON) din API-ul Pynbooking pentru perioada aleasă.
+ * Fail-safe: la eroare, slug nemapat sau monedă diferită de RON întoarce
+ * {} și pagina păstrează prețul din catalog — niciodată preț inventat,
+ * niciodată lei etichetați ca euro.
  */
 export function usePynbookingLivePrices(
   slugs: string[],
@@ -41,7 +42,7 @@ export function usePynbookingLivePrices(
       })
       .then(({ data, error }) => {
         if (cancelled) return;
-        if (error || !data?.prices) {
+        if (error || !data?.prices || data.currency !== "RON") {
           setPrices({});
           return;
         }

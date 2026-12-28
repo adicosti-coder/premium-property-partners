@@ -7,7 +7,9 @@
 //
 // Public, doar citire: primește { slugs, checkin, checkout, language? },
 // întoarce per slug { status: priced|unavailable|unknown, totalPrice,
-// mediumPrice, nights, roomName, planName } în EUR. Cheile rămân doar
+// mediumPrice, nights, roomName, planName } în lei (RON: cerut explicit
+// și verificat pe HotelCurrency; API-ul ignoră moneda cerută și dă
+// moneda hotelului, audit 28 dec 2026). Cheile rămân doar
 // în secretele serverului: PYNBOOKING_CLIENT_ID / PYNBOOKING_CLIENT_SECRET.
 // Fără ele răspunde 503 { configured: false }.
 //
@@ -70,7 +72,7 @@ async function fetchHotelInfo(
   const res = await fetch(HOTEL_INFO_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ hotelId, language, checkin, checkout, currency: "EUR" }),
+    body: JSON.stringify({ hotelId, language, checkin, checkout, currency: "RON" }),
   });
   if (!res.ok) throw new Error(`hotel/info ${sanitizePynbookingError(res.status, await res.text())}`);
   const body = await res.json().catch(() => null);
@@ -148,5 +150,5 @@ Deno.serve(async (req) => {
       }
     }),
   );
-  return json({ checkin: dates.checkin, checkout: dates.checkout, nights: dates.nights, currency: "EUR", prices });
+  return json({ checkin: dates.checkin, checkout: dates.checkout, nights: dates.nights, currency: "RON", prices });
 });

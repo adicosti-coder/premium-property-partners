@@ -15,6 +15,12 @@
 // e vandabilă încă: API-ul nu va da preț valid și frontendul cade sigur
 // pe prețul actual din catalog.
 //
+// MONEDĂ (audit 28 dec 2026): API-ul ignoră currency cerut și dă
+// prețurile în moneda hotelului (RON la noi; ex. Avenue 720 total /
+// 360 pe noapte pentru 2 nopți). Cerem explicit RON, verificăm
+// Details.HotelCurrency === "RON" și afișăm în lei, fără conversie;
+// orice altă monedă = "unknown" (fail-closed, preț din catalog).
+//
 // Verificare după deploy: funcția pynbooking-live-prices cu
 // { "discover": true } și autentificare internă întoarce, per slug,
 // numele/adresa din PMS și camerele/planurile reale (roomId/planId),
@@ -44,11 +50,16 @@ export const PYNBOOKING_HOTEL_BY_SLUG: Record<string, PynbookingHotelMapping> = 
   "prime-city-of-mara-deluxe-apartment": { hotelId: 7961, pmsName: "7961 - M9 Ap.28" },
 };
 
+export const LIVE_PRICE_CURRENCY = "RON";
+/** Gardă plauzibilitate în lei/noapte pentru Timișoara (audit: 275–700). */
+export const LIVE_PRICE_MIN_LEI_PER_NIGHT = 50;
+export const LIVE_PRICE_MAX_LEI_PER_NIGHT = 2500;
+
 export type LivePriceStatus = "priced" | "unavailable" | "unknown";
 
 export interface LivePrice {
   status: LivePriceStatus;
-  /** Total pe perioada cerută, în moneda cerută (EUR pe site). */
+  /** Total pe perioada cerută, în lei (RON verificat). */
   totalPrice: number | null;
   /** Preț mediu pe noapte pe perioada cerută. */
   mediumPrice: number | null;
@@ -85,8 +96,9 @@ function asNumber(value: unknown): number | null {
  * Extrage cel mai ieftin plan valid cu preț dintr-un răspuns
  * /be/hotel/info/. Fail-closed: fără hotel/camere = "unknown" (frontendul
  * păstrează prețul din catalog); camere prezente dar niciun plan valid cu
- * preț = "unavailable" pentru perioada cerută. Prețuri neplauzibile
- * (<=0 sau mediu >1000 EUR/noapte) sunt respinse, niciodată afișate.
+ * preț = "unavailable" pentru perioada cerută. Monedă diferită de RON
+ * sau lipsă = "unknown". Prețuri în afara intervalului plauzibil în
+ * lei/noapte sunt respinse, niciodată afișate.
  */
 export function parseHotelInfoLivePrice(body: unknown, hotelId: number): LivePrice {
   const data = asRecord(asRecord(body)?.data);
@@ -94,6 +106,8 @@ export function parseHotelInfoLivePrice(body: unknown, hotelId: number): LivePri
   const property = asRecord(hotel?.[String(hotelId)]);
   const rooms = asRecord(property?.Rooms);
   if (!rooms || Object.keys(rooms).length === 0) return { ...UNKNOWN };
+  const details = asRecord(property?.Details);
+  if (details?.HotelCurrency !== LIVE_PRICE_CURRENCY) return { ...UNKNOWN };
 
   let best: LivePrice | null = null;
   for (const [roomKey, roomValue] of Object.entries(rooms)) {
@@ -108,7 +122,10 @@ export function parseHotelInfoLivePrice(body: unknown, hotelId: number): LivePri
       const total = asNumber(standard?.TotalPrice);
       const medium = asNumber(standard?.MediumPrice);
       const nights = asNumber(standard?.Nights);
-      if (total === null || medium === null || total <= 0 || medium <= 0 || medium > 1000) continue;
+      if (
+        total === null || medium === null || total <= 0 ||
+        medium < LIVE_PRICE_MIN_LEI_PER_NIGHT || medium > LIVE_PRICE_MAX_LEI_PER_NIGHT
+      ) continue;
       if (!best || total < (best.totalPrice ?? Infinity)) {
         best = {
           status: "priced",
