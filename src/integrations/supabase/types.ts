@@ -1314,6 +1314,7 @@ export type Database = {
           created_at: string
           discount_code: string | null
           estimated_total: number | null
+          google_review_request_sent_at: string | null
           guest_email: string
           guest_email_sent: boolean
           guest_name: string
@@ -1355,6 +1356,7 @@ export type Database = {
           created_at?: string
           discount_code?: string | null
           estimated_total?: number | null
+          google_review_request_sent_at?: string | null
           guest_email: string
           guest_email_sent?: boolean
           guest_name: string
@@ -1395,6 +1397,7 @@ export type Database = {
           created_at?: string
           discount_code?: string | null
           estimated_total?: number | null
+          google_review_request_sent_at?: string | null
           guest_email?: string
           guest_email_sent?: boolean
           guest_name?: string
