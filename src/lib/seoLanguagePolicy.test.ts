@@ -70,8 +70,11 @@ describe("sitemap and page agree", () => {
       expect(hrefs).toEqual(buildSeoUrls("/blog/timisoara-investitii-imobiliare", "", translated).alternates);
     }
   });
-  it("lists the ?lang=en URL only for translated pages", () => {
-    expect(sitemapLanguageBlocks("/blog/a", true)).toContain("<loc>https://realtrust.ro/blog/a?lang=en</loc>");
+  it("never lists ?lang=en as a loc; translated pages keep it as hreflang only", () => {
+    const translated = sitemapLanguageBlocks("/blog/a", true);
+    expect(translated).toContain("<loc>https://realtrust.ro/blog/a</loc>");
+    expect(translated).not.toContain("<loc>https://realtrust.ro/blog/a?lang=en</loc>");
+    expect(translated).toContain('hreflang="en" href="https://realtrust.ro/blog/a?lang=en"');
     expect(sitemapLanguageBlocks("/blog/a", false)).not.toContain("?lang=en");
   });
 });

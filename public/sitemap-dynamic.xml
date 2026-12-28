@@ -5,172 +5,199 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/circumvalatiunii</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/zona-girocului</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/zona-aradului</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/sagului</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/calea-lipovei</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/complex-studentesc</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/iosefin</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/elisabetin</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/dumbravita</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/giroc</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://realtrust.ro/imobiliare-timisoara/spitalul-judetean</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/categorie/ghid-turistic-timisoara</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/categorie/ghid-turistic-timisoara"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/categorie/ghid-turistic-timisoara"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/categorie/investitii-imobiliare</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/categorie/investitii-imobiliare"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/categorie/investitii-imobiliare"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/categorie/sfaturi-proprietari</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/categorie/sfaturi-proprietari"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/categorie/sfaturi-proprietari"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/categorie/taxe-legislatie</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/categorie/taxe-legislatie"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/categorie/taxe-legislatie"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/zona/centru</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/zona/centru"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/zona/centru"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/zona/iulius-town</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/zona/iulius-town"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/zona/iulius-town"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/zona/fabric</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/zona/fabric"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/zona/fabric"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/ateneo</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/ateneo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/ateneo"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/green-forest</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/green-forest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/green-forest"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/helios</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/helios"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/helios"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/fructus-plaza</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/fructus-plaza"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/fructus-plaza"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/city-of-mara</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/city-of-mara"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/city-of-mara"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/vivalia</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/vivalia"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/vivalia"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/nord-one</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/nord-one"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/nord-one"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/xcity-towers</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/xcity-towers"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/xcity-towers"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/denya-forest</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/complexe/denya-forest"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/complexe/denya-forest"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/investitii-imobiliare-diaspora-timisoara-ghid-2026</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -178,7 +205,7 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/investitii-imobiliare-diaspora-timisoara-ghid-2026"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/investitii-imobiliare-diaspora-timisoara-ghid-2026"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/targul-de-craciun-timisoara-2026</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -191,16 +218,7 @@
       <image:title>Târgul de Crăciun Timișoara 2026 s-a deschis: primele imagini din Piața Victoriei</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/targul-de-craciun-timisoara-2026?lang=en</loc>
-    <lastmod>2026-11-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/targul-de-craciun-timisoara-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/targul-de-craciun-timisoara-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/targul-de-craciun-timisoara-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/regim-hotelier-iosefin-timisoara</loc>
     <lastmod>2026-10-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -212,7 +230,7 @@
       <image:title>Regim hotelier în Iosefin, Timișoara</image:title>
     </image:image>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/apartamente-de-vanzare-in-cetate-timisoara</loc>
     <lastmod>2026-10-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -225,16 +243,7 @@
       <image:title>Apartamente de vânzare în Cetate, Timișoara</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/apartamente-de-vanzare-in-cetate-timisoara?lang=en</loc>
-    <lastmod>2026-10-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/apartamente-de-vanzare-in-cetate-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/apartamente-de-vanzare-in-cetate-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/apartamente-de-vanzare-in-cetate-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -243,16 +252,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/inchiriere-lunara-cetate-centru-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -261,16 +261,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/platforme-inchiriere-termen-scurt-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -279,16 +270,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -297,16 +279,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/coworking-piata-imobiliara-timisoara-2"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/evenimente-culturale-adr-timisoara</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -315,16 +288,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/evenimente-culturale-adr-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/evenimente-culturale-adr-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/evenimente-culturale-adr-timisoara?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/evenimente-culturale-adr-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/evenimente-culturale-adr-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/evenimente-culturale-adr-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -333,16 +297,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/regim-hotelier-timisoara-persoana-fizica-pfa-sau-srl"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -351,16 +306,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara-2"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala</loc>
     <lastmod>2026-10-19</lastmod>
     <changefreq>weekly</changefreq>
@@ -369,16 +315,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala?lang=en</loc>
-    <lastmod>2026-10-19</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/srl-vs-pfa-regim-hotelier-2026-comparatie-fiscala"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale</loc>
     <lastmod>2026-10-17</lastmod>
     <changefreq>weekly</changefreq>
@@ -387,16 +324,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale?lang=en</loc>
-    <lastmod>2026-10-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/regim-hotelier-vs-chirie-clasica-timisoara-cifre-reale"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara</loc>
     <lastmod>2026-09-05</lastmod>
     <changefreq>weekly</changefreq>
@@ -405,16 +333,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara?lang=en</loc>
-    <lastmod>2026-09-05</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/cat-costa-administrarea-apartament-regim-hotelier-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -423,16 +342,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/digital-nomads-timisoara-2026-ghid-complet"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -441,16 +351,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/corporate-long-stay-timisoara-continental-hella-nokia-flex"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -459,16 +360,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/autostrada-a1-lugoj-deva-impact-imobiliar-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -477,16 +369,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/rating-9-5-plus-booking-airbnb-playbook-aparthotel"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -495,16 +378,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/smart-lock-pms-check-in-automat-regim-hotelier-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -513,16 +387,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara?lang=en</loc>
-    <lastmod>2026-07-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ircc-vs-credit-fix-2026-investitie-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -531,16 +396,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/clasificare-ministerul-turismului-apartament-regim-hotelier-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -549,16 +405,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/dac7-raportare-booking-airbnb-anaf-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -567,16 +414,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/casa-marcat-e-factura-regim-hotelier-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -585,16 +423,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/directiva-ue-2024-1028-inregistrare-obligatorie-inchirieri-scurte"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -603,16 +432,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/asigurare-rca-locuinta-regim-hotelier-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -621,16 +441,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/norme-isu-psi-apartament-regim-hotelier-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -639,16 +450,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/fisa-anuntare-strainilor-politie-regim-hotelier-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026</loc>
     <lastmod>2026-05-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -657,16 +459,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026?lang=en</loc>
-    <lastmod>2026-05-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/taxa-hoteliera-locala-timisoara-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -675,16 +468,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/viata-de-noapte-in-timisoara-top-cluburi-baruri-terase-de-vara-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -693,16 +477,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/shopping-timisoara-iulius-town-shopping-city-targuri-branduri-locale"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -711,16 +486,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/timisoara-cu-copii-top-activitati-family-friendly-locuri-de-joaca-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -729,16 +495,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/excursii-de-o-zi-din-timisoara-7-destinatii-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -747,16 +504,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/top-15-restaurante-din-timisoara-in-2026-ghid-complet-pentru-oaspeti"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -765,16 +513,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-cartiere-timisoara-unde-sa-stai-in-functie-de-tipul-de-calatorie"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -783,16 +522,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/top-10-cafenele-de-specialty-in-timisoara-ghidul-cafelei-pentru-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -801,16 +531,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/evenimente-timisoara-2026-calendar-complet-festivaluri-concerte-targuri"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026</loc>
     <lastmod>2026-05-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -819,16 +540,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026?lang=en</loc>
-    <lastmod>2026-05-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/transport-public-timisoara-ghid-tramvai-bolt-aeroport-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi</loc>
     <lastmod>2026-05-05</lastmod>
     <changefreq>weekly</changefreq>
@@ -837,16 +549,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi?lang=en</loc>
-    <lastmod>2026-05-05</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/apartamente-nzeb-timisoara-lista-completa-2026-impact-roi"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/ghid-investitii-imobiliare-timisoara-2026</loc>
     <lastmod>2026-04-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -859,16 +562,7 @@
       <image:title>Ghidul Investițiilor Imobiliare în Timișoara 2026: ROI, Yield și Apreciere</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/ghid-investitii-imobiliare-timisoara-2026?lang=en</loc>
-    <lastmod>2026-04-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/ghid-investitii-imobiliare-timisoara-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-investitii-imobiliare-timisoara-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-investitii-imobiliare-timisoara-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati</loc>
     <lastmod>2026-02-17</lastmod>
     <changefreq>weekly</changefreq>
@@ -877,16 +571,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati?lang=en</loc>
-    <lastmod>2026-02-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-turistic-timisoara-atractii-activitati"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026</loc>
     <lastmod>2026-02-07</lastmod>
     <changefreq>weekly</changefreq>
@@ -895,16 +580,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026?lang=en</loc>
-    <lastmod>2026-02-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/ghid-complet-fiscalitate-regim-hotelier-2026"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/impactul-costului-vietii-asupra-chiriilor-timisoara</loc>
     <lastmod>2026-02-03</lastmod>
     <changefreq>weekly</changefreq>
@@ -917,16 +593,7 @@
       <image:title>Cum Afectează Costul Vieții Piața Chiriilor din Timișoara în 2026</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/impactul-costului-vietii-asupra-chiriilor-timisoara?lang=en</loc>
-    <lastmod>2026-02-03</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/impactul-costului-vietii-asupra-chiriilor-timisoara"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/impactul-costului-vietii-asupra-chiriilor-timisoara?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/impactul-costului-vietii-asupra-chiriilor-timisoara"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/preturi-dinamice-2026-ghid</loc>
     <lastmod>2026-01-30</lastmod>
     <changefreq>weekly</changefreq>
@@ -935,16 +602,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/preturi-dinamice-2026-ghid?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/preturi-dinamice-2026-ghid"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/preturi-dinamice-2026-ghid?lang=en</loc>
-    <lastmod>2026-01-30</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/preturi-dinamice-2026-ghid"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/preturi-dinamice-2026-ghid?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/preturi-dinamice-2026-ghid"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar</loc>
     <lastmod>2026-01-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -953,16 +611,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar?lang=en</loc>
-    <lastmod>2026-01-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/mentenanta-preventiva-checklist-lunar"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/mesaje-automate-checkin-template</loc>
     <lastmod>2026-01-26</lastmod>
     <changefreq>weekly</changefreq>
@@ -971,16 +620,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/mesaje-automate-checkin-template?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/mesaje-automate-checkin-template"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/mesaje-automate-checkin-template?lang=en</loc>
-    <lastmod>2026-01-26</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/mesaje-automate-checkin-template"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/mesaje-automate-checkin-template?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/mesaje-automate-checkin-template"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/vecini-zgomot-reguli-bloc</loc>
     <lastmod>2026-01-25</lastmod>
     <changefreq>weekly</changefreq>
@@ -989,16 +629,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/vecini-zgomot-reguli-bloc?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/vecini-zgomot-reguli-bloc"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/vecini-zgomot-reguli-bloc?lang=en</loc>
-    <lastmod>2026-01-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/vecini-zgomot-reguli-bloc"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/vecini-zgomot-reguli-bloc?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/vecini-zgomot-reguli-bloc"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/onboarding-proprietar-7-pasi</loc>
     <lastmod>2026-01-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -1007,16 +638,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/onboarding-proprietar-7-pasi?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/onboarding-proprietar-7-pasi"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/onboarding-proprietar-7-pasi?lang=en</loc>
-    <lastmod>2026-01-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/onboarding-proprietar-7-pasi"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/onboarding-proprietar-7-pasi?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/onboarding-proprietar-7-pasi"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/whatsapp-leads-comunicare-eficienta</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1029,16 +651,7 @@
       <image:title>WhatsApp leads: comunicare eficientă cu clienții</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/whatsapp-leads-comunicare-eficienta?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/whatsapp-leads-comunicare-eficienta"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/whatsapp-leads-comunicare-eficienta?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/whatsapp-leads-comunicare-eficienta"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/dotari-cresc-conversia-roi</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1051,16 +664,7 @@
       <image:title>Dotări care cresc conversia (ROI real)</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/dotari-cresc-conversia-roi?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/dotari-cresc-conversia-roi"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/dotari-cresc-conversia-roi?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/dotari-cresc-conversia-roi"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/titlu-booking-care-vinde</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1073,16 +677,7 @@
       <image:title>Titlu Booking care vinde: structură + exemple</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/titlu-booking-care-vinde?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/titlu-booking-care-vinde"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/titlu-booking-care-vinde?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/titlu-booking-care-vinde"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/raportare-lunara-kpi-uri-care-conteaza</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1095,16 +690,7 @@
       <image:title>Raportare lunară: ce KPI-uri contează cu adevărat</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/raportare-lunara-kpi-uri-care-conteaza?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/raportare-lunara-kpi-uri-care-conteaza"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/raportare-lunara-kpi-uri-care-conteaza?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/raportare-lunara-kpi-uri-care-conteaza"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/sezonalitate-timisoara-profita-fiecare-perioada</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1117,16 +703,7 @@
       <image:title>Sezonalitate Timișoara: cum să profiți de fiecare perioadă</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/sezonalitate-timisoara-profita-fiecare-perioada?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/sezonalitate-timisoara-profita-fiecare-perioada"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/sezonalitate-timisoara-profita-fiecare-perioada?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/sezonalitate-timisoara-profita-fiecare-perioada"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/plati-transparente-tu-incasezi-noi-operam</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1139,16 +716,7 @@
       <image:title>Plăți transparente: tu încasezi, noi operăm</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/plati-transparente-tu-incasezi-noi-operam?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/plati-transparente-tu-incasezi-noi-operam"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/plati-transparente-tu-incasezi-noi-operam?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/plati-transparente-tu-incasezi-noi-operam"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/staging-cleaning-standarde-hoteliere</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1161,16 +729,7 @@
       <image:title>Staging &amp; cleaning: standardele hoteliere</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/staging-cleaning-standarde-hoteliere?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/staging-cleaning-standarde-hoteliere"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/staging-cleaning-standarde-hoteliere?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/staging-cleaning-standarde-hoteliere"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/security-deposit-protejeaza-investitia</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1183,16 +742,7 @@
       <image:title>Security deposit: protejează-ți investiția</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/security-deposit-protejeaza-investitia?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/security-deposit-protejeaza-investitia"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/security-deposit-protejeaza-investitia?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/security-deposit-protejeaza-investitia"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/photo-upgrade-fotografii-care-vand</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1205,16 +755,7 @@
       <image:title>Photo upgrade: fotografii care vând</image:title>
     </image:image>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/photo-upgrade-fotografii-care-vand?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/photo-upgrade-fotografii-care-vand"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/photo-upgrade-fotografii-care-vand?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/photo-upgrade-fotografii-care-vand"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri</loc>
     <lastmod>2026-01-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -1223,16 +764,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri?lang=en</loc>
-    <lastmod>2026-01-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/faq-obiectii-proprietari-raspunsuri"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/brand-premium-regim-hotelier</loc>
     <lastmod>2026-01-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -1241,16 +773,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/brand-premium-regim-hotelier?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/brand-premium-regim-hotelier"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/brand-premium-regim-hotelier?lang=en</loc>
-    <lastmod>2026-01-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/brand-premium-regim-hotelier"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/brand-premium-regim-hotelier?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/brand-premium-regim-hotelier"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/rezervari-directe-ghid-complet</loc>
     <lastmod>2026-01-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -1259,16 +782,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/rezervari-directe-ghid-complet?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/rezervari-directe-ghid-complet"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/rezervari-directe-ghid-complet?lang=en</loc>
-    <lastmod>2026-01-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/rezervari-directe-ghid-complet"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/rezervari-directe-ghid-complet?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/rezervari-directe-ghid-complet"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/automatizare-industria-ospitalitatii</loc>
     <lastmod>2025-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -1277,20 +791,11 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/automatizare-industria-ospitalitatii?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/automatizare-industria-ospitalitatii"/>
   </url>
-<url>
-    <loc>https://realtrust.ro/blog/automatizare-industria-ospitalitatii?lang=en</loc>
-    <lastmod>2025-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/blog/automatizare-industria-ospitalitatii"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://realtrust.ro/blog/automatizare-industria-ospitalitatii?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/blog/automatizare-industria-ospitalitatii"/>
-  </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/proprietar-giroc-mobilat-utilat-nou-ap-parter-2-camere-mobilat-si-utilat-cu-2-lo</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/watermark-cleaned/a93216df-3b7a-4b71-b7d8-0931e39b2e3d.jpg</image:loc>
       <image:title>Proprietar Giroc mobilat utilat nou ap parter 2 camere, mobilat si utilat cu 2 locuri de parcare - ApArt Hotel Timișoara</image:title>
@@ -1298,11 +803,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/proprietar-giroc-mobilat-utilat-nou-ap-parter-2-camere-mobilat-si-utilat-cu-2-lo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/proprietar-giroc-mobilat-utilat-nou-ap-parter-2-camere-mobilat-si-utilat-cu-2-lo"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-2-camere-vivalia-parter-parcare-terasa-mare-iulius-mall</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/71497cf5-ca02-4510-a3db-69a8a7cd9aae/imported-0.jpg</image:loc>
       <image:title>Apartament 2 camere Vivalia - parter +parcare, terasa mare,Iulius Mall - ApArt Hotel Timișoara</image:title>
@@ -1310,11 +815,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-2-camere-vivalia-parter-parcare-terasa-mare-iulius-mall"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-2-camere-vivalia-parter-parcare-terasa-mare-iulius-mall"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/3-camere-complet-decomandat-hol-spatios-medicina-garaj</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/1f1726d1-f396-4ec6-87cf-7f805a33ff5d/1773827006194-jqobqco2h.jpg</image:loc>
       <image:title>3 camere complet decomandat | Hol spatios | Medicina | Garaj - ApArt Hotel Timișoara</image:title>
@@ -1322,11 +827,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/3-camere-complet-decomandat-hol-spatios-medicina-garaj"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/3-camere-complet-decomandat-hol-spatios-medicina-garaj"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-3-camere-bulevardul-revolutiei-randament-9-net</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/f8782d15-2ac2-4585-8b3c-2ff2a93eb770/1773584047389-wzv3yxxzcwk.jpg</image:loc>
       <image:title>Apartament Premium 3 Camere | Bulevardul Revoluției | Randament 9%+ Net - ApArt Hotel Timișoara</image:title>
@@ -1334,11 +839,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-3-camere-bulevardul-revolutiei-randament-9-net"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-3-camere-bulevardul-revolutiei-randament-9-net"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-generos-la-vila-cu-intimitate-zona-complexul-studentesc-1705b0</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/prospects/1705b07e-54d1-4575-b291-bbe8d04aba7a/cover-footer-crop-v1.webp</image:loc>
       <image:title>Apartament generos la vilă cu intimitate – Zona Complexul Studențesc - ApArt Hotel Timișoara</image:title>
@@ -1346,11 +851,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-generos-la-vila-cu-intimitate-zona-complexul-studentesc-1705b0"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-generos-la-vila-cu-intimitate-zona-complexul-studentesc-1705b0"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ring-residence-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/1/7778/73005-m.jpg</image:loc>
       <image:title>RING Family Residence - ApArt Hotel by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1358,11 +863,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ring-residence-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ring-residence-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-generos-cu-3-camere-in-bloc-nou-zona-plopi-96b9d1</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/prospects/96b9d1e3-c81e-4286-8e8a-239ae2c6b0d7/cover-footer-crop-v1.webp</image:loc>
       <image:title>Apartament generos cu 3 camere în bloc nou – Zona Plopi - ApArt Hotel Timișoara</image:title>
@@ -1370,11 +875,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-generos-cu-3-camere-in-bloc-nou-zona-plopi-96b9d1"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-generos-cu-3-camere-in-bloc-nou-zona-plopi-96b9d1"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-2-camere-complex-ring-torontalului-parcare-subterana</loc>
     <lastmod>2026-10-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/84eabb8f-f9ff-4863-b2d6-dbebabb69621/imported-0.jpg</image:loc>
       <image:title>Apartament Premium 2 Camere | Complex Ring Torontalului | Parcare Subterană - ApArt Hotel Timișoara</image:title>
@@ -1382,11 +887,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-complex-ring-torontalului-parcare-subterana"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-complex-ring-torontalului-parcare-subterana"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-1-5-camere-43-5-m2-4-5-m2-ext-vivalia-v6-full-mobilat-la-comanda</loc>
     <lastmod>2026-10-12</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/5b99e5bc-5652-445b-ad67-da18a92d507c/1773834173939-oacbu0o46df.jpg</image:loc>
       <image:title>Apartament 1+1 camere, 43.5 m2 + 4.5 m2 balcon, Vivalia - Full mobilat si utilat la comanda - ApArt Hotel Timișoara</image:title>
@@ -1394,11 +899,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-1-5-camere-43-5-m2-4-5-m2-ext-vivalia-v6-full-mobilat-la-comanda"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-1-5-camere-43-5-m2-4-5-m2-ext-vivalia-v6-full-mobilat-la-comanda"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-torontalului-randament-9-parcare-inclusa-vox-park</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/80ef6503-96ad-465a-bf96-5b5b1aafd67f/imported-0.jpg</image:loc>
       <image:title>Apartament Premium Torontalului | Randament 9%+ | Parcare Inclusă | Vox Park - ApArt Hotel Timișoara</image:title>
@@ -1406,11 +911,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-torontalului-randament-9-parcare-inclusa-vox-park"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-torontalului-randament-9-parcare-inclusa-vox-park"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-2-camere-business-regim-hotelier-activ-cu-istoric-si-grad-de-ocupare-</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/f908e7ab-ecb7-43c0-af3a-5588a1963658/1773409681761-v8sn8hr87y.webp</image:loc>
       <image:title>Apartament 2 camere - Business regim hotelier activ, cu istoric si grad de ocupare 72% - Timisoara - ApArt Hotel Timișoara</image:title>
@@ -1418,11 +923,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-2-camere-business-regim-hotelier-activ-cu-istoric-si-grad-de-ocupare-"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-2-camere-business-regim-hotelier-activ-cu-istoric-si-grad-de-ocupare-"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-city-of-mara-investitie-cu-randament-9-timisoara</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/watermark-cleaned/dc8815b2-1d5c-4b06-9995-f0140a3cac6f.jpg</image:loc>
       <image:title>Apartament Premium City of Mara | Investiție cu Randament 9% | Timișoara - ApArt Hotel Timișoara</image:title>
@@ -1430,11 +935,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-city-of-mara-investitie-cu-randament-9-timisoara"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-city-of-mara-investitie-cu-randament-9-timisoara"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-3-camere-universitate</loc>
     <lastmod>2026-10-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/0c241545-e956-434e-9949-51f164e9ce35/1770490598602-3baqb69d3na.webp</image:loc>
       <image:title>Apartament 3 Camere Universitate - ApArt Hotel Timișoara</image:title>
@@ -1442,11 +947,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-3-camere-universitate"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-3-camere-universitate"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-calea-torontalului-parcare-subterana</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/041558df-fb27-4e46-a255-eb1d21ccc5ba/1783974406792-optimized-0.webp</image:loc>
       <image:title>Apartament Premium Calea Torontalului | Parcare Subterană - ApArt Hotel Timișoara</image:title>
@@ -1454,11 +959,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-calea-torontalului-parcare-subterana"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-calea-torontalului-parcare-subterana"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-2-camere-mansarda-la-curte-comuna-2</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/9b197be1-49ca-44cb-96f7-e39c2265186a/imported-0.png</image:loc>
       <image:title>Apartament 2 camere + mansarda, la curte comuna - ApArt Hotel Timișoara</image:title>
@@ -1466,11 +971,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-2-camere-mansarda-la-curte-comuna-2"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-2-camere-mansarda-la-curte-comuna-2"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/xcity-3-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/42/7718/69009-m.jpg</image:loc>
       <image:title>XCity 3 ApArt Hotel by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1478,11 +983,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/xcity-3-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/xcity-3-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/investitie-premium-apartament-2-camere-bv-regele-carol-i-yield-9</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/ac9b7440-d0a8-4fec-85c7-757ab6030008/1793127468274-optimized-0.jpg</image:loc>
       <image:title>Investiție Premium: Apartament 2 Camere, Bv. Regele Carol I | Yield 9%+ - ApArt Hotel Timișoara</image:title>
@@ -1490,11 +995,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/investitie-premium-apartament-2-camere-bv-regele-carol-i-yield-9"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/investitie-premium-apartament-2-camere-bv-regele-carol-i-yield-9"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/investitie-premium-timisoara-apartament-zona-soarelui-yield-9-2-management-realt</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/7c38b3fc-e3a1-4921-aead-b9d78846cc0b/1781883254954-optimized-0.webp</image:loc>
       <image:title>Investiție Premium Timișoara: Apartament Zona Soarelui, Yield 9.2%, Management RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1502,11 +1007,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/investitie-premium-timisoara-apartament-zona-soarelui-yield-9-2-management-realt"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/investitie-premium-timisoara-apartament-zona-soarelui-yield-9-2-management-realt"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-3-camere-gh-lazar-investitie-premium-randament-9-net</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/595c3bd1-4144-4669-a744-be34865004c0/imported-2.jpg</image:loc>
       <image:title>Apartament 3 Camere Gh. Lazăr | Investiție Premium | Randament 6,5–9,4% Net - ApArt Hotel Timișoara</image:title>
@@ -1514,11 +1019,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-3-camere-gh-lazar-investitie-premium-randament-9-net"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-3-camere-gh-lazar-investitie-premium-randament-9-net"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-2-camere-design-premium-loc-parcare-xcity-tower-timisoara-bd6136</loc>
     <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://frankfurt.apollo.olxcdn.com/v1/files/y6asyiugzzv32-RO/image;s=860x573</image:loc>
       <image:title>Apartament 2 Camere, Design Premium, Loc Parcare, XCity Tower Timișoara - ApArt Hotel Timișoara</image:title>
@@ -1526,11 +1031,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-2-camere-design-premium-loc-parcare-xcity-tower-timisoara-bd6136"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-2-camere-design-premium-loc-parcare-xcity-tower-timisoara-bd6136"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-2-camere-2025-zona-lidia-hotel-zet-randament-9</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/e0dfaf1f-96b6-4e99-bfc4-87155dfcc564/imported-0.jpg</image:loc>
       <image:title>Apartament Premium 2 Camere (2025) – Zona Lidia/Hotel Zet – Randament 9%+ - ApArt Hotel Timișoara</image:title>
@@ -1538,11 +1043,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-2025-zona-lidia-hotel-zet-randament-9"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-2025-zona-lidia-hotel-zet-randament-9"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-3-camere-city-of-mara-randament-investitional-ridicat</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/913452ee-0a2a-4955-9789-ab12a39698d8/imported-0.jpg</image:loc>
       <image:title>Apartament Premium 3 Camere City of Mara | Randament Investițional Ridicat - ApArt Hotel Timișoara</image:title>
@@ -1550,11 +1055,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-3-camere-city-of-mara-randament-investitional-ridicat"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-3-camere-city-of-mara-randament-investitional-ridicat"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/garsoniera-moderna-in-zona-steaua-eficienta-energetica-langa-shopping-city</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/b8b1c508-e1ad-4e60-adfb-d2753f2b47d5/imported-5.jpg</image:loc>
       <image:title>Garsonieră Modernă în Zona Steaua | Eficiență Energetică lângă Shopping City - ApArt Hotel Timișoara</image:title>
@@ -1562,11 +1067,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/garsoniera-moderna-in-zona-steaua-eficienta-energetica-langa-shopping-city"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/garsoniera-moderna-in-zona-steaua-eficienta-energetica-langa-shopping-city"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/investitie-premium-apartament-39mp-zona-istorica-traian-randament-9</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/3f37f54c-f20c-4ff4-8b5d-6e910bcd30ae/1782158116598-4u7457g4hg.webp</image:loc>
       <image:title>Investiție Premium: Apartament 39mp, Zona Istorică Traian – Randament 9%+ - ApArt Hotel Timișoara</image:title>
@@ -1574,11 +1079,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/investitie-premium-apartament-39mp-zona-istorica-traian-randament-9"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/investitie-premium-apartament-39mp-zona-istorica-traian-randament-9"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/garsoniera-calea-buziasului-investitie-cu-randament-ridicat-si-management-realtr</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/a96196bf-6eb9-401f-a529-af3854ee5688/1782111859878-optimized-1.jpg</image:loc>
       <image:title>Garsonieră Calea Buziașului: Investiție cu Randament Ridicat și Management RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1586,11 +1091,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/garsoniera-calea-buziasului-investitie-cu-randament-ridicat-si-management-realtr"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/garsoniera-calea-buziasului-investitie-cu-randament-ridicat-si-management-realtr"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-city-of-mara-timisoara-investitie-cu-randament-ridicat</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/watermark-cleaned/5b1f53ee-de0e-4bc4-9323-4c8b22be5f4a.jpg</image:loc>
       <image:title>Apartament Premium City of Mara Timișoara – Investiție cu Randament Ridicat - ApArt Hotel Timișoara</image:title>
@@ -1598,11 +1103,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-city-of-mara-timisoara-investitie-cu-randament-ridicat"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-city-of-mara-timisoara-investitie-cu-randament-ridicat"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/moonlight-emerald-suite</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://d3hj7i5wny7p5d.cloudfront.net/upload/hotel/22/7799/73158-m.jpg</image:loc>
       <image:title>Moonlight Emerald Suite by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1610,11 +1115,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/moonlight-emerald-suite"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/moonlight-emerald-suite"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/investitie-premium-studio-pe-take-ionescu-randament-9-in-regim-hotelier</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/04cb1891-9d6d-4bc8-bc1e-d9961e81eafc/imported-0.jpg</image:loc>
       <image:title>Investiție Premium: Studio pe Take Ionescu, Randament 9%+ în Regim Hotelier - ApArt Hotel Timișoara</image:title>
@@ -1622,11 +1127,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/investitie-premium-studio-pe-take-ionescu-randament-9-in-regim-hotelier"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/investitie-premium-studio-pe-take-ionescu-randament-9-in-regim-hotelier"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-77-mp-zona-torontalului-randament-investitional-ridicat</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/3c3757a3-3732-47c1-846b-a3b551fe3091/1782064108355-optimized-0.jpg</image:loc>
       <image:title>Apartament Premium 77 mp | Zona Torontalului | Randament Investițional Ridicat - ApArt Hotel Timișoara</image:title>
@@ -1634,11 +1139,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-77-mp-zona-torontalului-randament-investitional-ridicat"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-77-mp-zona-torontalului-randament-investitional-ridicat"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/studio-premium-2025-zona-sagului-utilitati-incluse-management-realtrust</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/53b19b1d-de2a-48c1-bda9-79008269f7c4/imported-2.jpg</image:loc>
       <image:title>Studio Premium 2025 | Zona Șagului | Utilități Incluse &amp; Management RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1646,11 +1151,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/studio-premium-2025-zona-sagului-utilitati-incluse-management-realtrust"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/studio-premium-2025-zona-sagului-utilitati-incluse-management-realtrust"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/garsoniera-decomandata-calea-martirilor-str-pepinierei-d68a88</loc>
     <lastmod>2026-11-10</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/d68a8837-a235-487a-855d-677377343724/1794320962730-optimized-0.webp</image:loc>
       <image:title>Garsonieră decomandată – Calea Martirilor / Str. Pepinierei - ApArt Hotel Timișoara</image:title>
@@ -1658,11 +1163,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/garsoniera-decomandata-calea-martirilor-str-pepinierei-d68a88"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/garsoniera-decomandata-calea-martirilor-str-pepinierei-d68a88"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-tipografilor-investitie-strategica-randament-9</loc>
     <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/5ec370bf-a065-4cd5-b3b1-9f7251b365a2/imported-0.jpg</image:loc>
       <image:title>Apartament Premium Tipografilor | Investiție Strategică | Randament 9%+ - ApArt Hotel Timișoara</image:title>
@@ -1670,11 +1175,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-tipografilor-investitie-strategica-randament-9"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-tipografilor-investitie-strategica-randament-9"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/studio-deluxe-city-of-mara-design-premium-etaj-9-management-realtrust</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/4d68842f-09ec-4f26-8272-9ec8ad72d5fb/1781545655193-optimized-0.jpg</image:loc>
       <image:title>Studio DeLuxe City of Mara | Design Premium, Etaj 9 &amp; Management RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1682,11 +1187,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/studio-deluxe-city-of-mara-design-premium-etaj-9-management-realtrust"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/studio-deluxe-city-of-mara-design-premium-etaj-9-management-realtrust"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/apartament-premium-2-camere-calea-circumvalatiunii</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/88250dac-6655-4e9c-9850-a7e2c5c8e376/1770479602844-abgwm09wdgw.webp</image:loc>
       <image:title>Apartament premium 2 camere - ApArt Hotel Timișoara</image:title>
@@ -1694,11 +1199,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-calea-circumvalatiunii"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/apartament-premium-2-camere-calea-circumvalatiunii"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/oportunitate-investitie-city-of-mara-2-1-camere-63-mp</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/30708eaa-a98f-49db-8175-7a08f7e2bab5/1772802960155-iuq9z03ozva.webp</image:loc>
       <image:title>Oportunitate Investiție City of Mara | 2 + 1 Camere | 63 mp | Randament Maxim - ApArt Hotel Timișoara</image:title>
@@ -1706,11 +1211,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/oportunitate-investitie-city-of-mara-2-1-camere-63-mp"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/oportunitate-investitie-city-of-mara-2-1-camere-63-mp"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/30eac8d0-97d3-4479-a4d5-73d0a246199d/imported-0.jpg</image:loc>
       <image:title>City of Mara Apartament cu 2 camere - ApArt Hotel Timișoara</image:title>
@@ -1718,11 +1223,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/city-of-mara-apartament-cu-2-camere"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/fructus/01.jpg</image:loc>
       <image:title>Fructus Plaza ULTRACENTRAL ApArt Hotel - ApArt Hotel Timișoara</image:title>
@@ -1730,11 +1235,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/fructus-plaza-ultracentral-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/d008d6b5-5e6e-42ad-ba6c-cc5f046c75f2/imported-0.jpg</image:loc>
       <image:title>Ultra-Central | Piața Unirii | Ideal Investiție - ApArt Hotel Timișoara</image:title>
@@ -1742,11 +1247,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ultra-central-piata-unirii-ideal-investitie"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/fullview-studio-deluxe</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/cross-square/01.jpg</image:loc>
       <image:title>Cross Square House by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1754,11 +1259,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/fullview-studio-deluxe"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/avenue-of-mara-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images//assets/apt-03.webp</image:loc>
       <image:title>AVENUE of MARA ApArt Hotel - ApArt Hotel Timișoara</image:title>
@@ -1766,11 +1271,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/avenue-of-mara-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/avenue-of-mara-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/helios-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/helios/01.jpg</image:loc>
       <image:title>HELIOS ApArt Hotel - DeLuxe Residence - ApArt Hotel Timișoara</image:title>
@@ -1778,11 +1283,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/helios-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/helios-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ideal-investitie-utilat-complet-mobilat</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/3f01d5bc-14c2-4e68-8f02-3255e314909a/imported-0.jpg</image:loc>
       <image:title>Ideal investiție! Utilat complet, mobilat. - ApArt Hotel Timișoara</image:title>
@@ -1790,11 +1295,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ideal-investitie-utilat-complet-mobilat"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ideal-investitie-utilat-complet-mobilat"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/attractive-house/01.jpg</image:loc>
       <image:title>ATTRACTIVE HOUSE by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1802,27 +1307,27 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ateneo-trevi-2-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/sunset-da-ra-studio-deluxe</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/sunset-da-ra-studio-deluxe"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/sunset-da-ra-studio-deluxe"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ateneo-apart-hotel-studio-deluxe</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ateneo-apart-hotel-studio-deluxe"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ateneo-apart-hotel-studio-deluxe"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/modern-studio-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/render/image/public/property-images/static/modern-studio-apt.jpg?width=800&amp;quality=75</image:loc>
       <image:title>MODERN Studio ApArt Hotel - ApArt Hotel Timișoara</image:title>
@@ -1830,11 +1335,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/modern-studio-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/modern-studio-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/dorobantilor-residence-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/dorobantilor/01.jpg</image:loc>
       <image:title>DOROBANTILOR RESIDENCE - Executive ApArt Hotel by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1842,11 +1347,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/dorobantilor-residence-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/dorobantilor-residence-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/morning-sun-deluxe-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/morning-sun/01.jpg</image:loc>
       <image:title>MORNING SUN DeLuxe - ApArt Hotel by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1854,11 +1359,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/morning-sun-deluxe-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/morning-sun-deluxe-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/lirei-deluxe-central-residence-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://mvzssjyzbwccioqvhjpo.supabase.co/storage/v1/object/public/property-images/static/lirei/01.jpg</image:loc>
       <image:title>LIREI DeLuxe Central RESIDENCE - ApArt Hotel by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1866,11 +1371,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/lirei-deluxe-central-residence-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/lirei-deluxe-central-residence-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/ateneo-trevi-2-deluxe-terrace-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://realtrust.ro/__l5e/assets-v1/7723ed66-ff3a-4631-8ddf-70128081f021/ateneo-trevi-terrace-01.webp</image:loc>
       <image:title>ATENEO – TREVI 2 ApArt Hotel, Modern DeLuxe cu terasă mare - ApArt Hotel Timișoara</image:title>
@@ -1878,11 +1383,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/ateneo-trevi-2-deluxe-terrace-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/ateneo-trevi-2-deluxe-terrace-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/prime-city-of-mara-deluxe-apartment</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://cf.bstatic.com/xdata/images/hotel/max1024x768/949016539.jpg?k=aa1bbee61af37713a0db1bb817dbfe4cbc9c1765c47d5cb02cf5fb4ab03e6dd6&amp;o=</image:loc>
       <image:title>PRIME CITY of MARA - DeLuxe Apartment - Private Parking &amp; Balcony - by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1890,11 +1395,11 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/prime-city-of-mara-deluxe-apartment"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/prime-city-of-mara-deluxe-apartment"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/proprietate/central-modern-sky-terrace-apart-hotel</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <image:image>
       <image:loc>https://cf.bstatic.com/xdata/images/hotel/max1024x768/948932083.jpg?k=928a173b05d554653bf9b45cea187b0f61de7ab925ccbe6918a37045d361ad2f&amp;o=</image:loc>
       <image:title>CENTRAL &amp; MODERN ApArt Hotel - Sky Terrace 45m2 - Panoramic View - by RealTrust - ApArt Hotel Timișoara</image:title>
@@ -1902,34 +1407,34 @@
     <xhtml:link rel="alternate" hreflang="ro" href="https://realtrust.ro/proprietate/central-modern-sky-terrace-apart-hotel"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://realtrust.ro/proprietate/central-modern-sky-terrace-apart-hotel"/>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/ring</loc>
     <lastmod>2026-02-27</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/iris</loc>
     <lastmod>2026-02-27</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/monarch</loc>
     <lastmod>2026-02-27</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/complexe/campeador</loc>
     <lastmod>2026-11-15</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
-<url>
+  <url>
     <loc>https://realtrust.ro/blog/locatie/timisoara</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.75</priority>
+    <priority>0.5</priority>
   </url>
 </urlset>

@@ -29,10 +29,16 @@ export const poiSlug = (name: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-const hreflang = (path: string) =>
-  `    <xhtml:link rel="alternate" hreflang="ro" href="${BASE_URL}${path}" />
+import { hasEnglishTranslation, isTranslatedStaticPath, sitemapAlternateLinks } from "./seoLanguage.ts";
 
-    <xhtml:link rel="alternate" hreflang="x-default" href="${BASE_URL}${path}" />`;
+/**
+ * Real lastmod for static pages: bump when their content changes. Emitting
+ * the request date instead would be a meaningless freshness signal.
+ */
+export const STATIC_PAGES_LASTMOD = "2026-12-28";
+
+const hreflang = (path: string, englishAvailable = isTranslatedStaticPath(path)) =>
+  sitemapAlternateLinks(path, englishAvailable);
 
 const URLSET_OPEN = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -48,20 +54,19 @@ export const STATIC_PAGES: { url: string; priority: string; changefreq: string }
   { url: "/servicii-imobiliare", priority: "0.9", changefreq: "weekly" },
   { url: "/intrebari-frecvente", priority: "0.7", changefreq: "monthly" },
   { url: "/blog", priority: "0.8", changefreq: "daily" },
-  { url: "/blog/categorie/ghid-turistic-timisoara", priority: "0.8", changefreq: "weekly" },
-  { url: "/blog/categorie/investitii-imobiliare", priority: "0.8", changefreq: "weekly" },
-  { url: "/blog/categorie/sfaturi-proprietari", priority: "0.8", changefreq: "weekly" },
-  { url: "/blog/categorie/taxe-legislatie", priority: "0.8", changefreq: "weekly" },
-  { url: "/despre-noi", priority: "0.7", changefreq: "monthly" },
+  { url: "/blog/categorie/ghid-turistic-timisoara", priority: "0.4", changefreq: "weekly" },
+  { url: "/blog/categorie/investitii-imobiliare", priority: "0.4", changefreq: "weekly" },
+  { url: "/blog/categorie/sfaturi-proprietari", priority: "0.4", changefreq: "weekly" },
+  { url: "/blog/categorie/taxe-legislatie", priority: "0.4", changefreq: "weekly" },
+  { url: "/despre-noi", priority: "0.9", changefreq: "monthly" },
   { url: "/anunturi", priority: "0.9", changefreq: "daily" },
-  { url: "/procesul-nostru", priority: "0.6", changefreq: "monthly" },
+  { url: "/procesul-nostru", priority: "0.9", changefreq: "monthly" },
   { url: "/imobiliare", priority: "0.8", changefreq: "weekly" },
   { url: "/investitii", priority: "0.8", changefreq: "weekly" },
   { url: "/rezerva-direct", priority: "0.7", changefreq: "monthly" },
   { url: "/recomanda-proprietar", priority: "0.6", changefreq: "monthly" },
   { url: "/comunitate", priority: "0.6", changefreq: "weekly" },
-  { url: "/cazare", priority: "0.7", changefreq: "weekly" },
-  { url: "/preturi", priority: "0.7", changefreq: "weekly" },
+    { url: "/preturi", priority: "0.9", changefreq: "weekly" },
   { url: "/hostscan-ai", priority: "0.8", changefreq: "weekly" },
   { url: "/catalog-investitii", priority: "0.7", changefreq: "weekly" },
   { url: "/contact", priority: "0.7", changefreq: "monthly" },
@@ -72,26 +77,26 @@ export const STATIC_PAGES: { url: string; priority: string; changefreq: string }
   { url: "/evaluare-gratuita", priority: "0.7", changefreq: "monthly" },
   { url: "/piata-imobiliara-timisoara", priority: "0.7", changefreq: "weekly" },
   { url: "/cartiere", priority: "0.9", changefreq: "daily" },
-  { url: "/imobiliare-timisoara/zona-girocului", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/zona-aradului", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/circumvalatiunii", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/sagului", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/complex-studentesc", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/calea-lipovei", priority: "0.8", changefreq: "monthly" },
-  { url: "/imobiliare-timisoara/spitalul-judetean", priority: "0.8", changefreq: "monthly" },
-  { url: "/zona/centru", priority: "0.7", changefreq: "weekly" },
-  { url: "/zona/iulius-town", priority: "0.7", changefreq: "weekly" },
-  { url: "/zona/fabric", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/ateneo", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/green-forest", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/helios", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/fructus-plaza", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/city-of-mara", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/vivalia", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/nord-one", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/xcity-towers", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/denya-forest", priority: "0.7", changefreq: "weekly" },
-  { url: "/complexe/paltim", priority: "0.7", changefreq: "weekly" },
+  { url: "/imobiliare-timisoara/zona-girocului", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/zona-aradului", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/circumvalatiunii", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/sagului", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/complex-studentesc", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/calea-lipovei", priority: "0.9", changefreq: "monthly" },
+  { url: "/imobiliare-timisoara/spitalul-judetean", priority: "0.9", changefreq: "monthly" },
+  { url: "/zona/centru", priority: "0.9", changefreq: "weekly" },
+  { url: "/zona/iulius-town", priority: "0.9", changefreq: "weekly" },
+  { url: "/zona/fabric", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/ateneo", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/green-forest", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/helios", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/fructus-plaza", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/city-of-mara", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/vivalia", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/nord-one", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/xcity-towers", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/denya-forest", priority: "0.9", changefreq: "weekly" },
+  { url: "/complexe/paltim", priority: "0.9", changefreq: "weekly" },
 ];
 
 export function buildSitemapIndex(): string {
@@ -130,6 +135,7 @@ export function buildStaticSitemap(): string {
   for (const page of STATIC_PAGES) {
     xml += `  <url>
     <loc>${BASE_URL}${page.url}</loc>
+    <lastmod>${STATIC_PAGES_LASTMOD}</lastmod>
     <changefreq>${page.changefreq}</changefreq>
     <priority>${page.priority}</priority>
 ${hreflang(page.url)}
@@ -149,7 +155,7 @@ export async function buildDynamicSitemap(supabase: any): Promise<string> {
   const [blog, properties, complexes, community, pois] = await Promise.all([
     supabase
       .from("blog_articles")
-      .select("slug, title, published_at, created_at, cover_image")
+      .select("slug, title, title_en, content_en, published_at, updated_at, created_at, cover_image")
       .eq("is_published", true)
       // Members-only articles are not public pages.
       .eq("is_premium", false)
@@ -195,10 +201,10 @@ export async function buildDynamicSitemap(supabase: any): Promise<string> {
     if (!a.slug) continue;
     xml += `  <url>
     <loc>${BASE_URL}/blog/${a.slug}</loc>
-    <lastmod>${day(a.published_at, a.created_at)}</lastmod>
+    <lastmod>${day(a.updated_at ?? a.published_at, a.created_at)}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>${imageTag(a.cover_image, "blog-images", a.title ?? "")}
-${hreflang(`/blog/${a.slug}`)}
+${hreflang(`/blog/${a.slug}`, hasEnglishTranslation(a))}
   </url>
 `;
   }
@@ -211,7 +217,7 @@ ${hreflang(`/blog/${a.slug}`)}
     <loc>${BASE_URL}/proprietate/${p.slug}</loc>
     <lastmod>${day(p.updated_at, p.created_at)}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>${imageTag(p.image_path, "property-images", `${p.name ?? ""} - ApArt Hotel Timișoara`)}
+    <priority>0.9</priority>${imageTag(p.image_path, "property-images", `${p.name ?? ""} - ApArt Hotel Timișoara`)}
 ${hreflang(`/proprietate/${p.slug}`)}
   </url>
 `;
@@ -224,7 +230,7 @@ ${hreflang(`/proprietate/${p.slug}`)}
     <loc>${BASE_URL}/proprietate/${g.slug}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>${imageTag(g.image ?? null, "property-images", `${g.name} - cazare regim hotelier Timișoara`)}
+    <priority>0.9</priority>${imageTag(g.image ?? null, "property-images", `${g.name} - cazare regim hotelier Timișoara`)}
 ${hreflang(`/proprietate/${g.slug}`)}
   </url>
 `;
@@ -246,7 +252,7 @@ ${hreflang(`/proprietate/${g.slug}`)}
     <loc>${BASE_URL}/complexe/${c.slug}</loc>
     <lastmod>${day(c.updated_at, c.created_at)}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
 `;
   }
