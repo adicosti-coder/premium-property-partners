@@ -21,7 +21,7 @@ describe("Andrei răspunde din ghidul de decizie", () => {
   it("plasa de siguranță cu termenii confirmați", () => {
     for (const termen of [
       "PLASA DE SIGURANȚĂ",
-      "administrare clasică: 10% + TVA/lună",
+      "Administrare clasică: 10% + TVA/lună",
       "50–100% din chirie, intermediere separată",
       "Durata administrării clasice: minim 1 an",
       "ieșirea este posibilă la vânzarea imobilului, cu preluarea contractului de închiriere, respectiv de administrare, de noul proprietar",
