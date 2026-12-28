@@ -150,7 +150,7 @@ const day = (primary: string | null, fallback: string) =>
 
 // deno-lint-ignore no-explicit-any
 export async function buildDynamicSitemap(supabase: any): Promise<string> {
-  const storageBase = `${Deno.env.get("SUPABASE_URL") ?? ""}/storage/v1/object/public`;
+  const storageBase = `${(globalThis as { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env.get("SUPABASE_URL") ?? ""}/storage/v1/object/public`;
 
   const [blog, properties, complexes, community, pois] = await Promise.all([
     supabase
