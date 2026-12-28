@@ -59,6 +59,22 @@ async function getToken(clientId: string, clientSecret: string): Promise<string>
   return accessToken;
 }
 
+async function fetchHotelInfoOnce(
+  token: string,
+  hotelId: number,
+  checkin: string,
+  checkout: string,
+  language: string,
+): Promise<unknown> {
+  const res = await fetch(HOTEL_INFO_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ hotelId, language, checkin, checkout, currency: "RON" }),
+  });
+  if (!res.ok) throw new Error(`hotel/info ${sanitizePynbookingError(res.status, await res.text())}`);
+  return await res.json().catch(() => null);
+}
+
 async function fetchHotelInfo(
   token: string,
   hotelId: number,
@@ -69,14 +85,20 @@ async function fetchHotelInfo(
   const key = `${hotelId}|${checkin}|${checkout}|${language}`;
   const hit = priceCache.get(key);
   if (hit && Date.now() - hit.at < PRICE_CACHE_MS) return hit.body;
-  const res = await fetch(HOTEL_INFO_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ hotelId, language, checkin, checkout, currency: "RON" }),
-  });
-  if (!res.ok) throw new Error(`hotel/info ${sanitizePynbookingError(res.status, await res.text())}`);
-  const body = await res.json().catch(() => null);
-  priceCache.set(key, { at: Date.now(), body });
+  let body = await fetchHotelInfoOnce(token, hotelId, checkin, checkout, language);
+  // Diagnostic 28 dec 2026, după #251: cererea RON e corectă (discover:
+  // HotelCurrency RON, camere returnate, prețuri priced), dar imediat
+  // după deploy toate prețurile au ieșit o dată "unknown" și au revenit
+  // singure în câteva minute. Un răspuns tranzitoriu gol/neutilizabil
+  // nu trebuie să otrăvească cache-ul 5 minute: reîncercăm o dată pe
+  // loc și punem în cache doar răspunsuri utilizabile (priced sau
+  // unavailable, adică camere prezente cu monedă RON verificată).
+  if (parseHotelInfoLivePrice(body, hotelId).status === "unknown") {
+    body = await fetchHotelInfoOnce(token, hotelId, checkin, checkout, language);
+  }
+  if (parseHotelInfoLivePrice(body, hotelId).status !== "unknown") {
+    priceCache.set(key, { at: Date.now(), body });
+  }
   return body;
 }
 
