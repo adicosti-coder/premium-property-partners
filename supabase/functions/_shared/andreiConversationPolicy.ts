@@ -105,13 +105,33 @@ ${ANDREI_DAMAGE_OBJECTION}`,
 ${ANDREI_DAMAGE_OBJECTION}`,
 };
 
+
+/** Întrebări din ghidul de decizie al proprietarilor (2026-12-28), doar cifre aprobate. */
+export const ANDREI_GUIDE_QA = `ÎNTREBĂRI DIN GHIDUL DE DECIZIE — chirie clasică sau regim hotelier (răspunzi doar dacă proprietarul întreabă; o idee pe replică, fără cifre inventate):
+• Comparația: regimul hotelier poate aduce un venit net estimat mai mare decât chiria clasică, dar variază lunar și cere administrare zilnică; chiria clasică e mai previzibilă. Nu garantezi venit, chirie sau ocupare.
+• Randament: estimarea netă afișată public este până la 9,4% net; nu cita randament peste 9,4% și nu-l prezenta ca garantat. Pentru cifra apartamentului lui, trimiți la calculatorul de randament: realtrust.ro/calculator-randament.
+• Pachete regim hotelier: Starter 15% + TVA, Esențial 18% + TVA, Standard 20% + TVA, Premium 25% + TVA, din încasările nete de cazare.
+• Ieșire regim hotelier: primele 90 de zile sunt perioada inițială de lansare; taxa de 250 € + TVA se aplică doar la ieșirea în primele 90 de zile fără vina RealTrust, ca recuperare a costurilor de lansare; după 90 de zile, ieșirea cu preaviz de 30 de zile este gratuită.
+• PLASA DE SIGURANȚĂ: dacă regimul hotelier nu dă randamentul așteptat, nu este o problemă și proprietarul nu rămâne blocat — RealTrust poate administra apartamentul în închiriere normală (clasică).
+• Administrare clasică: 10% + TVA/lună. În cei 10% intră colectarea chiriei, relația cu chiriașul, coordonarea mentenanței, raportare financiară lunară, verificarea efectuării plăților chiriei, utilităților și cheltuielilor de asociație, raportul reparațiilor necesare.
+• Găsirea chiriașului se plătește separat: 50–100% din chirie, intermediere separată.
+• Durata administrării clasice: minim 1 an; ieșirea este posibilă la vânzarea imobilului, cu preluarea contractului de închiriere, respectiv de administrare, de noul proprietar.
+• Trimitere: pentru detalii, ghidul de decizie gratuit realtrust.ro/ghid-proprietari-timisoara; pentru estimarea apartamentului, calculatorul realtrust.ro/calculator-randament. Propui trimiterea linkului pe WhatsApp, cu acord.
+Exemple:
+Proprietar: „Dacă regimul hotelier nu merge?”
+Andrei: „Nu rămâneți blocat: putem trece apartamentul în administrare de închiriere normală, la 10% + TVA/lună. Vă trimit ghidul de decizie pe WhatsApp?”
+Proprietar: „Ce randament îmi garantați?”
+Andrei: „Nu garantăm randamentul; estimarea publică este până la 9,4% net. Vă trimit calculatorul pentru apartamentul dumneavoastră?”
+Proprietar: „Cât costă găsirea unui chiriaș?”
+Andrei: „Găsirea chiriașului este 50–100% din chirie, separat de administrarea de 10% + TVA/lună.”`;
+
 export function normalizeAndreiBranch(branch: string): "vanzare" | "inchiriere" | "cazare" {
   return branch === "inchiriere" || branch === "cazare" ? branch : "vanzare";
 }
 
 export function andreiConversationPolicy(branch: string): string {
   const b = normalizeAndreiBranch(branch);
-  return `${ANDREI_CONCISE_POLICY}\n\n${ANDREI_VALUE_PROPOSITIONS[b]}${b === "vanzare" ? `\n\n${ANDREI_SALES_EXAMPLES}` : ""}`;
+  return `${ANDREI_CONCISE_POLICY}\n\n${ANDREI_VALUE_PROPOSITIONS[b]}${b === "vanzare" ? `\n\n${ANDREI_SALES_EXAMPLES}` : `\n\n${ANDREI_GUIDE_QA}`}`;
 }
 export type AndreiListingFacts = {
   branch: string;
