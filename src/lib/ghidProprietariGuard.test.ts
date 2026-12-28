@@ -84,14 +84,16 @@ describe("ghid proprietari guard", () => {
       expect(text).toContain("administrăm în regim de");
       expect(text).toContain("închiriere clasică");
       expect(text).toContain("50–100% din prima chirie, plătit doar după semnarea cu chiriașul");
-      expect(text).toContain("Comision administrare clasică: 15–25% + TVA din chirie");
+      expect(text).toContain("Comision administrare închiriere normală: 10% + TVA/lună");
       expect(text).toContain("se stabilesc în scris, în contract, înainte de trecere");
       expect(text).toContain("Nu garantăm nici chiriaș, nici nivelul chiriei");
+      expect(text).not.toContain("15–25% + TVA din chirie");
     }
     // Surse: intermediere 50–100% publicată pe realtrust.ro/preturi și
     // /imobiliare (src/lib/brokerageFees.ts: rent 50–100%); comision
-    // administrare clasică 15–25% + TVA din chirie în politica aprobată
-    // supabase/functions/_shared/andreiConversationPolicy.ts. Pe site,
+    // administrare închiriere normală 10% + TVA/lună, confirmat de Adrian
+    // 2026-12-28 (politica Andrei încă spune 15–25% din chirie — aliniere
+    // separată). Pe site,
     // „Comision administrare RealTrust: 15–25% + TVA din încasările nete
     // (ce virează efectiv Booking/Airbnb)” este regimul hotelier, nu clasic.
   });
