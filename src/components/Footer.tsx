@@ -99,6 +99,9 @@ const Footer = () => {
     { href: "/analiza-roi-apartament", label: language === "ro" ? "Analiză Randament Apartament" : "Apartment ROI Analysis" },
     { href: "/evaluare-gratuita", label: language === "ro" ? "Evaluare gratuită" : "Free Valuation" },
     { href: "/piata-imobiliara-timisoara", label: language === "ro" ? "Piața imobiliară" : "Real Estate Market" },
+    { href: "/zone-investitii-timisoara", label: language === "ro" ? "Zone de investiții Timișoara" : "Timișoara Investment Zones" },
+    { href: "/cartiere", label: language === "ro" ? "Cartiere Timișoara" : "Timișoara Neighbourhoods" },
+    { href: "/procesul-nostru", label: language === "ro" ? "Procesul nostru" : "Our Process" },
     { href: "#contact", label: t.nav.contact, isAnchor: true },
   ];
 

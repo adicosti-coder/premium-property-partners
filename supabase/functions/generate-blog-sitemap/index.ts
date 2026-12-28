@@ -88,12 +88,14 @@ serve(async (req: Request) => {
   </url>
 `;
 
-    // Category hubs
+    // Category hubs: thin archives, low priority; lastmod is the newest
+    // article date (the hub changes when a new article lands).
     for (const slug of CATEGORY_SLUGS) {
       xml += `  <url>
-    <loc>${BASE_URL}/blog/categorie/${slug}</loc>
+    <loc>${BASE_URL}/blog/categorie/${slug}</loc>${newestArticleDate ? `
+    <lastmod>${newestArticleDate}</lastmod>` : ""}
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
   </url>
 `;
     }
@@ -123,8 +125,8 @@ serve(async (req: Request) => {
       <image:title>${escapeXml(a.title)}</image:title>
     </image:image>`;
       }
-      // Translated articles list the Romanian URL and its `?lang=en` version,
-      // each with reciprocal ro/en/x-default alternates (src/lib/seoLanguagePolicy.ts).
+      // Translated articles list the Romanian URL and declare `?lang=en` as
+      // hreflang alternate only — never as its own <loc> (crawl dilution).
       xml += sitemapLanguageBlocks(`/blog/${a.slug}`, hasEnglishTranslation(a), {
         lastmod,
         changefreq: "weekly",

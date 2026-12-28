@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { hasEnglishTranslation, isTranslatedStaticPath, sitemapAlternateLinks, sitemapLanguageBlocks } from "../_shared/seoLanguage.ts";
+import { STATIC_PAGES_LASTMOD } from "../_shared/sitemapBuilder.ts";
 import { CONSOLIDATED_ARTICLE_SLUG_LIST } from "../_shared/consolidatedArticles.ts";
 
 const corsHeaders = {
@@ -25,6 +26,7 @@ interface BlogArticle {
   title_en?: string | null;
   content_en?: string | null;
   published_at: string | null;
+  updated_at?: string | null;
   created_at: string;
   cover_image: string | null;
 }
@@ -60,20 +62,20 @@ serve(async (req: Request) => {
       { url: "/servicii-imobiliare", priority: "0.9", changefreq: "weekly" },
       { url: "/anunturi", priority: "0.9", changefreq: "daily" },
       { url: "/intrebari-frecvente", priority: "0.7", changefreq: "monthly" },
-      { url: "/procesul-nostru", priority: "0.6", changefreq: "monthly" },
+      { url: "/procesul-nostru", priority: "0.9", changefreq: "monthly" },
       { url: "/blog", priority: "0.8", changefreq: "daily" },
-      { url: "/blog/categorie/ghid-turistic-timisoara", priority: "0.8", changefreq: "weekly" },
-      { url: "/blog/categorie/investitii-imobiliare", priority: "0.8", changefreq: "weekly" },
-      { url: "/blog/categorie/sfaturi-proprietari", priority: "0.8", changefreq: "weekly" },
-      { url: "/blog/categorie/taxe-legislatie", priority: "0.8", changefreq: "weekly" },
-      { url: "/despre-noi", priority: "0.7", changefreq: "monthly" },
+      { url: "/blog/categorie/ghid-turistic-timisoara", priority: "0.4", changefreq: "weekly" },
+      { url: "/blog/categorie/investitii-imobiliare", priority: "0.4", changefreq: "weekly" },
+      { url: "/blog/categorie/sfaturi-proprietari", priority: "0.4", changefreq: "weekly" },
+      { url: "/blog/categorie/taxe-legislatie", priority: "0.4", changefreq: "weekly" },
+      { url: "/despre-noi", priority: "0.9", changefreq: "monthly" },
       { url: "/imobiliare", priority: "0.8", changefreq: "weekly" },
       { url: "/investitii", priority: "0.8", changefreq: "weekly" },
       { url: "/rezerva-direct", priority: "0.7", changefreq: "monthly" },
       { url: "/recomanda-proprietar", priority: "0.6", changefreq: "monthly" },
       { url: "/comunitate", priority: "0.6", changefreq: "weekly" },
-      { url: "/cazare", priority: "0.7", changefreq: "weekly" },
-      { url: "/preturi", priority: "0.7", changefreq: "weekly" },
+      { url: "/cazare", priority: "0.9", changefreq: "weekly" },
+      { url: "/preturi", priority: "0.9", changefreq: "weekly" },
       { url: "/hostscan-ai", priority: "0.8", changefreq: "weekly" },
       { url: "/catalog-investitii", priority: "0.7", changefreq: "weekly" },
       { url: "/contact", priority: "0.7", changefreq: "monthly" },
@@ -83,7 +85,7 @@ serve(async (req: Request) => {
       
       { url: "/piata-imobiliara-timisoara", priority: "0.7", changefreq: "weekly" },
       { url: "/cartiere", priority: "0.9", changefreq: "daily" },
-      { url: "/zone-investitii-timisoara", priority: "0.8", changefreq: "weekly" },
+      { url: "/zone-investitii-timisoara", priority: "0.9", changefreq: "weekly" },
       { url: "/ghid-evaluare-apartament-timisoara", priority: "0.8", changefreq: "monthly" },
       { url: "/autor/adrian-costi", priority: "0.5", changefreq: "monthly" },
       { url: "/analiza-roi-apartament", priority: "0.8", changefreq: "weekly" },
@@ -91,32 +93,32 @@ serve(async (req: Request) => {
       { url: "/harta-preturi", priority: "0.7", changefreq: "monthly" },
       { url: "/investitori", priority: "0.7", changefreq: "monthly" },
       { url: "/cartier/iulius-town", priority: "0.7", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/zona-girocului", priority: "0.8", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/zona-aradului", priority: "0.8", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/circumvalatiunii", priority: "0.8", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/sagului", priority: "0.8", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/complex-studentesc", priority: "0.8", changefreq: "monthly" },
-      { url: "/imobiliare-timisoara/calea-lipovei", priority: "0.8", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/zona-girocului", priority: "0.9", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/zona-aradului", priority: "0.9", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/circumvalatiunii", priority: "0.9", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/sagului", priority: "0.9", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/complex-studentesc", priority: "0.9", changefreq: "monthly" },
+      { url: "/imobiliare-timisoara/calea-lipovei", priority: "0.9", changefreq: "monthly" },
       // Zone landing pages
-      { url: "/zona/centru", priority: "0.7", changefreq: "weekly" },
-      { url: "/zona/iulius-town", priority: "0.7", changefreq: "weekly" },
-      { url: "/zona/fabric", priority: "0.7", changefreq: "weekly" },
+      { url: "/zona/centru", priority: "0.9", changefreq: "weekly" },
+      { url: "/zona/iulius-town", priority: "0.9", changefreq: "weekly" },
+      { url: "/zona/fabric", priority: "0.9", changefreq: "weekly" },
       // Complex landing pages (SEO)
-      { url: "/complexe/ateneo", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/green-forest", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/helios", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/fructus-plaza", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/city-of-mara", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/vivalia", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/nord-one", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/xcity-towers", priority: "0.7", changefreq: "weekly" },
-      { url: "/complexe/denya-forest", priority: "0.7", changefreq: "weekly" },
+      { url: "/complexe/ateneo", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/green-forest", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/helios", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/fructus-plaza", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/city-of-mara", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/vivalia", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/nord-one", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/xcity-towers", priority: "0.9", changefreq: "weekly" },
+      { url: "/complexe/denya-forest", priority: "0.9", changefreq: "weekly" },
     ];
 
     // Fetch published blog articles (with image for image sitemap)
     const { data: blogArticles, error: blogError } = await supabase
       .from("blog_articles")
-      .select("slug, title, title_en, content_en, published_at, created_at, cover_image")
+      .select("slug, title, title_en, content_en, published_at, updated_at, created_at, cover_image")
       .eq("is_published", true)
       // Members-only articles are not public pages — keep them out.
       .eq("is_premium", false)
@@ -178,12 +180,13 @@ serve(async (req: Request) => {
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 `;
 
-    // Static pages list ro + x-default; pages declared fully translated
-    // (_shared/seoLanguage.ts) also list `?lang=en` with reciprocal alternates.
-    // No <lastmod>: these pages have no per-page timestamp, and emitting the
-    // current date on every request is a meaningless signal.
+    // Static pages list the Romanian URL only; translated pages declare the
+    // `?lang=en` alternate without listing it as a <loc> (crawl dilution,
+    // Search Console 28 Dec 2026). <lastmod> is the maintained content date,
+    // never the request date.
     for (const page of staticPages) {
       xml += sitemapLanguageBlocks(page.url, isTranslatedStaticPath(page.url), {
+        lastmod: STATIC_PAGES_LASTMOD,
         changefreq: page.changefreq,
         priority: page.priority,
       });
@@ -196,9 +199,8 @@ serve(async (req: Request) => {
 
     if (blogArticles && blogArticles.length > 0) {
       for (const article of blogArticles as BlogArticle[]) {
-        const lastmod = article.published_at
-          ? new Date(article.published_at).toISOString().split("T")[0]
-          : new Date(article.created_at).toISOString().split("T")[0];
+        const lastmod = new Date(article.updated_at ?? article.published_at ?? article.created_at)
+          .toISOString().split("T")[0];
 
         // Resolve cover image URL
         let imageTag = "";
@@ -246,7 +248,7 @@ serve(async (req: Request) => {
     <loc>${BASE_URL}/proprietate/${property.slug}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>${imageTag}
+    <priority>0.9</priority>${imageTag}
 ${sitemapAlternateLinks(`/proprietate/${property.slug}`, false)}
   </url>
 `;
@@ -288,7 +290,7 @@ ${sitemapAlternateLinks(`/proprietate/${property.slug}`, false)}
     <loc>${BASE_URL}/complexe/${complex.slug}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
 `;
       }

@@ -15,9 +15,13 @@
  * Canonical hygiene enforced here (nothing else in the pipeline is trusted):
  *   - https only
  *   - apex host `realtrust.ro` (www + function host are rewritten)
- *   - no query strings (utm_*, gclid… are dropped) except `?lang=en` on
- *     translated articles and translated static pages (src/lib/seoLanguagePolicy.ts), which are
- *     listed only with reciprocal ro/en/x-default alternates
+ *   - no query strings in <loc> (utm_*, gclid… are dropped); `?lang=en` is
+ *     never its own <loc> — translated pages declare it as hreflang alternate
+ *     only, so English variants stop diluting crawl of the Romanian pages
+ *     (Search Console "Discovered – not indexed", 28 Dec 2026)
+ *   - real priorities (commercial 0.9–1.0, articles 0.7, categories 0.4)
+ *     and a real <lastmod> on every block, enforced here so the published
+ *     sitemap is correct even before the edge functions are redeployed
  *   - no trailing slash except the root
  *   - deduplicated by <loc>
  *
@@ -54,15 +58,16 @@ const DYNAMIC_PREFIXES = [
  * Neighborhood landing pages (/imobiliare-timisoara/:zona) are driven by
  * src/data/neighborhoods.ts, so read the slugs straight from there — adding a
  * new zone to the app keeps the sitemap in sync automatically.
- * No <lastmod>: there is no authoritative per-page timestamp for these routes.
+ * <lastmod> is the maintained static-content date below.
  */
+const STATIC_PAGES_LASTMOD = "2026-12-28";
 const neighborhoodBlocks = (): string[] => {
   try {
     const src = readFileSync(resolve("src/data/neighborhoods.ts"), "utf8");
     const slugs = Array.from(src.matchAll(/^\s*slug:\s*['"]([a-z0-9-]+)['"]/gm)).map((m) => m[1]);
     return Array.from(new Set(slugs)).map(
       (slug) =>
-        `  <url>\n    <loc>${BASE_URL}/imobiliare-timisoara/${slug}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
+        `  <url>\n    <loc>${BASE_URL}/imobiliare-timisoara/${slug}</loc>\n    <lastmod>${STATIC_PAGES_LASTMOD}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     );
   } catch (err) {
     console.warn("[sitemap] could not read neighborhood slugs:", (err as Error).message);
@@ -111,13 +116,10 @@ const canonicalizeUrl = (raw: string, keepEnglish = false): string | null => {
 const canonicalizeBlock = (block: string): string | null => {
   const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1];
   if (!loc) return null;
-  const isEnglishLoc = /[?&]lang=en(?:&|$)/i.test(loc);
+  // English variants are hreflang alternates only, never a listed <loc>.
+  if (/[?&]lang=en(?:&|$)/i.test(loc)) return null;
   const canonicalLoc = canonicalizeUrl(loc, true);
   if (!canonicalLoc) return null;
-  // An English loc is listed only for a translated page (with its en alternate).
-  if (isEnglishLoc && !canonicalLoc.endsWith("?lang=en")) return null;
-  const hasEnglishAlternate = /hreflang="en(?:-[^"]+)?"/.test(block);
-  if (isEnglishLoc && !hasEnglishAlternate) return null;
 
   let out = block.replace(/<loc>[^<]+<\/loc>/, `<loc>${canonicalLoc}</loc>`);
   const roLoc = canonicalLoc.replace(/\?lang=en$/, "");
@@ -140,23 +142,50 @@ const canonicalizeBlock = (block: string): string | null => {
 };
 
 /**
- * Keeps language clusters reciprocal: an `en` alternate survives only when its
- * `?lang=en` URL is itself listed, and vice versa.
+ * Language clusters stay reciprocal through the alternates alone: the
+ * Romanian <loc> declares ro/en/x-default, and the English page declares the
+ * same set in its head. No `?lang=en` <loc> is listed (see header).
  */
-const enforceReciprocalLanguages = (blocks: string[]): string[] => {
-  const locOf = (b: string) => b.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "";
-  const locs = new Set(blocks.map(locOf));
-  return blocks
-    .filter((b) => {
-      const loc = locOf(b);
-      return !loc.endsWith("?lang=en") || locs.has(loc.replace(/\?lang=en$/, ""));
-    })
-    .map((b) =>
-      b.replace(/\s*<xhtml:link\b[^>]*hreflang="en"[^>]*href="([^"]+)"[^>]*\/>/g, (m, href: string) =>
-        locs.has(href) ? m : "",
-      ),
-    );
-};
+const enforceReciprocalLanguages = (blocks: string[]): string[] =>
+  blocks.filter((b) => !(b.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "").endsWith("?lang=en"));
+
+/** Commercial pages that must outrank articles in crawl priority. */
+const COMMERCIAL_PATHS = new Set([
+  "/cazare", "/despre-noi", "/procesul-nostru", "/preturi",
+  "/zone-investitii-timisoara", "/pentru-proprietari", "/servicii-imobiliare",
+  "/ansambluri-rezidentiale", "/anunturi", "/rezervare", "/cartiere",
+]);
+const COMMERCIAL_PREFIXES = ["/proprietate/", "/complexe/", "/zona/", "/imobiliare-timisoara/"];
+
+/**
+ * Real priority per page kind + a real <lastmod> on every block (existing
+ * database dates are kept; static pages get the maintained content date).
+ * Enforced at build so the published sitemap is right even while the edge
+ * functions still emit the old uniform priorities.
+ */
+const enforcePriorityAndLastmod = (blocks: string[]): string[] =>
+  blocks.map((block) => {
+    const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "";
+    const path = loc.slice(BASE_URL.length) || "/";
+    let priority: string | null = null;
+    if (path === "/") priority = "1.0";
+    else if (path.startsWith("/blog/categorie/")) priority = "0.4";
+    else if (path.startsWith("/blog/locatie/")) priority = "0.5";
+    else if (path === "/blog") priority = "0.9";
+    else if (path.startsWith("/blog/")) priority = "0.7";
+    else if (path.startsWith("/comunitate/articol/")) priority = "0.5";
+    else if (COMMERCIAL_PATHS.has(path) || COMMERCIAL_PREFIXES.some((p) => path.startsWith(p))) priority = "0.9";
+    let out = block;
+    if (priority) {
+      out = /<priority>[^<]+<\/priority>/.test(out)
+        ? out.replace(/<priority>[^<]+<\/priority>/, `<priority>${priority}</priority>`)
+        : out.replace("</url>", `    <priority>${priority}</priority>\n  </url>`);
+    }
+    if (!/<lastmod>[^<]+<\/lastmod>/.test(out)) {
+      out = out.replace(/(<loc>[^<]+<\/loc>)/, `$1\n    <lastmod>${STATIC_PAGES_LASTMOD}</lastmod>`);
+    }
+    return out;
+  });
 
 const extractUrlBlocks = (xml: string): string[] => xml.match(/<url>[\s\S]*?<\/url>/g) ?? [];
 
@@ -295,7 +324,7 @@ const EXTRA_STATIC_PAGES: Array<{ path: string; priority: string; changefreq: st
 const extraStaticBlocks = (): string[] =>
   EXTRA_STATIC_PAGES.map(
     ({ path, priority, changefreq }) =>
-      `  <url>\n    <loc>${BASE_URL}${path}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+      `  <url>\n    <loc>${BASE_URL}${path}</loc>\n    <lastmod>${STATIC_PAGES_LASTMOD}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
   );
 
 /**
@@ -426,7 +455,7 @@ const main = async () => {
     `[sitemap] ${unique.length - deduped.length} URLs dropped (invalid, redirect-only or gated); ${publicSlugs ? `${publicSlugs.size} public articles allowed` : "article gating check skipped"}`,
   );
 
-  const clustered = enforceReciprocalLanguages(deduped);
+  const clustered = enforcePriorityAndLastmod(enforceReciprocalLanguages(deduped));
   const dynamicBlocks = clustered.filter(isDynamic);
   const staticBlocks = clustered.filter((b) => !isDynamic(b));
 

@@ -2,8 +2,11 @@
  * Sitemap language rules for edge functions. Mirrors src/lib/seoLanguagePolicy.ts
  * (the site/prerender source of truth); seoLanguageParity.test.ts keeps both equal.
  *
- * - Only pages with a real English translation (English title + body) list a
- *   `?lang=en` URL and an `en` alternate.
+ * - Only pages with a real English translation (English title + body) declare
+ *   an `en` alternate. The `?lang=en` URL is NOT listed as its own <loc>:
+ *   Search Console (28 Dec 2026) kept 33 such URLs in "Discovered – not
+ *   indexed", diluting crawl of the Romanian commercial pages; Google still
+ *   discovers the English version from the hreflang alternate.
  * - Every listed URL declares ro + (en) + x-default (= ro) alternates,
  *   including itself, so the cluster is reciprocal.
  */
@@ -28,7 +31,7 @@ export function sitemapAlternateLinks(path: string, englishAvailable: boolean): 
   return lines.join("\n");
 }
 
-/** One <url> block for the Romanian page and, when translated, one for `?lang=en`. */
+/** One <url> block for the Romanian page; `?lang=en` stays an alternate only. */
 export function sitemapLanguageBlocks(
   path: string,
   englishAvailable: boolean,
@@ -43,5 +46,5 @@ export function sitemapLanguageBlocks(
   const block = (loc: string, image = "") =>
     `  <url>\n    <loc>${loc}</loc>\n${meta ? `${meta}\n` : ""}${alternates}${image}\n  </url>\n`;
   const ro = `${SEO_SITE_ORIGIN}${path}`;
-  return block(ro, extra.image ?? "") + (englishAvailable ? block(`${ro}?lang=en`) : "");
+  return block(ro, extra.image ?? "");
 }
