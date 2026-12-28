@@ -2,8 +2,9 @@
 // Pynbooking (PMS, Open API Premier) în baza site-ului (pg_cron, de două
 // ori pe zi, înaintea rulărilor cererii de recenzie Google).
 //
-// Citește rezervările care se suprapun cu fereastra din jurul plecărilor
-// de azi/ieri (Europe/Bucharest) prin POST /reservation/search/ și le
+// Citește rezervările care se suprapun cu fereastra de azi înainte
+// (Europe/Bucharest; trecutul e respins cu 400) prin POST
+// /reservation/search/ și scrie plecările ieri..mâine în
 // scrie în pms_departures cu sursa rezervării. Filtrarea pe surse e în
 // _shared/pynbookingDepartures.ts: direct sau Booking cu email personal
 // real din check-in = eligibil Google (Booking trimis a doua zi); aliasul
@@ -17,9 +18,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
-import { bucharestDate, reviewWindow } from "../_shared/googleReviewRequest.ts";
+import { bucharestDate } from "../_shared/googleReviewRequest.ts";
 import {
+  departureSearchRequest,
   isConfirmedStatus,
+  sanitizePynbookingError,
+  sourceLabels,
+  syncWindow,
   toDepartureRow,
   type PynbookingReservation,
 } from "../_shared/pynbookingDepartures.ts";
@@ -36,30 +41,31 @@ async function fetchDepartures(clientId: string, clientSecret: string, now: Date
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ clientId, clientSecret }),
   });
-  if (!tokenRes.ok) throw new Error(`pynbooking token ${tokenRes.status}`);
+  if (!tokenRes.ok) throw new Error(`token ${sanitizePynbookingError(tokenRes.status, await tokenRes.text())}`);
   const tokenBody = await tokenRes.json().catch(() => null);
   const accessToken = tokenBody?.data?.accessToken;
   if (!accessToken) throw new Error("pynbooking token missing");
 
-  // /reservation/search/ întoarce rezervările care se suprapun cu
-  // intervalul; cerem o fereastră mai largă și filtrăm local plecările
-  // din fereastra azi/ieri, ca semantica suprapunerii să nu piardă nimic.
-  const start = bucharestDate(new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000));
+  // /reservation/search/ e privire înainte: o dată de început în trecut
+  // e respinsă cu 400 (verificat live 28 Dec 2026). Căutăm de azi pe
+  // 3 zile și scriem plecările ieri..mâine; cele de ieri au fost deja
+  // prinse de sincronizarea de ieri, când erau azi/mâine.
+  const today = bucharestDate(now);
   const searchRes = await fetch(SEARCH_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ date: start, days: 5 }),
+    body: JSON.stringify(departureSearchRequest(today)),
   });
-  if (!searchRes.ok) throw new Error(`pynbooking search ${searchRes.status}`);
+  if (!searchRes.ok) throw new Error(`search ${sanitizePynbookingError(searchRes.status, await searchRes.text())}`);
   const searchBody = await searchRes.json().catch(() => null);
   const reservations: PynbookingReservation[] = Array.isArray(searchBody?.data)
     ? searchBody.data
     : [];
 
-  const { from, to } = reviewWindow(now);
+  const { from, to } = syncWindow(today);
   return reservations
     .filter((r) => isConfirmedStatus(r.status))
     .map(toDepartureRow)
@@ -84,13 +90,18 @@ Deno.serve(async (req) => {
   try {
     rows = await fetchDepartures(clientId, clientSecret, now);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "pynbooking fetch failed" }, 502);
+    const message = error instanceof Error ? error.message : "pynbooking fetch failed";
+    console.error("pynbooking-departures-sync:", message);
+    return json({ error: message }, 502);
   }
 
   const summary = {
-    window: reviewWindow(now),
+    window: syncWindow(bucharestDate(now)),
     departures: rows.length,
     google_eligible: rows.filter((r) => r.google_review_eligible).length,
+    // Doar etichete de sursă, fără nume/emailuri: verifică lista
+    // fail-closed pe etichetele reale din cont (dry_run).
+    sources: sourceLabels(rows),
   };
   if (dryRun) return json({ dry_run: true, ...summary });
 
