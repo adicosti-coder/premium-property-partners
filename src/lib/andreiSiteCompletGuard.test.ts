@@ -32,8 +32,8 @@ describe("andrei site complet guard", () => {
 
   it("dovada aprobată și linkurile ghid/calculator sunt prezente", () => {
     for (const figure of [
-      "17 cazări active",
-      "9,7/10 din 587 de recenzii pe Booking.com",
+      "${HOST_TRUST.managedProperties} cazări active",
+      "${GUEST_SCORE_RO}/10 din ${HOST_TRUST.bookingReviews} de recenzii pe Booking.com",
       "Superhost",
       "10+ canale",
       "până la 9,4% net",
