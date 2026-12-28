@@ -28,8 +28,7 @@ const Footer = lazy(() => import("@/components/Footer"));
  * Ghidul de decizie RealTrust — text integral, ediția 1, decembrie 2026.
  * Sursa unică: pagina și PDF-ul descărcabil se generează din același conținut.
  * Cifrele vin din businessFacts (HOST_TRUST), nu sunt scrise de mână aici.
- * TODO Adrian înainte de publicare: 2–3 fraze personale în deschidere
- * (locul marcat mai jos) și confirmarea conținutului decontului lunar.
+ * De confirmat cu Adrian: conținutul exact al decontului lunar.
  */
 
 const FIGURES: Array<[string, string]> = [
@@ -139,11 +138,11 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "De ce să nu fac singur?",
-    "Poți. Ghidul ăsta și articolele noastre îți dau pașii și cifrele. Ne plătești doar dacă orele tale valorează mai mult decât comisionul — calculul din capitolul 2 te ajută să verifici exact asta.",
+    "Poți. Acest ghid și articolele noastre îți dau pașii și cifrele. Ne plătești doar dacă orele tale valorează mai mult decât comisionul — calculul din capitolul 2 te ajută să verifici exact acest lucru.",
   ],
   [
     "Garantați ocuparea sau venitul?",
-    "Nu. Cine garantează venitul în regim hotelier îți vinde o promisiune, nu administrare. Noi ne asumăm munca, raportarea și ieșirea liberă după lansare, cum scrie în contract.",
+    "Nu. Cine garantează venitul în regim hotelier îți vinde o promisiune, nu administrare. Noi ne asumăm munca, raportarea și ieșirea gratuită după lansare, cum scrie în contract.",
   ],
 ];
 
@@ -215,7 +214,7 @@ export default function GhidProprietari() {
   return (
     <div className="min-h-screen bg-background">
       <SEOHead
-        title="Ghid decizie: chirie clasică sau regim hotelier | RealTrust"
+        title="Ghid de decizie: chirie clasică sau regim hotelier | RealTrust"
         description="Cifrele înaintea promisiunilor: exemple calculate, costuri ascunse, reguli 2026, comision 15–25% + TVA și ieșire gratuită după 90 de zile în Timișoara."
         url="https://realtrust.ro/ghid-proprietari-timisoara"
         breadcrumbItems={[
@@ -277,10 +276,6 @@ export default function GhidProprietari() {
               părțile care nu ne avantajează. Apoi decizi singur: chirie clasică, regim hotelier făcut de tine
               sau regim hotelier administrat de noi.
             </blockquote>
-            {/* Loc marcat pentru vocea lui Adrian — de completat înainte de publicare. */}
-            <div className="mt-6 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-              [Vocea lui Adrian: 2–3 fraze personale de adăugat aici înainte de publicare.]
-            </div>
 
             <H2>Cifrele din acest ghid, cu sursa lor</H2>
             <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -305,7 +300,7 @@ export default function GhidProprietari() {
             <P>
               Regimul hotelier nu e „chirie mai mare”. E o mică unitate de cazare, cu oaspeți, recenzii,
               curățenie între sejururi și prețuri care se mișcă. Pentru unele apartamente e alegerea bună.
-              Pentru altele, chiria clasică câștigă liniștit — și e mai bine să afli asta dintr-un test de 5
+              Pentru altele, chiria clasică câștigă liniștit — și e mai bine să afli acest lucru dintr-un test de 5
               minute decât dintr-un an pierdut.
             </P>
             <P>
@@ -324,7 +319,7 @@ export default function GhidProprietari() {
               <strong className="text-foreground">Cum interpretezi:</strong> dacă ai răspuns „nu” la două sau
               mai multe întrebări despre apartament, probabil chiria clasică e alegerea bună, indiferent de
               calcul. Dacă apartamentul trece testul, dar timpul tău nu, întrebarea devine alta: cât valorează
-              ora ta? Ghidul ăsta nu te împinge într-o direcție. Te ajută să nu greșești scump în niciuna.
+              ora ta? Acest ghid nu te împinge într-o direcție. Te ajută să nu greșești scump în niciuna.
             </P>
 
             <H2>2. Banii pe hârtie: trei exemple calculate complet</H2>
@@ -412,14 +407,14 @@ export default function GhidProprietari() {
               items={[
                 "Zilele 1–14: pregătire și fotografii; verificăm dacă apartamentul arată în realitate ca în anunț.",
                 "Zilele 15–30: primele rezervări; comparăm tariful realizat cu ipoteza și ajustăm prețul, nu promisiunea.",
-                "Luna 2: ocuparea reală față de ipoteza prudentă; dacă e sub, căutăm cauza — preț, fotografii, dotări, zonă — în ordinea asta.",
+                "Luna 2: ocuparea reală față de ipoteza prudentă; dacă e sub, căutăm cauza — preț, fotografii, dotări, zonă — în această ordine.",
                 "Luna 3: bilanț complet față de chiria clasică; netul real, nu cel din exemplu, decide continuarea.",
                 "Ziua 90: decizia liberă a proprietarului, pe cifrele lui, cu ieșire gratuită și preaviz de 30 de zile.",
               ]}
             />
             <P>
               Dacă bilanțul nu bate chiria clasică plus munca, recomandarea noastră poate fi
-              întoarcerea la chirie clasică. Un studiu de caz cinstit include și varianta asta.
+              întoarcerea la chirie clasică. Un studiu de caz cinstit include și această variantă.
             </P>
 
             <H2>3. O lună concretă de regim hotelier</H2>
@@ -432,7 +427,7 @@ export default function GhidProprietari() {
               sincronizate pe toate canalele.
             </P>
             <P>
-              Noi facem asta pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu{" "}
+              Noi facem acest lucru pentru cazările administrate direct în Timișoara, cu selecție și atenție la fiecare, cu{" "}
               {guestRatingLabel("ro")}/10 din {HOST_TRUST.bookingReviews} de recenzii pe Booking.com și statut
               Superhost pe Airbnb. Singur se poate. Dar orele sunt reale: 20–40 pe lună, inclusiv în weekenduri
               și sărbători.
@@ -545,8 +540,7 @@ export default function GhidProprietari() {
               Fotografii profesionale, împărțite cinstit
             </h3>
             <P>
-              50/50 la toate pachetele, niciodată „incluse”: studio 150 €, 2 camere 200 €, 3+ camere 300 €, +
-              TVA. Partea ta intră în primul decont lunar, pe bază de document justificativ.
+              50/50 la toate pachetele, niciodată „incluse”: studio 150 €, 2 camere 200 €, 3+ camere 300 € + TVA. Partea ta intră în primul decont lunar, pe bază de document justificativ.
             </P>
             <h3 className="mt-8 font-serif text-xl font-semibold text-foreground">
               Ce primești lunar ca proprietar
@@ -559,19 +553,19 @@ export default function GhidProprietari() {
                 "Semnalarea problemelor înainte să coste: uzură, dotări lipsă, recenzii care repetă aceeași observație.",
               ]}
             />
-            <P>Dacă un administrator nu îți poate arăta un decont-model înainte de semnare, nu semna.</P>
+            <P>Dacă un administrator nu îți poate arăta un model de decont înainte de semnare, nu semna.</P>
 
             <H2>6. Checklist de lansare și primele 90 de zile</H2>
             <UL
               items={[
-                "Vizită și evaluare frontală: preluăm sau nu, la ce tarif de pornire, ce trebuie îmbunătățit",
-                "Dotări minime verificate: saltea și perne bune, lenjerie și prosoape în dublu rând, bucătărie funcțională, consumabile",
-                "Curățenie de start și reparații mici închise",
-                "Fotografii profesionale 50/50, după pregătirea apartamentului",
-                "Listări pe canale, calendare sincronizate, reguli ale casei clare",
-                "Preț de lansare și strategie pe sezon/evenimente, cu prag minim agreat",
-                "Check-in gândit pentru sosiri târzii",
-                "Documente: contract semnat, clasificare și fiscalitate în regulă, taxa de ședere înțeleasă",
+                "Vizită și evaluare frontală: preluăm sau nu, la ce tarif de pornire, ce trebuie îmbunătățit.",
+                "Dotări minime verificate: saltea și perne bune, lenjerie și prosoape în dublu rând, bucătărie funcțională, consumabile.",
+                "Curățenie de start și reparații mici închise.",
+                "Fotografii profesionale 50/50, după pregătirea apartamentului.",
+                "Listări pe canale, calendare sincronizate, reguli ale casei clare.",
+                "Preț de lansare și strategie pe sezon/evenimente, cu prag minim agreat.",
+                "Check-in gândit pentru sosiri târzii.",
+                "Documente: contract semnat, clasificare și fiscalitate în regulă, taxa de ședere înțeleasă.",
               ]}
             />
             <div className="mt-6 overflow-x-auto rounded-2xl border border-border">
@@ -608,7 +602,7 @@ export default function GhidProprietari() {
               ))}
             </ol>
             <P>
-              La noi, răspunsurile sunt în ghidul ăsta și în contract. Dacă vreun răspuns diferă între ghid, site
+              La noi, răspunsurile sunt în acest ghid și în contract. Dacă vreun răspuns diferă între ghid, site
               și contract, semnalează-ne: corectăm public.
             </P>
             {FAQ.map(([q, a]) => (
@@ -631,7 +625,7 @@ export default function GhidProprietari() {
                 <strong className="text-foreground">Second Opinion — audit de 15 minute, în limita disponibilității.</strong> Trimite-ne
                 rezultatul calculatorului și zona apartamentului: îl verificăm împreună, cu Andrei pe
                 WhatsApp sau direct cu Adrian Costi, și îți spunem frontal dacă ipotezele țin pentru
-                cazul tău — inclusiv dacă răspunsul e chirie clasică sau vânzare. Fără presiune și
+                cazul tău — inclusiv dacă răspunsul este chirie clasică sau vânzare. Fără presiune și
                 fără obligație de continuare.
               </li>
               <li>
@@ -653,8 +647,8 @@ export default function GhidProprietari() {
           <section className="mt-16 border-t-2 border-primary bg-card p-6 md:p-8">
             <h2 className="font-serif text-xl font-semibold text-foreground">Descarcă ghidul în PDF</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Ghidul rămâne citibil integral pe pagina asta, fără formular. Dacă vrei PDF-ul, lasă numele,
-              telefonul și zona — te sunăm doar dacă ne ceri tu asta în conversație.
+              Ghidul rămâne citibil integral pe această pagină, fără formular. Dacă vrei PDF-ul, lasă numele,
+              telefonul și zona — te sunăm doar dacă ne ceri tu acest lucru în conversație.
             </p>
             <form onSubmit={onSubmit} className="mt-4 grid gap-3 sm:grid-cols-3">
               <input

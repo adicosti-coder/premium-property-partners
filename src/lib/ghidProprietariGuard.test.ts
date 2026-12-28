@@ -71,8 +71,9 @@ describe("ghid proprietari guard", () => {
     expect(page).not.toMatch(/from "@\/assets\/apt-0[2456]\.webp"/);
   });
 
-  it("locul pentru vocea lui Adrian e marcat, fără citat inventat", () => {
-    expect(page).toContain("[Vocea lui Adrian:");
+  it("fără placeholder de vocea lui Adrian în pagina publică", () => {
+    expect(page).not.toContain("[Vocea lui Adrian:");
+    expect(page).not.toContain("fraze personale de adăugat");
   });
 
   it("selecție, studiu de caz și Second Opinion sunt prezente", () => {
@@ -89,8 +90,13 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     expect(page).toContain("buildGhidProprietariPdf");
     expect(page).toContain("figures: FIGURES");
     expect(page).toContain("examples: EXAMPLES");
-    expect(pdf).toContain("Anexă-fişă: cifrele pe o pagină");
-    expect(pdf).toContain("doc.addPage();\n  y = M;\n  heading(\"Anexă-fişă");
+    expect(pdf).toContain("Anexă-fișă: cifrele pe o pagină");
+    expect(pdf).toContain("doc.addPage();\n  y = M;\n  heading(\"Anexă-fișă");
+  });
+
+  it("ortografie: ș/ț cu virgulă, fără sedilă", () => {
+    expect(page).not.toMatch(/[şţŞŢ]/);
+    expect(pdf).not.toMatch(/[şţŞŢ]/);
   });
 
   it("subsol în română, linkuri clickabile, tabel indicatori pe prima pagină", () => {
