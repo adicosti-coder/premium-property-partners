@@ -4,12 +4,15 @@
 // (canalul conversației existente), cu textul exact aprobat de Adrian.
 // Fără stimulente, fără selecție: toate rezervările confirmate din fereastră.
 //
-// Două surse de rezervări directe: booking_requests (site) și pms_departures
-// (plecări sincronizate din Pynbooking, doar cele marcate eligibile la
-// sincronizare: sursă directă + email real). Oaspeții OTA nu primesc
-// niciodată cererea Google pe email: Booking dă doar alias anonim, Airbnb
-// interzice cererea pe alt site — filtrarea e în pynbookingDepartures.ts,
-// iar aici emailul e reverificat (isRealGuestEmail) înainte de trimitere.
+// Surse: booking_requests (site, direct) și pms_departures (plecări
+// sincronizate din Pynbooking, marcate eligibile la sincronizare: direct
+// sau Booking cu email personal real din check-in; aliasul
+// @guest.booking.com respins, Airbnb/Expedia/necunoscut blocate —
+// filtrarea e în pynbookingDepartures.ts, reverificată aici).
+// Momentul: direct în ziua check-out-ului, Booking a doua zi (check-out
+// ieri), ca să nu se suprapună cu cererea Booking din seara plecării.
+// Lista de suprimare (google_review_suppression, opoziție STOP) e
+// respectată înainte de orice trimitere, pe ambele rute.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
@@ -19,7 +22,10 @@ import {
   googleReviewRequestHtml,
   reviewWindow,
 } from "../_shared/googleReviewRequest.ts";
-import { isRealGuestEmail } from "../_shared/pynbookingDepartures.ts";
+import {
+  googleReviewDelayDays,
+  isGoogleReviewEligible,
+} from "../_shared/pynbookingDepartures.ts";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -47,11 +53,27 @@ Deno.serve(async (req) => {
     .limit(100);
   if (error) return json({ error: "booking_requests read failed" }, 500);
 
+  // Lista de suprimare: adresele care s-au opus (STOP) nu primesc nimic.
+  const { data: suppressedRows, error: suppressionError } = await supabase
+    .from("google_review_suppression")
+    .select("email")
+    .limit(1000);
+  if (suppressionError) return json({ error: "suppression read failed" }, 500);
+  const suppressed = new Set(
+    (suppressedRows ?? []).map((r) => (r.email ?? "").trim().toLowerCase()),
+  );
+  const isSuppressed = (email: string | null | undefined) =>
+    suppressed.has((email ?? "").trim().toLowerCase());
+
   const eligible = (rows ?? []).filter(
-    (r) => !r.google_review_request_sent_at && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.guest_email ?? ""),
+    (r) =>
+      !r.google_review_request_sent_at &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.guest_email ?? "") &&
+      !isSuppressed(r.guest_email),
   );
 
-  // Plecări PMS eligibile (direct + email real, marcate la sincronizare).
+  // Plecări PMS eligibile (direct sau Booking cu email personal, marcate
+  // la sincronizare; Booking doar cu check-out ieri = trimitere a doua zi).
   // Deduplicare: o rezervare directă de pe site apare și în PMS — același
   // email + același check-out în booking_requests înseamnă că cererea
   // pleacă (sau a plecat) pe ruta site-ului, nu a doua oară de aici.
@@ -60,7 +82,7 @@ Deno.serve(async (req) => {
   );
   const { data: pmsRows, error: pmsError } = await supabase
     .from("pms_departures")
-    .select("id, pynbooking_reservation_id, guest_email, check_out")
+    .select("id, pynbooking_reservation_id, source, guest_email, check_out")
     .eq("google_review_eligible", true)
     .gte("check_out", from)
     .lte("check_out", to)
@@ -68,11 +90,14 @@ Deno.serve(async (req) => {
     .limit(100);
   if (pmsError) return json({ error: "pms_departures read failed" }, 500);
 
-  const pmsEligible = (pmsRows ?? []).filter(
-    (r) =>
-      isRealGuestEmail(r.guest_email) &&
-      !siteKeys.has(`${(r.guest_email ?? "").trim().toLowerCase()}|${r.check_out}`),
-  );
+  const pmsEligible = (pmsRows ?? []).filter((r) => {
+    if (!isGoogleReviewEligible(r.source, r.guest_email)) return false;
+    if (isSuppressed(r.guest_email)) return false;
+    // Booking: doar a doua zi după check-out (check-out = ieri = from).
+    // Direct: ziua plecării sau a doua zi, ca până acum.
+    if (googleReviewDelayDays(r.source) === 1 && r.check_out !== from) return false;
+    return !siteKeys.has(`${(r.guest_email ?? "").trim().toLowerCase()}|${r.check_out}`);
+  });
 
   if (dryRun) {
     return json({

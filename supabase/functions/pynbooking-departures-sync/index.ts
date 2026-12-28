@@ -5,9 +5,10 @@
 // Citește rezervările care se suprapun cu fereastra din jurul plecărilor
 // de azi/ieri (Europe/Bucharest) prin POST /reservation/search/ și le
 // scrie în pms_departures cu sursa rezervării. Filtrarea pe surse e în
-// _shared/pynbookingDepartures.ts: direct + email real = eligibil Google;
-// Booking (alias @guest.booking.com) și Airbnb = niciodată, iar emailul
-// lor nici nu se stochează.
+// _shared/pynbookingDepartures.ts: direct sau Booking cu email personal
+// real din check-in = eligibil Google (Booking trimis a doua zi); aliasul
+// @guest.booking.com respins, Airbnb/Expedia/necunoscut blocate, iar
+// emailul neeligibililor nici nu se stochează.
 //
 // Credențialele vin doar din secretele serverului, generate de Adrian în
 // contul Pynbooking (Subscription Payment → AddOn → OpenAPI → API Keys):

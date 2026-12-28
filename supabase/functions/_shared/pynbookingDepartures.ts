@@ -1,16 +1,21 @@
 // Sincronizarea plecărilor din Pynbooking (PMS) în baza site-ului
 // (Adrian, 28 Dec 2026). Scopul: cererea automată de recenzie Google să
-// ajungă și la oaspeții direcți din PMS, nu doar la rezervările directe
-// de pe site — dar niciodată la oaspeții OTA:
+// ajungă și la oaspeții din PMS, cu reguli pe surse, verificate în cont:
 //
-// - Booking.com dă în PMS doar aliasul anonim @guest.booking.com, iar
-//   termenii interzic comunicări nesolicitate pe datele primite;
-// - Airbnb nu transmite email și interzice cererea de recenzie pe alt site;
-// - orice altă sursă necunoscută e tratată fail-closed: fără Google.
+// - emailurile personale există în profilul oaspetelui, completate la
+//   check-in-ul online (Booking 9/13, Airbnb 2/2, direct 2/2 în eșantion);
+//   aliasul anonim @guest.booking.com rămâne doar la cei fără check-in
+//   complet și e respins întotdeauna;
+// - Booking.com cu email personal real = eligibil, dar cererea pleacă a
+//   doua zi după check-out, ca să nu se suprapună cu cererea Booking din
+//   seara plecării; scopul explicit (o singură cerere post-sejur, cu
+//   opoziție/dezabonare) se adaugă în textele GuestApp (decizia lui Adrian);
+// - Airbnb rămâne blocat pentru Google indiferent de email (politica
+//   interzice cererea de recenzie pe alt site);
+// - Expedia și orice sursă necunoscută: fail-closed, fără Google.
 //
-// De aceea eligibilitatea e o listă explicită de surse directe + email
-// real. Emailul oaspeților neeligibili NU se stochează deloc (minimizare
-// GDPR): în baza site-ului ajunge doar sursa, datele sejurului și unitatea.
+// Emailul oaspeților neeligibili NU se stochează deloc (minimizare GDPR):
+// în baza site-ului ajunge doar sursa, datele sejurului și unitatea.
 
 export interface PynbookingReservation {
   id?: string | number;
@@ -74,6 +79,16 @@ export function isDirectSource(source: string | null | undefined): boolean {
   return DIRECT_SOURCES.has(normalizeSource(source));
 }
 
+/** Sursă Booking.com (nu alt OTA): eligibilă doar cu email personal real. */
+export function isBookingSource(source: string | null | undefined): boolean {
+  return /booking/.test(normalizeSource(source));
+}
+
+/** Sursă Airbnb: niciodată cerere Google, indiferent de email. */
+export function isAirbnbSource(source: string | null | undefined): boolean {
+  return /airbnb/.test(normalizeSource(source));
+}
+
 /** Email real al oaspetelui: format valid și nu alias/releu OTA. */
 export function isRealGuestEmail(email: string | null | undefined): boolean {
   const value = (email ?? "").trim().toLowerCase();
@@ -83,16 +98,31 @@ export function isRealGuestEmail(email: string | null | undefined): boolean {
 }
 
 /**
- * Eligibil pentru cererea Google: doar sursă directă cunoscută + email
- * real. Booking (alias sau nu) și Airbnb sunt întotdeauna excluse, la fel
- * orice sursă necunoscută (fail-closed).
+ * Eligibil pentru cererea Google: sursă directă cunoscută + email real,
+ * sau Booking.com + email personal real din check-in (aliasul
+ * @guest.booking.com e respins de isRealGuestEmail). Airbnb, Expedia și
+ * orice sursă necunoscută sunt întotdeauna excluse (fail-closed).
  */
 export function isGoogleReviewEligible(
   source: string | null | undefined,
   email: string | null | undefined,
 ): boolean {
-  if (isOtaSource(source)) return false;
-  return isDirectSource(source) && isRealGuestEmail(email);
+  if (!isRealGuestEmail(email)) return false;
+  if (isDirectSource(source)) return true;
+  return isBookingSource(source);
+}
+
+/**
+ * Întârzierea cererii Google față de check-out, în zile: direct = 0 (ziua
+ * plecării), Booking = 1 (a doua zi, după cererea Booking din seara
+ * plecării), restul = null (neeligibil).
+ */
+export function googleReviewDelayDays(
+  source: string | null | undefined,
+): number | null {
+  if (isDirectSource(source)) return 0;
+  if (isBookingSource(source)) return 1;
+  return null;
 }
 
 /** Rezervare confirmată (nu anulată, nu în așteptare). */
@@ -103,9 +133,9 @@ export function isConfirmedStatus(status: string | null | undefined): boolean {
 
 /**
  * Transformă o rezervare Pynbooking în rând de sincronizat. Emailul se
- * păstrează doar pentru oaspeții eligibili (direcți, email real); pentru
- * OTA/necunoscuți rămâne null, ca aliasul să nu ajungă niciodată în baza
- * site-ului sau într-o trimitere.
+ * păstrează doar pentru oaspeții eligibili (direcți sau Booking, email
+ * personal real); pentru Airbnb/Expedia/necunoscuți și pentru aliasul
+ * Booking rămâne null, ca să nu ajungă niciodată într-o trimitere.
  */
 export function toDepartureRow(reservation: PynbookingReservation): PmsDepartureRow | null {
   const id = String(reservation.id ?? "").trim();

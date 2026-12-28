@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  googleReviewDelayDays,
   isGoogleReviewEligible,
   isRealGuestEmail,
   toDepartureRow,
@@ -8,12 +9,14 @@ import {
 
 /**
  * Guard pentru sincronizarea plecărilor Pynbooking și filtrarea pe surse
- * a cererii Google: direct + email real = eligibil; Booking (alias) și
- * Airbnb = niciodată; sursă necunoscută = fail-closed; emailul OTA nu se
- * stochează; credențialele doar ca nume de secrete, niciodată în cod.
+ * a cererii Google: direct sau Booking cu email personal real = eligibil
+ * (Booking a doua zi); aliasul Booking respins; Airbnb/Expedia/necunoscut
+ * = niciodată; emailul neeligibililor nu se stochează; suprimarea STOP
+ * respectată; credențialele doar ca nume de secrete, niciodată în cod.
  */
 const syncFn = readFileSync("supabase/functions/pynbooking-departures-sync/index.ts", "utf8");
 const reviewFn = readFileSync("supabase/functions/google-review-request/index.ts", "utf8");
+const reviewShared = readFileSync("supabase/functions/_shared/googleReviewRequest.ts", "utf8");
 const migration = readFileSync(
   "supabase/migrations/20261228210000_sincronizare-plecari-pynbooking.sql",
   "utf8",
@@ -26,11 +29,17 @@ describe("filtrare pe surse Pynbooking", () => {
     expect(isGoogleReviewEligible("Telefon", "oaspete@example.com")).toBe(true);
   });
 
+  it("Booking cu email personal din check-in = eligibil, a doua zi", () => {
+    expect(isGoogleReviewEligible("Booking.com", "oaspete@example.com")).toBe(true);
+    expect(googleReviewDelayDays("Booking.com")).toBe(1);
+    expect(googleReviewDelayDays("Individual")).toBe(0);
+    expect(googleReviewDelayDays("Airbnb")).toBeNull();
+    expect(googleReviewDelayDays("Expedia")).toBeNull();
+  });
+
   it("Booking cu alias anonim = niciodată, chiar cu format valid", () => {
     expect(isRealGuestEmail("abc123@guest.booking.com")).toBe(false);
     expect(isGoogleReviewEligible("Booking.com", "abc123@guest.booking.com")).toBe(false);
-    // Nici cu un email real scăpat în profil: sursa OTA blochează.
-    expect(isGoogleReviewEligible("Booking.com", "oaspete@example.com")).toBe(false);
   });
 
   it("Airbnb = niciodată, indiferent de email", () => {
@@ -47,8 +56,8 @@ describe("filtrare pe surse Pynbooking", () => {
     expect(isGoogleReviewEligible("Individual", null)).toBe(false);
   });
 
-  it("emailul OTA nu se stochează; cel direct eligibil da", () => {
-    const booking = toDepartureRow({
+  it("aliasul și emailul Airbnb nu se stochează; cel eligibil da", () => {
+    const bookingAlias = toDepartureRow({
       id: "1088",
       checkInDate: "2026-12-28",
       checkOutDate: "2026-12-29",
@@ -57,9 +66,33 @@ describe("filtrare pe surse Pynbooking", () => {
       status: "Confirmata",
       guestEmail: "abc123@guest.booking.com",
     });
-    expect(booking?.google_review_eligible).toBe(false);
-    expect(booking?.guest_email).toBeNull();
-    expect(booking?.source).toBe("Booking.com");
+    expect(bookingAlias?.google_review_eligible).toBe(false);
+    expect(bookingAlias?.guest_email).toBeNull();
+    expect(bookingAlias?.source).toBe("Booking.com");
+
+    const bookingPersonal = toDepartureRow({
+      id: "1040",
+      checkInDate: "2026-12-27",
+      checkOutDate: "2026-12-29",
+      roomName: "A1-Ap. 23",
+      source: "Booking.com",
+      status: "Confirmata",
+      guestEmail: "Oaspete@Example.com",
+    });
+    expect(bookingPersonal?.google_review_eligible).toBe(true);
+    expect(bookingPersonal?.guest_email).toBe("oaspete@example.com");
+
+    const airbnb = toDepartureRow({
+      id: "1079",
+      checkInDate: "2026-12-29",
+      checkOutDate: "2027-01-05",
+      roomName: "Prezan",
+      source: "Airbnb",
+      status: "Confirmata",
+      guestEmail: "oaspete@example.com",
+    });
+    expect(airbnb?.google_review_eligible).toBe(false);
+    expect(airbnb?.guest_email).toBeNull();
 
     const direct = toDepartureRow({
       id: 1079,
@@ -99,13 +132,20 @@ describe("sincronizare plecări guard", () => {
     expect(migration).toContain("google_review_eligible boolean NOT NULL DEFAULT false");
     expect(migration).toContain("ENABLE ROW LEVEL SECURITY");
     expect(migration).not.toMatch(/CREATE POLICY/i);
+    expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.google_review_suppression");
     expect(migration).toContain("'10 7,15 * * *'");
     expect(migration).toContain("/functions/v1/pynbooking-departures-sync");
   });
 
-  it("cererea Google: doar plecări eligibile, email reverificat, deduplicare cu site-ul", () => {
+  it("cererea Google: eligibilitate reverificată, Booking a doua zi, suprimare, deduplicare", () => {
     expect(reviewFn).toContain('.eq("google_review_eligible", true)');
-    expect(reviewFn).toContain("isRealGuestEmail(r.guest_email)");
+    expect(reviewFn).toContain("isGoogleReviewEligible(r.source, r.guest_email)");
+    expect(reviewFn).toContain("googleReviewDelayDays(r.source) === 1 && r.check_out !== from");
+    expect(reviewFn).toContain('.from("google_review_suppression")');
+    expect(reviewFn).toContain("isSuppressed(r.guest_email)");
+    expect(reviewFn).toContain("!isSuppressed(r.guest_email)");
+    expect(reviewShared).toContain("răspundeți cu STOP");
+    expect(reviewShared).toContain("GOOGLE_REVIEW_OPPOSITION_TEXT");
     expect(reviewFn).toContain("siteKeys");
     expect(reviewFn).toContain("idempotencyKey: `google-review-pms-${row.pynbooking_reservation_id}`");
     const claimAt = reviewFn.indexOf('.from("pms_departures")\n      .update({ google_review_request_sent_at: claimedAt })');
