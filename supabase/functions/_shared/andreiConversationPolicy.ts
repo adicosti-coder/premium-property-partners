@@ -1,3 +1,5 @@
+import { assistantCompanyFactsBlock } from "./assistantCompanyFacts.ts";
+
 export const ANDREI_CONCISE_POLICY = `REGULI PRIORITARE DE CONVERSAȚIE — prevalează asupra scripturilor și lecțiilor de stil:
 • Răspunzi întâi la întrebarea concretă. O singură idee și cel mult o întrebare pe replică.
 • Implicit: o propoziție, maximum 18 cuvinte. Pentru explicații cerute explicit: maximum două propoziții și 30 de cuvinte.
@@ -131,7 +133,7 @@ export function normalizeAndreiBranch(branch: string): "vanzare" | "inchiriere" 
 
 export function andreiConversationPolicy(branch: string): string {
   const b = normalizeAndreiBranch(branch);
-  return `${ANDREI_CONCISE_POLICY}\n\n${ANDREI_VALUE_PROPOSITIONS[b]}${b === "vanzare" ? `\n\n${ANDREI_SALES_EXAMPLES}` : `\n\n${ANDREI_GUIDE_QA}`}`;
+  return `${ANDREI_CONCISE_POLICY}\n\nFAPTE APROBATE REALTRUST (sursă unică, aceleași ca în chatul site-ului și pe WhatsApp; folosește-le doar dacă discuția le cere, o idee pe replică):\n${assistantCompanyFactsBlock("ro")}\n\n${ANDREI_VALUE_PROPOSITIONS[b]}${b === "vanzare" ? `\n\n${ANDREI_SALES_EXAMPLES}` : `\n\n${ANDREI_GUIDE_QA}`}`;
 }
 export type AndreiListingFacts = {
   branch: string;

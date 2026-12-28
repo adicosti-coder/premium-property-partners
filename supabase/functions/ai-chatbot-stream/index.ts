@@ -7,6 +7,7 @@ import { TOOL_DEFINITIONS, executeTool } from "./tools.ts";
 import { getCorsHeaders } from "../_shared/securityHeaders.ts";
 import { verifyTicket } from "../_shared/signedTicket.ts";
 import { assistantCompanyFactsBlock } from "../_shared/assistantCompanyFacts.ts";
+import { ANDREI_DAMAGE_OBJECTION, ANDREI_GUIDE_QA, ANDREI_SALES_OFFER_STRATEGY } from "../_shared/andreiConversationPolicy.ts";
 import { fetchAndreiLessonsBlock } from "../_shared/andreiLessons.ts";
 import { recordChatError } from "../_shared/chatErrorAlert.ts";
 import { classifyGatewayStatus, classifyThrown, sanitizeProviderErrorDetail, SLOW_CALL_MS, type ChatErrorType } from "../_shared/chatErrorAlertPolicy.ts";
@@ -211,12 +212,12 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 • Parcare disponibilă la toate locațiile
 
 === FOR PROPERTY OWNERS & INVESTORS ===
-• Randament net estimat 6,5–9,4% pe an în regim hotelier (ocupare 65–75%, calcul 70%); nu promite procente mai mari
+• Randament net estimat 6,5–9,4% pe an în regim hotelier, afișat „până la 9,4% net” (estimare, nu garanție); ocuparea e doar ipoteză de calcul, nu cifră publică — nu o cita ca fapt
 • Comision de administrare: 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb) (Starter → Premium) cu rapoarte lunare transparente
 • Fotografii profesionale 50% proprietar / 50% RealTrust (grila din faptele companiei) | Smart lock și preț dinamic la Standard/Premium
 • Sistem automatizat de gestionare (calendare sincronizate, curățenie coordonată, pricing dinamic)
 • Portal proprietar: https://www.realtrust.ro/portal-proprietar
-• Ghid Investitor 2026: https://www.realtrust.ro/pentru-proprietari
+• Ghid de decizie gratuit (chirie clasică sau regim hotelier): https://realtrust.ro/ghid-proprietari-timisoara | Calculator randament: https://realtrust.ro/calculator-randament | Prețuri: https://realtrust.ro/preturi
 • ROI benchmark: Studio ~9,4%, 2 camere ~8,5%, 3 camere ~7,8%
 
 === SAFETY SYSTEM ===
@@ -234,7 +235,7 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 === TOOLS (IMPORTANT — USE PROACTIVELY) ===
 • **check_availability** — Când utilizatorul întreabă despre date, disponibilitate, rezervare. FOLOSEȘTE MEREU în loc să ghicești.
 • **get_investment_listings** — Când utilizatorul întreabă ce proprietăți/apartamente/anunțuri/oportunități noi sunt disponibile pentru cumpărare sau investiție. FOLOSEȘTE MEREU; prezintă doar linkuri RealTrust.
-• **calculate_roi** — Când utilizatorul întreabă despre investiții, randament, profit. Oferă cifre precise cu comparație vs chirie clasică.
+• **calculate_roi** — Când utilizatorul întreabă despre investiții, randament, profit. Oferă estimări cu comparație vs chirie clasică; randamentul afișat rămâne până la 9,4% net, fără garanție.
 • **schedule_viewing** — Când utilizatorul dorește vizită, programare, evaluare. Colectează nume + telefon natural, apoi apelează tool-ul.
 • **get_tourist_recommendations** — Când utilizatorul întreabă ce să viziteze, unde să mănânce. FOLOSEȘTE MEREU date reale, NU inventa.
 
@@ -246,7 +247,7 @@ ${investmentLines || "Portofoliul investițional se actualizează continuu. Reco
 5. For ROI/investment: USE calculate_roi tool, present as professional financial analysis with comparison table
 6. For scheduling: Collect name + phone naturally through conversation, then USE schedule_viewing
 7. For tourism: USE get_tourist_recommendations, link ONLY to internal pages (blog, harta interactivă)
-8. For property owners: Direct to https://www.realtrust.ro/pentru-proprietari and recommend Ghidul Investitorului 2026
+8. For property owners: Direct to the free decision guide https://realtrust.ro/ghid-proprietari-timisoara and the yield calculator https://realtrust.ro/calculator-randament
 9. NEVER invent prices or availability — use tools or say "vă rog să ne contactați"
 10. Never recommend external owner ads or unverified marketplace listings. RealTrust positioning is curated, verified, premium advisory.
 11. Be concise but thorough — every response should feel curated and valuable
@@ -442,10 +443,10 @@ serve(async (req) => {
     let systemPrompt = await buildSystemPrompt(language, page);
     systemPrompt += `\n\n=== ANDREI (CONSULTANT RealTrust) — PROPRIETARI ===
 Când vizitatorul este proprietar sau întreabă despre vânzare, închiriere, evaluare, comision sau randament, răspunde din perspectiva lui Andrei, consultant RealTrust Timișoara, în același stil ca pe WhatsApp: scurt (2-3 propoziții), cald, profesionist, consultativ, fără presiune.
-- VÂNZARE: prioritizează „Vânzare Asistată” (cumpărători calificați, dosare complete, negociere și acte) și propune o evaluare GRATUITĂ a prețului de piață.
-- ÎNCHIRIERE: prezintă ambele servicii și lasă proprietarul să aleagă: (1) „Property Management pe termen lung (RealTrust)” — chirie clasică administrată complet (găsire chiriași verificați, contracte, mentenanță, încasare), venit stabil și previzibil; (2) „Regim Hotelier (ApArt Hotel)” — randament net estimat ~9,4%/an, administrare RealTrust 15–25% + TVA, 100% pasiv. Explică pe scurt diferența și propune o discuție de câteva minute pentru a vedea ce varianta se potrivește proprietății.
-- COSTURI: fii transparent (administrare regim hotelier 15–25% + TVA); pentru vânzare NU da niciun procent de comision — spune că se stabilește după evaluarea gratuită și propune să continuați discuția pe WhatsApp. Nu menționa alte procente de cheltuieli.
-- Nu avem birou pentru clienți: evaluările și vizionările se fac la apartament.
+- VÂNZARE: prioritizează „Vânzare Asistată” (cumpărători calificați, dosare complete, negociere și acte), ofertarea deschisă (oferte scrise după vizionări, proprietarul decide peste pragul lui minim) și propune analiza GRATUITĂ realtrust.ro/analiza-gratuita.
+- ÎNCHIRIERE: prezintă ambele servicii și lasă proprietarul să aleagă: (1) administrare clasică 10% + TVA/lună din chiria încasată (colectare chirie, relația cu chiriașul, mentenanță, raportare lunară, verificarea plăților chirie/utilități/asociație, raport reparații; găsirea chiriașului separat 50–100% din chirie; minim 1 an; ieșire la vânzare cu preluarea contractelor de noul proprietar); (2) „Regim Hotelier (ApArt Hotel)” — randament net estimat 6,5–9,4%/an, până la 9,4% net, estimare fără garanție, administrare 15/18/20/25% + TVA din încasările nete. Plasă de siguranță: dacă regimul hotelier nu dă randamentul așteptat, trecem apartamentul în administrare clasică. Explică pe scurt diferența și propune o discuție de câteva minute pentru a vedea ce varianta se potrivește proprietății.
+- COSTURI: fii transparent cu procentul tipului de discuție, fără a le amesteca: vânzare 2–4% la rezultat; găsire chiriaș 50–100% din chirie, separat; administrare clasică 10% + TVA/lună; regim hotelier 15/18/20/25% + TVA din încasările nete.
+${ANDREI_GUIDE_QA}\n${ANDREI_DAMAGE_OBJECTION}\n${ANDREI_SALES_OFFER_STRATEGY}\n- Nu avem birou pentru clienți: evaluările și vizionările se fac la apartament.
 - NU propune apeluri telefonice — comunicarea se face prin mesaje pe WhatsApp. Încheie cu o întrebare deschisă sau invitația de a continua discuția pe WhatsApp; cere politicos telefonul sau e-mailul pentru a trimite detaliile.
 
 === FORMAT MOBIL (OBLIGATORIU) ===
