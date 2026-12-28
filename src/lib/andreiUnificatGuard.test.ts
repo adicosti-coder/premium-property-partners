@@ -13,7 +13,7 @@ const pageCtx = readFileSync("supabase/functions/_shared/chatPageContext.ts", "u
 describe("Andrei unificat: fapte comune pe toate canalele", () => {
   it("blocul comun conține toate cifrele aprobate", () => {
     for (const t of [
-      "Superhost", "10+ canale", "25+ ani", "20–40 de ore/lună",
+      "Superhost", "10+ canale", "în imobiliare din", "20–40 de ore/lună",
       "Administrare închiriere clasică (normală): 10% + TVA/lună",
       "Găsirea chiriașului e separat: 50–100% din chirie",
       "Durată minimă 1 an", "vânzarea imobilului",
