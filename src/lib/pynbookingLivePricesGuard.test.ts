@@ -51,6 +51,14 @@ describe("Pynbooking live prices mapping", () => {
     expect(guests).not.toContain("liveUnavailableSlugs");
   });
 
+  it("transient unknown answers are retried once and never cached", () => {
+    // 28 dec 2026, după #251: all-unknown tranzitoriu, revenit singur;
+    // cererea RON dovedită corectă prin discover (HotelCurrency RON).
+    expect(fn).toContain("fetchHotelInfoOnce");
+    expect(fn).toContain('parseHotelInfoLivePrice(body, hotelId).status === "unknown"');
+    expect(fn).toContain('parseHotelInfoLivePrice(body, hotelId).status !== "unknown"');
+  });
+
   it("discover audit is internal-only", () => {
     expect(fn).toContain("discover");
     expect(fn).toContain("requireInternalOrAdmin");
