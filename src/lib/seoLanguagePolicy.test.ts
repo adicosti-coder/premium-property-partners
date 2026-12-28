@@ -162,14 +162,13 @@ describe("/cazare is declared fully translated", () => {
     expect(links.some((l) => l.includes('rel="canonical"'))).toBe(false);
     expect(links).toContain(`<link rel="alternate" hreflang="en" href="${CAZARE}?lang=en" />`);
   });
-  it("the sitemap lists /cazare?lang=en with reciprocal alternates", () => {
+  it("the sitemap lists /cazare once, with ?lang=en as hreflang alternate only", () => {
     const blocks = staticSitemapXml.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-    for (const loc of [CAZARE, `${CAZARE}?lang=en`]) {
-      const block = blocks.find((b) => b.includes(`<loc>${loc}</loc>`));
-      expect(block).toBeDefined();
-      expect(block).toContain(`hreflang="ro" href="${CAZARE}"`);
-      expect(block).toContain(`hreflang="en" href="${CAZARE}?lang=en"`);
-      expect(block).toContain(`hreflang="x-default" href="${CAZARE}"`);
-    }
+    const block = blocks.find((b) => b.includes(`<loc>${CAZARE}</loc>`));
+    expect(block).toBeDefined();
+    expect(block).toContain(`hreflang="ro" href="${CAZARE}"`);
+    expect(block).toContain(`hreflang="en" href="${CAZARE}?lang=en"`);
+    expect(block).toContain(`hreflang="x-default" href="${CAZARE}"`);
+    expect(blocks.some((b) => b.includes(`<loc>${CAZARE}?lang=en</loc>`))).toBe(false);
   });
 });
