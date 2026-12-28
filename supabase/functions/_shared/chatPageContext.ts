@@ -12,7 +12,7 @@ export interface ChatPageContext {
 }
 
 const KIND_PREFIXES: Array<[ChatPageKind, string[]]> = [
-  ["owner", ["/pentru-proprietari", "/investitii"]],
+  ["owner", ["/pentru-proprietari", "/investitii", "/proprietari-timisoara", "/ghid-proprietari-timisoara", "/preturi", "/calculator-randament"]],
   ["property", ["/proprietate/"]],
   ["guest", ["/oaspeti", "/cazare"]],
   ["zone", ["/zona/"]],
@@ -21,7 +21,7 @@ const KIND_PREFIXES: Array<[ChatPageKind, string[]]> = [
 ];
 
 export const CHAT_PAGE_GUIDANCE: Record<ChatPageKind, string> = {
-  owner: "→ OWNER/INVESTOR page: Focus on ROI, management packages, Investor Guide 2026. Proactively offer calculate_roi.",
+  owner: "→ OWNER/INVESTOR page: Focus on ROI (up to 9.4% net, estimate, no guarantee), hotel-regime packages 15/18/20/25% + VAT, classic administration 10% + VAT/month, safety net, decision guide realtrust.ro/ghid-proprietari-timisoara and calculator realtrust.ro/calculator-randament. Proactively offer calculate_roi.",
   property: "→ PROPERTY DETAIL page: Focus on this specific property — availability, price, amenities, DIRECT5 discount. Proactively offer check_availability.",
   guest: "→ GUEST page: Focus on booking, availability, local tips, transfer. Proactively use check_availability and get_tourist_recommendations.",
   zone: "→ ZONE LANDING page: Focus on this neighborhood — properties, investment potential, local attractions. Offer ROI comparison.",

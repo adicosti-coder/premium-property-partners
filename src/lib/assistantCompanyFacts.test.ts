@@ -16,9 +16,10 @@ describe("Andrei assistant approved facts", () => {
     expect(en).toContain("9.7/10 on Booking.com");
   });
 
-  it("states annual occupancy as 65–75%", () => {
-    expect(ro).toContain("Ocupare anuală asumată: 65–75%");
-    expect(en).toContain("Assumed annual occupancy: 65–75%");
+  it("states occupancy only as a calculation assumption, not a public figure", () => {
+    expect(ro).toContain("nu este cifră publică");
+    expect(en).toContain("not a public figure");
+    expect(ro).not.toContain("Ocupare anuală asumată");
   });
 
   it("keeps management between 15% and 25%", () => {
