@@ -43,6 +43,22 @@ describe("submitLead", () => {
     });
   });
 
+  it("accepts a local Romanian number and stores it as +40…", async () => {
+    const res = await submitLead({ ...base, whatsapp_number: "0712345678", source: "ghid-proprietari" });
+    expect(res).toEqual({ ok: true, duplicate: false });
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(insertMock.mock.calls[0][0]).toMatchObject({
+      whatsapp_number: "+40712345678",
+      source: "ghid-proprietari",
+    });
+  });
+
+  it("accepts a local Romanian number with spaces", async () => {
+    const res = await submitLead({ ...base, whatsapp_number: "0712 345 678" });
+    expect(res).toEqual({ ok: true, duplicate: false });
+    expect(insertMock.mock.calls[0][0]).toMatchObject({ whatsapp_number: "+40712345678" });
+  });
+
   it("rejects a too-short name without touching the database", async () => {
     const res = await submitLead({ ...base, name: "A" });
     expect(res).toEqual({
@@ -66,6 +82,7 @@ describe("submitLead", () => {
       reason: "validation",
       errors: { whatsapp_number: "phone_invalid" },
     });
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("accepts a sentinel phone when explicitly allowed (pre-calc leads)", async () => {
