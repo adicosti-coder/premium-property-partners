@@ -71,8 +71,9 @@ describe("ghid proprietari guard", () => {
     expect(page).not.toMatch(/from "@\/assets\/apt-0[2456]\.webp"/);
   });
 
-  it("locul pentru vocea lui Adrian e marcat, fără citat inventat", () => {
-    expect(page).toContain("[Vocea lui Adrian:");
+  it("fără placeholder de vocea lui Adrian în pagina publică", () => {
+    expect(page).not.toContain("[Vocea lui Adrian:");
+    expect(page).not.toContain("fraze personale de adăugat");
   });
 
   it("selecție, studiu de caz și Second Opinion sunt prezente", () => {

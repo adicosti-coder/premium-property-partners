@@ -28,8 +28,7 @@ const Footer = lazy(() => import("@/components/Footer"));
  * Ghidul de decizie RealTrust — text integral, ediția 1, decembrie 2026.
  * Sursa unică: pagina și PDF-ul descărcabil se generează din același conținut.
  * Cifrele vin din businessFacts (HOST_TRUST), nu sunt scrise de mână aici.
- * TODO Adrian înainte de publicare: 2–3 fraze personale în deschidere
- * (locul marcat mai jos) și confirmarea conținutului decontului lunar.
+ * De confirmat cu Adrian: conținutul exact al decontului lunar.
  */
 
 const FIGURES: Array<[string, string]> = [
@@ -277,10 +276,6 @@ export default function GhidProprietari() {
               părțile care nu ne avantajează. Apoi decizi singur: chirie clasică, regim hotelier făcut de tine
               sau regim hotelier administrat de noi.
             </blockquote>
-            {/* Loc marcat pentru vocea lui Adrian — de completat înainte de publicare. */}
-            <div className="mt-6 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-              [Vocea lui Adrian: 2–3 fraze personale de adăugat aici înainte de publicare.]
-            </div>
 
             <H2>Cifrele din acest ghid, cu sursa lor</H2>
             <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
