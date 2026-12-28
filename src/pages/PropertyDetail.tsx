@@ -62,6 +62,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { useImagePreload } from "@/hooks/useImagePreload";
 import { usePropertyViewTracking } from "@/hooks/usePropertyViewTracking";
 import { usePropertyLiveData } from "@/hooks/usePropertyLiveData";
+import { usePynbookingLivePrices } from "@/hooks/usePynbookingLivePrices";
 import { eurToRon } from "@/utils/currency";
 import { supabase } from "@/lib/supabaseClient";
 import { 
@@ -216,6 +217,15 @@ const PropertyDetail = () => {
   // Direct booking always opens our own request form first; Pynbooking is
   // only an explicit alternative ("Continuă pe Pynbooking").
   const [stayDates, setStayDates] = useState<{ checkIn: string; checkOut: string }>({ checkIn: "", checkOut: "" });
+  // Preț live din API-ul Pynbooking pentru perioada aleasă în calendar;
+  // fără preț valid nu se afișează nimic (rămâne tariful din catalog).
+  const livePrices = usePynbookingLivePrices(
+    staticProperty ? [staticProperty.slug] : [],
+    stayDates.checkIn,
+    stayDates.checkOut,
+    language,
+  );
+  const livePrice = staticProperty ? livePrices[staticProperty.slug] : undefined;
   const [unavailableDates, setUnavailableDates] = useState<Set<string>>(new Set());
   const openDirectBooking = useCallback(() => setBookingOpen(true), []);
   const openPynbooking = useCallback(() => {
@@ -1209,6 +1219,20 @@ const PropertyDetail = () => {
                   <Suspense fallback={null}>
                   <PriceCompareWidget basePrice={effectivePrice} />
                   <StayCalculator property={{ ...(property as any), pricePerNight: effectivePrice || property.pricePerNight }} onBook={openDirectBooking} />
+                  {livePrice?.status === "priced" && livePrice.totalPrice && (
+                    <p className="text-sm text-muted-foreground">
+                      {language === 'ro'
+                        ? `Preț live pentru perioada aleasă: €${Math.round(livePrice.totalPrice)} total (${livePrice.nights} nopți, ~€${Math.round(livePrice.mediumPrice ?? 0)}/noapte), verificat în sistemul de rezervări.`
+                        : `Live price for your dates: €${Math.round(livePrice.totalPrice)} total (${livePrice.nights} nights, ~€${Math.round(livePrice.mediumPrice ?? 0)}/night), checked in the booking system.`}
+                    </p>
+                  )}
+                  {livePrice?.status === "unavailable" && (
+                    <p className="text-sm text-muted-foreground">
+                      {language === 'ro'
+                        ? 'Perioada aleasă nu mai este disponibilă în sistemul de rezervări. Alege alte date sau scrie-ne.'
+                        : 'Your dates are no longer available in the booking system. Pick other dates or message us.'}
+                    </p>
+                  )}
                   <AvailabilityCalendar
                     propertyId={property.id}
                     propertySlug={property.slug}
