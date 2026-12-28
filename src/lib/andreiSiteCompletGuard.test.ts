@@ -73,6 +73,6 @@ describe("andrei site complet guard", () => {
 
   it("salutul acoperă administrarea clasică și ghidul", () => {
     expect(chatbot).toContain("administrarea în regim hotelier sau clasic");
-    expect(chatbot).toContain("classic long-term rental management (10% + VAT/month)");
+    expect(chatbot).toContain("classic long-term administration (10% + VAT/month)");
   });
 });
