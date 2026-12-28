@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Clock3, ShieldCheck, Star, Loader2, Building2, MessageCircle } from "lucide-react";
 import SEOHead from "@/components/SEOHead";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -14,6 +14,9 @@ import { MANAGEMENT_POLICY, contractTermsText } from "@/lib/managementPolicy";
 import { OWNER_ADS_DEFAULT, OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData, buildOwnerAdsWhatsappMessage, buildOwnerAdsNotification } from "@/lib/ownerAdsEstimate";
 import apartmentPhoto from "@/assets/sunset-booking/sunset-studio-01.webp.asset.json";
 import apartmentPhotoMobile from "@/assets/sunset-booking/sunset-studio-01-640.webp.asset.json";
+// Fotografie din cazare activă dovedită în catalog (src/data/properties.ts):
+// apt-03.webp = AVENUE of MARA (images[0]). Fără FullView/Denya/neidentificate.
+import guidePhoto from "@/assets/apt-03.webp";
 import { OWNER_ADS_CALLER_NAME } from "@/lib/ownerAdsProof";
 import { getPublicRouteSeo } from "@/lib/publicRouteSeo";
 
@@ -26,6 +29,17 @@ const ProprietariTimisoara = () => {
   const { language } = useLanguage();
   const en = language === "en";
   const seo = getPublicRouteSeo("/proprietari-timisoara", en ? "en" : "ro");
+  const location = useLocation();
+  // Oferta ghidului: păstrează UTM-ul de sosire (atribuirea reclamei Meta rămâne
+  // măsurabilă în baza noastră); fără UTM de sosire, marchează intern.
+  const guideParams = new URLSearchParams(location.search);
+  if (!guideParams.has("utm_source")) {
+    guideParams.set("utm_source", "proprietari-timisoara");
+    guideParams.set("utm_medium", "internal");
+    guideParams.set("utm_campaign", "ghid-proprietari");
+  }
+  guideParams.set("utm_content", "oferta-ghid-proprietari");
+  const guideHref = `/ghid-proprietari-timisoara?${guideParams.toString()}`;
   const t = (ro: string, english: string) => en ? english : ro;
   const fmt = (n: number) => Math.round(n).toLocaleString(en ? "en-GB" : "ro-RO");
   const [zone, setZone] = useState<string>(OWNER_ADS_DEFAULT.zone_key);
@@ -213,6 +227,21 @@ const ProprietariTimisoara = () => {
         </div>
       </section>}
       <Suspense fallback={null}>{portfolioVisible && <OwnerAdsTrust english={en} />}</Suspense>
+      <section className="mt-10 overflow-hidden border border-border" aria-labelledby="guide-offer-title">
+        <div className="grid md:grid-cols-2">
+          <div className="p-6 md:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{t("Ghid de decizie · gratuit", "Decision guide · free")}</p>
+            <h2 id="guide-offer-title" className="mt-3 font-serif text-2xl leading-tight">{t("Chirie clasică sau regim hotelier?", "Long-term rent or hotel-style letting?")}</h2>
+            <div className="mt-4 h-px w-12 bg-primary" aria-hidden />
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("Înainte să decizi, citește ghidul nostru: calcule pe tipologii, costuri ascunse, comisionul și ieșirea scrise frontal, fără promisiune de venit pasiv. Îl poți descărca și ca PDF.", "Before you decide, read our guide: worked examples, hidden costs, commission and exit terms stated upfront, with no passive-income promise. You can also download it as a PDF.")}</p>
+            <Button asChild variant="outline" className="mt-5 min-h-12 h-auto whitespace-normal py-3"><Link to={guideHref}>{t("Citește ghidul de decizie", "Read the decision guide")}<ArrowRight aria-hidden /></Link></Button>
+          </div>
+          <figure className="relative min-h-56">
+            <img src={guidePhoto} alt={t("AVENUE of MARA — apartament administrat de ApArt Hotel, Timișoara", "AVENUE of MARA — apartment managed by ApArt Hotel, Timișoara")} width={1024} height={768} loading="lazy" decoding="async" className="absolute inset-0 !h-full w-full object-cover" />
+            <figcaption className="absolute bottom-0 left-0 bg-navy/70 px-3 py-1.5 text-xs text-on-hero">{t("În imagine: AVENUE of MARA · apartament administrat de ApArt Hotel", "Pictured: AVENUE of MARA · managed by ApArt Hotel")}</figcaption>
+          </figure>
+        </div>
+      </section>
       <section className="mt-10 border-t border-border py-7 text-sm text-muted-foreground"><h2 className="mb-3 text-lg font-semibold text-foreground">{t("Începi cu o perioadă de lansare", "Start with a launch period")}</h2><p>{t(`${contractTermsText.ro.duration} ${contractTermsText.ro.exit} Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb), menaj separat.`, `${contractTermsText.en.duration} ${contractTermsText.en.exit} Management 15–25% + VAT of net receipts (actual Booking/Airbnb payout), cleaning separate.`)}</p></section>
     </main>
     {!saved && <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">

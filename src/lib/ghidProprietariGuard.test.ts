@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 const page = readFileSync("src/pages/GhidProprietari.tsx", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const pdf = readFileSync("src/lib/ghidProprietariPdf.ts", "utf8");
+const ownersPage = readFileSync("src/pages/ProprietariTimisoara.tsx", "utf8");
 
 describe("ghid proprietari guard", () => {
   it("ruta e înregistrată", () => {
@@ -157,5 +158,20 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     const pages = doc.getNumberOfPages();
     expect(pages).toBeGreaterThanOrEqual(10);
     expect(pages).toBeLessThanOrEqual(12);
+  });
+
+  it("oferta ghidului pe pagina proprietarilor, măsurabilă, fără număr de cazări", () => {
+    expect(ownersPage).toContain("guide-offer-title");
+    expect(ownersPage).toContain("/ghid-proprietari-timisoara?");
+    expect(ownersPage).toContain('guideParams.set("utm_medium", "internal")');
+    expect(ownersPage).toContain('guideParams.set("utm_content", "oferta-ghid-proprietari")');
+    // Atribuirea reclamei Meta se păstrează: UTM-ul de sosire nu e suprascris.
+    expect(ownersPage).toContain('if (!guideParams.has("utm_source"))');
+    expect(ownersPage).not.toMatch(/\b17\s+cazări/);
+    // Fotografia ofertei: doar cazare activă dovedită (apt-03 = AVENUE of MARA).
+    expect(ownersPage).toContain('from "@/assets/apt-03.webp"');
+    for (const banned of ["apt-02", "apt-04", "apt-05", "apt-06", "fullview", "FullView"]) {
+      expect(ownersPage).not.toContain(`@/assets/${banned}`);
+    }
   });
 });
