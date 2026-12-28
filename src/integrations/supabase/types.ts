@@ -3201,6 +3201,25 @@ export type Database = {
         }
         Relationships: []
       }
+      google_review_suppression: {
+        Row: {
+          created_at: string
+          email: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       google_reviews_cache: {
         Row: {
           fetched_at: string
@@ -5716,6 +5735,52 @@ export type Database = {
           priority_zones?: string[]
           singleton?: boolean
           updated_at?: string
+        }
+        Relationships: []
+      }
+      pms_departures: {
+        Row: {
+          check_in: string | null
+          check_out: string
+          created_at: string
+          google_review_eligible: boolean
+          google_review_request_sent_at: string | null
+          guest_email: string | null
+          id: string
+          pynbooking_reservation_id: string
+          room_name: string | null
+          source: string | null
+          status: string | null
+          synced_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_in?: string | null
+          check_out: string
+          created_at?: string
+          google_review_eligible?: boolean
+          google_review_request_sent_at?: string | null
+          guest_email?: string | null
+          id?: string
+          pynbooking_reservation_id: string
+          room_name?: string | null
+          source?: string | null
+          status?: string | null
+          synced_at?: string
+        }
+        Update: {
+          check_in?: string | null
+          check_out?: string
+          created_at?: string
+          google_review_eligible?: boolean
+          google_review_request_sent_at?: string | null
+          guest_email?: string | null
+          id?: string
+          pynbooking_reservation_id?: string
+          room_name?: string | null
+          source?: string | null
+          status?: string | null
+          synced_at?: string
         }
         Relationships: []
       }

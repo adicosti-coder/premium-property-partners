@@ -1814,6 +1814,13 @@
       "when": 1798475619151,
       "tag": "0258_apply_20261228190000_cerere_recenzie_google_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1798487422224,
+      "tag": "0259_apply_20261228210000_sincronizare_plecari_pynbooking",
+      "breakpoints": true
     }
   ]
 }
