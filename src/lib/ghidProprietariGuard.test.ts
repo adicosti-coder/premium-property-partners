@@ -83,12 +83,14 @@ describe("ghid proprietari guard", () => {
       expect(text).toContain("nu rămâi blocat");
       expect(text).toContain("administrăm în regim de");
       expect(text).toContain("închiriere clasică");
-      expect(text).toContain("50–100% din prima chirie, plătit doar după semnarea cu chiriașul");
+      expect(text).toContain("Găsirea chiriașului se plătește separat: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul");
       expect(text).toContain("Comision administrare închiriere normală: 10% + TVA/lună");
-      expect(text).toContain("se stabilesc în scris, în contract, înainte de trecere");
       expect(text).toContain("Nu garantăm nici chiriaș, nici nivelul chiriei");
       expect(text).not.toContain("15–25% + TVA din chirie");
-      expect(text).toContain("colectarea chiriei, relația cu chiriașul, coordonarea mentenanței și raportarea financiară lunară transparentă");
+      expect(text).toContain("verificarea efectuării plăților chiriei, a utilităților și a cheltuielilor de asociație");
+      expect(text).toContain("raportul reparațiilor necesare");
+      expect(text).toContain("Durata administrării clasice este de minimum 1 an");
+      expect(text).toContain("Ieșirea este posibilă la vânzarea imobilului, cu preluarea contractului de închiriere și a administrării de către noul proprietar");
     }
     // Surse: intermediere 50–100% publicată pe realtrust.ro/preturi și
     // /imobiliare (src/lib/brokerageFees.ts: rent 50–100%); comision

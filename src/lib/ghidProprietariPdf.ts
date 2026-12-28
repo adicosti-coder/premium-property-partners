@@ -300,7 +300,9 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
   );
   bullets([
     "Trecerea se face ordonat, după bilanțul de la ziua 90, fără să cauți alt administrator și fără să reiei totul de la zero.",
-    "Comision administrare închiriere normală: 10% + TVA/lună. Alternativ, doar intermedierea închirierii clasice: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul. În comisionul de 10% intră administrarea continuă: colectarea chiriei, relația cu chiriașul, coordonarea mentenanței și raportarea financiară lunară transparentă. Durata și ieșirea se stabilesc în scris, în contract, înainte de trecere.",
+    "Găsirea chiriașului se plătește separat: 50–100% din prima chirie, plătit doar după semnarea cu chiriașul.",
+    "Comision administrare închiriere normală: 10% + TVA/lună. În cei 10% intră verificarea efectuării plăților chiriei, a utilităților și a cheltuielilor de asociație, relația cu chiriașul, coordonarea mentenanței, raportul reparațiilor necesare și raportarea financiară lunară transparentă.",
+    "Durata administrării clasice este de minimum 1 an. Ieșirea este posibilă la vânzarea imobilului, cu preluarea contractului de închiriere și a administrării de către noul proprietar.",
     "Rămâne și varianta ieșirii gratuite după perioada de lansare, cu preaviz de 30 de zile.",
     "Nu garantăm nici chiriaș, nici nivelul chiriei: îți arătăm piața, prezentăm apartamentul și administrăm închirierea în condițiile agreate în contract.",
   ]);
@@ -366,7 +368,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
     "Fotografii profesionale 50/50 la toate pachetele: 150 / 200 / 300 € + TVA, după camere.",
     "Taxa de ședere Timișoara 2%: exclusiv a proprietarului. TVA pe comision se adaugă peste procent.",
     "Exemple la ocupare prudentă 70%: net hotelier ≈ 629 / 817 / 1.087 € față de chirie clasică ≈ 306 / 437 / 612 € (studio / 2 camere / 3 camere), ipoteze declarate în ghid, nu promisiuni.",
-    "Plasă de siguranță: dacă regimul hotelier nu dă randamentul așteptat, administrăm apartamentul în închiriere clasică, tot la noi. Comision administrare închiriere normală: 10% + TVA/lună; alternativ, intermediere 50–100% din prima chirie, după semnarea cu chiriașul.",
+    "Plasă de siguranță: dacă regimul hotelier nu dă randamentul așteptat, administrăm apartamentul în închiriere clasică, tot la noi. Găsirea chiriașului: 50–100% din prima chirie, separat. Administrare închiriere normală: 10% + TVA/lună, minimum 1 an; ieșire posibilă la vânzarea imobilului, cu preluarea contractului de închiriere și a administrării de către noul proprietar.",
     "Răspuns către oaspeți sub 1 oră 08:00–22:00, urgențe 24/7. Nopți blocate din timp, în limitele agreate în contract.",
   ]);
   para("Pașii următori: 1) Calculează pe realtrust.ro/calculator-randament; 2) Second Opinion — audit de 15 minute, în limita disponibilității; 3) Vizită și evaluare frontală; 4) Decizia pe cifrele primelor 90 de zile.");
