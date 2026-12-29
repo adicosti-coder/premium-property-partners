@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, shouldHydrateDetail, shouldProcessFetchedResult, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
+import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, runTwoPassCards, shouldHydrateDetail, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanCollectedText, cleanTitle, isSameProspectDuplicate, loadDisabledSources, prospectDuplicateKey, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 import { KEYWORD_AUTO_PARK_REASON } from "../_shared/keywordRetest.ts";
 
@@ -2781,38 +2781,220 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
           const searchResults = outcome.results;
           console.log(`Found ${searchResults.length} results from ${platform} (source=${outcome.source}, mode=${scanMode})`);
 
+          // Two-pass (29 dec 2026, aprobat de Adrian după rularea
+          // imobiliare.ro de la 06:00: HTTP 500, failures 2,
+          // buget_timp_expirat 10, 0 noi): trecerea 1 procesează
+          // ieftin TOATE cardurile deja citite, din datele cardului,
+          // fără poartă de timp — niciun card citit/plătit nu mai e
+          // respins pe buget. Hidratarea detaliului se pune în coadă
+          // și rulează în trecerea 2, în bugetul rămas, cu aceeași
+          // poartă shouldHydrateDetail (start doar înainte de 42 s,
+          // cap per interogare). O hidratare lungă sau eșuată
+          // (HTTP 500) nu mai consumă grația cardurilor din spate:
+          // ele sunt deja salvate/actualizate/respinse pe faptele
+          // cardului, iar completarea rămasă o face revizita, ca
+          // până acum. Căutarea manuală (customQuery) păstrează
+          // hidratarea inline, ca rezultatele afișate să fie complete.
           let hydratedDetails = 0;
-          for (let resultIdx = 0; resultIdx < searchResults.length; resultIdx++) {
-            const rawResult = searchResults[resultIdx];
-            const url = normalizeSourceUrl(rawResult.url);
-            // Cards already fetched through the paid proxy from a blocked
-            // host's owner list get a bounded grace past the soft budget:
-            // discarding them unprocessed was the imobiliare.ro zero
-            // (19 dec 2026, search done at 47 s of a 42 s budget). Known
-            // ownerReview duplicates (Anuntul.ro/Homezz) get the same
-            // bounded grace: one cheap update, no detail hydration —
-            // without it, 15 fetched rent cards reported 0 updated and
-            // 0 rejected (23 dec 2026). Anything still discarded is
-            // tallied by reason, never silently uncounted.
-            if (!shouldProcessFetchedResult({
-              elapsedMs: Date.now() - scanStartedAt,
-              maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
-              url: rawResult.url,
-              ownerList: (rawResult as FreeResult).ownerList === true,
-              ownerReview: (rawResult as FreeResult).ownerReview === true,
-              knownDuplicate: !!url && existingUrls.has(url),
-            })) {
-              tally(canonicalPlatform(platform, rawResult.url), 'rejected', 'buget_timp_expirat', searchResults.length - resultIdx);
-              await markTimedOut(Math.min(i + BATCH_SIZE, queries.length), queries.length);
+          type PendingHydration = {
+            kind: 'known' | 'new';
+            url: string;
+            sourceUrl: string;
+            rowId?: string | null;
+            allowInactive?: boolean;
+            category?: string;
+            ownerReviewOnly?: boolean;
+            suspectSpam?: boolean;
+            failedValidation?: boolean;
+            validationIssues?: string[];
+            phoneOnly?: boolean;
+          };
+          // Trecerea 2: completează DOAR câmpuri goale din detaliu
+          // (aceeași semantică de completare la revizită, niciodată
+          // suprascriere), cu rândul recitit, ca o completare
+          // paralelă să nu fie călcată. Verdictul agenție/proprietar
+          // din trecerea 1 e cel de pe card, ca până acum
+          // (proprietar doar pe semnal explicit, altfel necunoscut);
+          // singurul verdict pe care hidratarea îl putea schimba și
+          // înainte e telefonul de pe blacklist — dacă detaliul îl
+          // aduce, rândul se parchează suspect_spam/to_review și
+          // proprietarul marcat pe semnal de card revine la
+          // necunoscut, nu rămâne definitiv privat.
+          const completeFromDetail = async (job: PendingHydration) => {
+            let detailPhone: string | null = null;
+            let detailPrice: number | null = null;
+            let detailCurrency = 'EUR';
+            let detailSize: number | null = null;
+            let detailRooms: number | null = null;
+            let detailText: string | null = null;
+            if (job.phoneOnly) {
+              detailPhone = await hydratePhoneFromListingUrl(job.url, firecrawlKey);
+            } else {
+              const d = await freeHydrateDetailsFromUrl(job.url);
+              detailPhone = d.phone;
+              detailPrice = d.price;
+              detailCurrency = d.currency;
+              detailSize = d.size;
+              detailRooms = d.rooms;
+              detailText = d.text;
+            }
+            const rowQuery = supabase.from('prospect_listings')
+              .select('id, source_url, title, price, size, rooms, zone, contact_phone, phone_normalized, images, tags, category, prospect_type, is_active, lifecycle_status, floor, year_built, features');
+            const { data: row, error: rowErr } = await (job.rowId
+              ? rowQuery.eq('id', job.rowId)
+              : rowQuery.eq('source_url', job.sourceUrl)).maybeSingle();
+            if (rowErr || !row) {
+              console.warn(JSON.stringify({ kind: 'detail_hydration_row_missing', url: job.url, error: rowErr?.message ?? null }));
               return;
             }
+            if (row.prospect_type === 'agentie' || row.lifecycle_status === 'expired' || row.lifecycle_status === 'rejected') return;
+            if (!job.allowInactive && row.is_active === false) return;
+            const patch: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
+            const jobCategory = job.category || row.category || 'vanzare';
+            const minRealisticPrice = jobCategory === 'vanzare' ? 15000 : 100;
+            const maxRealisticPrice = jobCategory === 'vanzare' ? 3_000_000 : 10_000;
+            if (!job.phoneOnly) {
+              const fromDetail = completeListingFields(row, detailText || '', '', job.url);
+              const detailPriceEur = detailPrice
+                ? (detailCurrency === 'RON' ? Math.round(detailPrice * 0.2) : detailPrice)
+                : null;
+              const priceCandidate = fromDetail.price ?? detailPriceEur;
+              // Prețul din detaliu intră doar dacă e realist pentru
+              // categorie; altfel rândul rămâne parcat incomplet,
+              // ca la respingerea pret_nerealist din trecerea 1.
+              if (row.price == null && priceCandidate != null
+                && priceCandidate >= minRealisticPrice && priceCandidate <= maxRealisticPrice) {
+                patch.price = priceCandidate;
+              }
+              const sizeCandidate = fromDetail.size ?? detailSize;
+              if (row.size == null && sizeCandidate) patch.size = sizeCandidate;
+              const roomsCandidate = fromDetail.rooms ?? detailRooms;
+              if (row.rooms == null && roomsCandidate) patch.rooms = roomsCandidate;
+              if (row.zone == null) {
+                const foundZone = detectZone(`${row.title || ''} ${job.url} ${(detailText || '').substring(0, 1500)}`);
+                if (foundZone) patch.zone = foundZone;
+              }
+              const detailImages = [...(detailText || '').matchAll(/!\[\]\((https?:[^)]+)\)/g)].map((m) => m[1]);
+              if (detailImages.length > 0) {
+                const currentImages = Array.isArray(row.images)
+                  ? row.images.filter((x: unknown) => typeof x === 'string') as string[]
+                  : [];
+                const mergedImages = [...new Set([...currentImages, ...detailImages])].slice(0, 8);
+                if (mergedImages.length > currentImages.length) patch.images = mergedImages;
+              }
+            }
+            let blacklistReason: string | null = null;
+            const normalizedDetailPhone = normalizeRoPhone(detailPhone);
+            if (!row.phone_normalized && normalizedDetailPhone) {
+              patch.contact_phone = detailPhone;
+              patch.phone_normalized = normalizedDetailPhone;
+              if (preserveAgencyFilter && blockedPhones.has(normalizedDetailPhone) && !whitelistedPhones.has(normalizedDetailPhone)) {
+                blacklistReason = 'agency_blocklist_phone';
+              }
+              if ((detailPhone && phoneIntelBlacklist.has(detailPhone)) || phoneIntelBlacklist.has(normalizedDetailPhone)) {
+                blacklistReason = blacklistReason || 'phone_intelligence_blacklist';
+              }
+            }
+            const finalPrice = (patch.price as number | undefined) ?? row.price;
+            const finalSize = (patch.size as number | undefined) ?? row.size;
+            const finalZone = (patch.zone as string | undefined) ?? row.zone;
+            if ((patch.price || patch.size) && finalPrice && finalSize) {
+              patch.price_per_sqm = Math.round(finalPrice / finalSize);
+            }
+            // Telefonul din detaliu poate dovedi duplicatul aceluiași
+            // proprietar pe alt URL, verdict imposibil în trecerea 1
+            // fără telefon: rândul se parchează, nu rămâne a doua
+            // copie activă și nu se șterge definitiv.
+            let duplicateOf: string | null = null;
+            if (job.kind === 'new' && normalizedDetailPhone && !row.phone_normalized) {
+              const duplicateCandidate = {
+                phone: normalizedDetailPhone, price: finalPrice,
+                rooms: (patch.rooms as number | undefined) ?? row.rooms,
+                zone: finalZone, category: jobCategory, size: finalSize,
+              };
+              const duplicateKey = prospectDuplicateKey(duplicateCandidate);
+              const knownDuplicate = duplicateKey ? existingDuplicatesByKey.get(duplicateKey) : null;
+              if (knownDuplicate && existingUrlKey(knownDuplicate.source_url || '') !== existingUrlKey(row.source_url || job.url)
+                && isSameProspectDuplicate(duplicateCandidate, {
+                  phone: knownDuplicate.phone_normalized || knownDuplicate.contact_phone,
+                  price: knownDuplicate.price, rooms: knownDuplicate.rooms,
+                  zone: knownDuplicate.zone, category: knownDuplicate.category, size: knownDuplicate.size,
+                })) {
+                duplicateOf = knownDuplicate.source_url ?? null;
+              } else if (duplicateKey) {
+                existingDuplicatesByKey.set(duplicateKey, {
+                  source_url: row.source_url || job.url, phone_normalized: normalizedDetailPhone,
+                  price: finalPrice, rooms: duplicateCandidate.rooms,
+                  zone: finalZone, category: jobCategory, size: finalSize,
+                });
+              }
+            }
+            const currentTags: string[] = Array.isArray(row.tags)
+              ? row.tags.filter((t: unknown) => typeof t === 'string') as string[]
+              : [];
+            if (blacklistReason) {
+              patch.is_active = false;
+              patch.lifecycle_status = 'to_review';
+              patch.last_failure_reason = blacklistReason;
+              if (row.prospect_type === 'proprietar') patch.prospect_type = 'necunoscut';
+              patch.tags = [...new Set([...currentTags.filter((t) => t !== 'semnal-proprietar'), 'suspect_spam'])];
+              patch.admin_notes = `⚠️ SUSPECT SPAM (telefon din detaliu pe blacklist: ${blacklistReason}) — necesită aprobare manuală din Rescue Log înainte de rutare la Andrei.`;
+              blacklistedReviewed++;
+            } else if (duplicateOf) {
+              patch.is_active = false;
+              patch.lifecycle_status = 'to_review';
+              patch.tags = [...new Set([...currentTags, 'duplicat-acelasi-proprietar'])];
+              patch.admin_notes = `Duplicat al aceluiași proprietar dovedit de telefonul din detaliu (trecerea 2): ${duplicateOf}. Parcat, necesită verificare manuală.`;
+              duplicateSkipped++;
+            } else if (job.kind === 'new' && job.failedValidation && !job.ownerReviewOnly && !job.suspectSpam) {
+              // Dacă detaliul completează exact lipsurile pentru care
+              // rândul a fost parcat în trecerea 1, el devine activ
+              // ca la inserarea hidratată dintr-o singură trecere.
+              const resolved = (job.validationIssues ?? []).every((issue) =>
+                issue === 'missing_price' || issue === 'price_below_realistic'
+                  ? !!finalPrice && finalPrice >= 15000
+                  : issue === 'unknown_zone'
+                    ? !!finalZone
+                    : issue === 'missing_size'
+                      ? !!finalSize && finalSize > 0
+                      : false);
+              if (resolved) {
+                patch.is_active = true;
+                patch.lifecycle_status = 'new';
+                patch.rejection_reason = null;
+                patch.tags = currentTags.filter((t) => t !== 'invalid-data' && t !== 'needs-manual-review');
+              }
+            }
+            if (job.kind === 'new' && !blacklistReason && !duplicateOf && (patch.price || patch.size || patch.zone || patch.rooms)) {
+              const finalRooms = (patch.rooms as number | undefined) ?? row.rooms;
+              const rescored = scoreListing({
+                zone: finalZone, size: finalSize, rooms: finalRooms, price: finalPrice,
+                pricePerSqm: finalPrice && finalSize ? Math.round(finalPrice / finalSize) : null,
+                floor: row.floor, yearBuilt: row.year_built,
+                features: Array.isArray(row.features) ? row.features : [],
+              });
+              patch.score = rescored.score;
+              patch.lead_score = rescored.score;
+              patch.score_breakdown = rescored.breakdown;
+            }
+            const { error: updateErr } = await supabase.from('prospect_listings')
+              .update(patch).eq('id', row.id);
+            if (updateErr) {
+              console.warn(JSON.stringify({ kind: 'detail_hydration_update_failed', url: job.url, error: updateErr.message }));
+            } else {
+              console.log(JSON.stringify({ kind: 'detail_hydration_completed', url: job.url, filled: Object.keys(patch) }));
+            }
+          };
+          await runTwoPassCards<(typeof searchResults)[number], PendingHydration>(searchResults, {
+            processCheap: async (rawResult, queueHydration) => {
+            const url = normalizeSourceUrl(rawResult.url);
             if (!url || !sourceAllowed(canonicalPlatform(platform, url), '', disabledSources)) {
               tally(canonicalPlatform(platform, rawResult.url), 'rejected', 'sursa_nepermisa');
-              continue;
+              return;
             }
             if (platformToDomain(platform, query) && extractUrlDomain(url)?.replace(/^www\./, '') !== platformToDomain(platform, query)?.replace(/^www\./, '')) {
               tally(canonicalPlatform(platform, url), 'rejected', 'domeniu_nepotrivit');
-              continue;
+              return;
             }
 
             // Reject obvious category/search URLs before spending a detail request.
@@ -2820,7 +3002,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie');
               genericPageSkipped++;
               archivedSkipped++;
-              continue;
+              return;
             }
             const result = customQuery ? await hydrateFreeResult(rawResult) : rawResult;
 
@@ -2865,6 +3047,17 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                   || (known.size == null && fill.size == null)
                   || (known.rooms == null && fill.rooms == null);
                 if (
+                  stillMissing
+                  && known.prospect_type !== 'agentie'
+                  && known.is_active !== false
+                  && known.lifecycle_status !== 'expired'
+                  && known.lifecycle_status !== 'rejected'
+                  && !customQuery
+                ) {
+                  // Trecerea 2 deschide detaliul în bugetul rămas;
+                  // cardul cunoscut e deja actualizat ieftin mai jos.
+                  queueHydration({ kind: 'known', url, sourceUrl: known.source_url, rowId: known.id ?? null });
+                } else if (
                   stillMissing
                   && known.prospect_type !== 'agentie'
                   && known.is_active !== false
@@ -2956,7 +3149,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                   lifecycle_status: 'to_review',
                 });
               }
-              continue;
+              return;
             }
 
             const markdown = result.markdown || result.description || '';
@@ -2964,7 +3157,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie');
               genericPageSkipped++;
               archivedSkipped++;
-              continue;
+              return;
             }
 
             const explicitOwnerSignal = hasExplicitOwnerSignal(result.title || '', url, markdown);
@@ -2974,21 +3167,21 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               tally(canonicalPlatform(platform, url), 'rejected', 'fara_semnal_de_proprietar');
               noOwnerSignalSkipped++;
               archivedSkipped++;
-              continue;
+              return;
             }
 
             if (hasAgencySignal(result.title || '', url, markdown)) {
               tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               agencySignalSkipped++;
               blacklistedSkipped++;
-              continue;
+              return;
             }
 
             const resultDomain = extractUrlDomain(url);
             if (preserveAgencyFilter && resultDomain && blockedDomains.has(resultDomain) && !whitelistedDomains.has(resultDomain)) {
               tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               blacklistedSkipped++;
-              continue;
+              return;
             }
 
             const extracted = extractFromMarkdown(markdown, result.title || '', url);
@@ -3005,12 +3198,17 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             // without phone. Missing phone/photos also need the detail page
             // (direct fetch for these hosts; proxy stays detail-budget capped).
             const needsDetails = !extracted.price || !extracted.size || !phoneFromSearchPayload || extracted.images.length === 0;
+            const phoneOnlyHydration = scanMode === 'firecrawl' && hydratePhones;
             let detailPrice: number | null = null;
             let detailCurrency = 'EUR';
             let detailSize: number | null = null;
             let detailText: string | null = null;
 
-            if (scanMode === 'firecrawl' && canHydratePhone) {
+            if (!customQuery) {
+              // Trecerea 1: doar faptele cardului. Detaliul se pune
+              // în coadă după inserare și rulează în trecerea 2.
+              extracted.contactPhone = phoneFromSearchPayload;
+            } else if (scanMode === 'firecrawl' && canHydratePhone) {
               extracted.contactPhone = phoneFromSearchPayload || await hydratePhoneFromListingUrl(url, firecrawlKey);
             } else if ((canHydratePhone && !phoneFromSearchPayload) || shouldHydrateDetail({
               needsDetails,
@@ -3081,12 +3279,21 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             const FORBIDDEN_CITY_RE = /\b(bucuresti|sector\s*-?[1-6]|pipera|cluj-?napoca|cluj24|fagaras|sibiu|oradea|brasov|iasi|constanta|ploiesti|gura\s*vaii|arad(?!ului))\b/i;
             const hasForbiddenGeo = FORBIDDEN_CITY_RE.test(fullBlob);
 
-            if (!hasTimisoaraToken || hasForbiddenGeo) {
+            // Zonă nedovedită pe un card de portal direct (lista e
+            // deja filtrată pe Timișoara): nu respingem definitiv pe
+            // semnal slab — detaliul din trecerea 2 sau revizita
+            // poate aduce zona. Cardul se parchează incomplet
+            // (unknown_zone mai jos), ca orice validare eșuată.
+            // Oraș interzis dovedit rămâne respingere, la fel
+            // rezultatele de motor de căutare fără semnal.
+            const geoUnproven = !hasTimisoaraToken && !hasForbiddenGeo && !customQuery
+              && ((rawResult as FreeResult).ownerList === true || (rawResult as FreeResult).ownerReview === true);
+            if ((!hasTimisoaraToken && !geoUnproven) || hasForbiddenGeo) {
               tally(canonicalPlatform(platform, url), 'rejected', 'in_afara_timisoarei');
               geoFilterSkipped++;
               archivedSkipped++;
               console.log(`Geo-filter rejected ${url} (timisoara=${hasTimisoaraToken}, forbidden=${hasForbiddenGeo})`);
-              continue;
+              return;
             }
 
 
@@ -3143,7 +3350,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             if (skipBlacklist && !permissiveSpamShield) {
               tally(canonicalPlatform(platform, url), 'rejected', 'firma_sau_agentie');
               blacklistedSkipped++;
-              continue;
+              return;
             }
             if (suspectSpam) {
               blacklistedReviewed++;
@@ -3163,7 +3370,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             // publicăm live (is_active=false) ca să nu polueze coada, dar le
             // păstrăm pentru diagnostic în panoul de reconciliere.
             // Pagină generică sau preț nerealist (preț de card din pagină de categorie) → INVALID, nu se salvează.
-            if (isGenericSearchPage(url, result.title || rawResult.title || '')) { tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie'); genericPageSkipped++; continue; }
+            if (isGenericSearchPage(url, result.title || rawResult.title || '')) { tally(canonicalPlatform(platform, url), 'rejected', 'pagina_de_categorie'); genericPageSkipped++; return; }
             const minRealisticPrice = category === 'vanzare' ? 15000 : 100;
             // Cap superior: chirii > 10.000 €/lună (de obicei preț de vânzare salvat greșit
             // ca lună) sau vânzări > 3.000.000 € → preț de card din pagină de categorie.
@@ -3172,7 +3379,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               console.log(JSON.stringify({ kind: 'invalid_price_skipped', url, price, category, reason: price > maxRealisticPrice ? 'price_above_max' : 'price_below_min' }));
               tally(canonicalPlatform(platform, url), 'rejected', 'pret_nerealist');
               genericPageSkipped++;
-              continue;
+              return;
             }
             const validationIssues: string[] = [];
             if (category === 'vanzare') {
@@ -3181,6 +3388,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               if (!zone) validationIssues.push('unknown_zone');
               if (!size || size <= 0) validationIssues.push('missing_size');
             }
+            if (geoUnproven && !validationIssues.includes('unknown_zone')) validationIssues.push('unknown_zone');
             const failedValidation = validationIssues.length > 0;
             const validationRejectionReason = failedValidation
               ? `invalid_data: ${validationIssues.join(',')}`
@@ -3196,7 +3404,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               console.log(JSON.stringify({ kind: 'quality_junk_skipped', url, flags: quality.flags }));
               tally(qualityPlatform, 'rejected', 'calitate_respins');
               genericPageSkipped++;
-              continue;
+              return;
             }
 
             // Duplicat republicat pe alt URL: același proprietar, preț, camere,
@@ -3217,7 +3425,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               duplicateSkipped++;
               tally(qualityPlatform, 'rejected', 'duplicat_acelasi_proprietar');
               console.log(JSON.stringify({ kind: 'duplicate_owner_listing_skipped', url, duplicate_of: knownDuplicate.source_url ?? null }));
-              continue;
+              return;
             }
             // Rezervăm cheia înainte de upsert, ca loturile paralele să nu
             // insereze amândouă același apartament de pe URL-uri diferite.
@@ -3312,6 +3520,15 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 lifecycle_status: suspectSpam || failedValidation || ownerReviewOnly ? 'to_review' : 'new',
               });
               existingUrls.add(url);
+              if (!customQuery && (phoneOnlyHydration ? !phoneFromSearchPayload : needsDetails)) {
+                queueHydration({
+                  kind: 'new', url, sourceUrl: inserted.source_url || url,
+                  rowId: inserted.id ?? null, allowInactive: true, category,
+                  ownerReviewOnly, suspectSpam, failedValidation,
+                  validationIssues: [...validationIssues],
+                  phoneOnly: phoneOnlyHydration,
+                });
+              }
             } else {
               // Already known URL. Previously we dropped it silently, so
               // `last_seen_at` never advanced and a phone discovered on a later
@@ -3377,6 +3594,19 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                   console.warn(`[refresh-duplicate] ${url}: ${refreshErr.message}`);
                   tally(canonicalPlatform(platform, url), 'rejected', 'duplicat_deja_in_baza');
                 } else tally(canonicalPlatform(platform, url), 'updated');
+                const stillMissingAfterRefresh = (existingRow.price == null && patch.price == null)
+                  || (existingRow.size == null && patch.size == null)
+                  || (existingRow.rooms == null && patch.rooms == null)
+                  || (!existingRow.phone_normalized && !patch.phone_normalized);
+                if (!customQuery && stillMissingAfterRefresh
+                  && existingRow.prospect_type !== 'agentie'
+                  && existingRow.lifecycle_status !== 'expired'
+                  && existingRow.lifecycle_status !== 'rejected') {
+                  queueHydration({
+                    kind: 'known', url, sourceUrl: existingRow.source_url || url,
+                    rowId: existingRow.id ?? null, allowInactive: true,
+                  });
+                }
                 // Căutarea manuală trebuie să arate linkul fiecărui anunț găsit,
                 // inclusiv al celor deja salvate ("deja în listă").
                 if (
@@ -3406,7 +3636,41 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 }
               }
             }
-          }
+            },
+            hydrationKey: (job) => job.url,
+            shouldHydrate: (job, hydratedThisQuery) => job.phoneOnly
+              ? hydratePhones && Date.now() - scanStartedAt < MAX_BACKGROUND_RUNTIME_MS - 10_000
+              : shouldHydrateDetail({
+                  needsDetails: true,
+                  elapsedMs: Date.now() - scanStartedAt,
+                  maxRuntimeMs: MAX_BACKGROUND_RUNTIME_MS,
+                  hydratedThisQuery,
+                  url: job.url,
+                }),
+            hydrate: completeFromDetail,
+            onHydrationSkipped: (job, hydratedThisQuery) => {
+              // Cardul e deja procesat ieftin; completarea rămâne
+              // la revizită. Nu e respingere pe buget de timp.
+              console.log(JSON.stringify({
+                kind: 'detail_hydration_skipped', url: job.url,
+                elapsed_ms: Date.now() - scanStartedAt,
+                hydrated_this_query: hydratedThisQuery,
+              }));
+            },
+            onHydrationError: (job, error) => {
+              console.warn(JSON.stringify({
+                kind: 'detail_hydration_failed', url: job.url,
+                error: error instanceof Error ? error.message : String(error),
+              }));
+            },
+            onCheapError: (card, error) => {
+              // Un card care aruncă nu mai oprește restul paginii
+              // deja citite; eroarea se numără pe motivul ei.
+              tally(canonicalPlatform(platform, card.url), 'rejected', 'eroare_procesare');
+              logScrapeError('card_processing', error, { platform, keyword: query, url: card.url });
+              errors.push(`${card.url}: ${error instanceof Error ? error.message : String(error)}`);
+            },
+          });
         } catch (err: any) {
           logScrapeError('platform_loop', err, { platform, keyword: query });
           jobErrors.push({

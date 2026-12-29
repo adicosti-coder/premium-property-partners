@@ -119,11 +119,11 @@ export function describeFailureReason(
  * +20 s grace itself (42 s + 20 s = 62 s), and serial detail hydrations
  * ate it — search ended ~26 s, details ended 48 s and 64 s, so the other
  * ~13 already-read cards were rejected `buget_timp_expirat`, 0 new. The
- * grace exists for cheap processing of already-read cards
- * (shouldProcessFetchedResult), not for starting another 15–32 s detail
- * fetch. A hydration may therefore start only before the soft runtime
- * budget (42 s); cards left after it are saved from card facts in the
- * grace and completed on the next revisit, which already exists.
+ * grace exists for cheap processing of already-read cards, not for
+ * starting another 15–32 s detail fetch. A hydration may therefore
+ * start only before the soft runtime budget (42 s); cards left after
+ * it are saved from card facts in pass 1 of runTwoPassCards and
+ * completed on the next revisit, which already exists.
  */
 export function shouldHydrateDetail(opts: {
   needsDetails: boolean;
@@ -300,34 +300,113 @@ export function prioritizeSlowDirectQueries<T extends { platform: string }>(quer
 }
 
 /**
- * Fetched-card grace past the soft runtime budget. Cards already read
- * from a direct portal list (ownerList: imobiliare.ro/OLX/Storia/
- * Publi24, ownerReview: Homezz/Anuntul.ro) are processed up to 20 s
- * past the budget instead of being
- * discarded whole-page. Diagnostic 24 dec 2026: Homezz and Publi24
- * brought 0 new for a day — 43 + 45 cards rejected
- * buget_timp_expirat, 0 processed — because grace covered only
- * blocked-host owner lists and known ownerReview duplicates, while
- * the repaired imobiliare.ro, the OLX Apify attempts and Anuntul.ro
- * known-card refreshes consumed the budget before their new cards
- * were reached. Processing a fetched card past the budget stays
- * bounded: detail hydration keeps its own gate (shouldHydrateDetail
- * never starts one past the soft runtime budget, so this grace is
- * spent on cheap card processing only — 27 dec 2026), so a new card
- * reached in the grace is saved from its card facts, not hydrated.
- * Search-engine results (neither flag) keep the hard guard.
+ * Two-pass processing of one fetched page (29 dec 2026, approved by
+ * Adrian after the 06:00 imobiliare.ro run failed with HTTP 500,
+ * failures 2 and 10 `buget_timp_expirat` rejections, 0 new, after
+ * 13 + 14 new the day before).
+ *
+ * The old serial loop interleaved cheap card processing with detail
+ * hydration: a hydration started before the 42 s soft budget could
+ * still consume the whole +20 s grace (or fail slowly, HTTP 500),
+ * and every card behind it — already read, already paid for through
+ * the proxy — was rejected `buget_timp_expirat` unprocessed. The
+ * 27 dec repair (shouldHydrateDetail never starts past 42 s) only
+ * bounded where a hydration may START, not how long it may run.
+ *
+ * Pass 1 therefore processes EVERY fetched card cheaply, from card
+ * facts only, with no time gate at all: a card already read is never
+ * rejected on time budget again. That stays bounded by the per-query
+ * card cap and by queriesToStart, which still defers second-depth
+ * queries past the soft budget — only cards of a page already
+ * fetched are guaranteed processing. Cards that need the detail page
+ * queue a hydration job instead of opening it inline.
+ *
+ * Pass 2 then hydrates the queued jobs in order, each start gated by
+ * the caller (shouldHydrateDetail: soft budget + per-query cap), in
+ * whatever budget remains. A hydration that runs long, fails or is
+ * skipped by the gate can no longer take any other card down with
+ * it: every card was already saved/refreshed/rejected on its card
+ * facts in pass 1, and an unhydrated card keeps the existing
+ * completion-on-revisit semantics. One job per hydration key, so the
+ * same listing sighted twice on a page hydrates at most once.
+ *
+ * A cheap-processing failure on one card likewise does not stop the
+ * rest of the page when the caller supplies onCheapError; without a
+ * handler the error propagates, as before.
  */
-export function shouldProcessFetchedResult(opts: {
-  elapsedMs: number;
-  maxRuntimeMs: number;
-  url: string;
-  ownerList?: boolean;
-  ownerReview?: boolean;
-  knownDuplicate?: boolean;
-}): boolean {
-  if (opts.elapsedMs <= opts.maxRuntimeMs) return true;
-  if (opts.elapsedMs > opts.maxRuntimeMs + 20_000) return false;
-  return opts.ownerList === true || opts.ownerReview === true;
+export interface TwoPassResult {
+  cheapProcessed: number;
+  cheapFailed: number;
+  hydrationQueued: number;
+  /** Hydrations started (success or failure); the per-query cap counts attempts. */
+  hydrationAttempted: number;
+  hydrationSkipped: number;
+  hydrationFailed: number;
+}
+
+export async function runTwoPassCards<Card, Job>(
+  cards: readonly Card[],
+  opts: {
+    processCheap: (card: Card, queueHydration: (job: Job) => void) => Promise<void>;
+    shouldHydrate: (job: Job, hydratedThisQuery: number) => boolean;
+    hydrate: (job: Job) => Promise<void>;
+    hydrationKey?: (job: Job) => string;
+    onCheapError?: (card: Card, error: unknown) => void;
+    onHydrationSkipped?: (job: Job, hydratedThisQuery: number) => void;
+    onHydrationError?: (job: Job, error: unknown) => void;
+  },
+): Promise<TwoPassResult> {
+  const result: TwoPassResult = {
+    cheapProcessed: 0,
+    cheapFailed: 0,
+    hydrationQueued: 0,
+    hydrationAttempted: 0,
+    hydrationSkipped: 0,
+    hydrationFailed: 0,
+  };
+  const jobs: Job[] = [];
+  const queuedKeys = new Set<string>();
+  const queueHydration = (job: Job) => {
+    if (opts.hydrationKey) {
+      const key = opts.hydrationKey(job);
+      if (queuedKeys.has(key)) return;
+      queuedKeys.add(key);
+    }
+    jobs.push(job);
+  };
+
+  // Pass 1: every fetched card, cheap, no time gate.
+  for (const card of cards) {
+    try {
+      await opts.processCheap(card, queueHydration);
+      result.cheapProcessed++;
+    } catch (error) {
+      if (!opts.onCheapError) throw error;
+      result.cheapFailed++;
+      opts.onCheapError(card, error);
+    }
+  }
+  result.hydrationQueued = jobs.length;
+
+  // Pass 2: detail hydration in the remaining budget. A long or
+  // failing hydration only consumes its own slot; the gate decides
+  // whether the next one may still start.
+  for (const job of jobs) {
+    if (!opts.shouldHydrate(job, result.hydrationAttempted)) {
+      result.hydrationSkipped++;
+      opts.onHydrationSkipped?.(job, result.hydrationAttempted);
+      continue;
+    }
+    try {
+      await opts.hydrate(job);
+      result.hydrationAttempted++;
+    } catch (error) {
+      result.hydrationFailed++;
+      result.hydrationAttempted++;
+      opts.onHydrationError?.(job, error);
+    }
+  }
+  return result;
 }
 
 /**

@@ -18,7 +18,7 @@ import {
   selectRunQueries,
   COLLECTOR_BATCH_SIZE,
   queriesToStart,
-  shouldProcessFetchedResult,
+  runTwoPassCards,
   shouldRetryAnuntulRead,
   sortKeywords,
 } from "../../supabase/functions/scrape-prospects/collectorPolicy";
@@ -252,33 +252,91 @@ describe("imobiliare.ro fetched cards are not discarded (diagnostic 19 dec 2026)
       .toEqual(["c", "e", "a", "b", "d", "f"]);
   });
 
-  it("owner-list cards from a blocked host process past the soft budget, bounded", () => {
-    const base = { maxRuntimeMs: 42_000, url: "https://www.imobiliare.ro/oferta/x-123456789", ownerList: true };
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
-    // Search-engine results (no direct-portal flag) keep the hard guard.
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerList: false })).toBe(false);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, ownerList: false })).toBe(true);
+  it("two-pass: hydration started before 42 s failing HTTP 500 past the grace rejects no read card (29 dec 2026, 06:00)", async () => {
+    // Live shape 29 dec 2026, imobiliare.ro 06:00 run: HTTP 500,
+    // failures 2, 10 buget_timp_expirat, 0 new — a detail hydration
+    // started inside the soft budget consumed the +20 s grace and
+    // the cards behind it, already read through the paid proxy,
+    // were discarded unprocessed. Two-pass: pass 1 cheap-processes
+    // every card first, pass 2 hydrates in the remaining budget.
+    const cards = Array.from({ length: 15 }, (_, i) => ({
+      url: `https://www.imobiliare.ro/oferta/apartament-${100000000 + i}`,
+      ownerList: true,
+    }));
+    let elapsedMs = 30_000; // proxy search done at 30 s of the 42 s budget
+    const events: string[] = [];
+    const rejected: Record<string, number> = {};
+    const result = await runTwoPassCards<(typeof cards)[number], { url: string }>(cards, {
+      processCheap: async (card, queueHydration) => {
+        elapsedMs += 100; // cheap card processing + save
+        events.push(`cheap:${card.url}`);
+        queueHydration({ url: card.url });
+      },
+      shouldHydrate: (job, hydratedThisQuery) => shouldHydrateDetail({
+        needsDetails: true, elapsedMs, maxRuntimeMs: 42_000, hydratedThisQuery, url: job.url,
+      }),
+      hydrate: async (job) => {
+        events.push(`hydrate:${job.url}`);
+        elapsedMs = 70_000; // detail fetch hangs past budget + grace, then HTTP 500
+        throw new Error("HTTP 500");
+      },
+      hydrationKey: (job) => job.url,
+      onHydrationError: () => { events.push("hydration_failed"); },
+    });
+    // Every read card was cheap-processed before any hydration ran.
+    expect(result.cheapProcessed).toBe(15);
+    expect(events.slice(0, 15).every((e) => e.startsWith("cheap:"))).toBe(true);
+    expect(rejected.buget_timp_expirat ?? 0).toBe(0);
+    // The failing hydration consumed only its own slot; the rest are
+    // skipped by the gate and completed on revisit, not rejected.
+    expect(result.hydrationQueued).toBe(15);
+    expect(result.hydrationAttempted).toBe(1);
+    expect(result.hydrationFailed).toBe(1);
+    expect(result.hydrationSkipped).toBe(14);
   });
 
-  it("new Homezz/Publi24 cards already fetched process past the soft budget, bounded", () => {
-    // 23-24 dec 2026: Homezz 43 + Publi24 45 cards rejected
-    // buget_timp_expirat, 0 processed, 0 new for a day — grace covered
-    // only blocked-host owner lists and known ownerReview duplicates.
-    const publi = { maxRuntimeMs: 42_000, url: "https://www.publi24.ro/anunturi/x", ownerList: true };
-    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 47_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 62_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...publi, elapsedMs: 62_001 })).toBe(false);
-    const homezz = {
-      maxRuntimeMs: 42_000,
-      url: "https://homezz.ro/vanzare-apartamente/timisoara-tm/x-12345.html",
-      ownerReview: true,
-      knownDuplicate: false,
-    };
-    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 47_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 62_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...homezz, elapsedMs: 62_001 })).toBe(false);
+  it("two-pass: a search ending past the grace still cheap-processes every fetched card", async () => {
+    // 23-24 dec 2026 shape, now structural: Homezz/Publi24 cards
+    // fetched late are no longer discarded on time budget at all —
+    // pass 1 has no time gate, only hydration starts stay gated.
+    for (const host of ["https://www.publi24.ro/anunturi/x", "https://homezz.ro/vanzare-apartamente/timisoara-tm/x-12345.html"]) {
+      const cards = Array.from({ length: 15 }, (_, i) => ({ url: `${host}-${i}` }));
+      let elapsedMs = 80_000; // search returned after budget + grace
+      const cheap: string[] = [];
+      const result = await runTwoPassCards<(typeof cards)[number], { url: string }>(cards, {
+        processCheap: async (card, queueHydration) => {
+          cheap.push(card.url);
+          queueHydration({ url: card.url });
+        },
+        shouldHydrate: (job, hydratedThisQuery) => shouldHydrateDetail({
+          needsDetails: true, elapsedMs, maxRuntimeMs: 42_000, hydratedThisQuery, url: job.url,
+        }),
+        hydrate: async () => { elapsedMs += 1_000; },
+        hydrationKey: (job) => job.url,
+      });
+      expect(cheap).toHaveLength(15);
+      expect(result.cheapProcessed).toBe(15);
+      expect(result.hydrationAttempted).toBe(0);
+      expect(result.hydrationSkipped).toBe(15);
+    }
+    // Inside the budget, pass 2 hydrates up to the per-query cap
+    // (2 for imobiliare.ro) and skips the rest for the revisit.
+    const cards = Array.from({ length: 15 }, (_, i) => ({
+      url: `https://www.imobiliare.ro/oferta/apartament-${200000000 + i}`,
+    }));
+    let elapsedMs = 10_000;
+    const hydratedUrls: string[] = [];
+    const result = await runTwoPassCards<(typeof cards)[number], { url: string }>(cards, {
+      processCheap: async (card, queueHydration) => { queueHydration({ url: card.url }); },
+      shouldHydrate: (job, hydratedThisQuery) => shouldHydrateDetail({
+        needsDetails: true, elapsedMs, maxRuntimeMs: 42_000, hydratedThisQuery, url: job.url,
+      }),
+      hydrate: async (job) => { elapsedMs += 5_000; hydratedUrls.push(job.url); },
+      hydrationKey: (job) => job.url,
+    });
+    expect(result.cheapProcessed).toBe(15);
+    expect(hydratedUrls).toEqual([cards[0].url, cards[1].url]);
+    expect(result.hydrationSkipped).toBe(13);
   });
 
   it("known-listing identity ignores www/bare host and tracking params", () => {
@@ -464,22 +522,36 @@ describe("Anuntul.ro secondary anomalies (diagnostic 23 dec 2026)", () => {
     expect(mergeAnuntulCards(sale, rent, new Set(), 0)).toEqual([]);
   });
 
-  it("known ownerReview duplicates process past the soft budget, bounded", () => {
-    // 23 dec 2026 06:00: 15 rent cards fetched, 0 updated, 0 rejected.
-    const base = {
-      maxRuntimeMs: 42_000,
-      url: "https://www.anuntul.ro/anunt-inchiriere-apartament-2-camere-timisoara-x",
-      ownerReview: true,
-      knownDuplicate: true,
-    };
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_000 })).toBe(true);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 62_001 })).toBe(false);
-    // A NEW ownerReview card processes too (24 dec 2026 Homezz zero);
-    // detail hydration past the budget stays gated separately.
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, knownDuplicate: false })).toBe(true);
-    // Search-engine duplicates without ownerReview keep the hard guard.
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 47_000, ownerReview: false })).toBe(false);
-    expect(shouldProcessFetchedResult({ ...base, elapsedMs: 10_000, knownDuplicate: false })).toBe(true);
+  it("two-pass: one cheap failure stops no other card, one listing hydrates at most once", async () => {
+    // Known ownerReview duplicates (23 dec 2026) refresh cheaply in
+    // pass 1 like every fetched card; a card that throws is counted
+    // on its own reason and the rest of the page still processes.
+    const cards = [
+      { url: "https://www.anuntul.ro/anunt-inchiriere-apartament-1" },
+      { url: "https://www.anuntul.ro/anunt-inchiriere-apartament-2" },
+      { url: "https://www.anuntul.ro/anunt-inchiriere-apartament-1" },
+      { url: "https://www.anuntul.ro/anunt-inchiriere-apartament-3" },
+    ];
+    const cheap: string[] = [];
+    const cheapErrors: string[] = [];
+    const hydratedUrls: string[] = [];
+    const result = await runTwoPassCards<(typeof cards)[number], { url: string }>(cards, {
+      processCheap: async (card, queueHydration) => {
+        if (card.url.endsWith("-2")) throw new Error("db write failed");
+        cheap.push(card.url);
+        queueHydration({ url: card.url });
+      },
+      shouldHydrate: () => true,
+      hydrate: async (job) => { hydratedUrls.push(job.url); },
+      hydrationKey: (job) => job.url,
+      onCheapError: (card) => { cheapErrors.push(card.url); },
+    });
+    expect(cheap).toEqual([cards[0].url, cards[2].url, cards[3].url]);
+    expect(cheapErrors).toEqual([cards[1].url]);
+    expect(result.cheapProcessed).toBe(3);
+    expect(result.cheapFailed).toBe(1);
+    // The same listing sighted twice queues one hydration job.
+    expect(result.hydrationQueued).toBe(2);
+    expect(hydratedUrls).toEqual([cards[0].url, cards[3].url]);
   });
 });
