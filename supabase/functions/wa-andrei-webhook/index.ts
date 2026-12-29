@@ -45,6 +45,10 @@ import {
 import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
 import { notifyAgentInbound, notifyOwnerHandover, notifyClientCallRequest, ADMIN_WA_ALERT_NUMBERS, type OwnerHandoverResult } from "../_shared/waAgentNotify.ts";
 import { notifyConsentReply } from "../_shared/waPublishConsentNotify.ts";
+import {
+  TAKEOVER_TEST_STEP2_BUTTONS, isTakeoverTestTemplate, takeoverTestCohort,
+  takeoverTestStep2Message, warmReplyAlertText,
+} from "../_shared/ownerTakeoverTestPolicy.ts";
 import { ADMIN_INSPECTION_PHONE, OWNER_WAITING_ADMIN_TEXT, parseInspectionReply, handleInspectionDecision } from "../_shared/listingInspection.ts";
 
 const corsHeaders = {
@@ -643,11 +647,13 @@ Deno.serve(async (req) => {
         let conversationListing: {
           id: string; zone?: string | null; source_url?: string | null;
           short_code?: string | null; category?: string | null;
+          rooms?: number | null; size?: number | null; price?: number | null;
+          lead_score?: number | null;
         } | null = null;
         if (twoStepState.prospectListingId) {
           try {
             const { data: listing } = await supabase.from("prospect_listings")
-              .select("id, zone, source_url, short_code, category")
+              .select("id, zone, source_url, short_code, category, rooms, size, price, lead_score")
               .eq("id", twoStepState.prospectListingId).maybeSingle();
             conversationListing = listing ?? null;
           } catch (e) {
@@ -683,17 +689,25 @@ Deno.serve(async (req) => {
               // pasul 2 nu se construiește din alt anunț: poarta comună
               // blochează cu `step2_preview_unverified` și jurnalul ridică
               // alerta, în loc să plece linkul altui anunț.
-              quick = {
-                kind: "owner_two_step2",
-                text: twoStepSecondMessage(ownerOutreachPreviewUrl({
-                  ...(conversationListing ?? {}),
-                  zone: resolveOwnerZone({
-                    ownerCorrectedZone, listingZone: conversationListing?.zone,
-                  }).zone,
-                  short_code: conversationListing?.short_code ?? null,
-                })),
-                buttons: TWO_STEP_BUTTONS,
-              };
+              const previewUrl = ownerOutreachPreviewUrl({
+                ...(conversationListing ?? {}),
+                zone: resolveOwnerZone({
+                  ownerCorrectedZone, listingZone: conversationListing?.zone,
+                }).zone,
+                short_code: conversationListing?.short_code ?? null,
+              });
+              // Test 14 zile: pasul 2 curat, fără hotelier/randament.
+              quick = isTakeoverTestTemplate(consentRow?.request_template)
+                ? {
+                    kind: "owner_two_step2",
+                    text: takeoverTestStep2Message(previewUrl),
+                    buttons: TAKEOVER_TEST_STEP2_BUTTONS,
+                  }
+                : {
+                    kind: "owner_two_step2",
+                    text: twoStepSecondMessage(previewUrl),
+                    buttons: TWO_STEP_BUTTONS,
+                  };
               if (conversationListing) {
                 await persistOwnerFlowState("pas2_trimis", "pas2_trimis");
               }
@@ -843,6 +857,34 @@ Deno.serve(async (req) => {
           });
         } catch (e) {
           console.error("[wa-webhook] consent reply email failed:", e);
+        }
+
+        // Test 14 zile: „Discuție 15 minute” = răspuns cald, alertă imediată
+        // către Adrian cu rezumatul de 3 rânduri (preluare personală în 1 oră).
+        if (/discutie 15 minute/i.test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) {
+          try {
+            const reserved = await reservePhoneSend(supabase, from, "owner_warm_reply_alert", 24 * 3600 * 1000);
+            const alert = reserved
+              ? await notifyOwnerHandover(supabase, {
+                phone: from, profile_name: profileName,
+                message: warmReplyAlertText({
+                  zone: conversationListing?.zone, category: conversationListing?.category,
+                  rooms: conversationListing?.rooms, size: conversationListing?.size,
+                  price: conversationListing?.price, reply: text,
+                  cohort: takeoverTestCohort(conversationListing?.lead_score),
+                }),
+                kind: "owner_warm_reply", conversation_id: convId,
+                prospect: ownerCtx ?? await loadProspectContext(supabase, from),
+              })
+              : null;
+            if (reserved) await markPhoneSent(supabase, from, "owner_warm_reply_alert");
+            await recordOwnerHandoff(supabase, {
+              kind: "owner_warm_reply", phone: from, conversationId: convId, waMessageId: waId,
+              message: text, alert, alertSkipped: "alert_sent_last_24h",
+            });
+          } catch (e) {
+            console.error("[wa-webhook] warm reply alert failed:", e);
+          }
         }
 
         // Întrebare scrisă de proprietar → alertă pe numerele de administrare

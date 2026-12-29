@@ -31,6 +31,9 @@ import {
   WA_OWNER_TWO_STEP_TEMPLATE,
 } from "./waOwnerOutreachTemplate.ts";
 import { isApprovedRefusalClosing } from "./waExitGuard.ts";
+import {
+  TAKEOVER_TEST_STEP2_BUTTONS, isTakeoverTestTemplate, takeoverTestTextClean,
+} from "./ownerTakeoverTestPolicy.ts";
 
 /** Starea proprietarului în fluxul în doi pași, din dovezile din bază. */
 export interface TwoStepFlowState {
@@ -75,12 +78,21 @@ const STEP2_TEXT_MARKERS = [
 export function isApprovedStep2Message(out: TwoStepOutbound): boolean {
   if (out.kind !== "owner_two_step2") return false;
   const titles = (out.buttons ?? []).map((b) => String(b?.title ?? ""));
-  const expected = TWO_STEP_BUTTONS.map((b) => b.title);
-  if (titles.length !== expected.length || titles.some((t, i) => t !== expected[i])) {
-    return false;
-  }
   const text = String(out.text ?? "");
-  return STEP2_TEXT_MARKERS.every((m) => text.includes(m));
+  const expected = TWO_STEP_BUTTONS.map((b) => b.title);
+  if (titles.length === expected.length && titles.every((t, i) => t === expected[i])) {
+    return STEP2_TEXT_MARKERS.every((m) => text.includes(m));
+  }
+  // Pasul 2 curat al testului 14 zile: previzualizare + publicare, fără
+  // hotelier/randament (deciziile lui Adrian, 29 dec 2026 seara).
+  const testTitles = TAKEOVER_TEST_STEP2_BUTTONS.map((b) => b.title);
+  if (titles.length === testTitles.length && titles.every((t, i) => t === testTitles[i])) {
+    return text.includes("publicăm gratuit pe realtrust.ro")
+      && text.includes("filtrăm cererile")
+      && /realtrust\.ro\/(e\/|analiza-anunt)/.test(text)
+      && takeoverTestTextClean(text);
+  }
+  return false;
 }
 
 /**
@@ -97,7 +109,7 @@ export function twoStepOutboundDecision(
   if (!state.inTwoStepFlow || state.step2Sent) return { allowed: true };
 
   // Pasul 1 însuși (primul contact) poate pleca.
-  if (out.template === WA_OWNER_TWO_STEP_TEMPLATE) return { allowed: true };
+  if (out.template === WA_OWNER_TWO_STEP_TEMPLATE || isTakeoverTestTemplate(out.template)) return { allowed: true };
 
   // Închiderea politicoasă la refuz, cu textul exact aprobat, poate pleca
   // oricând (o singură dată — poarta comună verifică duplicatul).

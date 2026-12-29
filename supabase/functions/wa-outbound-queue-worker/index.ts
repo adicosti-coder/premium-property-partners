@@ -31,6 +31,9 @@ import {
   isOwnerOutreachTemplate, twoStepTemplateParams,
 } from "../_shared/waOwnerOutreachTemplate.ts";
 import { ensureOwnerTwoStepTemplate } from "../_shared/ownerTwoStepTemplate.ts";
+import {
+  isTakeoverTestTemplate, takeoverTestParams,
+} from "../_shared/ownerTakeoverTestPolicy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -348,7 +351,7 @@ Deno.serve(async (req) => {
   }
 
   const SELECT_COLS =
-    "id, created_at, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, location, rooms, size, source_url, short_code, do_not_call)";
+    "id, created_at, phone_normalized, prospect_listing_id, template_name, template_language, template_params, attempts, conversation_id, source, priority, scheduled_at, prospect_listings(created_at, lead_score, seller_type, agency_suspicion_score, owner_sentiment, prospect_type, contact_name, title, tags, outreach_status, category, zone, location, rooms, size, price, source_url, short_code, do_not_call)";
   let query = supabase.from("wa_outbound_queue").select(SELECT_COLS);
 
   if (body.queue_id) {
@@ -411,7 +414,7 @@ Deno.serve(async (req) => {
   const TIME_BUDGET_MS = 40_000;
 
   let estimateTemplateStatus: string | null = null;
-  let twoStepTemplateStatus: string | null = null;
+  const templateStatusByName = new Map<string, string>();
   // Automatizarea mesajelor către proprietari (17 dec 2026): comutator
   // fail-closed implicit oprit, fereastră 09:00–19:00, cap 10/zi.
   // Rândurile rămân în coadă (deferred), nu sunt anulate, cât timp e oprită.
@@ -493,7 +496,12 @@ Deno.serve(async (req) => {
         results.push({ id: item.id, status: "blocked_isho" });
         continue;
       }
-      twoStepTemplateStatus ??= await ensureOwnerTwoStepTemplate();
+      const step1Template = isTakeoverTestTemplate(item.template_name)
+        ? String(item.template_name) : WA_OWNER_TWO_STEP_TEMPLATE;
+      if (!templateStatusByName.has(step1Template)) {
+        templateStatusByName.set(step1Template, await ensureOwnerTwoStepTemplate(step1Template));
+      }
+      const twoStepTemplateStatus = templateStatusByName.get(step1Template)!;
       if (twoStepTemplateStatus !== "APPROVED") {
         await supabase.from("wa_outbound_queue")
           .update({
@@ -526,7 +534,9 @@ Deno.serve(async (req) => {
     {
       const pl = (item as any).prospect_listings ?? null;
       const agency = !!pl && (isAgencyProspect(pl) || pl.outreach_status === "blocked_agency");
-      const coldBlock = COLD_OUTREACH_SOURCES.has(String(item.source ?? "")) ? autoOutreachBlockReason(pl) : null;
+      const coldBlock = COLD_OUTREACH_SOURCES.has(String(item.source ?? ""))
+        ? autoOutreachBlockReason(pl, { takeoverTestCohort: isTakeoverTestTemplate(item.template_name) })
+        : null;
       const why = agency ? "blocked_agency" : coldBlock;
       T("Eligibilitate proprietar", !why, why ? `Blocat: ${AUTO_OUTREACH_BLOCK_LABELS[why]}` : "Particular confirmat");
       if (why) {
@@ -644,7 +654,7 @@ Deno.serve(async (req) => {
     );
     const queueCategory = queueSourceCategory(item.source);
     const selectedTemplate = queueCategory === "first_contact"
-      ? WA_OWNER_TWO_STEP_TEMPLATE
+      ? (isTakeoverTestTemplate(item.template_name) ? String(item.template_name) : WA_OWNER_TWO_STEP_TEMPLATE)
       : item.source === "publish_consent_request" || item.source === "publish_consent_reminder"
         ? await preferredPublishConsentTemplate()
         : item.template_name;
@@ -881,7 +891,14 @@ Deno.serve(async (req) => {
       // `andrei_followup_ro` are 0 variabile: parametrii moșteniți de la
       // mesajul inițial se golesc aici, inclusiv pe rândurile vechi.
       let templateParams = queueTemplateParams(selectedTemplate, item.template_params);
-      if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
+      if (isTakeoverTestTemplate(selectedTemplate)) {
+        templateParams = plForTemplate
+          ? [...takeoverTestParams({
+              zoneParam: twoStepTemplateParams(plForTemplate)[1],
+              rooms: plForTemplate.rooms, size: plForTemplate.size, price: plForTemplate.price,
+            })]
+          : templateParams;
+      } else if (selectedTemplate === WA_OWNER_TWO_STEP_TEMPLATE) {
         // Parametrii se recalculează la plecare: tipul anunțului,
         // zona/complexul curat (complexele aprobate, ISHO blocat). Rândurile
         // vechi cu 3 parametri (salut, tip, zonă) pierd salutul, nu tipul/zona.

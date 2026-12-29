@@ -100,6 +100,9 @@ export const OWNER_OUTREACH_TEMPLATE_NAMES: readonly string[] = [
   // Abordarea în 2 pași (19 dec 2026): acordul contează doar după pasul 2,
   // poarta o ține webhook-ul (confirmarea de la pasul 1 nu publică).
   "outreach_disponibilitate_v1",
+  // Test 14 zile (29 dec 2026): pasul 1 dublă ofertă, pasul 2 curat.
+  "outreach_preluare_test_inchiriere_v1",
+  "outreach_preluare_test_vanzare_v1",
 ];
 
 export function isOwnerOutreachTemplate(name?: string | null): boolean {
@@ -182,7 +185,9 @@ export function ownerOutreachConsentCheck(
   // NU acord de publicare — acordul contează doar după pasul 2 cu butoane
   // (opts.step2Sent). Fără această poartă, wa-consent-recheck putea
   // înregistra acordul sărind pasul 2 aprobat.
-  if (requestTemplate === "outreach_disponibilitate_v1" && !opts?.step2Sent) {
+  if ((requestTemplate === "outreach_disponibilitate_v1" ||
+    requestTemplate === "outreach_preluare_test_inchiriere_v1" ||
+    requestTemplate === "outreach_preluare_test_vanzare_v1") && !opts?.step2Sent) {
     return { status: "not_applicable" };
   }
   if (isOwnerOutreachTemplate(requestTemplate)) {
@@ -527,8 +532,10 @@ export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
 export function classifyTwoStepSecondReply(raw: string): TwoStepReplyKind {
   const t = norm(raw);
   if (!t) return "question";
-  if (t === norm(TWO_STEP_BUTTONS[0].title)
+  if (t === norm(TWO_STEP_BUTTONS[0].title) || t === "publicati anuntul"
     || /^(da|ok|se poate|publicati|publica|da,? publicati|da,? se poate|de acord|sunt de acord|puteti publica)\b/.test(t)) return "consent";
+  // „Discuție 15 minute” = răspuns cald pentru Adrian, nu acord/refuz.
+  if (t === "discutie 15 minute") return "question";
   if (t === norm(TWO_STEP_BUTTONS[2].title)
     || /^(nu|nu ma intereseaza|nu sunt interesat|stergeti|nu vreau agentii|nu vreau|retrag|stop)\b/.test(t)) return "refusal";
   return "question";

@@ -30,6 +30,7 @@ import {
   PUBLISH_RECONFIRMATION_SOURCE,
   PUBLISH_RECONFIRMATION_TEMPLATE,
 } from "./publishReconfirmation.ts";
+import { isTakeoverTestTemplate } from "./ownerTakeoverTestPolicy.ts";
 
 export const QUEUE_STEP1_TEMPLATE = "outreach_disponibilitate_v1";
 
@@ -187,7 +188,7 @@ export function queueGuardDecision(input: {
   }
 
   if (category === "first_contact") {
-    if (template !== QUEUE_STEP1_TEMPLATE) {
+    if (template !== QUEUE_STEP1_TEMPLATE && !isTakeoverTestTemplate(template)) {
       return cancel(
         "blocked_first_contact_template",
         "anulat: primul contact pleacă doar pe șablonul pasului 1 aprobat",
