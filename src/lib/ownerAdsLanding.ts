@@ -4,8 +4,12 @@
  * Meta's click→page figure only counts visitors who accepted all cookies
  * (the pixel fires after "Accept toate"), so the separate ad test is judged
  * on real arrivals recorded here instead: one anonymous row per session in
- * cta_analytics, UTM parameters only — never fbclid/gclid, never personal
- * data. Organic visits without UTM are not recorded.
+ * cta_analytics, UTM parameters plus a has_fbclid boolean — never the
+ * fbclid/gclid value itself, never personal data. The boolean separates
+ * real Meta ad clicks (fbclid present) from manual/preview openings of a
+ * UTM link, so arrival reporting can exclude previews and pre-launch
+ * bursts instead of counting every UTM opening. Organic visits without
+ * UTM are not recorded.
  */
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
@@ -20,6 +24,17 @@ export function ownerAdsUtm(search: string): Record<string, string> {
     if (value) utm[key] = value;
   }
   return utm;
+}
+
+/**
+ * Metadata recorded for one UTM arrival: the UTM parameters and whether
+ * the URL carried a Meta click id. The fbclid value is never stored.
+ */
+export function ownerAdsLandingMetadata(
+  search: string,
+): Record<string, string | boolean> {
+  const hasFbclid = Boolean(new URLSearchParams(search).get("fbclid")?.trim());
+  return { ...ownerAdsUtm(search), has_fbclid: hasFbclid };
 }
 
 /** Record this session's UTM arrival once. Fire-and-forget, never throws. */
@@ -40,7 +55,7 @@ export async function trackOwnerAdsLanding(): Promise<void> {
       cta_type: "owner_ads_landing",
       page_path: window.location.pathname,
       session_id: sid,
-      metadata: utm,
+      metadata: ownerAdsLandingMetadata(window.location.search),
     });
   } catch {
     /* measurement must never interrupt the page */

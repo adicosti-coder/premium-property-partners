@@ -5,7 +5,11 @@
  * attributed back to a campaign, a WhatsApp outreach link sent by Andrei,
  * or an organic visit.
  *
- * Captured ONCE per session (first touch wins) and stored in sessionStorage.
+ * Captured once per session and stored in sessionStorage. First touch wins
+ * between campaign touches, with one exception: a campaign touch (UTM /
+ * click id / outreach tag) overwrites an earlier organic-referrer-only
+ * capture, so a visitor who first arrived organically and later clicks an
+ * ad in the same session is still attributed to the campaign.
  * No personal data is stored here — only marketing parameters that were
  * already present in the URL the visitor opened.
  */
@@ -61,15 +65,19 @@ const read = (): CampaignAttribution | null => {
   }
 };
 
+const hasCampaignParams = (a: CampaignAttribution): boolean =>
+  PARAM_KEYS.some((key) => Boolean(a[key]));
+
 /**
  * Capture attribution from the current URL. Safe to call on every route
- * change — the first capture of a session is never overwritten.
+ * change — a campaign capture is never overwritten, but it replaces an
+ * earlier organic-referrer-only capture in the same session.
  */
 export function captureCampaignAttribution(): CampaignAttribution | null {
   if (typeof window === "undefined") return null;
 
   const existing = read();
-  if (existing) return existing;
+  if (existing && hasCampaignParams(existing)) return existing;
 
   try {
     const params = new URLSearchParams(window.location.search);
@@ -80,6 +88,13 @@ export function captureCampaignAttribution(): CampaignAttribution | null {
       if (value) attribution[key] = value;
     }
 
+    // Organic first touch already stored and this page brings no campaign
+    // parameters either: keep the original capture untouched.
+    if (existing && !hasCampaignParams(attribution)) return existing;
+    // Campaign touch replacing an organic capture keeps the A/B variant
+    // already shown in this session.
+    if (existing?.cta_variant) attribution.cta_variant = existing.cta_variant;
+
     const referrer = clean(document.referrer);
     const isExternalReferrer =
       referrer && !referrer.includes(window.location.hostname);
@@ -88,7 +103,8 @@ export function captureCampaignAttribution(): CampaignAttribution | null {
     if (!Object.keys(attribution).length && !isExternalReferrer) return null;
 
     attribution.landing_path = window.location.pathname.slice(0, 200);
-    if (isExternalReferrer) attribution.referrer = referrer;
+    // A campaign touch is attributed to the campaign, not the referrer.
+    if (isExternalReferrer && !hasCampaignParams(attribution)) attribution.referrer = referrer;
     attribution.captured_at = new Date().toISOString();
 
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(attribution));
