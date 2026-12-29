@@ -614,3 +614,31 @@ export function mergeAnuntulCards<T extends { url: string }>(
   }
   return out;
 }
+
+/**
+ * Auction/category pages are never individual listings (29 dec 2026):
+ * imobiliare.ro/licitatii/judetul-timis entered collection as a fake
+ * listing titled „Executări silite în Județul Timiș", with a RON price
+ * stored as EUR and an unproven recovered phone, agency suspicion 85
+ * with no agency proven. The page lists many different properties, so
+ * no card fact on it belongs to a single seller. Reject by URL segment
+ * on any source, and by generic category title when the URL shape is
+ * unknown. A real offer merely mentioning enforcement in its title
+ * („Apartament … executare silită") does not match: only titles that
+ * START as a category heading are generic.
+ */
+export function isAuctionCategoryPage(
+  url: string | null | undefined,
+  title: string | null | undefined,
+): boolean {
+  const path = String(url || '').toLowerCase().split(/[?#]/)[0];
+  if (/\/(licitatii|licitatie|executari-silite)(\/|$)/.test(path)) return true;
+  const t = String(title || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  return /^executari silite\b/.test(t)
+    || /^licitatii\b/.test(t)
+    || /\blicitatii (imobiliare|in judetul)\b/.test(t);
+}

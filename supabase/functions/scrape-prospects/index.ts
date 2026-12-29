@@ -6,7 +6,7 @@ import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEAR
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
 import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
-import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, runTwoPassCards, shouldHydrateDetail, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
+import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isAuctionCategoryPage, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, runTwoPassCards, shouldHydrateDetail, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanCollectedText, cleanTitle, isSameProspectDuplicate, loadDisabledSources, prospectDuplicateKey, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 import { KEYWORD_AUTO_PARK_REASON } from "../_shared/keywordRetest.ts";
 
@@ -1982,6 +1982,12 @@ function isGenericSearchPage(url: string | null | undefined, title: string | nul
   const rawUrl = String(url || '');
   const u = rawUrl.toLowerCase().split('?')[0];
   const t = removeDiacritics(String(title || '').toLowerCase());
+
+  // 0a. Auction/category pages (imobiliare.ro/licitatii/… and generic
+  // „Executări silite în Județul …" titles) list many properties and
+  // are never one seller's listing — reject before the individual-ad
+  // allow below, even if a slug under /licitatii/ carries a numeric id.
+  if (isAuctionCategoryPage(rawUrl, title)) return true;
 
   // 0. Reject by file extension (PDFs, docs, archives are never live ads)
   if (/\.(pdf|docx?|xlsx?|zip|rar)(\?|$)/i.test(u)) return true;
