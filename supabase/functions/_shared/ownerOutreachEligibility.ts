@@ -112,10 +112,16 @@ export function agencyBlockReason(p: OutreachProspect | null | undefined): strin
 export type AutoOutreachBlock = "blocked_agency" | "not_private" | "low_score";
 
 /** De ce nu poate pleca un mesaj automat de prospectare, sau null dacă poate. */
-export function autoOutreachBlockReason(p: OutreachProspect | null | undefined): AutoOutreachBlock | null {
+export function autoOutreachBlockReason(
+  p: OutreachProspect | null | undefined,
+  opts?: { takeoverTestCohort?: boolean },
+): AutoOutreachBlock | null {
   if (!p || isAgencyProspect(p) || p.outreach_status === BLOCKED_AGENCY_STATUS) return "blocked_agency";
   if (p.seller_type !== "privat") return "not_private";
-  if (!(Number(p.lead_score ?? 0) > OUTREACH_MIN_SCORE)) return "low_score";
+  // Test 14 zile (Adrian, 29 dec 2026): cohorta B scor 45–60 intră doar
+  // pe ruta de test marcată; pragul agenție 85 rămâne neatins.
+  const minScore = opts?.takeoverTestCohort ? 45 : OUTREACH_MIN_SCORE + 1;
+  if (!(Number(p.lead_score ?? 0) >= minScore)) return "low_score";
   return null;
 }
 
@@ -160,8 +166,11 @@ export type AutoOutreachCandidate = OutreachProspect & {
 export type AutoOutreachSkip = AutoOutreachBlock | "no_phone" | "closed" | "excluded" | "already_contacted" | "stale" | "inactive_on_source";
 
 /** De ce nu pleacă primul mesaj automat după clasificare, sau null dacă toate condițiile sunt îndeplinite. */
-export function autoFirstMessageSkip(p: AutoOutreachCandidate | null | undefined, now = new Date()): AutoOutreachSkip | null {
-  const block = autoOutreachBlockReason(p);
+export function autoFirstMessageSkip(
+  p: AutoOutreachCandidate | null | undefined, now = new Date(),
+  opts?: { takeoverTestCohort?: boolean },
+): AutoOutreachSkip | null {
+  const block = autoOutreachBlockReason(p, opts);
   if (block || !p) return block ?? "blocked_agency";
   if (!validOutreachMobile(p.phone_normalized || p.contact_phone)) return "no_phone";
   if (p.outreach_status) return "already_contacted";

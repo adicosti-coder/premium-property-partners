@@ -31,6 +31,7 @@ import {
   type TwoStepFlowState,
 } from "./ownerTwoStepGuard.ts";
 import { WA_OWNER_TWO_STEP_TEMPLATE } from "./waOwnerOutreachTemplate.ts";
+import { TAKEOVER_TEST_TEMPLATES } from "./ownerTakeoverTestPolicy.ts";
 import {
   deriveOwnerState,
   extractOwnerZoneCorrection,
@@ -83,19 +84,19 @@ export async function loadTwoStepFlowState(
   const [consent, queue, step1Msg, step2Msg] = await Promise.all([
     sb.from("wa_publish_consents").select("id, prospect_listing_id")
       .in("phone_normalized", variants)
-      .eq("request_template", WA_OWNER_TWO_STEP_TEMPLATE)
+      .in("request_template", [WA_OWNER_TWO_STEP_TEMPLATE, ...TAKEOVER_TEST_TEMPLATES])
       .order("requested_at", { ascending: false, nullsFirst: false })
       .limit(1),
     sb.from("wa_outbound_queue").select("id, prospect_listing_id")
       .in("phone_normalized", variants)
-      .eq("template_name", WA_OWNER_TWO_STEP_TEMPLATE)
+      .in("template_name", [WA_OWNER_TWO_STEP_TEMPLATE, ...TAKEOVER_TEST_TEMPLATES])
       .in("status", ["sent", "replied"])
       .order("sent_at", { ascending: false, nullsFirst: false })
       .limit(1),
     convIds.length
       ? sb.from("wa_messages").select("id")
         .in("conversation_id", convIds).eq("direction", "outbound")
-        .eq("template_name", WA_OWNER_TWO_STEP_TEMPLATE).is("error", null)
+        .in("template_name", [WA_OWNER_TWO_STEP_TEMPLATE, ...TAKEOVER_TEST_TEMPLATES]).is("error", null)
         .limit(1)
       : Promise.resolve({ data: [] }),
     convIds.length

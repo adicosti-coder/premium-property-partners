@@ -17,6 +17,7 @@
 // Fișier pur (fără Deno/Supabase), folosit de funcții și de teste.
 
 import { autoFirstMessageSkip, validOutreachMobile, type AutoOutreachCandidate } from "./ownerOutreachEligibility.ts";
+import { takeoverTestCohort, takeoverTestRank } from "./ownerTakeoverTestPolicy.ts";
 
 export const OWNER_OUTREACH_AUTO_SOURCE = "owner_outreach_auto";
 export const OWNER_OUTREACH_AUTOMATION_SETTING = "owner_outreach_automation";
@@ -216,7 +217,7 @@ export type AutomationSkip = ReturnType<typeof autoFirstMessageSkip> | "incomple
  * excluderi, niciodată contactat) plus completitudinea anunțului.
  */
 export function automationSkip(p: CompleteListing | null | undefined, now = new Date()): AutomationSkip {
-  const skip = autoFirstMessageSkip(p, now);
+  const skip = autoFirstMessageSkip(p, now, { takeoverTestCohort: true });
   if (skip) return skip;
   return isCompleteListing(p) ? null : "incomplete";
 }
@@ -291,7 +292,7 @@ export function automationDayOpen(now: Date = new Date()): boolean {
  */
 export const OWNER_OUTREACH_SWEEP_LIMIT = 200;
 
-export type SweepCandidate = CompleteListing & { id: string; outreach_error?: string | null };
+export type SweepCandidate = CompleteListing & { id: string; outreach_error?: string | null; category?: string | null; lead_score?: number | null };
 export type SweepSkipped = { id: string; reason: AutomationSkip };
 
 /**
@@ -310,7 +311,8 @@ export function sweepEvaluation(
 ): { ready: SweepCandidate[]; skipped: SweepSkipped[] } {
   const ready: SweepCandidate[] = [];
   const skipped: SweepSkipped[] = [];
-  for (const row of rows ?? []) {
+  // Test 14 zile: închirierile primele, cohorta A/B din scor (jurnal).
+  for (const row of takeoverTestRank(rows ?? [])) {
     const reason = automationSkip(row, now);
     if (reason) skipped.push({ id: row.id, reason });
     else ready.push(row);
@@ -326,4 +328,9 @@ export function sweepSkipNote(reason: string, now = new Date()): string {
 /** true dacă nota salvată spune deja același motiv (nu rescriem la fiecare baleiere). */
 export function sweepSkipNoteCurrent(saved: string | null | undefined, reason: string): boolean {
   return String(saved ?? "").startsWith(`baleiere:${reason}@`);
+}
+
+/** Cohortă test pentru jurnal/raport: A >60, B 45–60. */
+export function sweepCohort(row: SweepCandidate): "A" | "B" | null {
+  return takeoverTestCohort(row.lead_score);
 }

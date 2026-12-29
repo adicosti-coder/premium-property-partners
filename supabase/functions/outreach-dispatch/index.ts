@@ -31,7 +31,10 @@ import {
 import { isTestPhone } from "../_shared/testPhoneAllowlist.ts";
 import { autoFirstMessageSkip, autoOutreachBlockReason, BLOCKED_AGENCY_STATUS } from "../_shared/ownerOutreachEligibility.ts";
 import { rentalFirstMessage } from "../_shared/rentalIntroMessage.ts";
-import { WA_OWNER_OUTREACH_LANGUAGE, WA_OWNER_TWO_STEP_TEMPLATE, isIshoListing, ownerOutreachPreviewUrl, twoStepTemplateParams } from "../_shared/waOwnerOutreachTemplate.ts";
+import { WA_OWNER_OUTREACH_LANGUAGE, isIshoListing, ownerOutreachPreviewUrl, twoStepTemplateParams } from "../_shared/waOwnerOutreachTemplate.ts";
+import {
+  takeoverTestCohort, takeoverTestParams, takeoverTestTemplateForCategory,
+} from "../_shared/ownerTakeoverTestPolicy.ts";
 import { suspiciousSurface } from "../_shared/andreiListingMessage.ts";
 
 
@@ -60,7 +63,7 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
 
   // Numărul de test al lui Adrian ocolește și excluderea de contact, și verificarea de agenție.
   // Agențiile sunt blocate complet; trimiterea pleacă doar la particular confirmat cu scor > 60.
-  const block = isTestPhone(phone) ? null : autoOutreachBlockReason(p);
+  const block = isTestPhone(phone) ? null : autoOutreachBlockReason(p, { takeoverTestCohort: true });
   if (block === "blocked_agency") {
     reasons.push("agency");
     if (!opts.dryRun && (!p.outreach_status || p.outreach_status === "queued")) {
@@ -74,7 +77,7 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
   if (["rejected", "expired", "failed", "posted"].includes(String(p.lifecycle_status))) reasons.push("closed");
   // Trimitere automată (clasificare sau baleiere): doar anunțuri ≤ 30 de zile (regula aprobată), încă pe portal.
   if (opts.auto && !isTestPhone(phone)) {
-    const autoSkip = autoFirstMessageSkip(p);
+    const autoSkip = autoFirstMessageSkip(p, new Date(), { takeoverTestCohort: true });
     if (autoSkip === "stale" || autoSkip === "inactive_on_source") reasons.push(autoSkip);
   }
   // Doar locuințe din Timiș: anunțurile din alte orașe sau terenurile nu primesc mesaj.
@@ -116,10 +119,14 @@ async function dispatchOne(sb: Sb, id: string, opts: { dryRun: boolean; fromQueu
     // Pasul 1 (Adrian, 19 dec 2026): salut fix, {{1}} vânzare/închiriere,
     // {{2}} zonă/complex curat. Worker-ul recalculează parametrii la
     // trimitere și notează `request_template`.
-    template_name: WA_OWNER_TWO_STEP_TEMPLATE,
+    // Test 14 zile: pasul 1 dublă ofertă, cohorta A/B în payload/jurnal.
+    template_name: takeoverTestTemplateForCategory(p.category),
     template_language: WA_OWNER_OUTREACH_LANGUAGE,
-    template_params: twoStepTemplateParams(p),
+    template_params: takeoverTestParams({
+      zoneParam: twoStepTemplateParams(p)[1], rooms: p.rooms, size: p.size, price: p.price,
+    }),
     template_zone: twoStepTemplateParams(p)[1],
+    cohort: takeoverTestCohort(p.lead_score),
     preview_url: ownerOutreachPreviewUrl(p),
   };
 
@@ -266,8 +273,8 @@ async function drainQueue(sb: Sb, dryRun: boolean): Promise<Result> {
   // completați după clasificare, pe care niciun declanșator nu i-a prins.
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
   const { data: pool, error: poolError } = await sb.from("prospect_listings")
-    .select("id,seller_type,lead_score,agency_suspicion_score,owner_sentiment,prospect_type,contact_name,title,tags,outreach_status,outreach_error,phone_normalized,contact_phone,is_active,lifecycle_status,expiry_check_status,do_not_call,auto_blacklisted_at,published_at,created_at,price,size,rooms")
-    .eq("seller_type", "privat").gt("lead_score", 60)
+    .select("id,seller_type,lead_score,agency_suspicion_score,owner_sentiment,prospect_type,contact_name,title,tags,outreach_status,outreach_error,phone_normalized,contact_phone,is_active,lifecycle_status,expiry_check_status,do_not_call,auto_blacklisted_at,published_at,created_at,price,size,rooms,category")
+    .eq("seller_type", "privat").gte("lead_score", 45)
     .is("outreach_status", null).not("phone_normalized", "is", null)
     .not("lifecycle_status", "in", "(rejected,expired,failed,posted)")
     .gte("created_at", since)
