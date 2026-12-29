@@ -7,6 +7,7 @@ import {
   directSearchPages,
   imobiliareSearchUrl,
   existingUrlKey,
+  isAuctionCategoryPage,
   isKnownBlockedHost,
   keywordScore,
   mergeAnuntulCards,
@@ -553,5 +554,37 @@ describe("Anuntul.ro secondary anomalies (diagnostic 23 dec 2026)", () => {
     // The same listing sighted twice queues one hydration job.
     expect(result.hydrationQueued).toBe(2);
     expect(hydratedUrls).toEqual([cards[0].url, cards[3].url]);
+  });
+});
+
+describe("auction category exclusion (29 dec 2026)", () => {
+  it("rejects the real imobiliare.ro auctions category page", () => {
+    expect(isAuctionCategoryPage(
+      "https://www.imobiliare.ro/licitatii/judetul-timis",
+      "Executări silite în Județul Timiș",
+    )).toBe(true);
+    // Even a numeric-id slug under /licitatii/ is a category entry.
+    expect(isAuctionCategoryPage(
+      "https://www.imobiliare.ro/licitatii/apartament-timisoara-123456789",
+      "Apartament Timișoara",
+    )).toBe(true);
+    expect(isAuctionCategoryPage("https://www.storia.ro/ro/licitatii/timis", "")).toBe(true);
+  });
+
+  it("rejects generic category titles on unknown URL shapes", () => {
+    expect(isAuctionCategoryPage("https://example.ro/pagina", "Executări silite în Județul Timiș")).toBe(true);
+    expect(isAuctionCategoryPage("https://example.ro/pagina", "Licitații imobiliare Timișoara")).toBe(true);
+  });
+
+  it("keeps real individual offers, including enforcement mentions", () => {
+    expect(isAuctionCategoryPage(
+      "https://imobiliare.ro/oferta/apartament-de-vanzare-timisoara-central-mobilat-2-camere-276332366",
+      "Apartament de vânzare Timișoara Central mobilat 2 camere",
+    )).toBe(false);
+    expect(isAuctionCategoryPage(
+      "https://www.olx.ro/d/oferta/apartament-2-camere-executare-silita-IDabc123.html",
+      "Apartament 2 camere, executare silită, preț redus",
+    )).toBe(false);
+    expect(isAuctionCategoryPage("", "")).toBe(false);
   });
 });
