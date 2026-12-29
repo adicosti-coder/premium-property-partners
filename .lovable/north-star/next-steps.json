@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "run_id": "01a2c27b-eb63-7aba-b8a8-e26d4935fd10",
+  "refreshed_at": "2026-12-29T15:50:29.811602447Z",
+  "nudged_at": "2026-12-29T15:34:28.473Z",
+  "title": "Pași spre contracte de administrare semnate",
+  "period": "22–29 decembrie 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 535
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "owner-offer-button-first-screen",
+      "lane": "drop-off",
+      "title": "Arată butonul de ofertă în primul ecran pe telefon",
+      "status": "open",
+      "why": "0 din 123 de vizite pe pagina pentru proprietari au apăsat butonul de ofertă de sub estimare, iar 108 dintre ele au venit de pe telefon.",
+      "problem": "Proprietarii veniți din reclame pleacă fără să ceară oferta",
+      "cause": "Cauza probabilă este că pe telefon poza de sus și textul lung cu condiții împing butonul sub primul ecran: 38 din 82 de afișări se încheie în sub 10 secunde.",
+      "kind": "change",
+      "source": "user-behavior",
+      "target": {
+        "metric": "Proprietari care semnează un contract de administrare",
+        "window_days": 14
+      },
+      "cta": "Mută butonul de ofertă",
+      "change": "Pune butonul de ofertă sub venitul estimat și condițiile sub „Detalii”, vizibile fără derulare.",
+      "message": "Vreau ca pe telefon butonul „Vreau oferta de administrare pentru apartamentul meu” de pe pagina pentru proprietari să se vadă în primul ecran, imediat sub venitul estimat: 0 din 123 de vizite din ultima săptămână l-au apăsat. Pasul owner-offer-button-first-screen din .lovable/north-star/next-steps.json.",
+      "journey_step": "Au deschis formularul de ofertă",
+      "context": "Fereastra 22–29 decembrie 2026, fără vizitele din panoul de administrare: 123 de vizite pe /proprietari-timisoara (108 de pe telefon, 62 venite de pe Facebook, unde rulează reclamele Meta); 8 vizite au modificat zona, camerele sau suprafața; 0 vizite au apăsat butonul principal din cardul cu venitul estimat sau butonul WhatsApp de sub el; 1 vizită a deschis formularul de contact (din bara fixă de jos) și s-a oprit la bifa de acord. Timp activ median pe pagină aproximativ 11 secunde, 38 din 82 de afișări măsurate sub 10 secunde. Pagina se încarcă repede pe telefon (prima imagine mare în aproximativ 1,4 s la 75% din încărcări), deci viteza nu e cauza. Pe telefon cardul cu venitul vine înaintea câmpurilor, dar după poza mare de sus, iar butonul stă după un paragraf lung de condiții. Evenimentele de formular se trimit doar cu acordul pentru măsurare, deci numărul real de formulare deschise poate fi puțin mai mare. Nu schimba cifrele comerciale din condiții (randament, comision, ocupare) fără confirmarea proprietarului afacerii: doar le muți sau le pliezi."
+    },
+    {
+      "id": "faster-home-page-on-computers",
+      "lane": "speed",
+      "title": "Fă pagina principală să se încarce mai repede pe calculator",
+      "status": "open",
+      "why": "Pe calculator, 22 din 50 de încărcări ale paginii principale au afișat conținutul principal lent, iar un sfert durează peste 5,5 secunde.",
+      "problem": "Vizitatorii de pe calculator așteaptă mult pagina principală",
+      "cause": "Pe calculator, conținutul principal al paginii principale apare târziu, așa că proprietarii veniți de pe realtrust.ro sau Google așteaptă înainte să vadă ce oferă RealTrust.",
+      "kind": "change",
+      "source": "user-behavior",
+      "cta": "Grăbește pagina principală",
+      "change": "Fă imaginea și textul de sus ale paginii principale să apară primele pe calculator, sub 2,5 secunde.",
+      "message": "Vreau ca pagina principală să se încarce mai repede pe calculator: 22 din 50 de încărcări din ultima săptămână au fost lente, un sfert peste 5,5 secunde. Pasul faster-home-page-on-computers din .lovable/north-star/next-steps.json.",
+      "context": "Viteză reală, 22–29 decembrie 2026, pe calculator: pagina / are LCP p75 5549 ms, 22 din 50 de citiri slabe; FCP p75 3131 ms, 17 din 62 slabe; TTFB p75 817 ms (bun), deci întârzierea e în pagină, nu la server. Pe telefon pagina principală nu apare printre paginile lente. Pagina principală a avut 79 de vizite, 56 de pe calculator. Memoria proiectului cere un schelet static în index.html pentru prima imagine și Google Analytics amânat 8 secunde: verifică întâi dacă scheletul mai acoperă varianta pentru calculator."
+    },
+    {
+      "id": "same-apartment-rules-estimate-and-offer",
+      "lane": "polish",
+      "title": "Folosește aceleași reguli pentru estimare și cererea de ofertă",
+      "status": "open",
+      "problem": "Un proprietar ar putea primi estimare, dar să nu poată cere oferta",
+      "cause": "Zonele, camerele și suprafața permise sunt scrise separat pentru estimare și pentru cererea de ofertă, așa că o schimbare într-un singur loc ar refuza cereri estimate.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Unifică regulile",
+      "change": "Fă estimarea și cererea să folosească aceleași reguli, ca orice apartament estimat să ceară oferta.",
+      "message": "Vreau ca estimarea de venit și cererea de ofertă de pe pagina pentru proprietari să folosească aceleași reguli pentru zonă, camere și suprafață, ca un proprietar care vede o estimare să poată cere mereu oferta. Pasul same-apartment-rules-estimate-and-offer din .lovable/north-star/next-steps.json.",
+      "context": "Constatare 3P43DHGZGYHUDLCC. Fișiere: src/lib/ownerAdsEstimate.ts, supabase/functions/_shared/ownerAdsPolicy.ts, supabase/functions/submit-lead/index.ts. Remediere: derivă limitele și valorile permise comune din ambele scheme și din formular din ownerAdsPolicy, păstrând verificările care țin doar de cerere. Azi regulile coincid (16 zone, 1–4 camere, 15–500 m²), dar sunt repetate în ownerAdsEstimate.ts, în formularul din ProprietariTimisoara.tsx și pe server; e o remediere mică."
+    },
+    {
+      "id": "google-reviews-from-happy-clients",
+      "lane": "reach",
+      "title": "Cere recenzii pe profilul Google al RealTrust",
+      "status": "open",
+      "problem": "Proprietarii care caută RealTrust pe Google nu văd păreri reale",
+      "cause": "La cercetarea din octombrie, profilul Google al RealTrust avea 0 recenzii, iar un concurent cu nume aproape identic apărea primul, cu 36.",
+      "kind": "change",
+      "source": "growth",
+      "target": {
+        "metric": "Proprietari care semnează un contract de administrare",
+        "window_days": 60
+      },
+      "cta": "Cere recenzii pe Google",
+      "change": "Trimite oaspeților și proprietarilor mulțumiți un mesaj cu link de recenzie Google, pe WhatsApp.",
+      "message": "Vreau să cer recenzii pe profilul Google al RealTrust de la oaspeții și proprietarii mulțumiți, printr-un mesaj scurt pe WhatsApp; ajută-mă să-l scriu și întreabă-mă cui îl trimit. Pasul google-reviews-from-happy-clients din .lovable/north-star/next-steps.json.",
+      "context": "Din planul de marketing (pasul 2, încă de făcut) și cercetarea din 16 octombrie 2026: profilul Google avea 0 recenzii și program greșit; un concurent cu nume aproape identic avea 5,0 din 36 de recenzii și apărea primul la căutarea numelui. Starea de azi a profilului nu a fost recitită. În ultima săptămână doar 13 vizite au venit de pe Google. Folosește skill-ul marketing pentru mesaj; nu trimite nimic fără aprobarea proprietarului afacerii."
+    }
+  ]
+}
