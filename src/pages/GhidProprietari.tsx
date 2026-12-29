@@ -4,6 +4,7 @@ import SEOHead from "@/components/SEOHead";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { HOST_TRUST, guestRatingLabel } from "@/lib/businessFacts";
 import { ownerAdsUtm } from "@/lib/ownerAdsLanding";
+import { withCampaignTracking } from "@/lib/campaignAttribution";
 import { submitLead } from "@/lib/leadSubmission";
 // Fotografii doar din cazări active, cu proveniență verificabilă în catalog
 // (src/data/properties.ts): apt-03 = AVENUE of MARA (images[0]);
@@ -201,7 +202,13 @@ export default function GhidProprietari() {
       property_area: 0,
       message: `Descărcare ghid de decizie. Zonă: ${form.zone || "nespecificată"}`,
       source: "ghid-proprietari",
-      simulation_data: { guide: "ghid-decizie-2026", zone: form.zone, utm },
+      // Session attribution too, not only the current URL: internal
+      // navigation without the query string must not lose the campaign.
+      simulation_data: withCampaignTracking({
+        guide: "ghid-decizie-2026",
+        zone: form.zone,
+        utm,
+      }),
     });
     if (res.ok) {
       setState("done");

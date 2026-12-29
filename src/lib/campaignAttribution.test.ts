@@ -39,6 +39,43 @@ describe("campaign attribution", () => {
     expect(getCampaignAttribution()?.landing_path).toBe("/pentru-proprietari");
   });
 
+  it("lets a later campaign touch overwrite an organic-referrer capture", () => {
+    Object.defineProperty(document, "referrer", {
+      value: "https://www.google.com/",
+      configurable: true,
+    });
+    goto("");
+    expect(captureCampaignAttribution()).toMatchObject({
+      referrer: "https://www.google.com/",
+    });
+    goto("?utm_source=meta&utm_medium=cpc&utm_content=feed_timp_eliberat&fbclid=abc", "/proprietari-timisoara");
+    const a = captureCampaignAttribution();
+    expect(a).toMatchObject({
+      utm_source: "meta",
+      utm_medium: "cpc",
+      utm_content: "feed_timp_eliberat",
+      landing_path: "/proprietari-timisoara",
+    });
+    expect(a?.referrer).toBeUndefined();
+    expect(withCampaignTracking({ rooms: 2 })).toMatchObject({
+      attribution: { utm_source: "meta" },
+    });
+  });
+
+  it("keeps the organic capture when later pages bring no campaign params", () => {
+    Object.defineProperty(document, "referrer", {
+      value: "https://www.google.com/",
+      configurable: true,
+    });
+    goto("");
+    captureCampaignAttribution();
+    goto("", "/despre-noi");
+    expect(captureCampaignAttribution()).toMatchObject({
+      referrer: "https://www.google.com/",
+      landing_path: "/pentru-proprietari",
+    });
+  });
+
   it("returns null on a direct organic visit with no referrer", () => {
     expect(captureCampaignAttribution()).toBeNull();
     expect(getCampaignAttribution()).toBeNull();
