@@ -7,17 +7,17 @@ import { applyRateLimit } from "../_shared/rateLimiter.ts";
 import { shouldSendLegacyLeadAlert } from "../_shared/calculatorLeadFlow.ts";
 import { normalizeLeadSource } from "./sourceValidation.ts";
 import { z } from "https://esm.sh/zod@3.25.76";
-import { OWNER_ADS_SOURCE, validOwnerAdsProperty } from "../_shared/ownerAdsPolicy.ts";
+import { OWNER_ADS_SOURCE, OWNER_ADS_MIN_ROOMS, OWNER_ADS_MAX_ROOMS, OWNER_ADS_MIN_SURFACE_SQM, OWNER_ADS_MAX_SURFACE_SQM, validOwnerAdsProperty } from "../_shared/ownerAdsPolicy.ts";
 
 const ownerAdsRequestSchema = z.object({
   name: z.string().trim().min(2).max(80).regex(/^[^<>\r\n]+$/),
   whatsapp_number: z.string().transform(v => v.replace(/[\s().-]/g, "")).refine(v => /^(?:\+?40|0)7\d{8}$/.test(v)),
   property_type: z.literal("apartament"),
-  property_area: z.number().int().min(15).max(500),
+  property_area: z.number().int().min(OWNER_ADS_MIN_SURFACE_SQM).max(OWNER_ADS_MAX_SURFACE_SQM),
   submission_id: z.string().uuid(),
   captcha_token: z.string().min(1).max(2048),
   simulation_data: z.object({
-    zone_key: z.string(), rooms: z.number().int().min(1).max(4), surface_sqm: z.number().int().min(15).max(500),
+    zone_key: z.string(), rooms: z.number().int().min(OWNER_ADS_MIN_ROOMS).max(OWNER_ADS_MAX_ROOMS), surface_sqm: z.number().int().min(OWNER_ADS_MIN_SURFACE_SQM).max(OWNER_ADS_MAX_SURFACE_SQM),
     location_mode: z.literal("local"), intent: z.literal("hotelier"), gdpr_consent: z.literal(true),
     realtrust_net_min: z.number().finite().nonnegative(), realtrust_net_max: z.number().finite().nonnegative(),
   }).passthrough().refine(validOwnerAdsProperty),

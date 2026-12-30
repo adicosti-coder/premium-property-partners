@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { roMobileField } from "./phoneField";
 import { computeUnified, applyScenario, monthlyProjection, type UnifiedZoneValue } from "./unifiedCalculator";
-import { OWNER_ADS_SOURCE, OWNER_ADS_ZONES, validOwnerAdsProperty } from "../../supabase/functions/_shared/ownerAdsPolicy";
+import { OWNER_ADS_SOURCE, OWNER_ADS_ZONES, OWNER_ADS_MIN_ROOMS, OWNER_ADS_MAX_ROOMS, OWNER_ADS_ROOM_OPTIONS, OWNER_ADS_MIN_SURFACE_SQM, OWNER_ADS_MAX_SURFACE_SQM, validOwnerAdsProperty } from "../../supabase/functions/_shared/ownerAdsPolicy";
 
-export { OWNER_ADS_SOURCE, OWNER_ADS_ZONES };
+export { OWNER_ADS_SOURCE, OWNER_ADS_ZONES, OWNER_ADS_MIN_ROOMS, OWNER_ADS_MAX_ROOMS, OWNER_ADS_ROOM_OPTIONS, OWNER_ADS_MIN_SURFACE_SQM, OWNER_ADS_MAX_SURFACE_SQM };
 export const OWNER_ADS_DEFAULT = { zone_key: "circumvalatiunii", rooms: 2, surface_sqm: 55, location_mode: "local", intent: "hotelier" } as const;
 export const ownerAdsPropertySchema = z.object({
   zone_key: z.string(),
-  rooms: z.number().int().min(1).max(4),
-  surface_sqm: z.number().int().min(15, "Minimum 15 m²").max(500, "Maximum 500 m²"),
+  rooms: z.number().int().min(OWNER_ADS_MIN_ROOMS).max(OWNER_ADS_MAX_ROOMS),
+  surface_sqm: z.number().int().min(OWNER_ADS_MIN_SURFACE_SQM, "Minimum " + OWNER_ADS_MIN_SURFACE_SQM + " m²").max(OWNER_ADS_MAX_SURFACE_SQM, "Maximum " + OWNER_ADS_MAX_SURFACE_SQM + " m²"),
   location_mode: z.literal("local"),
   intent: z.literal("hotelier"),
 }).refine(validOwnerAdsProperty, "Selectează o zonă din Timișoara");
