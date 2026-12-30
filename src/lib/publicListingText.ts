@@ -19,8 +19,9 @@ const PHRASE_PATTERNS: Array<[RegExp, string]> = [
   [/\bpersoan[aă]\s+fizic[aă](?![a-zăâîșț])/gi, " "],
   [/\bpers\.?\s+fizic[aă](?![a-zăâîșț])/gi, " "],
   [new RegExp(String.raw`\bf[aă]r[aă]\s+(?:niciun\s+|nici\s+un\s+)?${COMISION}\b`, "gi"), " "],
-  [new RegExp(String.raw`\b${COMISION}\s*(?:de\s*)?0\s*%`, "gi"), " "],
-  [new RegExp(String.raw`\b0\s*%\s*${COMISION}\b`, "gi"), " "],
+  // „Comision proprietar: 0%", „Comision: 0%", „comision de 0%" — echivalent „fără comision"
+  [new RegExp(String.raw`\b${COMISION}(?:\s+(?:${PROPRIETAR}|chiria[sș]|v[aâ]nz[aă]tor|cump[aă]r[aă]tor))?\s*[:\-–—]?\s*(?:de\s*)?0\s*%`, "gi"), " "],
+  [new RegExp(String.raw`\b0\s*%\s*${COMISION}(?:\s+${PROPRIETAR})?\b`, "gi"), " "],
   [new RegExp(String.raw`\bnu\s+(?:percep|percepem|se\s+percepe)\s+${COMISION}\b`, "gi"), " "],
   [new RegExp(String.raw`\bf[aă]r[aă]\s+${AGENTIE}\b`, "gi"), " "],
   [new RegExp(String.raw`\bnu\s+(?:sunt|suntem)\s+${AGENTIE}\b`, "gi"), " "],
@@ -35,6 +36,7 @@ function cleanupPunctuation(text: string): string {
     .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/([,;:])(?:\s*[,;:])+/g, "$1")
     .replace(/,\s*([.!?])/g, "$1")
+    .replace(/([.!?])\s*\.+/g, "$1")
     .replace(/([.!?])\s*,\s*/g, "$1 ")
     .replace(/(^|\n)\s*[,;:\-–—|·]\s*/g, "$1")
     .replace(/\s*[,;:\-–—|·]\s*($|\n)/g, "$1")
