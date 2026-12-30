@@ -1866,6 +1866,12 @@ export function generateHtml(template: string, route: PrerenderRoute, protectedH
   // and preload the owner-ads page's own photo instead.
   if (!isHomepage) {
     html = html.replace(/<link\b[^>]*\brel="preload"[^>]*hero-responsive[^>]*>\s*/gi, '');
+    // The homepage shell itself must go too: it is only display:none off-home,
+    // and browsers still download its hero <picture> — on /proprietari-timisoara
+    // that unused image competed with the page's own preloaded photo for the
+    // first bytes on slow mobile. The route shell + SEO block carry the
+    // off-home heading, and src/main.tsx tolerates the shell being absent.
+    html = html.replace(/<div id="app-shell-placeholder">[\s\S]*?(?=<div id="root">)/, '');
   }
   if (route.path === '/proprietari-timisoara') {
     const photoPreload = `<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="${ownerAdsPhotoMobile.url}" imagesrcset="${ownerAdsPhotoMobile.url} 640w, ${ownerAdsPhoto.url} 1024w" imagesizes="100vw" />`;
