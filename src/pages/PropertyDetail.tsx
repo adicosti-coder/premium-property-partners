@@ -800,7 +800,7 @@ const PropertyDetail = () => {
         })()}
         description={(() => {
           const roi = displayRoi;
-          const capital = dbProperty?.capital_necesar;
+          const capital = dbProperty?.capital_necesar != null ? Number(dbProperty.capital_necesar) : undefined;
           const lt = dbProperty?.listing_type?.toLowerCase();
           // Smart meta description: "Descoperă acest apartament în [Zonă]. Ideal pentru investiție cu ROI de [X]%."
           if (dbProperty && normalizedListingType !== 'cazare' && language === 'ro') {
@@ -949,7 +949,7 @@ const PropertyDetail = () => {
 
             {/* ═══ PREȚ PROMINENT ═══ */}
             {(() => {
-              const capital = dbProperty?.capital_necesar;
+              const capital = dbProperty?.capital_necesar != null ? Number(dbProperty.capital_necesar) : undefined;
               const nightlyPrice = dbProperty?.base_price_per_night ?? (effectivePrice || undefined);
               const weekendPrice = dbProperty?.weekend_price_per_night;
               const roi = displayRoi;
@@ -1262,7 +1262,7 @@ const PropertyDetail = () => {
                   yearBuilt={dbProperty?.year_built}
                   energyClass={dbProperty?.energy_class}
                   roi={dbProperty?.roi_percentage}
-                  salePrice={(dbProperty?.capital_necesar ?? (dbProperty?.price_per_sqm && dbProperty?.size ? Math.round(Number(dbProperty.price_per_sqm) * Number(dbProperty.size)) : null)) as number | null}
+                  salePrice={(dbProperty?.capital_necesar != null ? Number(dbProperty.capital_necesar) : (dbProperty?.price_per_sqm && dbProperty?.size ? Math.round(Number(dbProperty.price_per_sqm) * Number(dbProperty.size)) : null)) as number | null}
                   expertInsightOverride={language === "en" ? (dbProperty as any)?.expert_insight_en : (dbProperty as any)?.expert_insight_ro}
                 />
               </Suspense>
@@ -1376,7 +1376,7 @@ const PropertyDetail = () => {
                 capacity={staticProperty ? property.capacity : undefined}
                 bedrooms={staticProperty ? property.bedrooms : undefined}
                 pricePerNight={staticProperty ? effectivePrice : undefined}
-                salePrice={dbProperty?.capital_necesar ?? undefined}
+                salePrice={dbProperty?.capital_necesar != null ? Number(dbProperty.capital_necesar) : undefined}
                 isInvestment={dbProperty?.listing_type !== 'inchiriere' && (isDbProperty || dbProperty?.status_operativ === 'investitie')}
                 listingType={dbProperty?.listing_type}
                 amenities={dbProperty?.amenities || (staticProperty ? property.amenities : [])}

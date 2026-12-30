@@ -144,11 +144,12 @@ const SimilarProperties = ({
             : `/proprietate/${prop.id}`;
           const isRental = prop.listing_type === "inchiriere";
           const isSaleOrInvest = prop.listing_type === "vanzare" || prop.listing_type === "investitie";
-          const price = isSaleOrInvest
+          const rawPrice = isSaleOrInvest
             ? (prop.capital_necesar || prop.base_price_per_night)
             : isRental
               ? prop.capital_necesar
               : prop.base_price_per_night;
+          const price = rawPrice != null ? Number(rawPrice) : null;
           const priceSuffix = isSaleOrInvest ? "" : isRental ? "/lună" : "/noapte";
           const priceLabel = price
             ? `€${price.toLocaleString("ro-RO")}${priceSuffix}`
