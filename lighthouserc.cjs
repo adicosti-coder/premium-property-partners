@@ -7,6 +7,7 @@ module.exports = {
         "http://localhost/index.html",
         "http://localhost/imobiliare.html",
         "http://localhost/investitii.html",
+        "http://localhost/proprietari-timisoara.html",
       ],
       numberOfRuns: 3,
       settings: {
