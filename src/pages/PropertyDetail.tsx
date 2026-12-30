@@ -1872,7 +1872,10 @@ const PropertyDetail = () => {
         initialIndex={currentImageIndex}
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
-        captions={imageCaptions.map((c) => cleanPublicListingText(c))}
+        captions={Object.entries(imageCaptions).reduce<Record<number, string>>((acc, [idx, caption]) => {
+          acc[Number(idx)] = cleanPublicListingText(caption);
+          return acc;
+        }, {})}
       />
       <Footer />
       <BookingForm
