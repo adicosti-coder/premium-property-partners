@@ -154,7 +154,7 @@ async function conversationsFor(phones: string[]) {
  * număr — regula „o dată per proprietar, vreodată”, aceeași pentru lista
  * manuală Contactează și pentru rubrica „Gata de primul mesaj”.
  */
-async function excludeContacted<T extends { id: string; phone_normalized: string | null; contact_phone: string | null; lead_score: number | null }>(candidates: T[]) {
+async function excludeContacted<T extends { id: string; phone_normalized: string | null; contact_phone: string | null; lead_score: number | null; outreach_status?: string | null }>(candidates: T[]) {
   const contacted = new Set<string>();
   const blockedPhones = new Set<string>();
   for (let start = 0; start < candidates.length; start += 100) {
@@ -165,6 +165,13 @@ async function excludeContacted<T extends { id: string; phone_normalized: string
       const phone = normalizeRoPhone(m.phone_normalized);
       if (phone) blockedPhones.add(phone);
     }
+  }
+  // Contact automat: coada WhatsApp dovedește trimiterea chiar fără mesaj
+  // în istoricul manual (cazul Dacia 380 €, scor 84, whatsapp_sent).
+  for (let start = 0; start < candidates.length; start += 100) {
+    const { data, error } = await supabase.from("wa_outbound_queue").select("prospect_listing_id").in("prospect_listing_id", candidates.slice(start, start + 100).map((r) => r.id));
+    if (error) throw error;
+    for (const m of data ?? []) contacted.add(m.prospect_listing_id);
   }
   const phones = candidates.map((r) => normalizeRoPhone(r.phone_normalized || r.contact_phone)).filter((p): p is string => p !== null);
   const variants = [...new Set(phones.flatMap((p) => [p, p.slice(1), `0${p.slice(3)}`, `00${p.slice(1)}`]))];
@@ -183,7 +190,7 @@ async function excludeContacted<T extends { id: string; phone_normalized: string
   const seen = new Set<string>();
   return candidates.sort((a, b) => (b.lead_score ?? 0) - (a.lead_score ?? 0)).filter((r) => {
     const phone = normalizeRoPhone(r.phone_normalized || r.contact_phone);
-    if (!phone || contacted.has(r.id) || blockedPhones.has(phone) || seen.has(phone)) return false;
+    if (!phone || contacted.has(r.id) || blockedPhones.has(phone) || seen.has(phone) || CONTACTED_OUTREACH_STATUSES.has(r.outreach_status ?? "")) return false;
     seen.add(phone);
     return true;
   });
