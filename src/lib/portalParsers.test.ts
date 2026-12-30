@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseLabelledListingPrice, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, sellerVerdictFromObject, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
+import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseLabelledListingPrice, parseListingPrice, parsePubli24Cards, extractPubli24GalleryImages, parseRoomsCount, parseStoriaList, sellerVerdictFromObject, parseSurfaceSqm, querySource, sourceAllowed } from "../../supabase/functions/scrape-prospects/portalParsers";
 import { isLowBalance, parseCreditUsage, isFirecrawlCreditFailure } from "../../supabase/functions/_shared/firecrawlBalance";
 
 describe("continuous collector list parsers", () => {
@@ -151,6 +151,17 @@ describe("continuous collector list parsers", () => {
     expect(r[0].markdown).toContain('Preț: 195 000 EUR');
     expect(r[0].markdown).toContain('Suprafață: 120 mp');
     expect(r[0].markdown).toContain('![](https://s3.publi24.ro/vertical-ro-x/top/20260912/1106/foto.webp)');
+  });
+
+  it("Publi24 gallery: detail page yields all photos, deduped by file (30 dec 2026, Sorlea 1 of 4)", () => {
+    const html = `<meta property="og:image" content="https://s3.publi24.ro/vertical-ro-f646bd5a/extralarge/20191122/1719/a47b412e1e57f304b1f27ffb5cd1d06d.jpg">
+      <img src="https://s3.publi24.ro/vertical-ro-f646bd5a/top/20191122/1719/a47b412e1e57f304b1f27ffb5cd1d06d.jpg">
+      <img data-src="https://s3.publi24.ro/vertical-ro-f646bd5a/top/20191122/1719/520e77559a87e5690fd678337b4cc098.jpg">
+      <img src="https://s3.publi24.ro/vertical-ro-f646bd5a/top/20191122/1719/7f22126688a50c784391803cb72ad13d.jpg">
+      <img src="https://s3.publi24.ro/vertical-ro-f646bd5a/top/20191122/1719/331151a16f284eab8307331491c86850.jpg">`;
+    const imgs = extractPubli24GalleryImages(html);
+    expect(imgs).toHaveLength(4);
+    expect(imgs[1]).toContain('520e7755');
   });
 
   it("surface decimal survives collection: 54,5 / 54.5 mp is 54.5, never 545 or 5 (17 dec 2026)", () => {

@@ -561,6 +561,26 @@ export function parsePubli24Cards(html: string): ParsedResult[] {
   return out;
 }
 
+/**
+ * Galeria întreagă de pe pagina de detaliu Publi24 (30 dec 2026, cazul
+ * Sorlea: cardul poartă doar coperta, pagina avea 4 poze, anunțul
+ * publicat a rămas cu 1). Aceeași poză apare în variante top/extralarge
+ * și în og:image — deduplicăm pe numele fișierului, păstrăm ordinea.
+ */
+export function extractPubli24GalleryImages(html: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const m of html.matchAll(/https:\/\/s3\.publi24\.ro\/[^\s"'<>]+\.(?:jpe?g|png|webp)/gi)) {
+    const url = m[0];
+    const key = (url.split('/').pop() || url).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(url);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
 /** Fallback when the serialized JSON layout changes: individual /oferta/<slug> links (plain, absolute or JSON-escaped). */
 export function parseImobiliareOfferLinks(html: string, max: number): ParsedResult[] {
   const out: ParsedResult[] = [];

@@ -5,7 +5,7 @@ import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/
 import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalOrAdminMfa } from "../_shared/internalOrAdmin.ts";
-import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
+import { completeListingFields, detectZone, listingDescriptionSnippet, pageFromQuery, parseAnuntulList, parseDetailFacts, parseHomezzList, parseImobiliareList, parseImobiliareOfferLinks, parseListingPrice, parsePubli24Cards, extractPubli24GalleryImages, parseRoomsCount, parseStoriaList, parseSurfaceSqm, querySource, sourceAllowed } from "./portalParsers.ts";
 import { anuntulSearchUrls, dedupeDirectIntentQueries, describeFailureReason, directSearchPages, existingUrlKey, imobiliareSearchUrl, isAuctionCategoryPage, isKnownBlockedHost, MAX_DETAIL_PAGES_PER_RUN, MAX_SEARCH_PAGES_PER_RUN, mergeAnuntulCards, mergeRotatedPageResults, prioritizeUnknownCards, COLLECTOR_BATCH_SIZE, queriesToStart, selectRunQueries, searchBudgetForHost, runTwoPassCards, shouldHydrateDetail, shouldRetryAnuntulRead, sortKeywords } from "./collectorPolicy.ts";
 import { assessProspect, cleanCollectedText, cleanTitle, isSameProspectDuplicate, loadDisabledSources, prospectDuplicateKey, TITLE_MAX_CHARS } from "../_shared/prospectQuality.ts";
 import { KEYWORD_AUTO_PARK_REASON } from "../_shared/keywordRetest.ts";
@@ -1708,7 +1708,9 @@ async function freeHydrateDetailsFromUrl(url: string): Promise<{
     const phones = extractPhonesFromPayload('', html, html, null);
     // Pozele din pagina de detaliu (og:image + <img>) intră ca markdown,
     // ca extractFromMarkdown să le salveze în images.
+    const gallery = url.includes('publi24.ro') ? extractPubli24GalleryImages(html) : [];
     const imgs = [...new Set([
+      ...gallery,
       html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1],
       ...[...html.matchAll(/<img[^>]+(?:data-src|src)=["'](https?:\/\/[^"']+\.(?:jpe?g|png|webp)[^"']*)["']/gi)].map((x) => x[1]),
     ].filter((x): x is string => !!x))].slice(0, 8).map((u) => `![](${u})`).join(' ');
@@ -2543,7 +2545,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
       };
       const [{ data: archiveRows }, { data: prospectRows }, { data: blockRows }, { data: whitelistRows }] = await Promise.all([
         fetchAllRows('scraper_leads_archive_2026', 'url, phone, prospect_category, status'),
-        fetchAllRows('prospect_listings', 'id, source_url, title, description, price, size, contact_phone, phone_normalized, zone, rooms, category, source_platform, prospect_type, is_active, lifecycle_status'),
+        fetchAllRows('prospect_listings', 'id, source_url, title, description, price, size, contact_phone, phone_normalized, zone, rooms, category, source_platform, prospect_type, is_active, lifecycle_status, images'),
         fetchAllRows('agency_blocklist', 'phone_normalized, domain'),
         fetchAllRows('agency_whitelist', 'phone_normalized, domain'),
       ]);
@@ -3051,7 +3053,8 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 // colectare; agențiile/expiratele nu consumă buget.
                 const stillMissing = (known.price == null && fill.price == null)
                   || (known.size == null && fill.size == null)
-                  || (known.rooms == null && fill.rooms == null);
+                  || (known.rooms == null && fill.rooms == null)
+                  || (url.includes('publi24.ro') && (!Array.isArray(known.images) || known.images.length < 2));
                 if (
                   stillMissing
                   && known.prospect_type !== 'agentie'
@@ -3203,7 +3206,11 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
             // so complete-looking cards were never opened and 146/292 saved
             // without phone. Missing phone/photos also need the detail page
             // (direct fetch for these hosts; proxy stays detail-budget capped).
-            const needsDetails = !extracted.price || !extracted.size || !phoneFromSearchPayload || extracted.images.length === 0;
+            // Publi24: cardul poartă doar coperta, galeria e pe detaliu
+            // (30 dec 2026, Sorlea publicat cu 1 poză din 4) — o singură
+            // poză înseamnă galerie necompletată, detaliul se deschide.
+            const needsDetails = !extracted.price || !extracted.size || !phoneFromSearchPayload || extracted.images.length === 0
+              || (url.includes('publi24.ro') && extracted.images.length < 2);
             const phoneOnlyHydration = scanMode === 'firecrawl' && hydratePhones;
             let detailPrice: number | null = null;
             let detailCurrency = 'EUR';
@@ -3543,7 +3550,7 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
               const refreshedPhone = normalizeRoPhone(extracted.contactPhone);
               const { data: existingRow } = await supabase
                 .from('prospect_listings')
-                .select('id, search_keywords, phone_normalized, source_platform, title, description, price, size, contact_phone, zone, rooms, prospect_type, is_active, lifecycle_status, created_at, last_seen_at')
+                .select('id, search_keywords, phone_normalized, source_platform, title, description, price, size, contact_phone, zone, rooms, prospect_type, is_active, lifecycle_status, created_at, last_seen_at, images')
                 .eq('source_url', url)
                 .maybeSingle();
               if (existingRow) {
@@ -3603,7 +3610,8 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
                 const stillMissingAfterRefresh = (existingRow.price == null && patch.price == null)
                   || (existingRow.size == null && patch.size == null)
                   || (existingRow.rooms == null && patch.rooms == null)
-                  || (!existingRow.phone_normalized && !patch.phone_normalized);
+                  || (!existingRow.phone_normalized && !patch.phone_normalized)
+                  || (url.includes('publi24.ro') && (!Array.isArray(existingRow.images) || existingRow.images.length < 2));
                 if (!customQuery && stillMissingAfterRefresh
                   && existingRow.prospect_type !== 'agentie'
                   && existingRow.lifecycle_status !== 'expired'
