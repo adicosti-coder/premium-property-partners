@@ -8,6 +8,7 @@ const PageSeoGuide = lazy(() => import("@/components/PageSeoGuide"));
 import SEOFooterText from "@/components/SEOFooterText";
 import SEOHead from "@/components/SEOHead";
 import { FINANCIAL_SERVICE_SCHEMA } from "@/lib/orgIdentity";
+import { cleanPublicListingText, cleanPublicListingTitle } from "@/lib/publicListingText";
 import PageSummary from "@/components/PageSummary";
 import { generateSpeakableSchema } from "@/utils/schemaGenerators";
 import GlobalConversionWidgets from "@/components/GlobalConversionWidgets";
@@ -92,7 +93,7 @@ const Investitii = () => {
         .eq("listing_type", "investitie")
         .order("display_order");
       if (error) throw error;
-      return data as InvestmentProperty[];
+      return (data as InvestmentProperty[]).map((p) => ({ ...p, name: cleanPublicListingTitle(p.name), description_ro: p.description_ro ? cleanPublicListingText(p.description_ro) : p.description_ro, description_en: p.description_en ? cleanPublicListingText(p.description_en) : p.description_en }));
     },
     staleTime: 1000 * 60 * 5,
   });

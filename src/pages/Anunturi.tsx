@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { storageImage, storageImageSrcSet } from "@/utils/supabaseImage";
+import { cleanPublicListingText, cleanPublicListingTitle } from "@/lib/publicListingText";
 import PortalSearchFilters from "@/components/search/PortalSearchFilters";
 import {
   EMPTY_PORTAL_FILTERS,
@@ -154,7 +155,7 @@ const Anunturi = () => {
         }>,
       );
       if (error) throw error;
-      return (rows ?? []) as Listing[];
+      return ((rows ?? []) as Listing[]).map((l) => ({ ...l, name: cleanPublicListingTitle(l.name), description_ro: l.description_ro ? cleanPublicListingText(l.description_ro) : l.description_ro }));
     },
   });
 
