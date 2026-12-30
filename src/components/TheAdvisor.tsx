@@ -48,7 +48,7 @@ function generateFallbackContent(
   lang: "ro" | "en"
 ): AdvisorContent {
   const { propertyName, location, size, bedrooms, bathrooms, capacity, pricePerNight, listingType, yearBuilt, roi, amenities } = props;
-  const isInvestment = listingType === "investitie" || listingType === "investment";
+  const isInvestment = listingType === "investitie" || listingType === "investment" || listingType === "vanzare";
   const isRental = listingType === "inchiriere";
   const estimatedYield = lang === "ro" ? "6,5–9,4%" : "6.5–9.4%";
   const sizeText = size ? `${size} mp` : "";
@@ -80,7 +80,7 @@ function generateFallbackContent(
       },
       faqs: [
         { question: "Care este randamentul estimat al acestei proprietăți?", answer: `Randamentul net estimat este de aproximativ ${estimatedYield}, bazat pe rata de ocupare medie din zona ${location} și prețul per noapte practicat.` },
-        { question: "Ce face zona atractivă pentru investitori?", answer: `Zona ${location} din Timișoara beneficiază de cerere constantă datorită proximității față de centre comerciale, universități și noduri de transport. Rata de ocupare medie în zonă depășește 65%.` },
+        { question: "Ce face zona atractivă pentru investitori?", answer: `Zona ${location} din Timișoara beneficiază de cerere constantă datorită proximității față de centre comerciale, universități și noduri de transport.` },
         { question: "Proprietatea este potrivită pentru închiriere pe termen scurt?", answer: `Da, ${propertyName} este ideală pentru regim hotelier sau Airbnb, având ${capacity ? `capacitate de ${capacity} oaspeți` : "dotări moderne"} și acces la facilități premium.` },
         { question: "Ce servicii oferă RealTrust pentru această proprietate?", answer: "RealTrust oferă management complet: listare pe platforme (Booking, Airbnb), optimizare prețuri, curățenie profesională, check-in digital și răspuns la oaspeți sub 1 oră (08:00–22:00) și escaladare/suport urgențe 24/7." },
         { question: "Cum se compară cu alte investiții din zonă?", answer: `Proprietatea se poziționează competitiv în segmentul premium din ${location}, cu un raport preț-calitate excelent și potențial de apreciere pe termen mediu.` },
@@ -112,7 +112,7 @@ function generateFallbackContent(
     },
     faqs: [
       { question: "What is the estimated yield for this property?", answer: `The estimated net yield is approximately ${estimatedYield}, based on the average occupancy rate in the ${location} area and the nightly rate.` },
-      { question: "What makes this area attractive for investors?", answer: `The ${location} area in Timișoara benefits from consistent demand due to its proximity to shopping centers, universities, and transport hubs. The average occupancy rate in the area exceeds 65%.` },
+      { question: "What makes this area attractive for investors?", answer: `The ${location} area in Timișoara benefits from consistent demand due to its proximity to shopping centers, universities, and transport hubs.` },
       { question: "Is the property suitable for short-term rental?", answer: `Yes, ${propertyName} is ideal for hotel-style or Airbnb rental, with ${capacity ? `capacity for ${capacity} guests` : "modern amenities"} and access to premium facilities.` },
       { question: "What services does RealTrust provide?", answer: "RealTrust offers complete management: platform listings (Booking, Airbnb), price optimization, professional cleaning, digital check-in, and Guest response under 1 hour (08:00–22:00) and 24/7 escalation/emergency support." },
       { question: "How does it compare to other investments in the area?", answer: `The property is competitively positioned in the premium segment of ${location}, with an excellent price-quality ratio and medium-term appreciation potential.` },

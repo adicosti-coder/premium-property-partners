@@ -14,6 +14,7 @@ interface PropertyFAQProps {
   capacity?: number;
   bedrooms?: number;
   pricePerNight?: number;
+  salePrice?: number;
   isInvestment?: boolean;
   listingType?: string | null;
   amenities?: string[];
@@ -26,6 +27,7 @@ const PropertyFAQ = ({
   capacity,
   bedrooms,
   pricePerNight,
+  salePrice,
   isInvestment,
   listingType,
   amenities = [],
@@ -109,14 +111,14 @@ const PropertyFAQ = ({
     if (isSale) {
       return language === "ro" ? [
         locationItem,
-        { q: `Care este prețul de vânzare?`, a: pricePerNight ? `Prețul solicitat este de €${pricePerNight.toLocaleString('ro-RO')}. Contactați-ne pentru detalii despre negociere și modalități de plată.` : `Contactați-ne pentru a afla prețul actual și condițiile de vânzare.` },
+        { q: `Care este prețul de vânzare?`, a: salePrice ? `Prețul solicitat este de €${salePrice.toLocaleString('ro-RO')}. Contactați-ne pentru detalii despre negociere, acte și vizionare.` : `Prețul este afișat pe pagină. Contactați-ne pentru detalii despre negociere, acte și vizionare.` },
         { q: `Ce acte sunt necesare pentru achiziție?`, a: `Pentru cumpărarea unui apartament aveți nevoie de: act de identitate, certificat fiscal, extras de carte funciară actualizat. Vă putem recomanda un notar de încredere din Timișoara.` },
         { q: `Se poate achiziționa cu credit ipotecar?`, a: `Da, apartamentul este eligibil pentru credit ipotecar. Colaborăm cu brokeri de credite care pot obține cele mai bune dobânzi. Avansul minim este de 15-25%.` },
         { q: `Care este potențialul zonei pentru investiție?`, a: `Zona ${location} din Timișoara are un trend ascendent al valorii imobiliare. Proximitatea față de centre comerciale, universități și transport public asigură cerere constantă.` },
         { q: `Apartamentul poate fi dat în regim hotelier?`, a: `Da! RealTrust oferă servicii complete de administrare în regim hotelier cu randament net estimat de 6,5–9,4% pe an. Proprietatea poate genera venit imediat după achiziție.` },
       ] : [
         locationItem,
-        { q: `What is the sale price?`, a: pricePerNight ? `The asking price is €${pricePerNight.toLocaleString('en-US')}. Contact us for negotiation details and payment options.` : `Contact us to find out the current price and sale conditions.` },
+        { q: `What is the sale price?`, a: salePrice ? `The asking price is €${salePrice.toLocaleString('en-US')}. Contact us for negotiation, documents and viewing details.` : `The price is shown on this page. Contact us for negotiation, documents and viewing details.` },
         { q: `What documents are needed for purchase?`, a: `To buy an apartment you need: valid ID, tax certificate, updated land registry extract. We can recommend a trusted notary in Timișoara.` },
         { q: `Can it be purchased with a mortgage?`, a: `Yes, the apartment is eligible for mortgage financing. We work with credit brokers who can secure the best rates. Minimum down payment is 15-25%.` },
         { q: `What is the area's investment potential?`, a: `The ${location} area in Timișoara has an upward trend in real estate values. Proximity to shopping centers, universities, and public transport ensures constant demand.` },

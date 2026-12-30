@@ -955,7 +955,7 @@ const PropertyDetail = () => {
                     <span className="text-2xl sm:text-3xl font-bold text-primary">
                       €{capital.toLocaleString('ro-RO')}
                     </span>
-                    {roi && (
+                    {roi && normalizedListingType !== 'vanzare' && (
                       <Badge className="bg-primary/10 text-primary border-primary/20 text-sm font-semibold px-3 py-1">
                         <TrendingUp className="w-4 h-4 mr-1" />
                         ROI {roi}
@@ -1005,6 +1005,7 @@ const PropertyDetail = () => {
               return null;
             })()}
 
+            {normalizedListingType !== 'vanzare' && (
             <Suspense fallback={null}>
               <PropertyAIScore
                 propertyName={property.name}
@@ -1025,6 +1026,7 @@ const PropertyDetail = () => {
                 className="my-2"
               />
             </Suspense>
+            )}
             <p className="text-muted-foreground flex items-center gap-1 min-w-0 flex-wrap">
               <MapPin className="w-4 h-4 shrink-0" />
               <span className="break-all truncate">{displayLocation}</span>
@@ -1110,6 +1112,45 @@ const PropertyDetail = () => {
                   </div>
                 </div>
               )}
+
+              {normalizedListingType === 'vanzare' && dbProperty && (() => {
+                const facts: [string, string][] = [];
+                const ro = language === 'ro';
+                if (dbProperty.floor != null) facts.push([ro ? 'Etaj' : 'Floor', String(dbProperty.floor)]);
+                if (dbProperty.year_built) facts.push([ro ? 'An construcție' : 'Year built', String(dbProperty.year_built)]);
+                if (dbProperty.rooms) facts.push([ro ? 'Camere' : 'Rooms', String(dbProperty.rooms)]);
+                if (dbProperty.parking) facts.push([ro ? 'Parcare' : 'Parking', String(dbProperty.parking)]);
+                if (dbProperty.energy_class) facts.push([ro ? 'Clasă energetică' : 'Energy class', String(dbProperty.energy_class)]);
+                if (dbProperty.furnished != null) facts.push([ro ? 'Mobilat' : 'Furnished', dbProperty.furnished ? (ro ? 'Da' : 'Yes') : (ro ? 'Nu' : 'No')]);
+                if (dbProperty.has_elevator != null) facts.push(['Lift', dbProperty.has_elevator ? (ro ? 'Da' : 'Yes') : (ro ? 'Nu' : 'No')]);
+                const wa = `https://wa.me/40799069256?text=${encodeURIComponent((ro ? 'Bună ziua, vreau o vizionare pentru ' : 'Hello, I would like a viewing for ') + displayName)}`;
+                return (
+                  <div className="space-y-6">
+                    {facts.length > 0 && (
+                      <div className="bg-card border rounded-2xl p-5 sm:p-6">
+                        <h2 className="text-lg sm:text-xl font-serif font-bold mb-3">{ro ? 'Detalii pentru cumpărător' : 'Buyer details'}</h2>
+                        <dl className="grid grid-cols-2 gap-3 text-sm">
+                          {facts.map(([k, v]) => (
+                            <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></div>
+                          ))}
+                        </dl>
+                        <p className="text-sm text-muted-foreground mt-3">{ro ? 'Actele și disponibilitatea pentru vizionare se confirmă la cerere.' : 'Documents and viewing availability are confirmed on request.'}</p>
+                      </div>
+                    )}
+                    <Button asChild variant="hero" className="w-full sm:w-auto">
+                      <a href={wa} target="_blank" rel="noopener noreferrer">{ro ? 'Programează o vizionare' : 'Book a viewing'}</a>
+                    </Button>
+                    <div className="bg-card border rounded-2xl p-5 sm:p-6">
+                      <h2 className="text-lg sm:text-xl font-serif font-bold mb-2">{ro ? 'Pentru investitori' : 'For investors'}</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {ro
+                          ? 'Dacă îl cumperi pentru închiriere în regim hotelier, randamentul net estimat este de până la 9,4% pe an, în funcție de zonă, ocupare și costurile reale. Estimarea nu este o promisiune de venit și se confirmă după evaluare.'
+                          : 'If you buy it for short-term rental, the estimated net yield is up to 9.4% per year, depending on area, occupancy and real costs. This is an estimate, not an income promise, confirmed after evaluation.'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* ═══════════════════════════════════════════════════════
                   3.5 INVESTIȚIE LA CHEIE — Beneficii administrare RealTrust
@@ -1288,6 +1329,7 @@ const PropertyDetail = () => {
                 capacity={staticProperty ? property.capacity : undefined}
                 bedrooms={staticProperty ? property.bedrooms : undefined}
                 pricePerNight={staticProperty ? effectivePrice : undefined}
+                salePrice={dbProperty?.capital_necesar ?? undefined}
                 isInvestment={dbProperty?.listing_type !== 'inchiriere' && (isDbProperty || dbProperty?.status_operativ === 'investitie')}
                 listingType={dbProperty?.listing_type}
                 amenities={dbProperty?.amenities || (staticProperty ? property.amenities : [])}
