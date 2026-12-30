@@ -1,4 +1,10 @@
 export const OWNER_ADS_SOURCE = "calculator_unificat_proprietari_timisoara";
+/** Single source of truth: estimate and offer request share these rules. */
+export const OWNER_ADS_MIN_ROOMS = 1;
+export const OWNER_ADS_MAX_ROOMS = 4;
+export const OWNER_ADS_ROOM_OPTIONS = [1, 2, 3, 4] as const;
+export const OWNER_ADS_MIN_SURFACE_SQM = 15;
+export const OWNER_ADS_MAX_SURFACE_SQM = 500;
 export const OWNER_ADS_ZONES = [
   { value: "cetate", label: "Centru / Cetate", profile: "central" },
   { value: "iosefin", label: "Iosefin", profile: "central" },
@@ -23,7 +29,7 @@ export function validOwnerAdsProperty(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return OWNER_ADS_ZONES.some(z => z.value === v.zone_key)
-    && typeof v.rooms === "number" && Number.isInteger(v.rooms) && v.rooms >= 1 && v.rooms <= 4
-    && typeof v.surface_sqm === "number" && Number.isInteger(v.surface_sqm) && v.surface_sqm >= 15 && v.surface_sqm <= 500
+    && typeof v.rooms === "number" && Number.isInteger(v.rooms) && v.rooms >= OWNER_ADS_MIN_ROOMS && v.rooms <= OWNER_ADS_MAX_ROOMS
+    && typeof v.surface_sqm === "number" && Number.isInteger(v.surface_sqm) && v.surface_sqm >= OWNER_ADS_MIN_SURFACE_SQM && v.surface_sqm <= OWNER_ADS_MAX_SURFACE_SQM
     && v.location_mode === "local" && v.intent === "hotelier";
 }

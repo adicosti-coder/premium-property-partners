@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLanguage } from "@/i18n/LanguageContext";
 import { guestRatingLabel } from "@/lib/businessFacts";
 import { MANAGEMENT_POLICY, contractTermsText } from "@/lib/managementPolicy";
-import { OWNER_ADS_DEFAULT, OWNER_ADS_SOURCE, OWNER_ADS_ZONES, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData, buildOwnerAdsWhatsappMessage, buildOwnerAdsNotification } from "@/lib/ownerAdsEstimate";
+import { OWNER_ADS_DEFAULT, OWNER_ADS_SOURCE, OWNER_ADS_ZONES, OWNER_ADS_ROOM_OPTIONS, OWNER_ADS_MIN_SURFACE_SQM, OWNER_ADS_MAX_SURFACE_SQM, ownerAdsPropertySchema, ownerAdsContactSchema, estimateOwnerAds, buildOwnerAdsData, buildOwnerAdsWhatsappMessage, buildOwnerAdsNotification } from "@/lib/ownerAdsEstimate";
 import apartmentPhoto from "@/assets/sunset-booking/sunset-studio-01.webp.asset.json";
 import apartmentPhotoMobile from "@/assets/sunset-booking/sunset-studio-01-640.webp.asset.json";
 // Fotografie din cazare activă dovedită în catalog (src/data/properties.ts):
@@ -94,7 +94,7 @@ const ProprietariTimisoara = () => {
     void import("@/lib/conversionTracking").then(({ trackCriticalConversion }) => trackCriticalConversion("whatsapp_click", { source: OWNER_ADS_SOURCE }));
   };
   const openContact = () => {
-    if (!parsed.success) { setErrors({ property: t("Selectează zona și o suprafață între 15 și 500 m².", "Choose a valid area and floor space between 15 and 500 m².") }); measure("project.owner_ads_validation_failed", { field: "property" }); return; }
+    if (!parsed.success) { setErrors({ property: t(`Selectează zona și o suprafață între ${OWNER_ADS_MIN_SURFACE_SQM} și ${OWNER_ADS_MAX_SURFACE_SQM} m².`, `Choose a valid area and floor space between ${OWNER_ADS_MIN_SURFACE_SQM} and ${OWNER_ADS_MAX_SURFACE_SQM} m².`) }); measure("project.owner_ads_validation_failed", { field: "property" }); return; }
     setErrors({}); setContactOpen(true); trackStep("owner_ads_form_open");
     if (!contactOpen) measure("project.owner_ads_form_opened");
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -174,8 +174,8 @@ const ProprietariTimisoara = () => {
               <Select value={zone} onValueChange={chooseZone} disabled={busy || saved}><SelectTrigger id="ads-zone" className="min-h-12 bg-card"><SelectValue placeholder={t("Alege zona", "Choose an area")} /></SelectTrigger><SelectContent>{OWNER_ADS_ZONES.map(z => <SelectItem key={z.value} value={z.value}>{z.label}</SelectItem>)}</SelectContent></Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label htmlFor="ads-rooms">{t("Camere", "Rooms")}</Label><Select value={rooms} onValueChange={setRooms} disabled={busy || saved}><SelectTrigger id="ads-rooms" className="min-h-12 bg-card"><SelectValue /></SelectTrigger><SelectContent>{[1, 2, 3, 4].map(n => <SelectItem key={n} value={String(n)}>{n} {t(n === 1 ? "cameră" : "camere", n === 1 ? "room" : "rooms")}</SelectItem>)}</SelectContent></Select></div>
-              <div className="space-y-2"><Label htmlFor="ads-surface">{t("Suprafață (m²)", "Floor space (m²)")}</Label><Input id="ads-surface" type="number" inputMode="numeric" min={15} max={500} step={1} value={surface} onChange={e => setSurface(e.target.value)} disabled={busy || saved} className="min-h-12 bg-card" aria-describedby="ads-property-error" /></div>
+              <div className="space-y-2"><Label htmlFor="ads-rooms">{t("Camere", "Rooms")}</Label><Select value={rooms} onValueChange={setRooms} disabled={busy || saved}><SelectTrigger id="ads-rooms" className="min-h-12 bg-card"><SelectValue /></SelectTrigger><SelectContent>{OWNER_ADS_ROOM_OPTIONS.map(n => <SelectItem key={n} value={String(n)}>{n} {t(n === 1 ? "cameră" : "camere", n === 1 ? "room" : "rooms")}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-2"><Label htmlFor="ads-surface">{t("Suprafață (m²)", "Floor space (m²)")}</Label><Input id="ads-surface" type="number" inputMode="numeric" min={OWNER_ADS_MIN_SURFACE_SQM} max={OWNER_ADS_MAX_SURFACE_SQM} step={1} value={surface} onChange={e => setSurface(e.target.value)} disabled={busy || saved} className="min-h-12 bg-card" aria-describedby="ads-property-error" /></div>
             </div>
             {errors.property && <p id="ads-property-error" role="alert" className="text-sm text-destructive">{errors.property}</p>}
           </div>
