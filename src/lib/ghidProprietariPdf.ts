@@ -287,7 +287,7 @@ export const buildGhidProprietariPdf = async (data: GhidPdfData): Promise<jsPDF>
   );
   bullets([
     "Comisionul se aplică doar pe încasările nete din cazare, după comisioanele platformelor. Nu pe taxa de ședere, nu pe curățenia plătită de oaspete. Utilitățile nu reduc baza.",
-    "La Starter, curățenia și lenjeria rămân la proprietar; la celelalte pachete sunt organizate de noi, conform contractului.",
+    "La Starter, curățenia și lenjeria rămân la proprietar; la celelalte pachete sunt organizate de noi, conform contractului. * Curățenie: dublu pentru zilele declarate sărbători legale de către Guvern.",
     "Contract pe 12 luni, primele 90 de zile perioadă inițială de lansare. Ieșire în primele 90 de zile fără vina noastră: recuperare costuri de lansare 250 € + TVA, nu penalitate — singura sumă de ieșire.",
     "După 90 de zile, ieși gratuit, cu preaviz unic de 30 de zile. Reînnoire automată pe câte 12 luni, același preaviz.",
     "Fotografii profesionale 50/50 la toate pachetele, niciodată „incluse”: studio 150 €, 2 camere 200 €, 3+ camere 300 € + TVA; partea ta în primul decont, pe document justificativ.",
