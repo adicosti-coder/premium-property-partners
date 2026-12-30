@@ -505,6 +505,9 @@ export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
   if (/^(nu doresc|nu|nu mai e valabil|nu mai este valabil|nu mai e disponibil|s-a vandut|s-a inchiriat|retrag|stop)\b/.test(t)
     || /\b(nu mai e|nu mai este|nu e|nu este) (valabil|disponibil)\b/.test(t)
     || /\bnu (doresc|vreau|ma intereseaza)\b/.test(t)
+    // Cazul George, 30 dec 2026: typo „nu sunt interasat” citit confirmare.
+    || /\bnu (sunt|suntem) inter[a-z]{3,8}\b/.test(t)
+    || /\bnu (ma|ne) inter[a-z]{3,8}\b/.test(t)
     || /\bs-?a (vandut|inchiriat)\b/.test(t)
     // Vândut/închiriat deja, număr greșit, nu e proprietarul: oprire, nu pasul 2.
     || /\b(am|deja am|l-am|l-am dat|a fost) (vandut|inchiriat)\b/.test(t)
@@ -536,14 +539,15 @@ export function classifyTwoStepSecondReply(raw: string): TwoStepReplyKind {
   // cu promovarea” a fost citit refuz doar pentru că începe cu „Nu”.
   // Acordul explicit oriunde în mesaj bate negația de deschidere; doar un
   // refuz explicit (nu doresc/vreau, nu sunt de acord, stop, retrag) oprește.
-  const explicitRefusal = /\b(nu doresc|nu vreau|nu ma intereseaza|nu sunt interesat|nu suntem interesati|nu sunt de acord|nu suntem de acord|retrag|stop)\b/.test(t);
+  const explicitRefusal = /\b(nu doresc|nu vreau|nu ma intereseaza|nu sunt inter[a-z]{3,8}|nu suntem inter[a-z]{3,8}|nu sunt de acord|nu suntem de acord|retrag|stop)\b/.test(t);
   const explicitConsent = /\b(suntem de acord|sunt de acord|de acord cu (promovarea|publicarea)|puteti publica|publicati anuntul|da,? publicati)\b/.test(t);
   if (explicitConsent && !explicitRefusal) return "consent";
+  if (explicitRefusal) return "refusal";
   if (t === norm(TWO_STEP_BUTTONS[0].title) || t === "publicati anuntul"
     || /^(da|ok|se poate|publicati|publica|da,? publicati|da,? se poate|de acord|sunt de acord|puteti publica)\b/.test(t)) return "consent";
   // „Discuție 15 minute” = răspuns cald pentru Adrian, nu acord/refuz.
   if (t === "discutie 15 minute") return "question";
   if (t === norm(TWO_STEP_BUTTONS[2].title)
-    || /^(nu|nu ma intereseaza|nu sunt interesat|stergeti|nu vreau agentii|nu vreau|retrag|stop)\b/.test(t)) return "refusal";
+    || /^(nu|nu ma intereseaza|nu sunt inter[a-z]{3,8}|stergeti|nu vreau agentii|nu vreau|retrag|stop)\b/.test(t)) return "refusal";
   return "question";
 }

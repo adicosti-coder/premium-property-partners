@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyTwoStepSecondReply } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
+import { classifyTwoStepFirstReply, classifyTwoStepSecondReply } from "../../supabase/functions/_shared/waOwnerOutreachTemplate";
 import { detectPublishIntent, isClearRefusal } from "../../supabase/functions/_shared/waAutoReply";
 import { waDecisionAlerts } from "../../supabase/functions/_shared/waDecisionLog";
 
@@ -34,5 +34,17 @@ describe("clasificare refuz — cazul Sorlea", () => {
       route: "wa-andrei-webhook", decision: "alert",
       reasonCode: "consent_granted_blocked_dnc", hasDnc: true,
     })).toContain("consent_granted_not_published");
+  });
+});
+
+describe("clasificare refuz — cazul George", () => {
+  it("typo interasat e refuz definitiv, nu confirmare", () => {
+    const text = "Buna, nu sunt interasat, Multumesc!";
+    expect(classifyTwoStepFirstReply(text)).toBe("refusal");
+    expect(classifyTwoStepSecondReply(text)).toBe("refusal");
+    expect(isClearRefusal(text)).toBe(true);
+    expect(classifyTwoStepFirstReply("Nu sunt interesat")).toBe("refusal");
+    expect(classifyTwoStepFirstReply("Nu suntem interesati")).toBe("refusal");
+    expect(classifyTwoStepFirstReply("Da, mai este valabil")).toBe("confirm");
   });
 });
