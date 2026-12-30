@@ -84,7 +84,7 @@ const PropertyImageLightbox = ({ property, initialIndex = 0, open, onClose, capt
         <img
           src={images[currentIndex]}
           alt={captions[currentIndex] || getImageAlt(property, currentIndex, language as "ro" | "en")}
-          className="w-full max-h-[85vh] object-contain rounded-lg"
+          className="w-full max-h-[85vh] object-contain rounded-lg [image-orientation:none]"
           draggable={false}
         />
         <div className="text-center mt-3">

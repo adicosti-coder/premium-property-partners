@@ -95,9 +95,8 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
   // Proxy Google Places images through our edge function
   const resolvedSrc = hasSrc ? resolveExternalImageUrl(safeSrc) : "";
 
-  // Supabase Storage: transformăm la edge (render/image) în loc să trimitem
-  // originalul de ~2 MB prin Cloudinary fetch — un hop mai puțin și un fișier
-  // de ~10x mai mic pentru exact aceeași dimensiune afișată.
+  // Supabase Storage: prin Cloudinary fetch cu a_ignore (vezi supabaseImage)
+  // — transformarea Supabase aplică EXIF-ul rezidual și întoarce pozele.
   const isStorageImage = hasSrc && safeSrc.includes("/storage/v1/object/public/");
 
   // Build optimised src (Supabase render/image sau Cloudinary f_auto/q_auto)
@@ -201,7 +200,7 @@ const OptimizedImage = memo(forwardRef<HTMLDivElement, OptimizedImageProps>(({
           referrerPolicy="no-referrer"
           onLoad={handleLoad}
           onError={handleError}
-          className={`w-full h-full object-cover transition-all duration-500 ${
+          className={`w-full h-full object-cover [image-orientation:none] transition-all duration-500 ${
             isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-105"
           }`}
         />
