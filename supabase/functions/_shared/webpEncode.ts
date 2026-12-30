@@ -3,6 +3,7 @@
 // On any failure the original bytes are returned so uploads never break.
 import { Image } from "https://deno.land/x/imagescript@1.2.17/mod.ts";
 import encodeWebp, { init as initWebp } from "npm:@jsquash/webp@1.5.0/encode.js";
+import { stripWebpMetadata } from "./webpStripExif.ts";
 
 const WASM_URL = "https://unpkg.com/@jsquash/webp@1.5.0/codec/enc/webp_enc.wasm";
 const MAX_WIDTH = 1920;
@@ -46,7 +47,10 @@ export async function imageToWebp(img: Image, quality = 80): Promise<Uint8Array>
 /** Convert JPEG/PNG bytes to WebP; WebP passes through; others fall back unchanged. */
 export async function toWebp(bytes: Uint8Array, quality = 80): Promise<StoredImage> {
   const kind = sniff(bytes);
-  if (kind === "webp") return { bytes, contentType: "image/webp", ext: "webp", converted: false };
+  // WebP passes through without re-encoding, but platform WebP can carry a
+  // stale EXIF Orientation tag over already-upright pixels; strip metadata
+  // so viewers and transforms do not rotate the photo 90°.
+  if (kind === "webp") return { bytes: stripWebpMetadata(bytes), contentType: "image/webp", ext: "webp", converted: false };
   const fallback: StoredImage = {
     bytes,
     contentType: kind === "png" ? "image/png" : "image/jpeg",

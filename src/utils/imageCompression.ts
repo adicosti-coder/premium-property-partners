@@ -18,6 +18,54 @@ const DEFAULT_OPTIONS: CompressionOptions = {
   force: false,
 };
 
+
+/**
+ * True when the bytes carry an EXIF Orientation tag other than 1.
+ * Such files must always be re-encoded through canvas (which bakes the
+ * orientation into pixels for JPEG and drops the tag), never stored as-is:
+ * a stale Orientation over already-upright pixels (platform WebP) makes
+ * viewers and transforms rotate the photo 90°.
+ */
+export function hasExifOrientation(bytes: Uint8Array): boolean {
+  const text = (o: number, n: number) => String.fromCharCode(...bytes.slice(o, o + n));
+  let exif: Uint8Array | null = null;
+  if (bytes.byteLength > 20 && text(0, 4) === "RIFF" && text(8, 4) === "WEBP") {
+    let offset = 12;
+    while (offset + 8 <= bytes.byteLength) {
+      const size = bytes[offset + 4] | (bytes[offset + 5] << 8) | (bytes[offset + 6] << 16) | (bytes[offset + 7] << 24);
+      if (text(offset, 4) === "EXIF") { exif = bytes.slice(offset + 8, offset + 8 + size); break; }
+      offset += 8 + size + (size % 2);
+    }
+  } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 <= bytes.byteLength && bytes[offset] === 0xff) {
+      const marker = bytes[offset + 1];
+      const size = (bytes[offset + 2] << 8) | bytes[offset + 3];
+      if (marker === 0xe1 && text(offset + 4, 4) === "Exif") {
+        exif = bytes.slice(offset + 10, offset + 2 + size);
+        break;
+      }
+      if (marker === 0xda) break;
+      offset += 2 + size;
+    }
+  }
+  if (!exif || exif.byteLength < 8) return false;
+  const little = exif[0] === 0x49;
+  const u16 = (o: number) => little ? exif[o] | (exif[o + 1] << 8) : (exif[o] << 8) | exif[o + 1];
+  const u32 = (o: number) => little
+    ? (exif[o] | (exif[o + 1] << 8) | (exif[o + 2] << 16) | (exif[o + 3] << 24)) >>> 0
+    : ((exif[o] << 24) | (exif[o + 1] << 16) | (exif[o + 2] << 8) | exif[o + 3]) >>> 0;
+  const ifd = u32(4);
+  if (ifd + 2 > exif.byteLength) return false;
+  const entries = u16(ifd);
+  for (let i = 0; i < entries; i++) {
+    const entry = ifd + 2 + i * 12;
+    if (entry + 12 > exif.byteLength) break;
+    if (u16(entry) === 0x0112) return u16(entry + 8) !== 1;
+  }
+  return false;
+}
+
 /**
  * Load an image from a File object
  */
@@ -92,8 +140,12 @@ export async function compressImage(
     return file;
   }
 
+  // Files carrying an EXIF Orientation tag are always re-encoded, however
+  // small: storing them as-is preserves the tag and viewers rotate the photo.
+  const exifOrientation = hasExifOrientation(new Uint8Array(await file.arrayBuffer()));
+
   // Skip if file is already small (under 200KB), unless conversion is forced
-  if (file.size < 200 * 1024 && !opts.force) {
+  if (file.size < 200 * 1024 && !opts.force && !exifOrientation) {
     console.log('File already small, skipping compression');
     return file;
   }
@@ -155,7 +207,7 @@ export async function compressImage(
     );
 
     // If compressed file is larger, keep original unless conversion was forced
-    if (compressedFile.size >= file.size && !opts.force && compressedFile.type === file.type) {
+    if (compressedFile.size >= file.size && !opts.force && !exifOrientation && compressedFile.type === file.type) {
       console.log('Compressed file is larger, using original');
       return file;
     }
