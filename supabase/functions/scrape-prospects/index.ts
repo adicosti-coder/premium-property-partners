@@ -1,6 +1,7 @@
 import { apifyActorTimeoutSeconds, isApifyAuthFailure, isUsableApifyHtml, shouldAttemptApify } from "./apifyPolicy.ts";
 import { runScope, createRunState, runState, tally } from "./runScope.ts";
 import { buildCollectionRows } from "./collectionReport.ts";
+import { buildFirecrawlScrapeBody, isZeroCardProviderFailure, shouldUseBasicFallback, truncateFirecrawlBody } from "./firecrawlFallbackPolicy.ts";
 import { checkFirecrawlBalance, directScrape, firecrawlFetch } from "../_shared/firecrawlBudget.ts";
 import { buildFirecrawlSearchBody, extractFirecrawlSearchResults, FIRECRAWL_SEARCH_URL, isRetiredFirecrawlEndpoint } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -643,20 +644,11 @@ async function proxyFetchHtml(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const scrapeOnce = (maxAge: number) => firecrawlFetch('https://api.firecrawl.dev/v2/scrape', {
+    const scrapeOnce = (maxAge: number, variant: 'stealth' | 'basic' = 'stealth') => firecrawlFetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { Authorization: `Bearer ${fcKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url,
-        formats: opts?.raw ? ['rawHtml'] : ['html', 'links'],
-        onlyMainContent: false,
-        proxy: 'stealth',
-        blockAds: true,
-        waitFor: opts?.raw ? 0 : 1500,
-        maxAge,
-        location: { country: 'RO', languages: ['ro-RO'] },
-      }),
+      body: JSON.stringify(buildFirecrawlScrapeBody(url, { raw: opts?.raw, variant, maxAge })),
     });
     let resp = await scrapeOnce(900000);
     // Diagnostic 16 dec 2026: imobiliare.ro search died on a single
@@ -667,6 +659,13 @@ async function proxyFetchHtml(
       await resp.text().catch(() => '');
       resp = await scrapeOnce(0);
     }
+    // Diagnostic 30 dec 2026: stealth ↔ imobiliare.ro 500 persistent,
+    // 5 rulări, 0 carduri. Un singur retry alternativ basic/waitFor 0/links.
+    if (!resp.ok && shouldUseBasicFallback(resp.status)) {
+      const failedBody = await resp.text().catch(() => '');
+      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_basic_fallback', url, status: resp.status, body: truncateFirecrawlBody(failedBody) }));
+      resp = await scrapeOnce(0, 'basic');
+    }
     if (!resp.ok) {
       const body = await resp.text().catch(() => '');
       // Synthetic reserve refusals carry the real cause (daily cap /
@@ -674,7 +673,7 @@ async function proxyFetchHtml(
       // propagate it so the platform error and incident name it correctly.
       let reasonKind: string | undefined;
       try { reasonKind = JSON.parse(body)?.reason_kind; } catch { /* corp non-JSON */ }
-      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_failed', url, status: resp.status, reason_kind: reasonKind, body: body.slice(0, 200) }));
+      console.warn(JSON.stringify({ kind: 'proxy_firecrawl_failed', url, status: resp.status, reason_kind: reasonKind, body: truncateFirecrawlBody(body) }));
       return { ok: false, status: resp.status, html: '', via: 'firecrawl', reasonKind };
     }
     const json = await resp.json().catch(() => ({} as Record<string, unknown>));
@@ -3766,6 +3765,26 @@ Deno.serve((req) => runScope.run(createRunState(), async () => {
           }
         } else if (openInc && runState().firecrawlSuccessDomains.has(hostOf(`https://${platform}`).replace(/^www\./, ''))) {
           await supabase.from('scraper_health_incidents').update({ status: 'resolved', resolved_at: now }).eq('id', openInc.id);
+        }
+        // Diagnostic 30 dec: 500/timeout cu 0 carduri nu deschidea niciun
+        // incident (doar 402 o făcea) — 5 rulări moarte în tăcere.
+        const failTarget = `proxy_provider_failure_${platform.toLowerCase()}`;
+        const { data: failInc } = await supabase.from('scraper_health_incidents')
+          .select('id, occurrences').eq('target', failTarget).eq('status', 'open').limit(1).maybeSingle();
+        if (isZeroCardProviderFailure(rep)) {
+          const remediation = `${platform}: furnizorul de deblocare a eșuat (5xx/timeout) și rularea a citit 0 carduri, inclusiv după varianta de rezervă basic. Verifică logul proxy_firecrawl_failed/basic_fallback; celelalte platforme continuă normal.`;
+          const detail = { ...rep, at: now };
+          if (failInc) {
+            await supabase.from('scraper_health_incidents').update({
+              occurrences: (failInc.occurrences ?? 1) + 1, last_seen_at: now, detail, remediation,
+            }).eq('id', failInc.id);
+          } else {
+            await supabase.from('scraper_health_incidents').insert({
+              kind: 'proxy_provider_failure', target: failTarget, severity: 'warning', detail, remediation,
+            });
+          }
+        } else if (failInc && rep.cards > 0) {
+          await supabase.from('scraper_health_incidents').update({ status: 'resolved', resolved_at: now }).eq('id', failInc.id);
         }
       } catch (e) {
         console.warn(JSON.stringify({ kind: 'platform_alert_error', platform, message: (e as Error).message }));
