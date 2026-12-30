@@ -50,7 +50,6 @@ describe("approved SEO policy", () => {
   it("sitemaps never submit noindex or redirect-only pages", () => {
     for (const xml of [staticSitemap, dynamicSitemap]) {
       for (const path of [
-        "/proprietari-timisoara",
         "/studiu-de-caz-exemplu",
         "/termeni-si-conditii",
         "/politica-confidentialitate",
@@ -72,6 +71,7 @@ describe("approved SEO policy", () => {
       "/investitori",
       "/cartier/iulius-town",
       "/pentru-proprietari",
+      "/proprietari-timisoara",
       "/preturi",
       "/calculator-randament",
       "/cartiere",

@@ -57,7 +57,7 @@ serve(async (req: Request) => {
     const staticPages = [
       { url: "", priority: "1.0", changefreq: "daily" },
       { url: "/pentru-proprietari", priority: "0.9", changefreq: "weekly" },
-      // /proprietari-timisoara ships noindex (ads landing) — never list it.
+      { url: "/proprietari-timisoara", priority: "0.9", changefreq: "weekly" },
       { url: "/ansambluri-rezidentiale", priority: "0.9", changefreq: "weekly" },
       { url: "/servicii-imobiliare", priority: "0.9", changefreq: "weekly" },
       { url: "/anunturi", priority: "0.9", changefreq: "daily" },
