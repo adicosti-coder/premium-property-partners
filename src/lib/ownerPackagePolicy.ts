@@ -27,3 +27,7 @@ export const ownerPackageSummary = {
     premium: "All Standard benefits, plus a dedicated manager and a collector account; net wired within 3 working days after the statement on the 10th.",
   },
 } as const;
+export const cleaningHolidayNote = {
+  ro: "* Curățenie: dublu pentru zilele declarate sărbători legale de către Guvern.",
+  en: "* Cleaning: double on days declared public holidays by the Government.",
+} as const;

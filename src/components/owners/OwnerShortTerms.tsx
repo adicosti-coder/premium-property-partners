@@ -20,7 +20,7 @@ const COPY = {
       { name: `Premium ${pct(P.commissionMax)}`, text: `${ownerPackageSummary.ro.premium}` },
     ],
     allLabel: "La toate",
-    all: `${contractTermsText.ro.duration} ${contractTermsText.ro.exit} Comision aplicat exclusiv la încasările nete din cazare, fără taxa de curățenie și lenjerie. ${guestServiceText.ro}.`,
+    all: `${contractTermsText.ro.duration} ${contractTermsText.ro.exit} Comision aplicat exclusiv la încasările nete din cazare, fără taxa de curățenie și lenjerie. * Curățenie: dublu pentru zilele declarate sărbători legale de către Guvern. ${guestServiceText.ro}.`,
     note: "Modelul complet de contract este disponibil la cerere, versiunea semnată prevalează.",
   },
   en: {

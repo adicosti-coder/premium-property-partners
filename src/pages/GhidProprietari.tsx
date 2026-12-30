@@ -531,7 +531,7 @@ export default function GhidProprietari() {
             <UL
               items={[
                 "Comisionul se aplică doar pe încasările nete din cazare, după comisioanele platformelor. Nu pe taxa de ședere, nu pe curățenia plătită de oaspete. Utilitățile nu reduc baza de calcul.",
-                "La Starter, curățenia și lenjeria rămân la tine; la celelalte pachete sunt organizate de noi, conform contractului.",
+                "La Starter, curățenia și lenjeria rămân la tine; la celelalte pachete sunt organizate de noi, conform contractului. * Curățenie: dublu pentru zilele declarate sărbători legale de către Guvern.",
               ]}
             />
             <h3 className="mt-8 font-serif text-xl font-semibold text-foreground">Durata și ieșirea</h3>
