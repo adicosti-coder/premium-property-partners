@@ -286,13 +286,12 @@ const REDIRECT_ONLY_PATHS = new Set([
 ]);
 
 /**
- * Pages that ship `noindex` on purpose (ads landing, placeholder template,
+ * Pages that ship `noindex` on purpose (placeholder template,
  * legal pages, private utility screens). Listing a noindex URL in the sitemap
  * is exactly what Search Console reports as "Excluded by 'noindex' tag" for a
  * submitted URL, so they are filtered here whatever the edge function sends.
  */
 const NOINDEX_PATHS = new Set([
-  "/proprietari-timisoara",
   "/studiu-de-caz-exemplu",
   "/termeni-si-conditii",
   "/politica-confidentialitate",
@@ -312,6 +311,7 @@ const NOINDEX_PATHS = new Set([
  * redeployed; deduplication by <loc> keeps one entry when both list a page.
  */
 const EXTRA_STATIC_PAGES: Array<{ path: string; priority: string; changefreq: string }> = [
+  { path: "/proprietari-timisoara", priority: "0.9", changefreq: "weekly" },
   { path: "/analiza-roi-apartament", priority: "0.8", changefreq: "weekly" },
   { path: "/conditii-proprietari", priority: "0.7", changefreq: "monthly" },
   { path: "/harta-preturi", priority: "0.7", changefreq: "monthly" },

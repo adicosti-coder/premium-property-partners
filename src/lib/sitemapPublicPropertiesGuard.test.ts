@@ -31,9 +31,9 @@ describe("sitemapPublicPropertiesGuard", () => {
     expect(script).toContain("keeping existing sitemap-dynamic.xml");
   });
 
-  it("nu atinge blocarea intenționată din robots.txt și nici noindex-ul proprietari", () => {
+  it("nu atinge blocarea intenționată din robots.txt; proprietari e în sitemap", () => {
     const robots = readFileSync("public/robots.txt", "utf8");
     expect(robots).toContain("Disallow: /autentificare-proprietar");
-    expect(script).toContain('"/proprietari-timisoara"');
+    expect(script).toContain('{ path: "/proprietari-timisoara"');
   });
 });
