@@ -532,6 +532,13 @@ export function classifyTwoStepFirstReply(raw: string): TwoStepReplyKind {
 export function classifyTwoStepSecondReply(raw: string): TwoStepReplyKind {
   const t = norm(raw);
   if (!t) return "question";
+  // Cazul Sorlea (29 dec 2026): „Nu reușesc să văd anunțul… suntem de acord
+  // cu promovarea” a fost citit refuz doar pentru că începe cu „Nu”.
+  // Acordul explicit oriunde în mesaj bate negația de deschidere; doar un
+  // refuz explicit (nu doresc/vreau, nu sunt de acord, stop, retrag) oprește.
+  const explicitRefusal = /\b(nu doresc|nu vreau|nu ma intereseaza|nu sunt interesat|nu suntem interesati|nu sunt de acord|nu suntem de acord|retrag|stop)\b/.test(t);
+  const explicitConsent = /\b(suntem de acord|sunt de acord|de acord cu (promovarea|publicarea)|puteti publica|publicati anuntul|da,? publicati)\b/.test(t);
+  if (explicitConsent && !explicitRefusal) return "consent";
   if (t === norm(TWO_STEP_BUTTONS[0].title) || t === "publicati anuntul"
     || /^(da|ok|se poate|publicati|publica|da,? publicati|da,? se poate|de acord|sunt de acord|puteti publica)\b/.test(t)) return "consent";
   // „Discuție 15 minute” = răspuns cald pentru Adrian, nu acord/refuz.

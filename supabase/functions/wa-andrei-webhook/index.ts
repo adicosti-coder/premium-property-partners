@@ -45,6 +45,7 @@ import {
 import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
 import { notifyAgentInbound, notifyOwnerHandover, notifyClientCallRequest, ADMIN_WA_ALERT_NUMBERS, type OwnerHandoverResult } from "../_shared/waAgentNotify.ts";
 import { notifyConsentReply } from "../_shared/waPublishConsentNotify.ts";
+import { logWaDecision } from "../_shared/waDecisionLog.ts";
 import {
   TAKEOVER_TEST_STEP2_BUTTONS, isTakeoverTestTemplate, takeoverTestCohort,
   takeoverTestStep2Message, warmReplyAlertText,
@@ -749,6 +750,29 @@ Deno.serve(async (req) => {
             // STOP păstrează și blocarea mesajelor (DNC), dar confirmă eliminarea.
             : { kind: wasStop ? "quick_stop" : "publish_revoke", text: PUBLISH_REVOKE_ACK };
           try {
+            if (publishIntent === "consent") {
+              // Butonul DA / acordul explicit are prioritate: un DNC scris cu
+              // secunde înainte în aceeași conversație (cazul Sorlea, text
+              // citit greșit ca refuz + buton DA) se anulează, nu blochează
+              // confirmarea. Doar DNC recent de „refuz expres”, nu unul vechi.
+              try {
+                const since = new Date(Date.now() - 15 * 60_000).toISOString();
+                const { data: recentDnc } = await supabase.from("wa_dnc_list")
+                  .select("id, phone_normalized, label, created_at")
+                  .in("phone_normalized", phoneVariants(from))
+                  .gte("created_at", since);
+                for (const row of recentDnc ?? []) {
+                  if (String(row.label ?? "") !== "refuz expres") continue;
+                  await supabase.from("wa_dnc_list").delete().eq("id", row.id);
+                  const ors = phoneVariants(from).flatMap((v) => [`phone_normalized.eq.${v}`, `contact_phone.eq.${v}`]).join(",");
+                  await supabase.from("prospect_listings").update({
+                    do_not_call: false, do_not_call_reason: null, do_not_call_at: null,
+                    outreach_status: "replied",
+                  }).or(ors).eq("do_not_call_reason", "refuz expres pe WhatsApp");
+                  console.log("[wa-webhook] recent refusal DNC cleared by explicit consent", row.id);
+                }
+              } catch (e) { console.error("[wa-webhook] clear recent DNC failed:", e); }
+            }
             const res = await handlePublishIntent(supabase, {
               phone: from,
               intent: publishIntent,
@@ -1450,6 +1474,16 @@ Deno.serve(async (req) => {
         console.error("[wa-webhook] prospect dnc mark failed:", e);
       }
     } else if (await isBlockedConv(convId)) {
+      // Consimțământ acordat dar confirmarea blocată de DNC = anomalie
+      // automată (cazul Sorlea), nu tăcere.
+      if (quick.kind === "publish_consent") {
+        await logWaDecision(supabase, {
+          conversationId: convId, phone: quick.phone, route: "wa-andrei-webhook",
+          classification: "consent", decision: "alert",
+          reasonCode: "consent_granted_blocked_dnc", autoKind: quick.kind,
+          messageText: quick.text, hasDnc: true,
+        }).catch((e) => console.error("[wa-webhook] consent anomaly failed:", e));
+      }
       continue; // număr în lista de excludere → răspunde doar un coleg
     }
     fetch(`${supabaseUrl}/functions/v1/wa-andrei-send`, {
