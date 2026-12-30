@@ -8,6 +8,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { fetchWithRetry } from "@/lib/supabaseRetry";
+import { cleanPublicListingText, cleanPublicListingTitle } from "@/lib/publicListingText";
 
 /** Minimum viable columns for any property *card* (no descriptions, no JSONB blobs). */
 export const LISTING_CARD_COLUMNS = [
@@ -60,7 +61,7 @@ export async function fetchPublicListings<T>(params: FetchListingsParams = {}) {
   const select = params.withRelation ? `${cols}, ${params.withRelation}` : cols;
   const order = params.orderBy ?? { column: "display_order", ascending: true };
 
-  return fetchWithRetry<T[]>(() => {
+  const result = await fetchWithRetry<T[]>(() => {
     let q = supabase.from("properties").select(select).eq("is_active", true);
     if (params.listingTypes?.length) q = q.in("listing_type", params.listingTypes);
     return q.order(order.column, { ascending: order.ascending ?? true }) as unknown as PromiseLike<{
@@ -68,4 +69,17 @@ export async function fetchPublicListings<T>(params: FetchListingsParams = {}) {
       error: { message?: string; code?: string; status?: number } | null;
     }>;
   });
+  // Titlu/descriere publice fără limbaj de vânzător privat, pe orice card.
+  if (result.data) {
+    result.data = result.data.map((row) => {
+      const r = row as Record<string, unknown>;
+      const cleaned = { ...r };
+      if (typeof r.name === "string") cleaned.name = cleanPublicListingTitle(r.name);
+      for (const key of ["description_ro", "description_en", "long_description_ro", "long_description_en"]) {
+        if (typeof r[key] === "string") cleaned[key] = cleanPublicListingText(r[key] as string);
+      }
+      return cleaned as T;
+    });
+  }
+  return result;
 }

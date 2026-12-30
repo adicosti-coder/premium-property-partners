@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Building2, ArrowRight } from "lucide-react";
 import OptimizedImage from "@/components/OptimizedImage";
+import { cleanPublicListingTitle } from "@/lib/publicListingText";
 
 interface SimilarPropertiesProps {
   currentPropertyId?: string;
@@ -161,7 +162,7 @@ const SimilarProperties = ({
                 <div className="relative aspect-[16/10] overflow-hidden">
                   <OptimizedImage
                     src={getImageUrl(prop.image_path || prop.images?.[0] || null)}
-                    alt={`${prop.name} — ${prop.location}, Timișoara`}
+                    alt={`${cleanPublicListingTitle(prop.name)} — ${prop.location}, Timișoara`}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   {prop.tag && (
@@ -172,7 +173,7 @@ const SimilarProperties = ({
                 </div>
                 <CardContent className="p-3">
                   <h3 className="font-semibold text-foreground text-sm truncate group-hover:text-primary transition-colors">
-                    {prop.name}
+                    {cleanPublicListingTitle(prop.name)}
                   </h3>
                   <p className="text-xs text-muted-foreground truncate">{prop.location}</p>
                   <div className="flex items-center justify-between mt-1.5">

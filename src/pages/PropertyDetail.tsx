@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitLead } from "@/lib/leadSubmission";
+import { cleanPublicListingText, cleanPublicListingTitle } from "@/lib/publicListingText";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { getPropertyBySlug, getImageAlt, type Property } from "@/data/properties";
@@ -493,7 +494,7 @@ const PropertyDetail = () => {
   }, [dbImages, property?.images, brokenImages]);
 
   // AI image captions
-  const imageCaptions = useImageCaptions(galleryImages, property?.name || "", language);
+  const imageCaptions = useImageCaptions(galleryImages, cleanPublicListingTitle(property?.name || ""), language);
 
   const nextImage = useCallback(() => {
     if (galleryImages.length === 0) return;
@@ -524,7 +525,7 @@ const PropertyDetail = () => {
 
   const isInvestmentListing = normalizedListingType === "investitie" || normalizedListingType === "vanzare";
   const displayRoi = formatStoredRoi(dbProperty?.roi_percentage, language);
-  const displayName = isInvestmentListing ? stripYieldFromPropertyTitle(property.name) : property.name;
+  const displayName = cleanPublicListingTitle(isInvestmentListing ? stripYieldFromPropertyTitle(property.name) : property.name);
   const displayDescription = (() => {
     let baseDescription = language === 'en'
       ? (property.longDescriptionEn || property.descriptionEn || property.longDescription || property.description)
@@ -545,23 +546,24 @@ const PropertyDetail = () => {
       baseDescription = baseDescription.replace(/\n{3,}/g, '\n\n').trim();
     }
 
+    const cleanedDescription = cleanPublicListingText(baseDescription || "");
     return isInvestmentListing
-      ? syncInvestmentCopyWithRoi(baseDescription, displayRoi)
-      : baseDescription;
+      ? syncInvestmentCopyWithRoi(cleanedDescription, displayRoi)
+      : cleanedDescription;
   })();
 
   const propertyForLightbox: Property = staticProperty || {
     ...property,
     featuresEn: [],
     images: galleryImages,
-    imageAlts: galleryImages.map((_, idx) => imageCaptions[idx] || `${property.name} – foto ${idx + 1}`),
-    imageAltsEn: galleryImages.map((_, idx) => imageCaptions[idx] || `${property.name} – photo ${idx + 1}`),
+    imageAlts: galleryImages.map((_, idx) => (imageCaptions[idx] ? cleanPublicListingText(imageCaptions[idx]) : "") || `${displayName} – foto ${idx + 1}`),
+    imageAltsEn: galleryImages.map((_, idx) => (imageCaptions[idx] ? cleanPublicListingText(imageCaptions[idx]) : "") || `${displayName} – photo ${idx + 1}`),
   };
 
   const getDisplayCaption = (idx: number) => {
-    if (imageCaptions[idx]) return imageCaptions[idx];
+    if (imageCaptions[idx]) return cleanPublicListingText(imageCaptions[idx]);
     if (staticProperty) return getImageAlt(staticProperty, idx, language as 'ro' | 'en');
-    return `${property.name} – ${language === 'ro' ? `fotografie ${idx + 1}` : `photo ${idx + 1}`}`;
+    return `${displayName} – ${language === 'ro' ? `fotografie ${idx + 1}` : `photo ${idx + 1}`}`;
   };
 
   // Review / AggregateRating JSON-LD: one LodgingBusiness node, 1–10 scale
@@ -580,7 +582,7 @@ const PropertyDetail = () => {
   // Get nearby POIs for structured data
   const nearbyPoisForSchema = getPropertyPois({
     slug: property.slug,
-    name: property.name,
+    name: displayName,
     location: property.location,
     latitude: resolvedCoordinates?.[1],
     longitude: resolvedCoordinates?.[0],
@@ -871,9 +873,9 @@ const PropertyDetail = () => {
           <div className="relative group aspect-[16/9] lg:aspect-[21/9] rounded-2xl overflow-hidden cursor-pointer mb-3" onClick={() => { setCurrentImageIndex(0); setLightboxOpen(true); }}>
             <PinterestPinButton
               imageUrl={galleryImages[currentImageIndex] || galleryImages[0]}
-              description={normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat Timișoara | RealTrust` : `${property.name} — investiție imobiliară Timișoara, randament regim hotelier, property management | RealTrust`}
+              description={normalizedListingType === 'inchiriere' ? `${displayName} — apartament de închiriat Timișoara | RealTrust` : `${displayName} — investiție imobiliară Timișoara, randament regim hotelier, property management | RealTrust`}
             />
-            <OptimizedImage src={galleryImages[currentImageIndex] || galleryImages[0]} onError={() => markBroken(galleryImages[currentImageIndex] || galleryImages[0])} alt={(language === 'ro' ? dbProperty?.image_alts?.[currentImageIndex] : undefined) || (staticProperty ? getImageAlt(staticProperty, currentImageIndex, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat ${property.location}` : `${property.name} — investiție imobiliară Timișoara, cazare regim hotelier ${property.location}`)} className="w-full h-full object-cover" priority={true} />
+            <OptimizedImage src={galleryImages[currentImageIndex] || galleryImages[0]} onError={() => markBroken(galleryImages[currentImageIndex] || galleryImages[0])} alt={(language === 'ro' ? (dbProperty?.image_alts?.[currentImageIndex] ? cleanPublicListingText(dbProperty.image_alts[currentImageIndex]) : undefined) : undefined) || (staticProperty ? getImageAlt(staticProperty, currentImageIndex, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${displayName} — apartament de închiriat ${property.location}` : `${displayName} — investiție imobiliară Timișoara, cazare regim hotelier ${property.location}`)} className="w-full h-full object-cover" priority={true} />
             <div className="absolute bottom-4 right-4"><Badge variant="secondary">{galleryImages.length} Foto</Badge></div>
             {/* Navigation arrows on hero */}
             {galleryImages.length > 1 && (
@@ -893,7 +895,7 @@ const PropertyDetail = () => {
                     className={`w-20 h-14 sm:w-24 sm:h-16 rounded-lg overflow-hidden border-2 transition-all ${idx === currentImageIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border opacity-70 hover:opacity-100'}`}
                     aria-label={`${language === 'ro' ? 'Fotografie' : 'Photo'} ${idx + 1}`}
                   >
-                    <OptimizedImage src={img} onError={() => markBroken(img)} alt={(language === 'ro' ? dbProperty?.image_alts?.[idx] : undefined) || (staticProperty ? getImageAlt(staticProperty, idx, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${property.name} — apartament de închiriat foto ${idx + 1}` : `${property.name} — investiție imobiliară Timișoara, randament regim hotelier foto ${idx + 1}`)} className="w-full h-full object-cover" />
+                    <OptimizedImage src={img} onError={() => markBroken(img)} alt={(language === 'ro' ? (dbProperty?.image_alts?.[idx] ? cleanPublicListingText(dbProperty.image_alts[idx]) : undefined) : undefined) || (staticProperty ? getImageAlt(staticProperty, idx, language as 'ro' | 'en') : normalizedListingType === 'inchiriere' ? `${displayName} — apartament de închiriat foto ${idx + 1}` : `${displayName} — investiție imobiliară Timișoara, randament regim hotelier foto ${idx + 1}`)} className="w-full h-full object-cover" />
                   </button>
                   <p className="text-[10px] text-muted-foreground text-center mt-1 max-w-20 sm:max-w-24 line-clamp-2 leading-tight">{getDisplayCaption(idx)}</p>
                 </div>
@@ -1022,7 +1024,7 @@ const PropertyDetail = () => {
             {normalizedListingType !== 'vanzare' && (
             <Suspense fallback={null}>
               <PropertyAIScore
-                propertyName={property.name}
+                propertyName={displayName}
                 propertySlug={property.slug}
                 location={property.location}
                 latitude={resolvedCoordinates?.[1] ?? null}
@@ -1050,7 +1052,7 @@ const PropertyDetail = () => {
                   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayLocation + ', Timișoara')}`
                   : resolvedCoordinates
                     ? `https://www.google.com/maps/search/?api=1&query=${resolvedCoordinates[1]},${resolvedCoordinates[0]}`
-                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.name + ', ' + displayLocation)}`}
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayName + ', ' + displayLocation)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-primary hover:underline text-sm font-medium whitespace-nowrap"
@@ -1073,7 +1075,7 @@ const PropertyDetail = () => {
 
               {/* Apartamentul pe scurt: metri, etaj, camere, vecinătate + WhatsApp */}
               <PropertyQuickFacts
-                name={property.name}
+                name={displayName}
                 location={displayLocation}
                 size={(dbProperty?.usable_area ?? dbProperty?.size ?? (property as any).size) as number | null}
                 floor={dbProperty?.floor ?? null}
@@ -1090,7 +1092,7 @@ const PropertyDetail = () => {
                 <NeighborhoodScore
                   location={property.location}
                   propertySlug={property.slug}
-                  propertyName={property.name}
+                  propertyName={displayName}
                   latitude={resolvedCoordinates?.[1] ?? null}
                   longitude={resolvedCoordinates?.[0] ?? null}
                 />
@@ -1248,7 +1250,7 @@ const PropertyDetail = () => {
                   ═══════════════════════════════════════════════════════ */}
               <Suspense fallback={null}>
                 <TheAdvisor
-                  propertyName={property.name}
+                  propertyName={displayName}
                   propertySlug={property.slug}
                   location={property.location}
                   size={dbProperty?.usable_area || dbProperty?.size || property.size}
@@ -1273,7 +1275,7 @@ const PropertyDetail = () => {
               <Suspense fallback={null}>
               <PropertyProximity
                 propertySlug={property.slug}
-                propertyName={property.name}
+                propertyName={displayName}
                 propertyLocation={property.location}
                 propertyLatitude={resolvedCoordinates?.[1] ?? null}
                 propertyLongitude={resolvedCoordinates?.[0] ?? null}
@@ -1291,9 +1293,9 @@ const PropertyDetail = () => {
                     : 'Discover restaurants, shops, parks and attractions near the apartment.'}
                 </p>
                 <Suspense fallback={null}>
-                <PropertyNeighborhoodMap propertySlug={property.slug} propertyName={property.name} propertyLocation={property.location} propertyLatitude={resolvedCoordinates?.[1] ?? null} propertyLongitude={resolvedCoordinates?.[0] ?? null} />
+                <PropertyNeighborhoodMap propertySlug={property.slug} propertyName={displayName} propertyLocation={property.location} propertyLatitude={resolvedCoordinates?.[1] ?? null} propertyLongitude={resolvedCoordinates?.[0] ?? null} />
                 </Suspense>
-                <GoogleMapEmbed latitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[1] ?? null)} longitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[0] ?? null)} query={normalizedListingType === 'vanzare' ? displayLocation + ', Timișoara' : property.location} title={`Hartă Google — ${property.name}`} className="h-72 md:h-96" />
+                <GoogleMapEmbed latitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[1] ?? null)} longitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[0] ?? null)} query={normalizedListingType === 'vanzare' ? displayLocation + ', Timișoara' : property.location} title={`Hartă Google — ${displayName}`} className="h-72 md:h-96" />
               </div>
 
               {/* ═══════════════════════════════════════════════════════
@@ -1367,11 +1369,11 @@ const PropertyDetail = () => {
                   ═══════════════════════════════════════════════════════ */}
               <Suspense fallback={null}>
               {dbProperty?.id && normalizedListingType === 'cazare' && (
-                <PropertyReviews propertyId={dbProperty.id} propertyName={property.name} />
+                <PropertyReviews propertyId={dbProperty.id} propertyName={displayName} />
               )}
 
               <PropertyFAQ
-                propertyName={property.name}
+                propertyName={displayName}
                 location={property.location}
                 capacity={staticProperty ? property.capacity : undefined}
                 bedrooms={staticProperty ? property.bedrooms : undefined}
@@ -1523,7 +1525,7 @@ const PropertyDetail = () => {
 
               {/* Oferta reală: preț anunț, comision RealTrust, profit net estimat */}
               <PropertyOfferBox
-                name={property.name}
+                name={displayName}
                 price={
                   (dbProperty?.capital_necesar ??
                     (dbProperty?.price_per_sqm && dbProperty?.size
@@ -1540,7 +1542,7 @@ const PropertyDetail = () => {
                 return (
                   <Suspense fallback={null}>
                   <InvestmentEngineV34
-                    propertyName={property.name}
+                    propertyName={displayName}
                     propertyCode={dbProperty?.property_code}
                     defaultPrice={dbProperty?.capital_necesar || 120000}
                     defaultRent={baseRentForEngine}
@@ -1644,7 +1646,7 @@ const PropertyDetail = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.open(`https://wa.me/40799069256?text=${encodeURIComponent(language === 'ro' ? `Bună ziua, sunt interesat de serviciile de administrare pentru proprietatea ${property.name}` : `Hello, I'm interested in management services for ${property.name}`)}`, '_blank', 'noopener,noreferrer')}
+                    onClick={() => window.open(`https://wa.me/40799069256?text=${encodeURIComponent(language === 'ro' ? `Bună ziua, sunt interesat de serviciile de administrare pentru proprietatea ${displayName}` : `Hello, I'm interested in management services for ${displayName}`)}`, '_blank', 'noopener,noreferrer')}
                   >
                     {language === 'ro' ? 'Contactează-ne pe WhatsApp' : 'Contact Us on WhatsApp'}
                   </Button>
@@ -1663,8 +1665,8 @@ const PropertyDetail = () => {
                   </h3>
                   <p className="text-muted-foreground text-sm">
                     {language === 'ro' 
-                      ? `Rezervarea directă pentru ${property.name} îți oferă cel mai bun preț disponibil pe site-ul nostru, fără comisioane suplimentare.`
-                      : `Booking ${property.name} directly with us gives you the best available rate on our website, with no extra booking fees.`}
+                      ? `Rezervarea directă pentru ${displayName} îți oferă cel mai bun preț disponibil pe site-ul nostru, fără comisioane suplimentare.`
+                      : `Booking ${displayName} directly with us gives you the best available rate on our website, with no extra booking fees.`}
                   </p>
                   <Button 
                     variant="hero" 
@@ -1698,7 +1700,7 @@ const PropertyDetail = () => {
                       +40 799 069 256
                     </a>
                     <a
-                      href={`https://wa.me/40799069256?text=${encodeURIComponent(`${language === 'ro' ? 'Bună ziua, sunt interesat de' : "Hello, I'm interested in"} ${property.name}`)}`}
+                      href={`https://wa.me/40799069256?text=${encodeURIComponent(`${language === 'ro' ? 'Bună ziua, sunt interesat de' : "Hello, I'm interested in"} ${displayName}`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors min-h-12"
@@ -1708,7 +1710,7 @@ const PropertyDetail = () => {
                       WhatsApp
                     </a>
                     <a
-                      href={`mailto:info@realtrust.ro?subject=${encodeURIComponent(property.name)}`}
+                      href={`mailto:info@realtrust.ro?subject=${encodeURIComponent(displayName)}`}
                       className="flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors min-h-12"
                       aria-label={language === 'ro' ? 'Trimite e-mail' : 'Send email'}
                     >
@@ -1786,7 +1788,7 @@ const PropertyDetail = () => {
                   <Button 
                     variant="hero" 
                     className="w-full"
-                    onClick={() => window.open(`https://wa.me/40799069256?text=${encodeURIComponent(`${language === "ro" ? "Bună ziua, sunt interesat de proprietatea" : "Hello, I'm interested in the property"} ${dbProperty?.property_code ? `[${dbProperty.property_code}]` : ""}: ${property.name}`)}`, '_blank', 'noopener,noreferrer')}
+                    onClick={() => window.open(`https://wa.me/40799069256?text=${encodeURIComponent(`${language === "ro" ? "Bună ziua, sunt interesat de proprietatea" : "Hello, I'm interested in the property"} ${dbProperty?.property_code ? `[${dbProperty.property_code}]` : ""}: ${displayName}`)}`, '_blank', 'noopener,noreferrer')}
                   >
                     {language === 'ro' ? 'Contactează-ne' : 'Contact Us'}
                   </Button>
@@ -1845,7 +1847,7 @@ const PropertyDetail = () => {
         <Suspense fallback={null}>
           <RelatedBlogGuides
             propertyLocation={displayLocation}
-            propertyName={property.name}
+            propertyName={displayName}
             listingType={normalizedListingType}
           />
         </Suspense>
@@ -1856,7 +1858,7 @@ const PropertyDetail = () => {
             intro="Legături utile pentru zona, ansamblul și serviciile legate de acest apartament."
             links={buildPropertyLinks({
               slug: property.slug,
-              name: property.name,
+              name: displayName,
               location: displayLocation || property.location,
               listingType: normalizedListingType,
               roiPercentage: dbProperty?.roi_percentage ?? null,
@@ -1870,13 +1872,13 @@ const PropertyDetail = () => {
         initialIndex={currentImageIndex}
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
-        captions={imageCaptions}
+        captions={imageCaptions.map((c) => cleanPublicListingText(c))}
       />
       <Footer />
       <BookingForm
         isOpen={bookingOpen}
         onClose={() => setBookingOpen(false)}
-        propertyName={property.name}
+        propertyName={displayName}
         propertySlug={property.slug}
         propertyRefId={typeof property.id === "number" ? property.id : undefined}
         pricePerNight={effectivePrice || undefined}
