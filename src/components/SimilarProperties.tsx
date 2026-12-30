@@ -26,6 +26,9 @@ interface SimilarProperty {
   size: number | null;
   listing_type: string | null;
   tag: string | null;
+  price_per_sqm?: number | null;
+  usable_area?: number | null;
+  images?: string[] | null;
 }
 
 const SimilarProperties = ({
@@ -45,12 +48,16 @@ const SimilarProperties = ({
 
       let query = supabase
         .from("properties")
-        .select("id, name, location, slug, image_path, base_price_per_night, capital_necesar, bedrooms, size, listing_type, tag")
+        .select("id, name, location, slug, image_path, base_price_per_night, capital_necesar, bedrooms, size, listing_type, tag, price_per_sqm, usable_area, images")
         .eq("is_active", true)
         .limit(6);
 
       if (currentPropertyId) {
         query = query.neq("id", currentPropertyId);
+      }
+
+      if (listingType) {
+        query = query.eq("listing_type", listingType);
       }
 
       // Try to match by location keyword
@@ -71,8 +78,9 @@ const SimilarProperties = ({
       if (results.length < 3) {
         const { data: fallback } = await supabase
           .from("properties")
-          .select("id, name, location, slug, image_path, base_price_per_night, capital_necesar, bedrooms, size, listing_type, tag")
+          .select("id, name, location, slug, image_path, base_price_per_night, capital_necesar, bedrooms, size, listing_type, tag, price_per_sqm, usable_area, images")
           .eq("is_active", true)
+          .eq("listing_type", listingType || "vanzare")
           .neq("id", currentPropertyId || "")
           .limit(4);
 
@@ -122,7 +130,7 @@ const SimilarProperties = ({
           <h2 className="text-xl font-serif font-semibold text-foreground">{t.title}</h2>
         </div>
         <Link
-          to="/oaspeti"
+          to={listingType === "vanzare" ? "/imobiliare" : "/oaspeti"}
           className="text-sm text-primary hover:underline flex items-center gap-1"
         >
           {t.viewAll} <ArrowRight className="w-3.5 h-3.5" />
@@ -151,7 +159,7 @@ const SimilarProperties = ({
               <Card className="overflow-hidden hover:border-primary/30 transition-colors">
                 <div className="relative aspect-[16/10] overflow-hidden">
                   <OptimizedImage
-                    src={getImageUrl(prop.image_path)}
+                    src={getImageUrl(prop.image_path || prop.images?.[0] || null)}
                     alt={`${prop.name} — ${prop.location}, Timișoara`}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
@@ -172,7 +180,13 @@ const SimilarProperties = ({
                       {prop.size && ` · ${prop.size} m²`}
                     </span>
                     {priceLabel && (
-                      <span className="text-sm font-bold text-primary">{priceLabel}</span>
+                      <span className="text-sm font-bold text-primary">{priceLabel}
+                        {isSaleOrInvest && price && (prop.usable_area || prop.size) ? (
+                          <span className="block text-[11px] font-normal text-muted-foreground text-right">
+                            ≈ €{Math.round(prop.price_per_sqm ? Number(prop.price_per_sqm) : price / Number(prop.usable_area || prop.size)).toLocaleString("ro-RO")}/m²
+                          </span>
+                        ) : null}
+                      </span>
                     )}
                   </div>
                 </CardContent>

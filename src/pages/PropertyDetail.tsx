@@ -14,6 +14,8 @@ import {
   Phone, MessageCircle, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { submitLead } from "@/lib/leadSubmission";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { getPropertyBySlug, getImageAlt, type Property } from "@/data/properties";
@@ -204,6 +206,9 @@ const PropertyDetail = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [viewingName, setViewingName] = useState("");
+  const [viewingPhone, setViewingPhone] = useState("");
+  const [viewingState, setViewingState] = useState<"idle"|"sending"|"sent"|"error">("idle");
   const [dbImages, setDbImages] = useState<any[]>([]);
   const [dbReviews, setDbReviews] = useState<any[]>([]);
   const [isLoadingImages, setIsLoadingImages] = useState(true);
@@ -955,6 +960,15 @@ const PropertyDetail = () => {
                     <span className="text-2xl sm:text-3xl font-bold text-primary">
                       €{capital.toLocaleString('ro-RO')}
                     </span>
+                    {normalizedListingType === 'vanzare' && (() => {
+                      const area = Number(dbProperty?.usable_area ?? dbProperty?.size ?? 0);
+                      const perSqm = dbProperty?.price_per_sqm ? Number(dbProperty.price_per_sqm) : (area > 0 ? Math.round(capital / area) : null);
+                      return perSqm ? (
+                        <span className="text-sm text-muted-foreground">
+                          ≈ €{perSqm.toLocaleString('ro-RO')}/m²
+                        </span>
+                      ) : null;
+                    })()}
                     {roi && normalizedListingType !== 'vanzare' && (
                       <Badge className="bg-primary/10 text-primary border-primary/20 text-sm font-semibold px-3 py-1">
                         <TrendingUp className="w-4 h-4 mr-1" />
@@ -1032,15 +1046,17 @@ const PropertyDetail = () => {
               <span className="break-all truncate">{displayLocation}</span>
               <span className="text-muted-foreground/50">·</span>
               <a
-                href={resolvedCoordinates
-                  ? `https://www.google.com/maps/search/?api=1&query=${resolvedCoordinates[1]},${resolvedCoordinates[0]}`
-                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.name + ', ' + displayLocation)}`}
+                href={normalizedListingType === 'vanzare'
+                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayLocation + ', Timișoara')}`
+                  : resolvedCoordinates
+                    ? `https://www.google.com/maps/search/?api=1&query=${resolvedCoordinates[1]},${resolvedCoordinates[0]}`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.name + ', ' + displayLocation)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-primary hover:underline text-sm font-medium whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                {language === 'ro' ? 'Poziția pe hartă' : 'View on map'}
+                {normalizedListingType === 'vanzare' ? (language === 'ro' ? 'Zona aproximativă pe hartă' : 'Approximate area on map') : (language === 'ro' ? 'Poziția pe hartă' : 'View on map')}
               </a>
             </p>
           </div>
@@ -1140,6 +1156,37 @@ const PropertyDetail = () => {
                     <Button asChild variant="hero" className="w-full sm:w-auto">
                       <a href={wa} target="_blank" rel="noopener noreferrer">{ro ? 'Programează o vizionare' : 'Book a viewing'}</a>
                     </Button>
+                    <form
+                      className="bg-card border rounded-2xl p-5 sm:p-6 space-y-3"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (viewingState === 'sending' || viewingState === 'sent') return;
+                        setViewingState('sending');
+                        const result = await submitLead({
+                          name: viewingName,
+                          whatsapp_number: viewingPhone,
+                          property_type: 'vizionare_vanzare',
+                          property_area: Math.round(Number(dbProperty?.usable_area ?? dbProperty?.size ?? 0)),
+                          message: (ro ? 'Cerere vizionare: ' : 'Viewing request: ') + displayName + (dbProperty?.property_code ? ' [' + dbProperty.property_code + ']' : ''),
+                          source: 'vizionare_oferta_vanzare',
+                          simulation_data: { property_slug: property.slug, property_code: dbProperty?.property_code ?? null },
+                        });
+                        setViewingState(result.ok ? 'sent' : 'error');
+                      }}
+                    >
+                      <h2 className="text-lg sm:text-xl font-serif font-bold">{ro ? 'Cere o vizionare' : 'Request a viewing'}</h2>
+                      <p className="text-sm text-muted-foreground">{ro ? 'Lasă numele și telefonul, te sunăm noi. Fără WhatsApp, dacă nu vrei.' : 'Leave your name and phone, we will call you.'}</p>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <Input value={viewingName} onChange={(e) => setViewingName(e.target.value)} placeholder={ro ? 'Nume' : 'Name'} autoComplete="name" required minLength={2} />
+                        <Input value={viewingPhone} onChange={(e) => setViewingPhone(e.target.value)} placeholder={ro ? 'Telefon (07…)' : 'Phone'} autoComplete="tel" inputMode="tel" required />
+                      </div>
+                      <Button type="submit" variant="hero" className="w-full sm:w-auto" disabled={viewingState === 'sending' || viewingState === 'sent'}>
+                        {viewingState === 'sent' ? (ro ? 'Cerere trimisă, mulțumim!' : 'Request sent, thank you!') : viewingState === 'sending' ? (ro ? 'Se trimite…' : 'Sending…') : (ro ? 'Trimite cererea de vizionare' : 'Send viewing request')}
+                      </Button>
+                      {viewingState === 'error' && (
+                        <p className="text-sm text-destructive">{ro ? 'Nu am putut trimite. Verifică telefonul sau scrie-ne pe WhatsApp.' : 'Could not send. Check the phone number or message us on WhatsApp.'}</p>
+                      )}
+                    </form>
                     <div className="bg-card border rounded-2xl p-5 sm:p-6">
                       <h2 className="text-lg sm:text-xl font-serif font-bold mb-2">{ro ? 'Pentru investitori' : 'For investors'}</h2>
                       <p className="text-sm text-muted-foreground">
@@ -1246,7 +1293,7 @@ const PropertyDetail = () => {
                 <Suspense fallback={null}>
                 <PropertyNeighborhoodMap propertySlug={property.slug} propertyName={property.name} propertyLocation={property.location} propertyLatitude={resolvedCoordinates?.[1] ?? null} propertyLongitude={resolvedCoordinates?.[0] ?? null} />
                 </Suspense>
-                <GoogleMapEmbed latitude={resolvedCoordinates?.[1] ?? null} longitude={resolvedCoordinates?.[0] ?? null} query={property.location} title={`Hartă Google — ${property.name}`} className="h-72 md:h-96" />
+                <GoogleMapEmbed latitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[1] ?? null)} longitude={normalizedListingType === 'vanzare' ? null : (resolvedCoordinates?.[0] ?? null)} query={normalizedListingType === 'vanzare' ? displayLocation + ', Timișoara' : property.location} title={`Hartă Google — ${property.name}`} className="h-72 md:h-96" />
               </div>
 
               {/* ═══════════════════════════════════════════════════════
