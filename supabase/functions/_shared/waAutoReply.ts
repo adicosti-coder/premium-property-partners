@@ -234,7 +234,7 @@ export function propertyFinanceBlock(p: {
 // Acord explicit de publicare (menționează publicarea) — contează oricând.
 // „CONFIRM” + publicare sau vechiul „DA PUBLIC” (tranziție) — ambele acceptate.
 const PUBLISH_CONSENT_STRONG_RE =
-  /\bda\s*public\b|\bdapublic\b|confirma(?:ti)?\s+(?:publicarea|public|anuntul)|accept(?:a|ati)?\s+publicarea|sunt de acord (?:cu|sa|să)?\s*public|acord(?:ul)?\s+(?:de|pentru)\s+publicare|pute?ti\s+(?:sa\s+)?publica|publicati\s+anuntul|da,?\s*publica(?:ti|ți)?/;
+  /\bda\s*public\b|\bdapublic\b|confirma(?:ti)?\s+(?:publicarea|public|anuntul)|accept(?:a|ati)?\s+publicarea|(?:sunt|suntem) de acord (?:cu|sa|să)?\s*(?:public|promov)|acord(?:ul)?\s+(?:de|pentru)\s+publicare|pute?ti\s+(?:sa\s+)?publica|publicati\s+anuntul|da,?\s*publica(?:ti|ți)?/;
 // Răspuns pozitiv simplu („DA”, „CONFIRM”, „De acord”, „ok”, „publicati”, 👍) —
 // contează ca acord doar dacă proprietarului i s-a cerut acordul (are o linie în
 // wa_publish_consents), ca un „da” dintr-o conversație obișnuită să nu fie
@@ -326,6 +326,10 @@ const CLEAR_REFUSAL_RE =
 export function isClearRefusal(raw: string): boolean {
   const t = stripDiacritics(raw).trim();
   if (!t) return false;
+  // Acordul explicit cu negație de deschidere (cazul Sorlea, 29 dec 2026:
+  // „Nu reușesc să văd anunțul… suntem de acord cu promovarea”) nu e refuz.
+  if (/\b(suntem de acord|sunt de acord|de acord cu (promovarea|publicarea)|puteti publica)\b/.test(t)
+    && !/\b(nu doresc|nu vreau|nu sunt de acord|nu suntem de acord|retrag|stop)\b/.test(t)) return false;
   return EXPLICIT_NO.test(t) || CLEAR_REFUSAL_RE.test(t) || /\bnu\s*,?\s*multumesc\b/.test(t);
 }
 /** Cuvinte care arată interes — anulează interpretarea de refuz. */
