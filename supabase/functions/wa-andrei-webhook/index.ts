@@ -35,6 +35,7 @@ import {
 import { isAgencyProspect } from "../_shared/ownerOutreachEligibility.ts";
 import { loadTwoStepFlowState } from "../_shared/waAutoSendGuard.ts";
 import { PUBLISH_REVOKE_NOT_PUBLISHED_ACK } from "../_shared/waExitGuard.ts";
+import { autoAckBlockedWithoutStep2OnRefusalDelivery } from "../_shared/waDecisionLog.ts";
 import {
   extractOwnerZoneCorrection, resolveOwnerZone,
 } from "../_shared/ownerStateMachine.ts";
@@ -45,11 +46,6 @@ import {
 import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
 import { notifyAgentInbound, notifyOwnerHandover, notifyClientCallRequest, ADMIN_WA_ALERT_NUMBERS, type OwnerHandoverResult } from "../_shared/waAgentNotify.ts";
 import { notifyConsentReply } from "../_shared/waPublishConsentNotify.ts";
-import { logWaDecision } from "../_shared/waDecisionLog.ts";
-import {
-  TAKEOVER_TEST_STEP2_BUTTONS, isTakeoverTestTemplate, takeoverTestCohort,
-  takeoverTestStep2Message, warmReplyAlertText,
-} from "../_shared/ownerTakeoverTestPolicy.ts";
 import { ADMIN_INSPECTION_PHONE, OWNER_WAITING_ADMIN_TEXT, parseInspectionReply, handleInspectionDecision } from "../_shared/listingInspection.ts";
 
 const corsHeaders = {
@@ -648,13 +644,11 @@ Deno.serve(async (req) => {
         let conversationListing: {
           id: string; zone?: string | null; source_url?: string | null;
           short_code?: string | null; category?: string | null;
-          rooms?: number | null; size?: number | null; price?: number | null;
-          lead_score?: number | null;
         } | null = null;
         if (twoStepState.prospectListingId) {
           try {
             const { data: listing } = await supabase.from("prospect_listings")
-              .select("id, zone, source_url, short_code, category, rooms, size, price, lead_score")
+              .select("id, zone, source_url, short_code, category")
               .eq("id", twoStepState.prospectListingId).maybeSingle();
             conversationListing = listing ?? null;
           } catch (e) {
@@ -690,25 +684,17 @@ Deno.serve(async (req) => {
               // pasul 2 nu se construiește din alt anunț: poarta comună
               // blochează cu `step2_preview_unverified` și jurnalul ridică
               // alerta, în loc să plece linkul altui anunț.
-              const previewUrl = ownerOutreachPreviewUrl({
-                ...(conversationListing ?? {}),
-                zone: resolveOwnerZone({
-                  ownerCorrectedZone, listingZone: conversationListing?.zone,
-                }).zone,
-                short_code: conversationListing?.short_code ?? null,
-              });
-              // Test 14 zile: pasul 2 curat, fără hotelier/randament.
-              quick = isTakeoverTestTemplate(consentRow?.request_template)
-                ? {
-                    kind: "owner_two_step2",
-                    text: takeoverTestStep2Message(previewUrl),
-                    buttons: TAKEOVER_TEST_STEP2_BUTTONS,
-                  }
-                : {
-                    kind: "owner_two_step2",
-                    text: twoStepSecondMessage(previewUrl),
-                    buttons: TWO_STEP_BUTTONS,
-                  };
+              quick = {
+                kind: "owner_two_step2",
+                text: twoStepSecondMessage(ownerOutreachPreviewUrl({
+                  ...(conversationListing ?? {}),
+                  zone: resolveOwnerZone({
+                    ownerCorrectedZone, listingZone: conversationListing?.zone,
+                  }).zone,
+                  short_code: conversationListing?.short_code ?? null,
+                })),
+                buttons: TWO_STEP_BUTTONS,
+              };
               if (conversationListing) {
                 await persistOwnerFlowState("pas2_trimis", "pas2_trimis");
               }
@@ -750,29 +736,6 @@ Deno.serve(async (req) => {
             // STOP păstrează și blocarea mesajelor (DNC), dar confirmă eliminarea.
             : { kind: wasStop ? "quick_stop" : "publish_revoke", text: PUBLISH_REVOKE_ACK };
           try {
-            if (publishIntent === "consent") {
-              // Butonul DA / acordul explicit are prioritate: un DNC scris cu
-              // secunde înainte în aceeași conversație (cazul Sorlea, text
-              // citit greșit ca refuz + buton DA) se anulează, nu blochează
-              // confirmarea. Doar DNC recent de „refuz expres”, nu unul vechi.
-              try {
-                const since = new Date(Date.now() - 15 * 60_000).toISOString();
-                const { data: recentDnc } = await supabase.from("wa_dnc_list")
-                  .select("id, phone_normalized, label, created_at")
-                  .in("phone_normalized", phoneVariants(from))
-                  .gte("created_at", since);
-                for (const row of recentDnc ?? []) {
-                  if (String(row.label ?? "") !== "refuz expres") continue;
-                  await supabase.from("wa_dnc_list").delete().eq("id", row.id);
-                  const ors = phoneVariants(from).flatMap((v) => [`phone_normalized.eq.${v}`, `contact_phone.eq.${v}`]).join(",");
-                  await supabase.from("prospect_listings").update({
-                    do_not_call: false, do_not_call_reason: null, do_not_call_at: null,
-                    outreach_status: "replied",
-                  }).or(ors).eq("do_not_call_reason", "refuz expres pe WhatsApp");
-                  console.log("[wa-webhook] recent refusal DNC cleared by explicit consent", row.id);
-                }
-              } catch (e) { console.error("[wa-webhook] clear recent DNC failed:", e); }
-            }
             const res = await handlePublishIntent(supabase, {
               phone: from,
               intent: publishIntent,
@@ -881,34 +844,6 @@ Deno.serve(async (req) => {
           });
         } catch (e) {
           console.error("[wa-webhook] consent reply email failed:", e);
-        }
-
-        // Test 14 zile: „Discuție 15 minute” = răspuns cald, alertă imediată
-        // către Adrian cu rezumatul de 3 rânduri (preluare personală în 1 oră).
-        if (/discutie 15 minute/i.test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) {
-          try {
-            const reserved = await reservePhoneSend(supabase, from, "owner_warm_reply_alert", 24 * 3600 * 1000);
-            const alert = reserved
-              ? await notifyOwnerHandover(supabase, {
-                phone: from, profile_name: profileName,
-                message: warmReplyAlertText({
-                  zone: conversationListing?.zone, category: conversationListing?.category,
-                  rooms: conversationListing?.rooms, size: conversationListing?.size,
-                  price: conversationListing?.price, reply: text,
-                  cohort: takeoverTestCohort(conversationListing?.lead_score),
-                }),
-                kind: "owner_warm_reply", conversation_id: convId,
-                prospect: ownerCtx ?? await loadProspectContext(supabase, from),
-              })
-              : null;
-            if (reserved) await markPhoneSent(supabase, from, "owner_warm_reply_alert");
-            await recordOwnerHandoff(supabase, {
-              kind: "owner_warm_reply", phone: from, conversationId: convId, waMessageId: waId,
-              message: text, alert, alertSkipped: "alert_sent_last_24h",
-            });
-          } catch (e) {
-            console.error("[wa-webhook] warm reply alert failed:", e);
-          }
         }
 
         // Întrebare scrisă de proprietar → alertă pe numerele de administrare
@@ -1415,6 +1350,11 @@ Deno.serve(async (req) => {
           .update(msgPatch)
           .eq("wa_message_id", waId);
         if (mErr) console.error("[wa-webhook] message status update failed:", mErr);
+        // Cazul George (30 dec 2026): închiderea de refuz livrată/citită
+        // confirmă singură anomalia blocked_without_step2 rămasă deschisă.
+        if (state === "delivered" || state === "read") {
+          await autoAckBlockedWithoutStep2OnRefusalDelivery(supabase, waId, state);
+        }
       }
     }
   }
@@ -1474,16 +1414,6 @@ Deno.serve(async (req) => {
         console.error("[wa-webhook] prospect dnc mark failed:", e);
       }
     } else if (await isBlockedConv(convId)) {
-      // Consimțământ acordat dar confirmarea blocată de DNC = anomalie
-      // automată (cazul Sorlea), nu tăcere.
-      if (quick.kind === "publish_consent") {
-        await logWaDecision(supabase, {
-          conversationId: convId, phone: quick.phone, route: "wa-andrei-webhook",
-          classification: "consent", decision: "alert",
-          reasonCode: "consent_granted_blocked_dnc", autoKind: quick.kind,
-          messageText: quick.text, hasDnc: true,
-        }).catch((e) => console.error("[wa-webhook] consent anomaly failed:", e));
-      }
       continue; // număr în lista de excludere → răspunde doar un coleg
     }
     fetch(`${supabaseUrl}/functions/v1/wa-andrei-send`, {

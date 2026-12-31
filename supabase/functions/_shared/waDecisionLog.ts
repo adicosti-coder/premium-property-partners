@@ -13,7 +13,8 @@
 // Jurnalul e best-effort: o eroare de scriere nu blochează trimiterea, dar se
 // vede în logurile funcției, nu trece în tăcere.
 //
-// Auto-confirmare la livrare (27 dec 2026, cazul Valentina): mesajul cu text
+// Auto-confirmare la livrare (27 dec 2026, cazul Valentina; 30 dec 2026,
+// cazul George): mesajul cu text
 // exact aprobat de Adrian a plecat în fereastră după blocarea de ritm, dar
 // anomalia „fereastra expiră în sub 4 ore” a rămas deschisă până la curățarea
 // manuală. Când un mesaj aprobat (sau corecția aprobată) e înregistrat
@@ -30,7 +31,6 @@ export type WaDecision = "allowed" | "blocked" | "sent" | "failed" | "alert";
 export type WaDecisionAlertKind =
   | "blocked_without_step2"
   | "refusal_without_dnc"
-  | "consent_granted_not_published"
   | "window_under_4h";
 
 export interface WaDecisionEntry {
@@ -72,8 +72,6 @@ const REASONS_RO: Record<string, string> = {
     "Fereastra de 24 de ore expiră în sub 4 ore și proprietarul așteaptă răspuns.",
   refusal_without_dnc:
     "Proprietarul a refuzat, dar numărul nu este încă pe lista do-not-contact.",
-  consent_granted_not_published:
-    "Consimțământul proprietarului e acordat, dar publicarea/confirmarea e blocată sau pagina lipsește.",
   blocked_without_step2:
     "Garda a blocat mesajul, iar pasul 2 aprobat nu a plecat încă.",
   step2_preview_mismatch:
@@ -153,11 +151,6 @@ export function waDecisionAlerts(
   if (entry.decision === "alert" && reason === "refusal_without_dnc") {
     alerts.push("refusal_without_dnc");
   }
-  // Cazul Sorlea: consimțământ granted, dar confirmarea blocată de DNC și
-  // pagina nepublicată — zero anomalii ascundea un caz real.
-  if (reason === "consent_granted_not_published" || reason === "consent_granted_blocked_dnc") {
-    alerts.push("consent_granted_not_published");
-  }
   const expires = entry.windowExpiresAt
     ? Date.parse(entry.windowExpiresAt)
     : NaN;
@@ -185,22 +178,115 @@ export const WA_APPROVED_SEND_KINDS = [
  * fără do-not-contact rămâne deschis până la scrierea DNC, iar o trimitere
  * automată obișnuită sau eșuată nu confirmă nimic.
  */
+/** Închiderile politicoase de refuz, o singură dată per conversație. */
+export const WA_REFUSAL_CLOSING_KINDS = [
+  "owner_two_step_optout",
+  "quick_no",
+  "quick_stop",
+] as const;
+
 export function waDecisionAutoAckKinds(
   entry: WaDecisionEntry,
 ): WaDecisionAlertKind[] {
   if (entry.decision !== "sent" || !entry.conversationId) return [];
-  if (
-    !(WA_APPROVED_SEND_KINDS as readonly string[]).includes(
-      String(entry.autoKind ?? ""),
-    )
-  ) return [];
+  const kind = String(entry.autoKind ?? "");
+  // Cazul George (30 dec 2026): pasul 2 blocat corect după refuz, apoi
+  // închiderea de refuz livrată și citită — anomalia blocked_without_step2
+  // descrie o așteptare care nu mai există, se confirmă singură.
+  if ((WA_REFUSAL_CLOSING_KINDS as readonly string[]).includes(kind)) {
+    return ["blocked_without_step2"];
+  }
+  if (!(WA_APPROVED_SEND_KINDS as readonly string[]).includes(kind)) return [];
   return ["window_under_4h", "blocked_without_step2"];
+}
+
+/**
+ * Confirmă anomaliile deschise ale conversației, cu audit reversibil.
+ * Idempotent: doar rândurile cu acknowledged_at gol.
+ */
+export async function autoAckWaDecisionAnomalies(
+  sb: Sb,
+  conversationId: string,
+  kinds: readonly WaDecisionAlertKind[],
+  details: Record<string, unknown> = {},
+): Promise<number> {
+  let acked = 0;
+  for (const kind of kinds) {
+    try {
+      const metric = `wa.decision.${kind}:${conversationId}`;
+      const { data: open } = await sb.from("automation_anomalies")
+        .select("*").eq("metric", metric).is("acknowledged_at", null)
+        .limit(10);
+      for (const anomaly of open ?? []) {
+        const { error } = await sb.from("automation_anomalies")
+          .update({ acknowledged_at: new Date().toISOString() })
+          .eq("id", anomaly.id).is("acknowledged_at", null);
+        if (error) throw error;
+        acked += 1;
+        await logAudit(sb, {
+          action: "automation_anomaly_auto_acknowledged_on_delivery",
+          actor_label: "system",
+          entity_type: "automation_anomaly",
+          entity_id: anomaly.id,
+          details: {
+            metric,
+            conversation_id: conversationId,
+            ...details,
+            old_row: anomaly,
+            restore:
+              "Goliți acknowledged_at pe rândul anomaliei pentru a o redeschide.",
+          },
+        });
+      }
+    } catch (e) {
+      console.warn(
+        `[wa-decision-log] auto-confirmarea ${kind} a eșuat:`,
+        (e as Error).message,
+      );
+    }
+  }
+  return acked;
+}
+
+/**
+ * La callback-ul Meta delivered/read al închiderii de refuz, confirmă
+ * anomalia blocked_without_step2 a conversației (cazul George). Mesajul se
+ * identifică după wa_message_id și tipul înregistrat la trimitere; orice
+ * alt mesaj sau stare nu confirmă nimic. Best-effort, nu aruncă.
+ */
+export async function autoAckBlockedWithoutStep2OnRefusalDelivery(
+  sb: Sb,
+  waMessageId: string,
+  state: string,
+): Promise<number> {
+  if (state !== "delivered" && state !== "read") return 0;
+  try {
+    const { data: msg } = await sb.from("wa_messages")
+      .select("conversation_id, tool_call")
+      .eq("wa_message_id", waMessageId).maybeSingle();
+    const autoKind = String(msg?.tool_call?.auto_reply ?? "");
+    if (!msg?.conversation_id) return 0;
+    if (
+      !(WA_REFUSAL_CLOSING_KINDS as readonly string[]).includes(autoKind)
+    ) return 0;
+    return await autoAckWaDecisionAnomalies(
+      sb,
+      msg.conversation_id,
+      ["blocked_without_step2"],
+      { auto_kind: autoKind, wa_message_id: waMessageId, delivery_state: state },
+    );
+  } catch (e) {
+    console.warn(
+      "[wa-decision-log] auto-confirmarea la livrarea refuzului a eșuat:",
+      (e as Error).message,
+    );
+    return 0;
+  }
 }
 
 const ALERT_SEVERITY: Record<WaDecisionAlertKind, string> = {
   blocked_without_step2: "critical",
   refusal_without_dnc: "critical",
-  consent_granted_not_published: "critical",
   window_under_4h: "warning",
 };
 
@@ -284,41 +370,13 @@ export async function logWaDecision(
   // conversații, create înainte de trimitere, cu rândul vechi în audit
   // (reversibil: acknowledged_at se poate goli din nou). Best-effort, ca
   // restul jurnalului — mesajul a plecat deja, nu-l blocăm retroactiv.
-  let autoAcknowledged = 0;
-  for (const kind of waDecisionAutoAckKinds(entry)) {
-    try {
-      const metric = `wa.decision.${kind}:${entry.conversationId}`;
-      const { data: open } = await sb.from("automation_anomalies")
-        .select("*").eq("metric", metric).is("acknowledged_at", null)
-        .limit(10);
-      for (const anomaly of open ?? []) {
-        const { error } = await sb.from("automation_anomalies")
-          .update({ acknowledged_at: new Date().toISOString() })
-          .eq("id", anomaly.id).is("acknowledged_at", null);
-        if (error) throw error;
-        autoAcknowledged += 1;
-        await logAudit(sb, {
-          action: "automation_anomaly_auto_acknowledged_on_delivery",
-          actor_label: "system",
-          entity_type: "automation_anomaly",
-          entity_id: anomaly.id,
-          details: {
-            metric,
-            conversation_id: entry.conversationId,
-            auto_kind: entry.autoKind ?? null,
-            wa_message_id: entry.waMessageId ?? null,
-            old_row: anomaly,
-            restore:
-              "Goliți acknowledged_at pe rândul anomaliei pentru a o redeschide.",
-          },
-        });
-      }
-    } catch (e) {
-      console.warn(
-        `[wa-decision-log] auto-confirmarea ${kind} a eșuat:`,
-        (e as Error).message,
-      );
-    }
-  }
+  const autoAcknowledged = entry.conversationId
+    ? await autoAckWaDecisionAnomalies(
+      sb,
+      entry.conversationId,
+      waDecisionAutoAckKinds(entry),
+      { auto_kind: entry.autoKind ?? null, wa_message_id: entry.waMessageId ?? null },
+    )
+    : 0;
   return { logged, alerts, autoAcknowledged };
 }

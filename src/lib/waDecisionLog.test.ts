@@ -106,6 +106,26 @@ describe("jurnalul de decizii WhatsApp", () => {
     expect(waDecisionAutoAckKinds({ ...sent, conversationId: null })).toEqual([]);
   });
 
+  it("închiderea de refuz livrată confirmă blocked_without_step2 (George)", () => {
+    // George, 30 dec 2026: „nu sunt interasat” → pasul 2 blocat, anomalie
+    // critică; apoi „Nu doresc”, închiderea livrată și citită 19:37 —
+    // anomalia trebuie să se confirme singură, fără Admin manual.
+    for (const autoKind of ["owner_two_step_optout", "quick_no", "quick_stop"]) {
+      expect(waDecisionAutoAckKinds({
+        route: "wa-andrei-send", decision: "sent",
+        conversationId: "conv-george", autoKind,
+      })).toEqual(["blocked_without_step2"]);
+    }
+    // Niciodată refusal_without_dnc, niciodată la eșec/blocare.
+    expect(waDecisionAutoAckKinds({
+      route: "wa-andrei-send", decision: "failed",
+      conversationId: "conv-george", autoKind: "owner_two_step_optout",
+    })).toEqual([]);
+    const webhook = read("../../supabase/functions/wa-andrei-webhook/index.ts");
+    expect(webhook).toContain("autoAckBlockedWithoutStep2OnRefusalDelivery");
+    expect(webhook).toContain('state === "delivered" || state === "read"');
+  });
+
   it("motivele sunt în română, inclusiv varianta neaprobată numită", () => {
     expect(waDecisionReasonRo("two_step_step2_only:owner_collab_yes"))
       .toContain("pasul 2 aprobat cu butoane");
