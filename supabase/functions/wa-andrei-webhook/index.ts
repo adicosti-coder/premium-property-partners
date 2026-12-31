@@ -45,7 +45,9 @@ import {
 import { notifyClientChatLink } from "../_shared/waClientEmail.ts";
 import { notifyAgentInbound, notifyOwnerHandover, notifyClientCallRequest, ADMIN_WA_ALERT_NUMBERS, type OwnerHandoverResult } from "../_shared/waAgentNotify.ts";
 import { notifyConsentReply } from "../_shared/waPublishConsentNotify.ts";
-import { logWaDecision } from "../_shared/waDecisionLog.ts";
+import {
+  autoAckBlockedWithoutStep2OnRefusalDelivery, logWaDecision,
+} from "../_shared/waDecisionLog.ts";
 import {
   TAKEOVER_TEST_STEP2_BUTTONS, isTakeoverTestTemplate, takeoverTestCohort,
   takeoverTestStep2Message, warmReplyAlertText,
@@ -1415,6 +1417,11 @@ Deno.serve(async (req) => {
           .update(msgPatch)
           .eq("wa_message_id", waId);
         if (mErr) console.error("[wa-webhook] message status update failed:", mErr);
+        // Cazul George (30 dec 2026): închiderea de refuz livrată/citită
+        // confirmă singură anomalia blocked_without_step2 rămasă deschisă.
+        if (state === "delivered" || state === "read") {
+          await autoAckBlockedWithoutStep2OnRefusalDelivery(supabase, waId, state);
+        }
       }
     }
   }
