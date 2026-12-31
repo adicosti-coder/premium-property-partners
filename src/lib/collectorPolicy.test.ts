@@ -478,6 +478,10 @@ describe("Anuntul.ro secondary anomalies (diagnostic 23 dec 2026)", () => {
     expect(anuntulSearchUrls()).toEqual([
       "https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis/timisoara",
       "https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis/timisoara",
+      "https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis/timisoara?page=2",
+      "https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis/timisoara?page=2",
+      "https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis",
+      "https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis",
     ]);
     const queries = [
       { platform: "Anuntul.ro", query: "apartament vanzare timisoara proprietar" },

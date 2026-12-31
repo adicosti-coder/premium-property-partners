@@ -556,9 +556,19 @@ export function queriesToStart<T extends { platform: string }>(opts: {
  * pages fit one direct query with no proxy credits.
  */
 export function anuntulSearchUrls(): string[] {
+  // Lărgire 31 dec 2026: zero noi 10 zile pe aceleași 15 carduri ale
+  // paginii 1 Timișoara. Aceeași citire directă gratuită (fără
+  // Firecrawl) citește acum și pagina 2 plus lista pe tot județul
+  // Timiș (Giroc, Dumbrăvița, Moșnița), ambele tranzacții, în paralel;
+  // deduplicarea existentă pe URL taie suprapunerile dintre liste.
+  const base = 'https://www.anuntul.ro/anunturi-imobiliare';
   return [
-    'https://www.anuntul.ro/anunturi-imobiliare-vanzari/toate/judetul-timis/timisoara',
-    'https://www.anuntul.ro/anunturi-imobiliare-inchirieri/toate/judetul-timis/timisoara',
+    `${base}-vanzari/toate/judetul-timis/timisoara`,
+    `${base}-inchirieri/toate/judetul-timis/timisoara`,
+    `${base}-vanzari/toate/judetul-timis/timisoara?page=2`,
+    `${base}-inchirieri/toate/judetul-timis/timisoara?page=2`,
+    `${base}-vanzari/toate/judetul-timis`,
+    `${base}-inchirieri/toate/judetul-timis`,
   ];
 }
 
