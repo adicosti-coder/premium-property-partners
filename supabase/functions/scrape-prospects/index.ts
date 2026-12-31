@@ -1427,7 +1427,11 @@ async function directAnuntulSearch(_query: string, max: number, knownUrlKeys?: R
     }));
     return best.cards;
   };
-  const [sale, rent] = await Promise.all(anuntulSearchUrls().map(readPage));
+  const pages = await Promise.all(anuntulSearchUrls().map(readPage));
+  // URL-urile alternează vânzare/închiriere; grupăm pe tranzacție ca
+  // necunoscutele să rămână intercalate, fără ca o listă să le taie.
+  const sale = pages.filter((_, i) => i % 2 === 0).flat();
+  const rent = pages.filter((_, i) => i % 2 === 1).flat();
   return mergeAnuntulCards(sale, rent, knownUrlKeys ?? new Set(), max);
 }
 
