@@ -57,3 +57,31 @@ describe("cerere recenzie Google guard", () => {
     expect(fn).toContain("dry_run");
   });
 });
+
+import { googleReviewLanguage, googleReviewRequestHtml, googleReviewTemplate, GOOGLE_REVIEW_TEMPLATES } from "../../supabase/functions/_shared/googleReviewRequest";
+describe("limba oaspetelui (31 Dec 2026)", () => {
+  it("Serbia primește sârbă, nu română (cazul STOP)", () => {
+    expect(googleReviewLanguage(null, "RS")).toBe("sr");
+    expect(googleReviewLanguage(null, "Serbia")).toBe("sr");
+    expect(googleReviewTemplate(null, "RS").text).toContain("Hvala što ste boravili");
+    expect(googleReviewRequestHtml(null, "RS")).toContain("odgovorite STOP");
+  });
+  it("România păstrează textul exact; necunoscut = engleză", () => {
+    expect(googleReviewTemplate(null, "RO").text).toBe(APPROVED_TEXT);
+    expect(googleReviewLanguage("de-DE", "RO")).toBe("de");
+    expect(googleReviewLanguage(null, null)).toBe("en");
+    expect(googleReviewTemplate(null, null).subject).toBe("Thank you for staying with us");
+  });
+  it("fiecare limbă: link + STOP, fără stimulente", () => {
+    for (const t of Object.values(GOOGLE_REVIEW_TEMPLATES)) {
+      expect(t.text).toContain("https://g.page/r/CVGWEk_W3E9xEBI/review");
+      expect(t.opposition).toContain("STOP");
+      expect(t.text).not.toMatch(/discount|reducere|cadou|%/i);
+    }
+  });
+  it("ambele rute folosesc limba; suprimarea rămâne", () => {
+    expect(fn).toContain("googleReviewTemplate(null, row.country)");
+    expect(fn).toContain("googleReviewTemplate(row.guest_language, row.guest_country)");
+    expect(fn).toContain("isSuppressed(r.guest_email)");
+  });
+});
