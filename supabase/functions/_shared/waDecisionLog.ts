@@ -31,6 +31,7 @@ export type WaDecision = "allowed" | "blocked" | "sent" | "failed" | "alert";
 export type WaDecisionAlertKind =
   | "blocked_without_step2"
   | "refusal_without_dnc"
+  | "consent_granted_not_published"
   | "window_under_4h";
 
 export interface WaDecisionEntry {
@@ -72,6 +73,8 @@ const REASONS_RO: Record<string, string> = {
     "Fereastra de 24 de ore expiră în sub 4 ore și proprietarul așteaptă răspuns.",
   refusal_without_dnc:
     "Proprietarul a refuzat, dar numărul nu este încă pe lista do-not-contact.",
+  consent_granted_not_published:
+    "Consimțământul proprietarului e acordat, dar publicarea/confirmarea e blocată sau pagina lipsește.",
   blocked_without_step2:
     "Garda a blocat mesajul, iar pasul 2 aprobat nu a plecat încă.",
   step2_preview_mismatch:
@@ -150,6 +153,11 @@ export function waDecisionAlerts(
   }
   if (entry.decision === "alert" && reason === "refusal_without_dnc") {
     alerts.push("refusal_without_dnc");
+  }
+  // Cazul Sorlea: consimțământ granted, dar confirmarea blocată de DNC și
+  // pagina nepublicată — zero anomalii ascundea un caz real.
+  if (reason === "consent_granted_not_published" || reason === "consent_granted_blocked_dnc") {
+    alerts.push("consent_granted_not_published");
   }
   const expires = entry.windowExpiresAt
     ? Date.parse(entry.windowExpiresAt)
@@ -287,6 +295,7 @@ export async function autoAckBlockedWithoutStep2OnRefusalDelivery(
 const ALERT_SEVERITY: Record<WaDecisionAlertKind, string> = {
   blocked_without_step2: "critical",
   refusal_without_dnc: "critical",
+  consent_granted_not_published: "critical",
   window_under_4h: "warning",
 };
 
