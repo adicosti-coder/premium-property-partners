@@ -5745,9 +5745,7 @@ export type Database = {
           created_at: string
           google_review_eligible: boolean
           google_review_request_sent_at: string | null
-          guest_country: string | null
           guest_email: string | null
-          guest_language: string | null
           id: string
           pynbooking_reservation_id: string
           room_name: string | null
@@ -5762,9 +5760,7 @@ export type Database = {
           created_at?: string
           google_review_eligible?: boolean
           google_review_request_sent_at?: string | null
-          guest_country?: string | null
           guest_email?: string | null
-          guest_language?: string | null
           id?: string
           pynbooking_reservation_id: string
           room_name?: string | null
@@ -5778,9 +5774,7 @@ export type Database = {
           created_at?: string
           google_review_eligible?: boolean
           google_review_request_sent_at?: string | null
-          guest_country?: string | null
           guest_email?: string | null
-          guest_language?: string | null
           id?: string
           pynbooking_reservation_id?: string
           room_name?: string | null
