@@ -18,8 +18,8 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireInternalOrAdmin } from "../_shared/internalOrAdmin.ts";
 import { sendTeamEmail } from "../_shared/teamEmail.ts";
 import {
-  GOOGLE_REVIEW_REQUEST_SUBJECT,
   googleReviewRequestHtml,
+  googleReviewTemplate,
   reviewWindow,
 } from "../_shared/googleReviewRequest.ts";
 import {
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
   const { from, to } = reviewWindow(new Date());
   const { data: rows, error } = await supabase
     .from("booking_requests")
-    .select("id, reference, guest_email, check_out, google_review_request_sent_at")
+    .select("id, reference, guest_email, check_out, country, google_review_request_sent_at")
     .eq("status", "confirmed")
     .gte("check_out", from)
     .lte("check_out", to)
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   );
   const { data: pmsRows, error: pmsError } = await supabase
     .from("pms_departures")
-    .select("id, pynbooking_reservation_id, source, guest_email, check_out")
+    .select("id, pynbooking_reservation_id, source, guest_email, check_out, guest_country, guest_language")
     .eq("google_review_eligible", true)
     .gte("check_out", from)
     .lte("check_out", to)
@@ -125,8 +125,8 @@ Deno.serve(async (req) => {
     const result = await sendTeamEmail(
       {
         to: row.guest_email,
-        subject: GOOGLE_REVIEW_REQUEST_SUBJECT,
-        html: googleReviewRequestHtml(),
+        subject: googleReviewTemplate(null, row.country).subject,
+        html: googleReviewRequestHtml(null, row.country),
         source: "google-review-request",
         idempotencyKey: `google-review-${row.id}`,
       },
@@ -162,8 +162,8 @@ Deno.serve(async (req) => {
     const result = await sendTeamEmail(
       {
         to: row.guest_email,
-        subject: GOOGLE_REVIEW_REQUEST_SUBJECT,
-        html: googleReviewRequestHtml(),
+        subject: googleReviewTemplate(row.guest_language, row.guest_country).subject,
+        html: googleReviewRequestHtml(row.guest_language, row.guest_country),
         source: "google-review-request",
         idempotencyKey: `google-review-pms-${row.pynbooking_reservation_id}`,
       },

@@ -25,12 +25,16 @@ export interface PynbookingReservation {
   source?: string;
   status?: string;
   guestEmail?: string;
+  country?: string; guestCountry?: string; countryCode?: string; nationality?: string;
+  language?: string; guestLanguage?: string; locale?: string;
 }
 
 export interface PmsDepartureRow {
   pynbooking_reservation_id: string;
   source: string | null;
   guest_email: string | null;
+  guest_country: string | null;
+  guest_language: string | null;
   check_in: string | null;
   check_out: string;
   room_name: string | null;
@@ -146,6 +150,8 @@ export function toDepartureRow(reservation: PynbookingReservation): PmsDeparture
     pynbooking_reservation_id: id,
     source: reservation.source?.trim() || null,
     guest_email: eligible ? reservation.guestEmail!.trim().toLowerCase() : null,
+    guest_country: eligible ? (reservation.country ?? reservation.guestCountry ?? reservation.countryCode ?? reservation.nationality ?? "").trim() || null : null,
+    guest_language: eligible ? (reservation.language ?? reservation.guestLanguage ?? reservation.locale ?? "").trim() || null : null,
     check_in: /^\d{4}-\d{2}-\d{2}$/.test(reservation.checkInDate ?? "")
       ? reservation.checkInDate!
       : null,

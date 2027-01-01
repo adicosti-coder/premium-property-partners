@@ -201,3 +201,12 @@ describe("fereastra de căutare Pynbooking (400 pe trecut, 28 Dec 2026)", () => 
     expect(sanitizePynbookingError(500, "")).toBe("pynbooking 500");
   });
 });
+
+describe("țară/limbă oaspete", () => {
+  it("doar la eligibili, ca emailul", () => {
+    const ok = toDepartureRow({ id: "1", checkOutDate: "2027-01-02", source: "Booking.com", status: "Confirmata", guestEmail: "o@example.com", country: "RS", language: "sr" });
+    expect(ok?.guest_country).toBe("RS"); expect(ok?.guest_language).toBe("sr");
+    const no = toDepartureRow({ id: "2", checkOutDate: "2027-01-02", source: "Airbnb", status: "Confirmata", guestEmail: "o@example.com", country: "RS", language: "sr" });
+    expect(no?.guest_country).toBeNull(); expect(no?.guest_language).toBeNull();
+  });
+});
