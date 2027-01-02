@@ -1842,6 +1842,13 @@
       "when": 1798887485338,
       "tag": "0262_run_pending_20270102053000_recenzii_booking_594",
       "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1798887600000,
+      "tag": "0263_apply_20270102130000_import_recenzii_booking_cron",
+      "breakpoints": true
     }
   ]
 }
