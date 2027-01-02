@@ -49,6 +49,6 @@ describe("calculator PFA versus SRL 2026", () => {
     expect(page).toContain("HOST_TRUST.managedProperties");
     expect(page).toContain("taxa de ședere (taxa de promovare turistică)");
     expect(page).toContain("nu înlocuiește consultanța fiscală sau juridică");
-    expect(page).not.toMatch(/19 propriet|574|9\.7\/10/);
+    expect(page).not.toMatch(/17 (cazări|propriet)|574|9\.7\/10/);
   });
 });

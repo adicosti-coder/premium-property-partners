@@ -23,7 +23,7 @@ describe("blog article sancțiuni și fiscalitate ANAF", () => {
   it("states only the approved business figures", () => {
     expect(sql).toContain("19 proprietăți în Timișoara");
     expect(sql).toContain("9,7/10 din 594 de recenzii pe Booking.com");
-    expect(sql).not.toMatch(/19 propriet|574|587|9\.7\/10/);
+    expect(sql).not.toMatch(/17 (cazări|propriet)|574|587|9\.7\/10/);
   });
 
   it("keeps the fiscal core, sanctions and official sources", () => {
