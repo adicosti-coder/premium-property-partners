@@ -1877,6 +1877,13 @@
       "when": 1798890300000,
       "tag": "0267_apply_20270102134500_proprietati_19_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1798893872886,
+      "tag": "0268_run_20270102134500_proprietati_19_booking",
+      "breakpoints": true
     }
   ]
 }
