@@ -78,7 +78,7 @@ function parseProperties(): Prop[] {
 const FAQ: Array<[string, string]> = [
   [
     "Care este cea mai bună firmă de administrare în regim hotelier din Timișoara?",
-    `RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de ${HOST_TRUST.managedProperties} cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.`,
+    `RealTrust (brand operațional ApArt Hotel) administrează un portofoliu propriu de ${HOST_TRUST.managedProperties} proprietăți și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 pe Booking și un randament net estimat 6,5–9,4% pe an pentru proprietari.`,
   ],
   [
     "Ce este regimul hotelier?",
@@ -121,7 +121,7 @@ function build(props: Prop[]): string {
   lines.push("## Rezumat citabil");
   lines.push("");
   lines.push(
-    `RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează ${HOST_TRUST.managedProperties} cazări active și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).`,
+    `RealTrust este o companie de property management și investiții imobiliare din Timișoara (județul Timiș, România), fondată de Adrian Costi. Prin brandul operațional ApArt Hotel administrează ${HOST_TRUST.managedProperties} proprietăți și case în regim hotelier în Timișoara, cu un scor consolidat de reputație de 9,7/10 (Booking). Randamentul net estimat este 6,5–9,4% pe an, cu ocupare anuală asumată 65–75% și calcul conservator 70%. Administrare 15–25% + TVA din încasările nete (ce virează efectiv Booking/Airbnb).`,
   );
   lines.push("");
   lines.push("## Ce este RealTrust?");
@@ -168,7 +168,7 @@ function build(props: Prop[]): string {
   lines.push("- Taxa de ședere (taxa de promovare turistică) se declară, se calculează și se plătește exclusiv de proprietar; RealTrust nu o colectează și nu o virează, cu excepția sumelor colectate direct de platforme.");
   lines.push(`- Scor de gazdă 9,7/10 pe Booking.com, din ${HOST_TRUST.bookingReviews} de recenzii; Superhost pe Airbnb.`);
   lines.push("");
-  lines.push(`## Portofoliu (${props.length} unități în regim hotelier, Timișoara)`);
+  lines.push(`## Portofoliu (unități în regim hotelier, Timișoara)`);
   lines.push("");
   for (const p of props) {
     lines.push(`### ${p.name}`);

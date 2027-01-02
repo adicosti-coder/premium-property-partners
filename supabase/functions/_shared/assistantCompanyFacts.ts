@@ -22,7 +22,7 @@ export function assistantCompanyFactLines(language: string): string[] {
     return [
       `Legal entity: ${ASSISTANT_LEGAL_ENTITY} — brands RealTrust (real estate) and ApArt Hotel (short-term stays), Timișoara, Timiș county`,
       `Guest score: ${scoreEn()}`,
-      `Managed portfolio: ${MANAGEMENT_POLICY.activeStaysFallback} active accommodation properties in Timișoara`,
+      `Managed portfolio: ${MANAGEMENT_POLICY.activeStaysFallback} managed properties in Timișoara (figure as shown by Booking.com)`,
       `Occupancy is only a calculation assumption (${o.default}% in calculators, sensitivity ${o.min}–${o.max}%); it is not a public figure — never quote it as a fact or promise it`,
       `Management fee (hotel regime): ${f.min}–${f.max}% + VAT on net accommodation receipts (actual Booking/Airbnb payout after platform fees), excluding cleaning and linen charges; owner utilities do not reduce this base. Cleaning is guest-paid separately, never deducted from owner income by default. * Cleaning: double on days declared public holidays by the Government. Calculator figures exclude VAT on the fee`,
       `Estimated net yield: ${ASSISTANT_NET_YIELD.min.replace(",", ".")}–${ASSISTANT_NET_YIELD.max.replace(",", ".")}% per year`,
@@ -44,7 +44,7 @@ export function assistantCompanyFactLines(language: string): string[] {
   return [
     `Entitate juridică: ${ASSISTANT_LEGAL_ENTITY} — brandurile RealTrust (imobiliare) și ApArt Hotel (cazare regim hotelier), Timișoara, jud. Timiș`,
     `Scor oaspeți: ${guestReputationSentenceRo()}`,
-    `Portofoliu administrat: ${MANAGEMENT_POLICY.activeStaysFallback} cazări active în Timișoara`,
+    `Portofoliu administrat: ${MANAGEMENT_POLICY.activeStaysFallback} proprietăți administrate în Timișoara (cifra arătată de Booking.com)`,
     `Ocuparea este doar ipoteză de calcul (${o.default}% în calculatoare, sensibilitate ${o.min}–${o.max}%); nu este cifră publică — nu o cita ca fapt și nu o promite`,
     `Comision administrare regim hotelier: ${f.min}–${f.max}% + TVA din încasările nete din cazare (ce virează efectiv Booking/Airbnb după comisioanele platformelor), fără taxa de curățenie și lenjerie; utilitățile sunt costuri ale proprietarului, fără reducerea bazei. Menaj suportat de oaspete separat, fără deducere implicită din venitul proprietarului. * Curățenie: dublu pentru zilele declarate sărbători legale de către Guvern. Cifrele calculatoarelor nu includ TVA pe comision`,
     `Randament net estimat: ${ASSISTANT_NET_YIELD.min}–${ASSISTANT_NET_YIELD.max}% pe an`,

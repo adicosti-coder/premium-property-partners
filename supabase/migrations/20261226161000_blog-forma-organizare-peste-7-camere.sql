@@ -139,7 +139,7 @@ Nu neapărat. Firma poate opera în baza unui contract de închiriere sau de com
 
 ---
 
-La RealTrust & ApArt Hotel administrăm în prezent **17 cazări active în Timișoara**, cu o notă de **9,7/10 din 594 de recenzii pe Booking.com**. Dacă vă apropiați de plafonul de 7 camere sau evaluați o a doua ori a treia unitate, începeți cu [calculatorul de randament](https://realtrust.ro/calculator-randament) și cu [pagina pentru proprietari](https://realtrust.ro/proprietari-timisoara), apoi faceți calculul de formă de organizare pe cifrele dumneavoastră, cu contabilul.
+La RealTrust & ApArt Hotel administrăm în prezent **19 proprietăți în Timișoara**, cu o notă de **9,7/10 din 594 de recenzii pe Booking.com**. Dacă vă apropiați de plafonul de 7 camere sau evaluați o a doua ori a treia unitate, începeți cu [calculatorul de randament](https://realtrust.ro/calculator-randament) și cu [pagina pentru proprietari](https://realtrust.ro/proprietari-timisoara), apoi faceți calculul de formă de organizare pe cifrele dumneavoastră, cu contabilul.
 
 *Articolul are caracter informativ și nu înlocuiește consultanța fiscală sau juridică. Regulile citate sunt cele aplicabile veniturilor din 2026, verificate în sursele oficiale de mai jos la data redactării; plafoanele și cotele se pot modifica prin acte normative ulterioare.*
 

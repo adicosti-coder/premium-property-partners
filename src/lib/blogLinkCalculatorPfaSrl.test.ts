@@ -30,6 +30,6 @@ describe("blog link articol spre calculatorul PFA versus SRL", () => {
 
   it("keeps the accountant validation prompt and no stale figures", () => {
     expect(sql).toContain("validați rezultatul cu contabilul");
-    expect(sql).not.toMatch(/19 propriet|574|9\.7\/10/);
+    expect(sql).not.toMatch(/17 (cazări|propriet)|574|9\.7\/10/);
   });
 });

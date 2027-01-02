@@ -7,7 +7,7 @@ import { comparePfaSrl, PFA_SRL_DEFAULT_INPUT } from "./pfaSrlCalculator";
  * Calculatorul PFA versus SRL: exemplul din articolul „Peste 7 camere"
  * rămâne exact (300.000 lei încasări -> PFA/II 66.300 lei), plafoanele
  * și excepțiile funcționează, iar pagina folosește cifrele aprobate
- * din sursa unică (17 cazări, 9,7/10 din 594 recenzii Booking.com).
+ * din sursa unică (19 proprietăți, 9,7/10 din 594 recenzii Booking.com).
  */
 describe("calculator PFA versus SRL 2026", () => {
   it("reproduces the article example exactly", () => {
@@ -49,6 +49,6 @@ describe("calculator PFA versus SRL 2026", () => {
     expect(page).toContain("HOST_TRUST.managedProperties");
     expect(page).toContain("taxa de ședere (taxa de promovare turistică)");
     expect(page).toContain("nu înlocuiește consultanța fiscală sau juridică");
-    expect(page).not.toMatch(/19 propriet|574|9\.7\/10/);
+    expect(page).not.toMatch(/17 (cazări|propriet)|574|9\.7\/10/);
   });
 });

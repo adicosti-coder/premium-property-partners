@@ -32,7 +32,7 @@ describe("andrei site complet guard", () => {
 
   it("dovada aprobată și linkurile ghid/calculator sunt prezente", () => {
     for (const figure of [
-      "${HOST_TRUST.managedProperties} cazări active",
+      "${HOST_TRUST.managedProperties} proprietăți în Timișoara",
       "${GUEST_SCORE_RO}/10 din ${HOST_TRUST.bookingReviews} de recenzii pe Booking.com",
       "Superhost",
       "10+ canale",
