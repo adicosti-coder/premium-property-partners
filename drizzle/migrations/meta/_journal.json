@@ -1870,6 +1870,13 @@
       "when": 1798889658116,
       "tag": "0266_run_20270102133000_recenzii_booking_594_blog_completare",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798890300000,
+      "tag": "0267_apply_20270102134500_proprietati_19_booking",
+      "breakpoints": true
     }
   ]
 }

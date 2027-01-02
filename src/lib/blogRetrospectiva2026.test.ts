@@ -32,7 +32,7 @@ describe("blog article retrospectiva 2026", () => {
   });
 
   it("states only the approved business figures, separately", () => {
-    expect(sql).toContain("17 cazări active");
+    expect(sql).toContain("19 proprietăți în Timișoara");
     expect(sql).toContain("9,7/10 din 594 de recenzii pe Booking.com");
     expect(sql).not.toMatch(/73 din 83|29 din 80|19 propriet|574|587|9\.7\/10/);
   });

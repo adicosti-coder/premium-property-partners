@@ -3,10 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Approved figures (Adrian, 15–16 dec 2026; portfolio restated to 17 on
- * 20 dec 2026 after NordOne and GREEN FOREST/Denya exited): listing on 10+
+ * Approved figures (Adrian, 15–16 dec 2026; portfolio figure restated to
+ * 19 properties on 2 Jan 2027, the number shown by Booking.com, at
+ * Adrian's decision — the public catalogue list itself still shows the
+ * units currently offered): listing on 10+
  * channels (Standard/Premium), exactly 594 verified Booking.com reviews
- * across 17 managed properties, guest score
+ * across 19 managed properties, guest score
  * written 9,7/10 in Romanian copy and 9.7/10 in English copy, self-management
  * effort 20–40 hours/month, methodology figures verified December 2026.
  */
@@ -50,6 +52,13 @@ const PORTFOLIO_SOURCES = [
   "src/pages/PentruOaspeti.tsx",
   "src/i18n/translations.ro.ts",
   "src/i18n/translations.en.ts",
+  "public/i18n/en-phrases.json",
+  "src/components/AIChatbot.tsx",
+  "src/pages/CalculatorPfaSrl.tsx",
+  "plugins/vite-prerender-seo.ts",
+  "supabase/functions/_shared/assistantCompanyFacts.ts",
+  "supabase/functions/_shared/promptSaveGuard.ts",
+  "src/data/ownerDirectAnswers.ts",
 ];
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf-8");
@@ -75,19 +84,19 @@ describe("approved channel, review-count and score figures", () => {
     },
   );
 
-  it("central sources state 594 Booking reviews and 17 managed properties", () => {
+  it("central sources state 594 Booking reviews and 19 managed properties", () => {
     const businessFacts = read("src/lib/businessFacts.ts");
     expect(businessFacts).toContain("reviewCount: 594");
     expect(businessFacts).toContain("bookingReviews: 594");
-    expect(businessFacts).toContain("managedProperties: 17");
+    expect(businessFacts).toContain("managedProperties: 19");
     expect(read("supabase/functions/_shared/guestReputation.ts")).toContain("reviewCount: 594");
-    expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 17");
-    expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 17");
+    expect(read("src/lib/managementPolicy.ts")).toContain("activeStaysFallback: 19");
+    expect(read("supabase/functions/_shared/managementPolicy.ts")).toContain("activeStaysFallback: 19");
   });
 
-  it.each(PORTFOLIO_SOURCES)("%s states no stale 19-property portfolio", (file) => {
-    expect(read(file)).not.toMatch(/\b19\s+(proprietăți|apartamente|cazări|unități|properties|apartments|active)\b/);
-    expect(read(file)).not.toMatch(/administr\w*[^\n]{0,40}\b19\b/);
+  it.each(PORTFOLIO_SOURCES)("%s states no stale 17-property portfolio", (file) => {
+    expect(read(file)).not.toMatch(/\b17\s+(proprietăți|apartamente|cazări|unități|properties|apartments|active)\b/);
+    expect(read(file)).not.toMatch(/administr\w*[^\n]{0,40}\b17\b/);
   });
 
   it.each([

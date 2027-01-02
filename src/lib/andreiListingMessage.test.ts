@@ -34,7 +34,7 @@ describe("andreiListingMessage", () => {
 
   it("promptul e anonimizat și poartă cifrele aprobate", () => {
     const prompt = andreiListingMessagePrompt(listing, 4);
-    expect(prompt).toContain("17 cazări active");
+    expect(prompt).toContain("19 proprietăți administrate");
     expect(prompt).toContain("9,7/10 pe Booking.com din 594");
     expect(prompt).toContain("Starter 15%");
     expect(prompt).toContain("Premium 25%");

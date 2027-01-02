@@ -36,7 +36,7 @@ Transparența face parte din retrospectivă, așa că precizăm metodologia:
 - **Subsetul:** cele 87 de recenzii sunt recenziile Booking.com **salvate pe realtrust.ro**, cu data recenziei între 3 ianuarie și 29 noiembrie 2026. Nu sunt toate recenziile contului și nu sunt recenzii de pe toate platformele.
 - **Totalul istoric rămâne separat:** scorul public al contului Booking.com este **9,7/10 din 594 de recenzii pe Booking.com**. Cifra de 76 din 87 nu îl înlocuiește și nu îl contrazice; măsoară doar perioada și subsetul de mai sus.
 - **Țara:** este cunoscută la 84 din cele 87 de recenzii; procentul pentru Serbia (38,1%) se raportează la aceste 84.
-- **Portofoliul s-a schimbat între timp:** recenziile perioadei reflectă portofoliul administrat atunci. Astăzi administrăm **17 cazări active în Timișoara**; compoziția de azi nu este identică cu cea din fiecare lună a perioadei analizate, deci cifrele nu trebuie citite ca recenzii ale exact celor 17 cazări actuale.
+- **Portofoliul s-a schimbat între timp:** recenziile perioadei reflectă portofoliul administrat atunci. Astăzi administrăm **19 proprietăți în Timișoara**; compoziția de azi nu este identică cu cea din fiecare lună a perioadei analizate, deci cifrele nu trebuie citite ca recenzii ale exact celor 19 proprietăți actuale.
 
 Perioada se oprește la 29 noiembrie 2026 pentru că aceasta este data ultimei recenzii Booking.com salvate pe site la momentul numărătorii, făcută pe 26 decembrie 2026. Dacă vor apărea recenzii salvate cu data în decembrie, retrospectiva poate fi actualizată la închiderea anului, pe aceleași reguli.
 
@@ -54,7 +54,7 @@ Ne vedem în 2027 — prin aceleași ferestre, cu aceeași grijă pentru detaliu
 
 ---
 
-*Metodologie, pe scurt: 87 de recenzii Booking.com salvate pe realtrust.ro, data recenziei 3 ianuarie – 29 noiembrie 2026; 76 cu nota 10 (87,4%); august 16 din 16 cu nota 10; țara cunoscută la 84 de recenzii, din 11 țări, dintre care Serbia 32 (38,1%). Totalul istoric al contului Booking.com, separat: 9,7/10 din 594 de recenzii pe Booking.com. Cazări active astăzi: 17, în Timișoara.*$md$,
+*Metodologie, pe scurt: 87 de recenzii Booking.com salvate pe realtrust.ro, data recenziei 3 ianuarie – 29 noiembrie 2026; 76 cu nota 10 (87,4%); august 16 din 16 cu nota 10; țara cunoscută la 84 de recenzii, din 11 țări, dintre care Serbia 32 (38,1%). Totalul istoric al contului Booking.com, separat: 9,7/10 din 594 de recenzii pe Booking.com. Proprietăți administrate astăzi: 19, în Timișoara.*$md$,
 'Noutăți',
 ARRAY['retrospectiva-2026','recenzii','booking-com','timisoara','apart-hotel','realtrust'],
 'Adrian Costi',

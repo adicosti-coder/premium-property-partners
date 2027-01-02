@@ -296,7 +296,7 @@ const CalculatorPfaSrl = () => {
               nete, dacă distribuirea este bifată.
             </p>
             <p className="border-t border-border pt-4 text-sm">
-              RealTrust &amp; ApArt Hotel administrează {HOST_TRUST.managedProperties} cazări active
+              RealTrust &amp; ApArt Hotel administrează {HOST_TRUST.managedProperties} proprietăți
               în Timișoara · {guestRatingLabel("ro")}/10 din {HOST_TRUST.bookingReviews} de recenzii
               pe Booking.com.{" "}
               <Link to="/blog/forma-organizare-peste-7-camere-regim-hotelier" className="text-primary underline">
