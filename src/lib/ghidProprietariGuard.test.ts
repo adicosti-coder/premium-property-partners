@@ -18,7 +18,7 @@ describe("ghid proprietari guard", () => {
 
   it("cifrele vin din businessFacts, nu scrise de mână", () => {
     expect(page).toContain("HOST_TRUST.bookingReviews");
-    expect(page).not.toMatch(/587 de recenzii/);
+    expect(page).not.toMatch(/(587|594) de recenzii/);
   });
 
   it("fără numărul de cazări în ghid (decizia lui Adrian)", () => {
@@ -151,7 +151,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
     const doc = await buildGhidProprietariPdf({
       figures: [
         ["Selecție", "cazări administrate direct în Timișoara, cu atenție la fiecare"],
-        ["9,7/10", "nota pe Booking.com, din 587 de recenzii (doar Booking.com)"],
+        ["9,7/10", "nota pe Booking.com, din 594 de recenzii (doar Booking.com)"],
         ["Superhost", "statut pe Airbnb"],
         ["10+", "canale de rezervare sincronizate"],
         ["25+ ani", "de activitate imobiliară în Timișoara"],
@@ -176,7 +176,7 @@ describe("ghid proprietari PDF compact (hibrid)", () => {
       ],
       adminQuestions: ["Pe ce bază exactă se aplică comisionul?"],
       faq: [["Garantați ocuparea sau venitul?", "Nu."]],
-      bookingReviews: 587,
+      bookingReviews: 594,
       ratingLabel: "9,7",
     });
     const pages = doc.getNumberOfPages();

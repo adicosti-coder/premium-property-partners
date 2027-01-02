@@ -128,7 +128,7 @@ Pentru partea fiscală, Codul de procedură fiscală (Legea nr. 207/2015) preved
 5. **Colectați și virați taxa de ședere.** În Timișoara, 2% din tariful de cazare fără TVA, cu declarație-decont la bugetul local.
 6. **Declarați și plătiți până la 25 mai 2027.** Impozit 10% pe venitul net după cota forfetară de 30%, plus CASS dacă venitul net cumulat atinge 24.300 lei.
 
-Administrarea profesională ordonează partea operațională — evidența ocupării, rapoartele de încasări, paginile web ale unităților, răspunsul rapid la oaspeți — dar obligațiile fiscale ale proprietarului rămân ale proprietarului. La RealTrust & ApArt Hotel administrăm 17 cazări active în Timișoara, cu nota 9,7/10 din 587 de recenzii pe Booking.com, și lucrăm cu proprietari care vor cifrele clare de la început, inclusiv cele fiscale.
+Administrarea profesională ordonează partea operațională — evidența ocupării, rapoartele de încasări, paginile web ale unităților, răspunsul rapid la oaspeți — dar obligațiile fiscale ale proprietarului rămân ale proprietarului. La RealTrust & ApArt Hotel administrăm 17 cazări active în Timișoara, cu nota 9,7/10 din 594 de recenzii pe Booking.com, și lucrăm cu proprietari care vor cifrele clare de la început, inclusiv cele fiscale.
 
 Dacă vreți să estimați venitul net al apartamentului dumneavoastră, puteți folosi [calculatorul de randament RealTrust](https://realtrust.ro/calculator-randament). Iar dacă vreți să discutăm administrarea în regim hotelier, porniți de la pagina pentru [proprietari din Timișoara](https://realtrust.ro/proprietari-timisoara).
 
