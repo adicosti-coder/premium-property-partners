@@ -1828,6 +1828,13 @@
       "when": 1798792546475,
       "tag": "0260_apply_20261231190000_recenzie_google_limba_oaspete",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1798887600000,
+      "tag": "0261_apply_20270102130000_import_recenzii_booking_cron",
+      "breakpoints": true
     }
   ]
 }

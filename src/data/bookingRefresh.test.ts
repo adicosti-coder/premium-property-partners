@@ -58,3 +58,20 @@ describe('Booking refresh', () => {
     expect(rows.find(r=>r.slug===slug)).toMatchObject({rating,count});
   });
 });
+describe('Booking reviews weekly import auth', () => {
+  // Regression: the weekly pg_cron job calls scrape-booking-reviews with no
+  // admin user; when the function only accepted requireAdmin, every Monday
+  // run got 401 and no December 2026 review was imported (last saved
+  // review_date stayed 2026-11-29).
+  const fn = readFileSync('supabase/functions/scrape-booking-reviews/index.ts', 'utf8');
+  it('accepts the internal cron call like scrape-property-data', () => {
+    expect(fn).toContain('isInternalCall');
+    expect(fn).toContain('../_shared/cronAuth.ts');
+  });
+  it('reschedules the weekly job with the internal cron secret, no hardcoded token', () => {
+    const sql = readFileSync('supabase/migrations/20270102130000_import-recenzii-booking-cron.sql', 'utf8');
+    expect(sql).toContain("cron.schedule(\n  'scrape-booking-reviews-weekly',\n  '0 6 * * 1'");
+    expect(sql).toContain("'x-cron-secret', public.get_cron_reconcile_secret()");
+    expect(sql).not.toMatch(/Bearer\s+eyJ/);
+  });
+});

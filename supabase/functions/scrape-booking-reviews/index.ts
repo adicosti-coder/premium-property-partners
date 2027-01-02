@@ -280,14 +280,20 @@ async function scrapeViaScrapeDo(bookingUrl: string): Promise<BookingPageData | 
 }
 
 import { requireAdmin } from "../_shared/adminAuth.ts";
+import { isInternalCall } from "../_shared/cronAuth.ts";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const auth = await requireAdmin(req, corsHeaders);
-  if (!auth.ok) return auth.response ?? new Response('Forbidden', { status: 403, headers: corsHeaders });
+  // Scheduled runs authenticate with the internal cron secret; humans with an admin JWT.
+  // Without this, the weekly pg_cron call (anon bearer, no admin user) always
+  // failed requireAdmin with 401 and no December reviews were imported.
+  if (!(await isInternalCall(req))) {
+    const auth = await requireAdmin(req, corsHeaders);
+    if (!auth.ok) return auth.response ?? new Response('Forbidden', { status: 403, headers: corsHeaders });
+  }
 
   try {
     const firecrawlKey = Deno.env.get('FIRECRAWL_API_KEY') ?? '';
