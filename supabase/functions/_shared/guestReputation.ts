@@ -3,9 +3,9 @@
 export const GUEST_REPUTATION = {
   ratingValue: 9.7,
   bestRating: 10,
-  reviewCount: 587,
+  reviewCount: 594,
 } as const;
 
-/** „9,7/10 pe Booking.com din 587 de recenzii verificate”. */
+/** „9,7/10 pe Booking.com din 594 de recenzii verificate”. */
 export const guestReputationSentenceRo = () =>
   `${String(GUEST_REPUTATION.ratingValue).replace(".", ",")}/${GUEST_REPUTATION.bestRating} pe Booking.com din ${GUEST_REPUTATION.reviewCount} de recenzii verificate`;

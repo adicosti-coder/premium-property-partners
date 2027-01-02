@@ -3,8 +3,8 @@ import { GUEST_REPUTATION, guestRatingLabel, guestReviewCountLabel } from "./bus
 import { GUEST_REPUTATION as EDGE_GUEST_REPUTATION, guestReputationSentenceRo } from "../../supabase/functions/_shared/guestReputation";
 
 describe("guest reputation single source", () => {
-  it("is 9.7 out of 10 from 587 reviews", () => {
-    expect(GUEST_REPUTATION).toEqual({ ratingValue: 9.7, bestRating: 10, reviewCount: 587 });
+  it("is 9.7 out of 10 from 594 reviews", () => {
+    expect(GUEST_REPUTATION).toEqual({ ratingValue: 9.7, bestRating: 10, reviewCount: 594 });
   });
 
   it("edge-function mirror stays identical to the site value", () => {
@@ -14,8 +14,8 @@ describe("guest reputation single source", () => {
   it("formats the score per language and the count as shown on the site", () => {
     expect(guestRatingLabel("ro")).toBe("9,7");
     expect(guestRatingLabel("en")).toBe("9.7");
-    expect(guestReviewCountLabel()).toBe("587");
-    expect(guestReputationSentenceRo()).toBe("9,7/10 pe Booking.com din 587 de recenzii verificate");
+    expect(guestReviewCountLabel()).toBe("594");
+    expect(guestReputationSentenceRo()).toBe("9,7/10 pe Booking.com din 594 de recenzii verificate");
   });
 });
 

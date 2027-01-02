@@ -84,7 +84,7 @@ Dacă aveți un apartament pe care îl închiriați sau vreți să îl închiria
 4. **Puneți apartamentul la standardul categoriei vizate.** Lenjerie și prosoape albe, informații pentru turiști tipărite sau digitale, certificat expus vizibil.
 5. **Depuneți dosarul complet.** Termenul de completare este 3 luni, iar deficiențele minore au maximum 15 zile lucrătoare pentru remediere dovedită.
 
-Administrarea profesională nu înlocuiește obligațiile legale ale proprietarului, dar poate ordona partea operațională: pagini web pentru fiecare unitate, informații digitale pentru oaspeți, lenjerie standardizată, curățenie și răspuns rapid la oaspeți. La RealTrust & ApArt Hotel administrăm 17 cazări active în Timișoara, cu nota 9,7/10 din 587 de recenzii pe Booking.com, și lucrăm cu proprietari care vor ca apartamentul să fie pregătit corect, nu doar listat repede.
+Administrarea profesională nu înlocuiește obligațiile legale ale proprietarului, dar poate ordona partea operațională: pagini web pentru fiecare unitate, informații digitale pentru oaspeți, lenjerie standardizată, curățenie și răspuns rapid la oaspeți. La RealTrust & ApArt Hotel administrăm 17 cazări active în Timișoara, cu nota 9,7/10 din 594 de recenzii pe Booking.com, și lucrăm cu proprietari care vor ca apartamentul să fie pregătit corect, nu doar listat repede.
 
 Dacă vreți să estimați venitul net al apartamentului dumneavoastră, puteți folosi [calculatorul de randament RealTrust](https://realtrust.ro/calculator-randament). Iar dacă vreți să discutăm administrarea în regim hotelier, porniți de la pagina pentru [proprietari din Timișoara](https://realtrust.ro/proprietari-timisoara).
 

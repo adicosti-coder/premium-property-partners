@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Articolul sancțiuni și fiscalitate ANAF: cifrele aprobate rămân exacte
- * (17 cazări, 9,7/10 din 587 recenzii Booking.com), nucleul fiscal și
+ * (17 cazări, 9,7/10 din 594 recenzii Booking.com), nucleul fiscal și
  * sancționator e cel verificat oficial, iar publicarea e idempotentă pe
  * slug, ca reaplicarea să nu dubleze articolul.
  */
@@ -22,8 +22,8 @@ describe("blog article sancțiuni și fiscalitate ANAF", () => {
 
   it("states only the approved business figures", () => {
     expect(sql).toContain("17 cazări active");
-    expect(sql).toContain("9,7/10 din 587 de recenzii pe Booking.com");
-    expect(sql).not.toMatch(/19 propriet|574|9\.7\/10/);
+    expect(sql).toContain("9,7/10 din 594 de recenzii pe Booking.com");
+    expect(sql).not.toMatch(/19 propriet|574|587|9\.7\/10/);
   });
 
   it("keeps the fiscal core, sanctions and official sources", () => {
